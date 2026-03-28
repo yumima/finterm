@@ -287,7 +287,19 @@ void GovDataProviderPanel::on_result(const QString& request_id,
 
     if (!result.success) { show_error(result.error); return; }
 
-    const QJsonArray data = result.data["data"].toArray();
+    // Some scripts (Australia search/org-datasets) return data as {"datasets":[...], "count":...}
+    // instead of a flat array. Unwrap if needed.
+    QJsonArray data;
+    QJsonValue raw = result.data["data"];
+    if (raw.isArray()) {
+        data = raw.toArray();
+    } else if (raw.isObject()) {
+        QJsonObject obj = raw.toObject();
+        if (obj.contains("datasets"))
+            data = obj["datasets"].toArray();
+        else if (obj.contains("result"))
+            data = obj["result"].toArray();
+    }
 
     if (request_id.startsWith("gov_orgs_")) {
         current_orgs_ = data;
@@ -297,7 +309,11 @@ void GovDataProviderPanel::on_result(const QString& request_id,
         update_breadcrumb();
     } else if (request_id.startsWith("gov_datasets_") ||
                request_id.startsWith("gov_search_")) {
-        int total = result.data["metadata"].toObject()["total_count"].toInt(data.size());
+        int total = result.data["metadata"].toObject()["total_count"].toInt(0);
+        // Australia search wraps count inside data object
+        if (total == 0 && result.data["data"].isObject())
+            total = result.data["data"].toObject()["count"].toInt(0);
+        if (total == 0) total = data.size();
         current_datasets_ = data;
         populate_datasets(data, total);
         content_stack_->setCurrentIndex(Datasets);
@@ -323,6 +339,7 @@ void GovDataProviderPanel::populate_orgs(const QJsonArray& data) {
     for (int i = 0; i < data.size(); ++i) {
         const auto obj = data[i].toObject();
         QString name = obj["display_name"].toString();
+        if (name.isEmpty()) name = obj["title"].toString();
         if (name.isEmpty()) name = obj["name"].toString();
         if (name.isEmpty()) name = obj["id"].toString();
 
