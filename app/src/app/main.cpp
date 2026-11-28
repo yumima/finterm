@@ -880,7 +880,9 @@ int main(int argc, char* argv[]) {
 
     // If requirements files changed (app update), sync packages in background
     // without blocking the user. Connect setup_complete so failures are logged
-    // (no SetupScreen in this path, so we only log — don't show UI).
+    // (no SetupScreen in this path; the status bar's PythonSetupIndicator
+    // says it's running, and yt-dlp's absence is explained as "still being
+    // installed" meanwhile).
     if (setup_status.needs_package_sync) {
         LOG_INFO("App", "Requirements changed — syncing packages in background");
         auto& mgr = finterm::python::PythonSetupManager::instance();

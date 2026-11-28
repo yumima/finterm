@@ -1038,6 +1038,7 @@ set(UI_SOURCES
     src/ui/widgets/NotifToast.cpp
     src/ui/widgets/NotifBell.cpp
     src/ui/widgets/UpdateIndicator.cpp
+    src/ui/widgets/PythonSetupIndicator.cpp
     src/ui/widgets/DataStatusIndicator.cpp
     src/ui/widgets/EngineIndicator.cpp
     src/ui/widgets/NotifPanel.cpp

@@ -7,6 +7,7 @@
 #include "ui/widgets/NotifBell.h"
 #include "ui/widgets/NotifPanel.h"
 #include "ui/widgets/NotifToast.h"
+#include "ui/widgets/PythonSetupIndicator.h"
 #include "ui/widgets/UpdateIndicator.h"
 #include "services/notifications/NotificationService.h"
 #include "ui/alerts/AlertsDialog.h"
@@ -45,6 +46,9 @@ StatusBar::StatusBar(QWidget* parent) : QWidget(parent) {
     hl->addStretch();
     // A newer version, or the one-time "auto update?" question — hidden
     // otherwise (UpdateIndicator).
+    // INSTALLING PYTHON PACKAGES… while Python setup runs (an update's
+    // background package sync) — hidden otherwise (PythonSetupIndicator).
+    hl->addWidget(new PythonSetupIndicator(this));
     hl->addWidget(new UpdateIndicator(this));
     hl->addWidget(new EngineIndicator(this)); // the one-time question about hearth
     // READY, or what data is failing and why (click for the details).
