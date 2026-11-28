@@ -24,9 +24,44 @@
 #include <QtConcurrent>
 
 #include <algorithm>
+#include <chrono>
 #include <atomic>
 
 namespace finterm::python {
+
+// A whole run_setup() gets kSetupBudget, not each command: every command
+// waits at most for what is left of it. One command was bounded (30 min), but
+// a run is many — the one-by-one pass alone is ~40 — so a uv that never
+// finished (a lock held elsewhere, a stalled mirror) kept the setup, and the
+// status bar's INSTALLING PYTHON PACKAGES…, going for hours. Past the budget
+// the commands fail at once, the run fails, setup_complete is sent and the
+// next start tries again. 0 = no run going (no limit).
+namespace {
+using SetupClock = std::chrono::steady_clock;
+constexpr auto kSetupBudget = std::chrono::minutes(60);
+std::atomic<SetupClock::rep> g_setup_deadline{0};
+
+void start_setup_budget() {
+    const auto d = (SetupClock::now() + kSetupBudget).time_since_epoch().count();
+    // A second run gets its own hour; never shorten the first one's.
+    auto cur = g_setup_deadline.load();
+    while (cur < d && !g_setup_deadline.compare_exchange_weak(cur, d)) {
+    }
+}
+
+/// Milliseconds a command may still take: 30 min at most, less near the end
+/// of the budget, 0 once it's spent.
+int command_timeout_ms() {
+    constexpr int kCommandMax = 30 * 60 * 1000;
+    const auto deadline = g_setup_deadline.load();
+    if (deadline == 0)
+        return kCommandMax;
+    const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+                          SetupClock::duration(deadline) - SetupClock::now().time_since_epoch())
+                          .count();
+    return static_cast<int>(std::clamp<long long>(left, 0, kCommandMax));
+}
+} // namespace
 
 // At most this many packages that failed one by one are tried again.
 static constexpr int kRetryAtMost = 5;
@@ -43,8 +78,8 @@ PythonSetupManager& PythonSetupManager::instance() {
 PythonSetupManager::PythonSetupManager(QObject* parent) : QObject(parent) {
     // Every run_setup() path ends in setup_complete (success or fail()).
     connect(this, &PythonSetupManager::setup_complete, this, [this](bool, const QString&) {
-        if (runs_.load() > 0)
-            --runs_;
+        if (runs_.load() > 0 && --runs_ == 0)
+            g_setup_deadline = 0; // no run going: no limit
     });
 }
 
@@ -464,6 +499,7 @@ SetupStatus PythonSetupManager::check_status() const {
 void PythonSetupManager::run_setup() {
     LOG_INFO("PythonSetup", "=== run_setup START ===");
     ++runs_;
+    start_setup_budget();
     QPointer<PythonSetupManager> self = this;
 
     (void)QtConcurrent::run([self]() {
@@ -1066,6 +1102,13 @@ QString PythonSetupManager::find_requirements_file(const QString& filename) cons
 
 static bool run_process(const QString& program, const QStringList& args, const QStringList& env_vars,
                         QString* stderr_out) {
+    const int timeout_ms = command_timeout_ms();
+    if (timeout_ms <= 0) {
+        LOG_WARN("PythonSetup", QString("Not run, setup time limit reached: %1 %2").arg(program, args.join(' ')));
+        if (stderr_out)
+            *stderr_out = QStringLiteral("setup time limit reached");
+        return false;
+    }
     QProcess proc;
 
     if (!env_vars.isEmpty()) {
@@ -1085,9 +1128,10 @@ static bool run_process(const QString& program, const QStringList& args, const Q
 #endif
 
     proc.start(program, args);
-    constexpr int kTimeoutMs = 30 * 60 * 1000; // 30 minutes
-    if (!proc.waitForFinished(kTimeoutMs)) {
+    if (!proc.waitForFinished(timeout_ms)) {
         proc.kill();
+        proc.waitForFinished(5000); // reap it: no zombie, no uv lock left held
+        LOG_WARN("PythonSetup", QString("Timed out after %1 s, stopped: %2").arg(timeout_ms / 1000).arg(program));
         if (stderr_out)
             *stderr_out = QStringLiteral("timed out");
         return false;
