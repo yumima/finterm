@@ -55,7 +55,8 @@ void say_json(const QJsonObject& o) {
 #ifdef Q_OS_WIN
     if (AttachConsole(ATTACH_PARENT_PROCESS)) {
         FILE* console = nullptr;
-        freopen_s(&console, "CONOUT$", "w", stdout);
+        // On failure stdout stays where it was: nothing better to print to.
+        (void)freopen_s(&console, "CONOUT$", "w", stdout);
     }
 #endif
     std::printf("%s\n", QJsonDocument(o).toJson(QJsonDocument::Compact).constData());

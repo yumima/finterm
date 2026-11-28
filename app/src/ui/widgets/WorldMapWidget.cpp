@@ -80,7 +80,7 @@ QImage WorldMapWidget::make_marker_image(const QColor& color, double radius) con
     p.setRenderHint(QPainter::Antialiasing);
 
     double cx = size / 2.0;
-    double cy = size / 2.0;
+    double cy = cx; // square: the centre is (size/2, size/2)
     double r = size / 2.0 - 1;
 
     // Outer glow

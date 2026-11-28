@@ -1014,6 +1014,8 @@ void BriefsPanel::new_theme() {
                 QPointer<QLabel> notep = note;
                 QPointer<QPushButton> gop = go;
                 auto create = [self, dlgp, notep, gop, t, facts](const QString& overview, const QString& ai_note) {
+                    // Also called later, from the AI draft's reply — the panel may be gone by then.
+                    // cppcheck-suppress identicalConditionAfterEarlyExit
                     if (!self)
                         return;
                     call_backend(self, QStringLiteral("theme_create"),

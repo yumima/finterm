@@ -119,7 +119,7 @@ MacroOddsWidget::MacroOddsWidget(const QJsonObject& cfg, QWidget* parent)
             topics << ConditionService::kalshi_topic(r.symbol);
         datahub::DataHub::instance().request(topics, true);
     });
-    apply_config(cfg);
+    MacroOddsWidget::apply_config(cfg);
 }
 
 QJsonObject MacroOddsWidget::config() const {

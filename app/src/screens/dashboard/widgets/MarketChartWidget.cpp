@@ -20,7 +20,7 @@ MarketChartWidget::MarketChartWidget(const QJsonObject& cfg, QWidget* parent)
         emit config_changed(config()); // reopens on the last symbol shown
     });
     connect(this, &BaseWidget::refresh_requested, this, [this]() { view_->set_symbol(symbol_, label_); });
-    apply_config(cfg);
+    MarketChartWidget::apply_config(cfg);
 }
 
 MarketChartWidget::~MarketChartWidget() {

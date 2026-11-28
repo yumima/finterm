@@ -276,7 +276,7 @@ YieldCurveWidget::YieldCurveWidget(const QJsonObject& cfg, QWidget* parent)
     });
     connect(this, &BaseWidget::refresh_requested, this,
             [] { datahub::DataHub::instance().request(ConditionService::kUstTopic, true); });
-    apply_config(cfg);
+    YieldCurveWidget::apply_config(cfg);
 }
 
 QJsonObject YieldCurveWidget::config() const {

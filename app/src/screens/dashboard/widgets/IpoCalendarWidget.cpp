@@ -113,7 +113,7 @@ IpoCalendarWidget::IpoCalendarWidget(const QJsonObject& cfg, QWidget* parent)
                 status_label_->setVisible(true);
             });
 
-    apply_config(cfg); // styles the tabs too
+    IpoCalendarWidget::apply_config(cfg); // styles the tabs too
     set_loading(true);
     refresh_data();
 }
