@@ -81,8 +81,9 @@ void UpdateIndicator::refresh() {
     if (!svc.last_result().isEmpty() && (!svc.has_offer() || !svc.last_result_ok())) {
         question_->hide();
         secondary_->hide();
-        primary_->setText(svc.last_result_ok() ? QStringLiteral("UPDATED TO v%1 ✓").arg(QCoreApplication::applicationVersion())
-                                               : QStringLiteral("UPDATE PROBLEM — DETAILS"));
+        primary_->setText(svc.last_result_ok()
+                              ? QStringLiteral("UPDATED TO v%1 ✓").arg(QCoreApplication::applicationVersion())
+                              : QStringLiteral("UPDATE PROBLEM — DETAILS"));
         primary_->setToolTip(svc.last_result());
         primary_->show();
         show();
@@ -93,28 +94,29 @@ void UpdateIndicator::refresh() {
         secondary_->hide();
         const QString v = svc.offered_label();
         switch (svc.stage()) {
-        case UpdateService::Stage::Downloading:
-            primary_->setText(QStringLiteral("DOWNLOADING v%1…").arg(v));
-            primary_->setToolTip(svc.can_update_in_place()
-                                     ? QStringLiteral("finterm %1 is downloading in the background.").arg(v)
-                                     : QStringLiteral("The finterm %1 installer is downloading; it opens when done.")
-                                           .arg(v));
-            break;
-        case UpdateService::Stage::Ready:
-            primary_->setText(QStringLiteral("v%1 READY · RESTART").arg(v));
-            primary_->setToolTip(QStringLiteral("finterm %1 is downloaded and verified. Click to restart into it — "
-                                                "or keep working: it installs when you quit.")
-                                     .arg(v));
-            break;
-        case UpdateService::Stage::Handed:
-            primary_->setText(QStringLiteral("v%1 INSTALLER STARTED").arg(v));
-            primary_->setToolTip(QStringLiteral("Finish the installer, then restart finterm."));
-            break;
-        case UpdateService::Stage::Offered:
-            primary_->setText(QStringLiteral("UPDATE v%1 AVAILABLE").arg(v));
-            primary_->setToolTip(QStringLiteral("finterm %1 is out (you have %2). Click to see what's new and install.")
-                                     .arg(v, svc.running_label()));
-            break;
+            case UpdateService::Stage::Downloading:
+                primary_->setText(QStringLiteral("DOWNLOADING v%1…").arg(v));
+                primary_->setToolTip(
+                    svc.can_update_in_place()
+                        ? QStringLiteral("finterm %1 is downloading in the background.").arg(v)
+                        : QStringLiteral("The finterm %1 installer is downloading; it opens when done.").arg(v));
+                break;
+            case UpdateService::Stage::Ready:
+                primary_->setText(QStringLiteral("v%1 READY · RESTART").arg(v));
+                primary_->setToolTip(QStringLiteral("finterm %1 is downloaded and verified. Click to restart into it — "
+                                                    "or keep working: it installs when you quit.")
+                                         .arg(v));
+                break;
+            case UpdateService::Stage::Handed:
+                primary_->setText(QStringLiteral("v%1 INSTALLER STARTED").arg(v));
+                primary_->setToolTip(QStringLiteral("Finish the installer, then restart finterm."));
+                break;
+            case UpdateService::Stage::Offered:
+                primary_->setText(QStringLiteral("UPDATE v%1 AVAILABLE").arg(v));
+                primary_->setToolTip(
+                    QStringLiteral("finterm %1 is out (you have %2). Click to see what's new and install.")
+                        .arg(v, svc.running_label()));
+                break;
         }
         primary_->show();
         show();

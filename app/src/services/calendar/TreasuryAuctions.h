@@ -28,17 +28,17 @@ namespace finterm::treasury_auctions {
 
 struct Auction {
     QString cusip;
-    QString type;   ///< Bill / Note / Bond (TIPS and FRN are Notes/Bonds with a flag)
-    QString term;   ///< "13-Week", "10-Year" (the ORIGINAL term for a reopening)
-    QString label;  ///< "13W bill", "10Y note (reopening)", "5Y TIPS"
-    QDate date;     ///< competitive close date
-    QDateTime close; ///< ET instant of the competitive close; invalid when not announced
+    QString type;           ///< Bill / Note / Bond (TIPS and FRN are Notes/Bonds with a flag)
+    QString term;           ///< "13-Week", "10-Year" (the ORIGINAL term for a reopening)
+    QString label;          ///< "13W bill", "10Y note (reopening)", "5Y TIPS"
+    QDate date;             ///< competitive close date
+    QDateTime close;        ///< ET instant of the competitive close; invalid when not announced
     bool announced = false; ///< offering size published (false: tentative schedule)
     bool coupon = false;    ///< note or bond
     int years = 0;          ///< original term in whole years (coupons), 0 for bills
     double offering = NAN;  ///< $
     // Results (auctioned only) — NaN when absent.
-    double high_yield = NAN; ///< coupons: high yield %; bills: high discount rate %
+    double high_yield = NAN;      ///< coupons: high yield %; bills: high discount rate %
     double investment_rate = NAN; ///< bills: bond-equivalent rate %
     double bid_to_cover = NAN;
     bool has_result() const { return std::isfinite(high_yield) || std::isfinite(bid_to_cover); }
@@ -75,7 +75,8 @@ inline Auction parse_one(const QJsonObject& o, bool* ok) {
     // the 10-year reopening); a bill is what it is now (a 13-week bill can be
     // a reopened 52-week CUSIP).
     a.term = a.coupon && reopening && !orig.isEmpty() ? orig : o.value(QLatin1String("securityTerm")).toString();
-    a.date = QDateTime::fromString(o.value(QLatin1String("competitiveAuctionCloseDate")).toString(), Qt::ISODate).date();
+    a.date =
+        QDateTime::fromString(o.value(QLatin1String("competitiveAuctionCloseDate")).toString(), Qt::ISODate).date();
     if (!a.date.isValid())
         a.date = QDateTime::fromString(o.value(QLatin1String("auctionDate")).toString(), Qt::ISODate).date();
     if (!a.date.isValid() || a.term.isEmpty())
@@ -94,9 +95,7 @@ inline Auction parse_one(const QJsonObject& o, bool* ok) {
     const bool frn = o.value(QLatin1String("floatingRate")).toString() == QLatin1String("Yes");
     const int n = leading_int(a.term);
     const QString unit = a.coupon ? QStringLiteral("Y") : QStringLiteral("W");
-    const QString what = tips ? QStringLiteral("TIPS")
-                         : frn ? QStringLiteral("FRN")
-                               : a.type.toLower();
+    const QString what = tips ? QStringLiteral("TIPS") : frn ? QStringLiteral("FRN") : a.type.toLower();
     a.label = QStringLiteral("%1%2 %3").arg(n).arg(unit, what);
     if (reopening && a.coupon)
         a.label += QStringLiteral(" (reopening)");
@@ -148,12 +147,13 @@ inline QString money_b(double usd) {
     return QStringLiteral("$%1B").arg(QString::number(usd / 1e9, 'f', usd >= 1e10 ? 0 : 1));
 }
 
-/// "Yield 5.441% · bid-to-cover 2.36" (coupon result: the high yield; bills: "Discount rate …"), "$42B" (announced), "" (tentative).
+/// "Yield 5.441% · bid-to-cover 2.36" (coupon result: the high yield; bills: "Discount rate …"), "$42B" (announced), ""
+/// (tentative).
 inline QString figures(const Auction& a) {
     QStringList parts;
     if (std::isfinite(a.high_yield))
         parts << QStringLiteral("%1 %2%").arg(a.coupon ? QStringLiteral("Yield") : QStringLiteral("Discount rate"),
-                                               QString::number(a.high_yield, 'f', 3));
+                                              QString::number(a.high_yield, 'f', 3));
     if (std::isfinite(a.bid_to_cover))
         parts << QStringLiteral("bid-to-cover %1").arg(QString::number(a.bid_to_cover, 'f', 2));
     if (parts.isEmpty() && a.announced)

@@ -694,9 +694,8 @@ void PortfolioInsightsPanel::run_ai(bool force) {
     }
     auto& llm = ai_chat::LlmService::instance();
     if (!llm.is_configured()) {
-        render_error(ai_content_,
-                     "No LLM configured.\n\nOpen Settings → AI Config, add a provider with an API key, "
-                     "then try again. The Agent Config tab shares the same LLM setup.");
+        render_error(ai_content_, "No LLM configured.\n\nOpen Settings → AI Config, add a provider with an API key, "
+                                  "then try again. The Agent Config tab shares the same LLM setup.");
         return;
     }
 
@@ -754,10 +753,10 @@ void PortfolioInsightsPanel::run_agent(bool force) {
     if (agent_id.isEmpty()) {
         // The placeholder says why there is none (discovering / none runnable).
         const QString why = agent_cb_->currentData(Qt::UserRole + 1).toString();
-        render_error(agent_content_, why.isEmpty()
-                                         ? QStringLiteral("No agent selected.\n\nCreate one in the Agent Config screen, "
-                                                          "then return here.")
-                                         : why);
+        render_error(agent_content_,
+                     why.isEmpty() ? QStringLiteral("No agent selected.\n\nCreate one in the Agent Config screen, "
+                                                    "then return here.")
+                                   : why);
         return;
     }
     if (!force && agent_cache_.contains(agent_id)) {
@@ -766,9 +765,8 @@ void PortfolioInsightsPanel::run_agent(bool force) {
     }
     auto& llm = ai_chat::LlmService::instance();
     if (!llm.is_configured()) {
-        render_error(agent_content_,
-                     "No LLM configured.\n\nOpen Settings → AI Config, add a provider with an API key, "
-                     "then try again.");
+        render_error(agent_content_, "No LLM configured.\n\nOpen Settings → AI Config, add a provider with an API key, "
+                                     "then try again.");
         return;
     }
 

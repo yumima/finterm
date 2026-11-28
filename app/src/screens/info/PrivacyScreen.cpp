@@ -1,7 +1,6 @@
 #include "screens/info/PrivacyScreen.h"
 
 #include "core/config/AppPaths.h"
-
 #include "ui/theme/Theme.h"
 
 #include <QDir>
@@ -106,10 +105,9 @@ PrivacyScreen::PrivacyScreen(QWidget* parent) : QWidget(parent) {
     pvl->addWidget(bullet("Local accounts and login state"));
 
     pvl->addSpacing(4);
-    pvl->addWidget(
-        body_text(QString("Locations: %1/ (data — everything personal is in its user/ folder) and the "
-                          "\"finterm\" settings store (~/.config/finterm/ on Linux).")
-                      .arg(QDir::toNativeSeparators(AppPaths::root()))));
+    pvl->addWidget(body_text(QString("Locations: %1/ (data — everything personal is in its user/ folder) and the "
+                                     "\"finterm\" settings store (~/.config/finterm/ on Linux).")
+                                 .arg(QDir::toNativeSeparators(AppPaths::root()))));
 
     // 3 — Outbound
     pvl->addWidget(section_heading("→", "OUTBOUND TRAFFIC"));

@@ -60,7 +60,8 @@ namespace {
 /// Written by the release workflow / offer_to_json, in both the same.
 void read_build(const QJsonObject& e, Release& out) {
     out.commit = e.value(QStringLiteral("commit")).toString().trimmed().toLower();
-    out.committed = QDateTime::fromString(e.value(QStringLiteral("committed")).toString().trimmed(), Qt::ISODate).toUTC();
+    out.committed =
+        QDateTime::fromString(e.value(QStringLiteral("committed")).toString().trimmed(), Qt::ISODate).toUTC();
 }
 } // namespace
 

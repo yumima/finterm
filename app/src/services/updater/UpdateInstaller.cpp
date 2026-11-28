@@ -1,13 +1,13 @@
 #include "services/updater/UpdateInstaller.h"
 
-#include "core/util/ChildEnvironment.h"
 #include "core/config/AppPaths.h"
 #include "core/config/BuildInfo.h"
-#include "core/config/ProfileManager.h"
 #include "core/config/LayoutMigrations.h"
-#include "core/setup/SetupPaths.h"
+#include "core/config/ProfileManager.h"
 #include "core/logging/Logger.h"
 #include "core/network/ProxySettings.h"
+#include "core/setup/SetupPaths.h"
+#include "core/util/ChildEnvironment.h"
 #include "services/updater/UpdatePolicy.h"
 
 #include <QCoreApplication>
@@ -80,8 +80,8 @@ bool helper_alive(qint64 pid, const QDateTime& at) {
     if (::kill(pid_t(pid), 0) != 0)
         return false;
     QProcess ps;
-    ps.start(QStringLiteral("ps"), {QStringLiteral("-o"), QStringLiteral("command="), QStringLiteral("-p"),
-                                    QString::number(pid)});
+    ps.start(QStringLiteral("ps"),
+             {QStringLiteral("-o"), QStringLiteral("command="), QStringLiteral("-p"), QString::number(pid)});
     if (!ps.waitForFinished(2000))
         return true; // can't tell: assume it is
     return ps.readAllStandardOutput().contains("apply-update");
@@ -317,12 +317,24 @@ bool launch_helper(const Target& t, const QString& staged, const QString& from, 
 #if defined(Q_OS_WIN)
         program = windows_powershell();
 #endif
-        args = {QStringLiteral("-NoProfile"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
-                QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"),       QStringLiteral("-File"),
-                QDir::toNativeSeparators(script), QStringLiteral("-AppPid"),     pid,
-                QStringLiteral("-InstallDir"),  t.target,                        QStringLiteral("-Previous"),
-                t.previous,                     QStringLiteral("-Status"),       QDir::toNativeSeparators(status_path()),
-                QStringLiteral("-From"),        from,                            QStringLiteral("-To"),
+        args = {QStringLiteral("-NoProfile"),
+                QStringLiteral("-ExecutionPolicy"),
+                QStringLiteral("Bypass"),
+                QStringLiteral("-WindowStyle"),
+                QStringLiteral("Hidden"),
+                QStringLiteral("-File"),
+                QDir::toNativeSeparators(script),
+                QStringLiteral("-AppPid"),
+                pid,
+                QStringLiteral("-InstallDir"),
+                t.target,
+                QStringLiteral("-Previous"),
+                t.previous,
+                QStringLiteral("-Status"),
+                QDir::toNativeSeparators(status_path()),
+                QStringLiteral("-From"),
+                from,
+                QStringLiteral("-To"),
                 to};
         if (!rollback)
             args << QStringLiteral("-Package") << QDir::toNativeSeparators(staged);
@@ -406,7 +418,8 @@ std::optional<QJsonObject> take_status() {
     // …from the version it left in place: an AppImage reopened while the
     // helper worked still runs the one before.
     const bool ok = s->value(QStringLiteral("ok")).toBool();
-    if (!update_policy::same_release(s->value(ok ? QStringLiteral("to") : QStringLiteral("from")).toString(), running_id()))
+    if (!update_policy::same_release(s->value(ok ? QStringLiteral("to") : QStringLiteral("from")).toString(),
+                                     running_id()))
         return std::nullopt;
     QFile::remove(status_path());
     return s;
@@ -484,7 +497,8 @@ bool boot_check() {
     // previous one back and run it.
     LOG_ERROR("UpdateInstaller", QString("finterm %1 failed to start twice — rolling back to %2")
                                      .arg(to, pending->value(QStringLiteral("from")).toString()));
-    const Target t{pending->value(QStringLiteral("kind")).toString(), pending->value(QStringLiteral("target")).toString(),
+    const Target t{pending->value(QStringLiteral("kind")).toString(),
+                   pending->value(QStringLiteral("target")).toString(),
                    pending->value(QStringLiteral("previous")).toString(), QString()};
     // The record stays until the restored version starts (running == from,
     // above): a rollback that could not be done is tried once more, then this
@@ -515,8 +529,8 @@ bool boot_check() {
             return false;
         }
         if (const QString err = data_upgrade::restore_for_rollback(data); !err.isEmpty()) {
-            LOG_ERROR("UpdateInstaller", "No rollback now: the data this version upgraded could not be put back: " +
-                                             err);
+            LOG_ERROR("UpdateInstaller",
+                      "No rollback now: the data this version upgraded could not be put back: " + err);
             return false;
         }
         // And the data layout version, if this build raised it.

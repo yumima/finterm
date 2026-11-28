@@ -1,12 +1,12 @@
 // LlmConfigSection.cpp — LLM provider configuration panel (Qt port)
 
-#include "screens/settings/EnginePanel.h"
 #include "screens/settings/LlmConfigSection.h"
 
 #include "ai_chat/HearthService.h"
 #include "ai_chat/LlmService.h"
 #include "core/logging/Logger.h"
 #include "network/http/HttpClient.h"
+#include "screens/settings/EnginePanel.h"
 #include "storage/repositories/LlmConfigRepository.h"
 #include "storage/repositories/LlmProfileRepository.h"
 #include "storage/repositories/SettingsRepository.h"
@@ -466,8 +466,8 @@ QWidget* LlmConfigSection::build_form_panel() {
     web_search_check_->setToolTip("The chat can see your portfolio. With this on, what the model searches for leaves\n"
                                   "this computer, and a web page it reads could try to make it send more.\n"
                                   "A figure found only on the web is still taken out of the answer.");
-    web_search_check_->setChecked(
-        SettingsRepository::instance().get(ai_chat::kWebSearchSetting, "false").value() == "true");
+    web_search_check_->setChecked(SettingsRepository::instance().get(ai_chat::kWebSearchSetting, "false").value() ==
+                                  "true");
     connect(web_search_check_, &QCheckBox::toggled, this, [this](bool on) {
         if (auto r = SettingsRepository::instance().set(ai_chat::kWebSearchSetting, on ? "true" : "false", "ai");
             r.is_err()) {

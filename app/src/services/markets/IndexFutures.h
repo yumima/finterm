@@ -4,12 +4,12 @@
 
 #include <QDate>
 #include <QDateTime>
-#include <QTime>
-#include <QTimeZone>
 #include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTime>
+#include <QTimeZone>
 
 #include <cmath>
 #include <functional>
@@ -40,15 +40,15 @@ const IndexFuture* index_future_for(const QString& index);
 
 struct IndexFutureQuote {
     QString index;
-    QString contract;  // the contract month quoted, "ESZ26.CME"
-    double price = 0;  // last print
-    double change = 0; // since the previous close
+    QString contract;                                      // the contract month quoted, "ESZ26.CME"
+    double price = 0;                                      // last print
+    double change = 0;                                     // since the previous close
     double pct = std::numeric_limits<double>::quiet_NaN(); // NaN = pending (see is_pending)
     /// Pending because Yahoo REFUSED the quote (rate limit) — not declined on
     /// purpose (dead feed, waiting for the reopen). Only a refusal keeps the
     /// number the stream already filled; a declined row goes back to a dash.
     bool refused = false;
-    QString reason; ///< why a pending row has no number (the daemon's words)
+    QString reason;       ///< why a pending row has no number (the daemon's words)
     double ref_price = 0; // the contract's previous close (Yahoo's own "previous close")
     QDate session_date;   // the CME trading day of the last print — the close is the one before it
     qint64 ts = 0;        // end of the last bar

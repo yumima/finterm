@@ -1,8 +1,8 @@
 #pragma once
-#include "ui/RenderCoalescer.h"
 #include "screens/dashboard/widgets/BaseWidget.h"
 #include "services/markets/IndexFutures.h"
 #include "services/markets/MarketDataService.h"
+#include "ui/RenderCoalescer.h"
 #include "ui/tables/DataTable.h"
 
 #include <QHash>

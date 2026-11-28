@@ -3,7 +3,6 @@
 #include "core/symbol/SymbolContext.h"
 #include "core/symbol/SymbolDragSource.h"
 #include "core/symbol/SymbolGroupRegistry.h"
-
 #include "screens/markets/MarketChartDialog.h"
 #include "services/markets/MarketDataService.h"
 #include "services/pushpins/PushpinService.h"

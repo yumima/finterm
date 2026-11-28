@@ -62,7 +62,7 @@ class FinnhubService : public QObject {
     // ── Cache TTLs ───────────────────────────────────────────────────────────
     // All Finnhub endpoints we use return slow-moving data; generous TTLs
     // keep network load light without sacrificing freshness.
-    static constexpr int kRecTrendsTtlSec = 86400;  // 24h — monthly bucket
+    static constexpr int kRecTrendsTtlSec = 86400; // 24h — monthly bucket
 };
 
 } // namespace finterm::services::finnhub

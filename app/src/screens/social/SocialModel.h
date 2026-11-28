@@ -75,7 +75,7 @@ struct Channel {
     bool configured = false;
     bool manual = false;
     QString account;
-    QString error;     ///< e.g. keyring unavailable — "could not look", not "not configured"
+    QString error; ///< e.g. keyring unavailable — "could not look", not "not configured"
     /// The backend's switch (social_post.ENABLED_NETWORKS): a network not
     /// enabled is listed as "coming soon" and can't be selected or connected.
     bool enabled = false;
@@ -161,8 +161,9 @@ inline QString brief_header(const Brief& b) {
     QStringList parts{QStringLiteral("Weekly brief")};
     if (!b.loaded)
         return parts.first();
-    parts << b.issue << QStringLiteral("%1 %2").arg(b.count).arg(b.count == 1 ? QStringLiteral("company")
-                                                                                : QStringLiteral("companies"));
+    parts << b.issue
+          << QStringLiteral("%1 %2").arg(b.count).arg(b.count == 1 ? QStringLiteral("company")
+                                                                   : QStringLiteral("companies"));
     const QDate d = QDate::fromString(b.date, Qt::ISODate);
     if (d.isValid())
         parts << QLocale(QLocale::English).toString(d, QStringLiteral("ddd d MMM yyyy"));
@@ -256,7 +257,9 @@ inline int post_length(const QString& text, int url_cost, bool x_weighted = fals
 }
 
 /// What is posted: the backend strips the text before it posts.
-inline QString text_to_post(const QString& text) { return text.trimmed(); }
+inline QString text_to_post(const QString& text) {
+    return text.trimmed();
+}
 
 inline int channel_length(const Channel& c, const QString& text) {
     return post_length(text_to_post(text), c.url_cost, c.network == QLatin1String("x"));
@@ -294,19 +297,20 @@ inline Preflight preflight(const Brief& b, const Channel* channel, const QString
                                         : QStringLiteral("the published issue is not loaded");
 
     p.checks.append({QStringLiteral("Issue page is live"), have && b.page_live,
-                     !have ? not_loaded
-                           : b.page_live ? b.url : QStringLiteral("the page does not show this issue yet")});
+                     !have         ? not_loaded
+                     : b.page_live ? b.url
+                                   : QStringLiteral("the page does not show this issue yet")});
     p.checks.append({QStringLiteral("Issue is this week's"), have && b.current_week,
-                     !have ? not_loaded
+                     !have            ? not_loaded
                      : b.current_week ? b.issue
                                       : QStringLiteral("%1 is not the current week's issue").arg(b.issue)});
     const QString ref = b.posted.value(network);
     p.checks.append({QStringLiteral("Not yet posted to %1").arg(net), have && ref.isEmpty(),
-                     !have ? not_loaded
+                     !have           ? not_loaded
                      : ref.isEmpty() ? QString()
                                      : QStringLiteral("already posted (%1)").arg(ref)});
     p.checks.append({QStringLiteral("Links to the issue page"), have && body.contains(b.url),
-                     !have ? not_loaded
+                     !have                  ? not_loaded
                      : body.contains(b.url) ? QString()
                                             : QStringLiteral("the text must keep %1").arg(b.url)});
     if (!channel || channel->limit <= 0) {
@@ -322,10 +326,10 @@ inline Preflight preflight(const Brief& b, const Channel* channel, const QString
     const bool connected =
         channel && channel->enabled && channel->configured && !channel->manual && channel->error.isEmpty();
     p.checks.append({QStringLiteral("%1 connected").arg(net), connected,
-                     !channel             ? QStringLiteral("channels not loaded yet")
-                     : !channel->enabled  ? QStringLiteral("not enabled yet — coming soon")
-                     : !channel->error.isEmpty() ? channel->error
-                     : !connected         ? QStringLiteral("not connected")
+                     !channel                     ? QStringLiteral("channels not loaded yet")
+                     : !channel->enabled          ? QStringLiteral("not enabled yet — coming soon")
+                     : !channel->error.isEmpty()  ? channel->error
+                     : !connected                 ? QStringLiteral("not connected")
                      : channel->account.isEmpty() ? QStringLiteral("connected")
                                                   : account_label(channel->account)});
     return p;
@@ -432,10 +436,10 @@ struct LaunchTarget {
     QString community; ///< "r/algotrading", "Show HN"
     QString kind;      ///< "text" | "link"
     QString title;
-    QString body;          ///< text posts
-    QString url;           ///< link posts
-    QString first_comment; ///< posted by hand right after, where the plan says so
-    QStringList notes;     ///< the community's rules / how to post it
+    QString body;              ///< text posts
+    QString url;               ///< link posts
+    QString first_comment;     ///< posted by hand right after, where the plan says so
+    QStringList notes;         ///< the community's rules / how to post it
     bool needs_issue = false;  ///< the draft carries this week's table
     bool data_missing = false; ///< ...which could not be filled
     QString issue;             ///< the issue the table came from
@@ -500,7 +504,9 @@ inline LaunchSet parse_launch(const QJsonObject& o) {
 }
 
 /// The longest title each site takes (HN cuts at 80).
-inline int title_limit(const QString& network) { return network == QLatin1String("hackernews") ? 80 : 300; }
+inline int title_limit(const QString& network) {
+    return network == QLatin1String("hackernews") ? 80 : 300;
+}
 
 inline QString reddit_sub(const QString& community) {
     return community.startsWith(QLatin1String("r/")) ? community.mid(2) : community;

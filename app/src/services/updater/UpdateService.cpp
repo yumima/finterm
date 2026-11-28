@@ -76,9 +76,9 @@ UpdateService::UpdateService(QObject* parent) : QObject(parent) {
     if (in_place_) {
         const auto saved = update_policy::offer_from_json(QSettings().value(kOfferKey).toByteArray());
         const bool wanted = update_policy::supersedes(saved, running());
-        update_install::sweep_stale(*in_place_, wanted ? update_install::staged_path(*in_place_, saved.id(),
-                                                                                    localized(saved).download_url)
-                                                       : QString());
+        update_install::sweep_stale(
+            *in_place_,
+            wanted ? update_install::staged_path(*in_place_, saved.id(), localized(saved).download_url) : QString());
     }
     // A staged update goes in when the app quits.
     connect(qApp, &QCoreApplication::aboutToQuit, this, &UpdateService::apply_on_quit);
@@ -175,8 +175,7 @@ void UpdateService::restore_saved_offer() {
     if (stage() == Stage::Handed)
         return; // this process's installer is out: keep what the user is finishing
     const auto saved = update_policy::offer_from_json(QSettings().value(kOfferKey).toByteArray());
-    if (saved.version.isEmpty() ||
-        !update_policy::supersedes(saved, running())) {
+    if (saved.version.isEmpty() || !update_policy::supersedes(saved, running())) {
         // Installed since, pulled from the manifest by another profile's
         // check, or unusable: nothing to show (set_offer drops the note too).
         set_offer({});
@@ -264,9 +263,9 @@ void UpdateService::check_for_updates(bool interactive) {
     }
 
     checking_ = true;
-    LOG_INFO("UpdateService", QString("Checking for updates (%1) — platform=%2, local=%3, manifest=%4")
-                                  .arg(interactive_ ? "on request" : "automatic", platform_key, local_version,
-                                       manifest_url_));
+    LOG_INFO("UpdateService",
+             QString("Checking for updates (%1) — platform=%2, local=%3, manifest=%4")
+                 .arg(interactive_ ? "on request" : "automatic", platform_key, local_version, manifest_url_));
 
     QNetworkRequest req{QUrl(manifest_url_)};
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -316,8 +315,9 @@ void UpdateService::on_manifest_reply_finished() {
     if (result == update_policy::ManifestResult::Incomplete) {
         // A broken release manifest: retried hourly like an unreachable one,
         // so a fix published minutes later is picked up.
-        LOG_WARN("UpdateService", QString("Manifest entry for '%1' is missing latest-version or download-url")
-                                      .arg(current_platform_key()));
+        LOG_WARN(
+            "UpdateService",
+            QString("Manifest entry for '%1' is missing latest-version or download-url").arg(current_platform_key()));
         if (interactive_)
             show_error(QStringLiteral("The update manifest is malformed."));
         finish_check(false);
@@ -328,8 +328,8 @@ void UpdateService::on_manifest_reply_finished() {
     QSettings().setValue(kLastCheckKey, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
 
     if (result == update_policy::ManifestResult::NoEntry) {
-        LOG_INFO("UpdateService", QString("Manifest has no entry for '%1' — no update available")
-                                      .arg(current_platform_key()));
+        LOG_INFO("UpdateService",
+                 QString("Manifest has no entry for '%1' — no update available").arg(current_platform_key()));
         set_offer({});
         if (interactive_)
             QMessageBox::information(dialog_parent(), QStringLiteral("finterm"),
@@ -339,8 +339,7 @@ void UpdateService::on_manifest_reply_finished() {
     }
     const QString local_version = QApplication::applicationVersion();
     if (!update_policy::supersedes(entry, running())) {
-        LOG_INFO("UpdateService",
-                 QString("Already up to date — local=%1, remote=%2").arg(running().id(), entry.id()));
+        LOG_INFO("UpdateService", QString("Already up to date — local=%1, remote=%2").arg(running().id(), entry.id()));
         set_offer({});
         if (interactive_) {
             QMessageBox::information(dialog_parent(), QStringLiteral("finterm"),
@@ -375,13 +374,14 @@ update_policy::Offer UpdateService::localized(update_policy::Offer offer) const 
 
 void UpdateService::set_offer(const update_policy::Offer& offer) {
     const update_policy::Offer here = localized(offer);
-    const bool changed = here.id() != offer_.id() || here.download_url != offer_.download_url ||
-                         here.sha256 != offer_.sha256;
+    const bool changed =
+        here.id() != offer_.id() || here.download_url != offer_.download_url || here.sha256 != offer_.sha256;
     offer_ = here;
     // A release without the package is the installer the user runs.
-    in_place_ = target_ && target_->kind == QLatin1String("ifw") && offer.inplace_url.isEmpty() && !offer.version.isEmpty()
-                    ? std::nullopt
-                    : target_;
+    in_place_ =
+        target_ && target_->kind == QLatin1String("ifw") && offer.inplace_url.isEmpty() && !offer.version.isEmpty()
+            ? std::nullopt
+            : target_;
     QSettings settings;
     if (offer.version.isEmpty())
         settings.remove(kOfferKey);
@@ -504,11 +504,10 @@ void UpdateService::prompt_install() {
     box.setWindowTitle(QStringLiteral("Update Available"));
     box.setIcon(QMessageBox::Information);
     box.setText(prompt);
-    QPushButton* install_btn = box.addButton(in_place_ ? QStringLiteral("Download") : QStringLiteral("Download && Install"),
-                                             QMessageBox::AcceptRole);
-    QPushButton* release_btn = offer.open_url.isEmpty()
-                                   ? nullptr
-                                   : box.addButton(QStringLiteral("View Release Notes"), QMessageBox::HelpRole);
+    QPushButton* install_btn = box.addButton(
+        in_place_ ? QStringLiteral("Download") : QStringLiteral("Download && Install"), QMessageBox::AcceptRole);
+    QPushButton* release_btn =
+        offer.open_url.isEmpty() ? nullptr : box.addButton(QStringLiteral("View Release Notes"), QMessageBox::HelpRole);
     box.addButton(QMessageBox::Cancel);
     box.setDefaultButton(install_btn);
     prompt_open_ = true;
@@ -596,7 +595,8 @@ void UpdateService::restart_now() {
         return;
     }
     if (update_install::helper_in_flight()) {
-        show_error(QStringLiteral("Another finterm is putting an update in. Quit finterm and start it again to use it."));
+        show_error(
+            QStringLiteral("Another finterm is putting an update in. Quit finterm and start it again to use it."));
         return;
     }
     if (blocked_by_other_instance()) {

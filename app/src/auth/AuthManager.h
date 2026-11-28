@@ -48,7 +48,6 @@ class AuthManager : public QObject {
     /// on_done reports failure, so keyring, auth.db and session stay in step.
     void regenerate_api_key(std::function<void(bool, const QString&)> on_done = {});
 
-
   signals:
     void auth_state_changed();
     void login_succeeded();

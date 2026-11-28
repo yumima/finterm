@@ -24,12 +24,12 @@ namespace finterm::install {
 
 /// Where things go. From the environment in the app; a test builds its own.
 struct Env {
-    QString home;           ///< $HOME
-    QString data_home;      ///< $XDG_DATA_HOME, or ~/.local/share
-    QString package;        ///< what is running: the AppImage file / the .app bundle; "" when not a package
-    QString package_icon;   ///< Linux: an icon inside the running image, "" when none
-    QString version;        ///< this build's version
-    QString built;          ///< this build's commit time (ISO, UTC); "" for a dev build — tells two builds of one version apart
+    QString home;         ///< $HOME
+    QString data_home;    ///< $XDG_DATA_HOME, or ~/.local/share
+    QString package;      ///< what is running: the AppImage file / the .app bundle; "" when not a package
+    QString package_icon; ///< Linux: an icon inside the running image, "" when none
+    QString version;      ///< this build's version
+    QString built; ///< this build's commit time (ISO, UTC); "" for a dev build — tells two builds of one version apart
     bool system_apps_writable = true; ///< macOS: /Applications can be written
 };
 
@@ -42,10 +42,10 @@ QString install_path(const Env& env);
 enum class Found { Nothing, Older, Same, Newer, Unknown };
 
 struct State {
-    QString path;            ///< install_path()
-    bool installed = false;  ///< something is there
-    QString version;         ///< its version, "" when it can't be told
-    QString built;           ///< its commit time when recorded (see Env::built), else ""
+    QString path;           ///< install_path()
+    bool installed = false; ///< something is there
+    QString version;        ///< its version, "" when it can't be told
+    QString built;          ///< its commit time when recorded (see Env::built), else ""
     Found found = Found::Nothing;
     bool running_installed = false; ///< this process is that install
     bool foreign_launcher = false;  ///< Linux: a finterm.desktop that isn't ours (e.g. finterm.sh install)
@@ -70,10 +70,10 @@ struct Options {
 
 struct Result {
     bool ok = false;
-    QString installed;   ///< the installed file / bundle
-    QStringList done;    ///< one line per step, for the log and --install's report
-    QString error;       ///< why it stopped (nothing half-done is left behind)
-    QString warning;     ///< installed, but this is missing (the menu entry, the command)
+    QString installed; ///< the installed file / bundle
+    QStringList done;  ///< one line per step, for the log and --install's report
+    QString error;     ///< why it stopped (nothing half-done is left behind)
+    QString warning;   ///< installed, but this is missing (the menu entry, the command)
 };
 
 /// Put the running package in place (replacing an older or same version),

@@ -102,8 +102,7 @@ void fetch_index_futures(const QStringList& indices, QObject* ctx,
                     f.change = o.value(QStringLiteral("change")).toDouble();
                     f.pct = o.value(QStringLiteral("pct")).toDouble();
                     f.ref_price = o.value(QStringLiteral("ref_price")).toDouble();
-                    f.session_date =
-                        QDate::fromString(o.value(QStringLiteral("session_date")).toString(), Qt::ISODate);
+                    f.session_date = QDate::fromString(o.value(QStringLiteral("session_date")).toString(), Qt::ISODate);
                     f.ts = static_cast<qint64>(o.value(QStringLiteral("ts")).toDouble());
                     // The daemon already refuses stale prints and missing
                     // closes; this only guards the shape. A last print from
@@ -121,13 +120,14 @@ void fetch_index_futures(const QStringList& indices, QObject* ctx,
 
 QString index_future_tooltip(const IndexFutureQuote& q, const QString& label) {
     const auto* f = index_future_for(q.index);
-    QString s = QStringLiteral("%1 futures — %2 (%3)\n\n"
-                               "Last %4 at %5\n"
-                               "Previous close %6 (before the %7 session)\n"
-                               "Change %8%9 (%10%11%)")
-                    .arg(label, contract_label(q), f ? f->name : q.contract, px(q.price), when_et(q.ts),
-                         px(q.ref_price), q.session_date.toString(QStringLiteral("ddd d MMM")), q.change >= 0 ? "+" : "−")
-                    .arg(px(std::abs(q.change)), q.pct >= 0 ? "+" : "−", QString::number(std::abs(q.pct), 'f', 2));
+    QString s =
+        QStringLiteral("%1 futures — %2 (%3)\n\n"
+                       "Last %4 at %5\n"
+                       "Previous close %6 (before the %7 session)\n"
+                       "Change %8%9 (%10%11%)")
+            .arg(label, contract_label(q), f ? f->name : q.contract, px(q.price), when_et(q.ts), px(q.ref_price),
+                 q.session_date.toString(QStringLiteral("ddd d MMM")), q.change >= 0 ? "+" : "−")
+            .arg(px(std::abs(q.change)), q.pct >= 0 ? "+" : "−", QString::number(std::abs(q.pct), 'f', 2));
     if (q.index == QLatin1String("^IXIC"))
         s += QStringLiteral("\n\nThe Composite has no future; the Nasdaq-100 future stands in for it.");
     if (q.index == QLatin1String("^N225"))
@@ -139,8 +139,7 @@ QString index_future_tooltip(const IndexFutureQuote& q, const QString& label) {
 QString index_future_unavailable_tooltip(const QString& index, const QString& label) {
     if (!index_future_for(index))
         return QStringLiteral("%1 has no futures quote: the data feed carries no future for this index.").arg(label);
-    return QStringLiteral("%1 futures: no reliable reading right now (still fetching, or a feed gap).")
-        .arg(label);
+    return QStringLiteral("%1 futures: no reliable reading right now (still fetching, or a feed gap).").arg(label);
 }
 
 } // namespace finterm::services

@@ -85,7 +85,8 @@ class CorrelationMatrix : public QWidget {
         const QColor pos(220, 70, 60), neg(50, 120, 220), mid(ui::colors::BG_RAISED());
         const double a = std::min(1.0, std::abs(v));
         const QColor& to = v >= 0 ? pos : neg;
-        return QColor::fromRgbF(mid.redF() + (to.redF() - mid.redF()) * a, mid.greenF() + (to.greenF() - mid.greenF()) * a,
+        return QColor::fromRgbF(mid.redF() + (to.redF() - mid.redF()) * a,
+                                mid.greenF() + (to.greenF() - mid.greenF()) * a,
                                 mid.blueF() + (to.blueF() - mid.blueF()) * a);
     }
 
@@ -153,23 +154,23 @@ class CorrelationMatrix : public QWidget {
         }
         setCursor(Qt::PointingHandCursor);
         const double v = r.value(i).value(j, cnd::kNaN);
-        QToolTip::showText(e->globalPosition().toPoint(),
-                           QStringLiteral("<b>%1 vs %2</b><br>%3-day correlation of daily changes: %4<br>"
-                                          "<i>Click for the rolling correlation</i>")
-                               .arg(labels[i].toHtmlEscaped(), labels[j].toHtmlEscaped())
-                               .arg(window)
-                               .arg(std::isfinite(v) ? QString::number(v, 'f', 3)
-                                                     : QStringLiteral("— (too few common days yet)")),
-                           this);
+        QToolTip::showText(
+            e->globalPosition().toPoint(),
+            QStringLiteral("<b>%1 vs %2</b><br>%3-day correlation of daily changes: %4<br>"
+                           "<i>Click for the rolling correlation</i>")
+                .arg(labels[i].toHtmlEscaped(), labels[j].toHtmlEscaped())
+                .arg(window)
+                .arg(std::isfinite(v) ? QString::number(v, 'f', 3) : QStringLiteral("— (too few common days yet)")),
+            this);
     }
 
     void mouseReleaseEvent(QMouseEvent* e) override {
         const auto [i, j] = hit(e->position().toPoint());
         if (e->button() != Qt::LeftButton || i < 0 || i == j)
             return;
-        MarketChartDialog::show_for(pair_symbol(i, j),
-                                    QStringLiteral("%1 vs %2 · %3-day correlation").arg(labels[i], labels[j]).arg(window),
-                                    this);
+        MarketChartDialog::show_for(
+            pair_symbol(i, j), QStringLiteral("%1 vs %2 · %3-day correlation").arg(labels[i], labels[j]).arg(window),
+            this);
     }
 
   private:

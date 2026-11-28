@@ -713,407 +713,411 @@ void PortfolioService::build_summary(const QString& portfolio_id, const QVector<
     // Use QPointer for safe async callback (P8)
     QPointer<PortfolioService> self = this;
 
-    MarketDataService::instance().fetch_quotes(fetch_symbols, [self, portfolio_id, assets, port_ccy,
-                                                               portfolio](bool ok, QVector<QuoteData> quotes, const QString& /*err: the last-known fallback below covers a refusal*/) {
-        if (!self)
-            return;
+    MarketDataService::instance().fetch_quotes(
+        fetch_symbols, [self, portfolio_id, assets, port_ccy,
+                        portfolio](bool ok, QVector<QuoteData> quotes,
+                                   const QString& /*err: the last-known fallback below covers a refusal*/) {
+            if (!self)
+                return;
 
-        // Build quote lookup
-        QHash<QString, QuoteData> quote_map;
-        if (ok) {
-            for (const auto& q : quotes)
-                quote_map[q.symbol] = q;
-        }
-
-        // Last-known fallback for holdings the live fetch didn't cover. A quote
-        // fetch legitimately comes back empty for an established holding —
-        // Yahoo rate-limits once enough refresh ticks accumulate across the
-        // app, or a symbol hits a transient data hole — leaving ok=true with no
-        // quote for that symbol (a price<=0 partial counts the same). Without a
-        // fallback the loop below dropped to avg_buy_price, which silently
-        // collapses BOTH unrealized P&L (market_value == cost_basis ⇒ 0) and
-        // day-change (⇒ 0) to zero, overwriting the good numbers the user was
-        // watching. Recover the last-known price/day-change from the durable 7d
-        // `market_last:` cache (the same store refresh_summary_prices_from_
-        // market_last() trusts) so a momentary fetch failure shows slightly-
-        // stale truth instead of zeros. Only queried for the symbols actually
-        // missing, so the common all-fresh path pays nothing.
-        QHash<QString, QuoteData> last_known;
-        // Symbols whose last-known entry was written before today: the price
-        // is still the last real print, but its change/change_pct belong to
-        // that older session and must not be presented as today's move.
-        QSet<QString> last_known_change_stale;
-        // ...and those written today by another fresh quote: current.
-        QSet<QString> last_known_current;
-        {
-            QStringList missing;
-            for (const auto& a : assets) {
-                const auto it = quote_map.constFind(a.symbol);
-                if (it == quote_map.constEnd() || it->price <= 0)
-                    missing.append(a.symbol);
+            // Build quote lookup
+            QHash<QString, QuoteData> quote_map;
+            if (ok) {
+                for (const auto& q : quotes)
+                    quote_map[q.symbol] = q;
             }
-            if (!missing.isEmpty()) {
-                QStringList keys;
-                keys.reserve(missing.size());
-                for (const auto& s : missing)
-                    keys.append(QStringLiteral("market_last:") + s);
-                const QHash<QString, finterm::CacheManager::Aged> hits =
-                    finterm::CacheManager::instance().multi_get_aged(keys);
-                const QDate today_local = QDate::currentDate();
-                for (auto it = hits.cbegin(); it != hits.cend(); ++it) {
-                    // Key off the cache key suffix (== the asset symbol we
-                    // queried), NOT the payload's "symbol" field — the daemon
-                    // echoes whatever Yahoo returns, which can differ in case /
-                    // normalisation from the DB-uppercased asset symbol the
-                    // holding loop below looks up with. Mirrors how
-                    // hydrate_quotes_from_cache() strips the prefix.
-                    const QString sym = it.key().mid(sizeof("market_last:") - 1);
-                    if (sym.isEmpty())
-                        continue;
-                    const QJsonObject o = QJsonDocument::fromJson(it.value().value.toUtf8()).object();
-                    if (o.isEmpty())
-                        continue;
-                    if (!it.value().written_at.isValid() || it.value().written_at.toLocalTime().date() != today_local)
-                        last_known_change_stale.insert(sym);
-                    if (portfolio::is_current_print(it.value().written_at))
-                        last_known_current.insert(sym);
-                    QuoteData qd{};
-                    qd.price = o.value("price").toDouble();
-                    qd.change = o.value("change").toDouble();
-                    qd.change_pct = o.value("change_pct").toDouble();
-                    qd.high = o.value("high").toDouble();
-                    qd.low = o.value("low").toDouble();
-                    qd.volume = o.value("volume").toDouble();
-                    last_known[sym] = qd;
+
+            // Last-known fallback for holdings the live fetch didn't cover. A quote
+            // fetch legitimately comes back empty for an established holding —
+            // Yahoo rate-limits once enough refresh ticks accumulate across the
+            // app, or a symbol hits a transient data hole — leaving ok=true with no
+            // quote for that symbol (a price<=0 partial counts the same). Without a
+            // fallback the loop below dropped to avg_buy_price, which silently
+            // collapses BOTH unrealized P&L (market_value == cost_basis ⇒ 0) and
+            // day-change (⇒ 0) to zero, overwriting the good numbers the user was
+            // watching. Recover the last-known price/day-change from the durable 7d
+            // `market_last:` cache (the same store refresh_summary_prices_from_
+            // market_last() trusts) so a momentary fetch failure shows slightly-
+            // stale truth instead of zeros. Only queried for the symbols actually
+            // missing, so the common all-fresh path pays nothing.
+            QHash<QString, QuoteData> last_known;
+            // Symbols whose last-known entry was written before today: the price
+            // is still the last real print, but its change/change_pct belong to
+            // that older session and must not be presented as today's move.
+            QSet<QString> last_known_change_stale;
+            // ...and those written today by another fresh quote: current.
+            QSet<QString> last_known_current;
+            {
+                QStringList missing;
+                for (const auto& a : assets) {
+                    const auto it = quote_map.constFind(a.symbol);
+                    if (it == quote_map.constEnd() || it->price <= 0)
+                        missing.append(a.symbol);
+                }
+                if (!missing.isEmpty()) {
+                    QStringList keys;
+                    keys.reserve(missing.size());
+                    for (const auto& s : missing)
+                        keys.append(QStringLiteral("market_last:") + s);
+                    const QHash<QString, finterm::CacheManager::Aged> hits =
+                        finterm::CacheManager::instance().multi_get_aged(keys);
+                    const QDate today_local = QDate::currentDate();
+                    for (auto it = hits.cbegin(); it != hits.cend(); ++it) {
+                        // Key off the cache key suffix (== the asset symbol we
+                        // queried), NOT the payload's "symbol" field — the daemon
+                        // echoes whatever Yahoo returns, which can differ in case /
+                        // normalisation from the DB-uppercased asset symbol the
+                        // holding loop below looks up with. Mirrors how
+                        // hydrate_quotes_from_cache() strips the prefix.
+                        const QString sym = it.key().mid(sizeof("market_last:") - 1);
+                        if (sym.isEmpty())
+                            continue;
+                        const QJsonObject o = QJsonDocument::fromJson(it.value().value.toUtf8()).object();
+                        if (o.isEmpty())
+                            continue;
+                        if (!it.value().written_at.isValid() ||
+                            it.value().written_at.toLocalTime().date() != today_local)
+                            last_known_change_stale.insert(sym);
+                        if (portfolio::is_current_print(it.value().written_at))
+                            last_known_current.insert(sym);
+                        QuoteData qd{};
+                        qd.price = o.value("price").toDouble();
+                        qd.change = o.value("change").toDouble();
+                        qd.change_pct = o.value("change_pct").toDouble();
+                        qd.high = o.value("high").toDouble();
+                        qd.low = o.value("low").toDouble();
+                        qd.volume = o.value("volume").toDouble();
+                        last_known[sym] = qd;
+                    }
                 }
             }
-        }
 
-        portfolio::PortfolioSummary summary;
-        summary.portfolio = portfolio;
-        summary.holdings.reserve(assets.size());
+            portfolio::PortfolioSummary summary;
+            summary.portfolio = portfolio;
+            summary.holdings.reserve(assets.size());
 
-        // Instrument → portfolio-currency multiplier. Unknown currency or a
-        // missing rate returns nullopt; the holding then enters the totals at
-        // face value and the summary is flagged approximate — a wrong-but-
-        // flagged total beats a silently wrong one.
-        const auto fx_rate_for = [&quote_map, &port_ccy](const QString& symbol) -> std::optional<double> {
-            const QString raw = cached_symbol_currency(symbol);
-            if (raw.isEmpty())
-                return std::nullopt; // currency still being discovered
-            const auto [pair, factor] = portfolio::fx_pair_for(raw, port_ccy);
-            if (pair.isEmpty())
-                return factor; // same currency (factor folds GBp → GBP)
-            if (const auto it = quote_map.constFind(pair); it != quote_map.constEnd() && it->price > 0)
-                return factor * it->price;
-            // Last known pair rate — FX closes barely move vs equity risk, and
-            // a slightly stale rate beats a face-value cross-currency sum.
-            const auto ml = finterm::CacheManager::instance().try_get(QStringLiteral("market_last:") + pair);
-            if (ml) {
-                const double px = QJsonDocument::fromJson(ml->toUtf8()).object().value("price").toDouble();
-                if (px > 0)
-                    return factor * px;
-            }
-            return std::nullopt;
-        };
+            // Instrument → portfolio-currency multiplier. Unknown currency or a
+            // missing rate returns nullopt; the holding then enters the totals at
+            // face value and the summary is flagged approximate — a wrong-but-
+            // flagged total beats a silently wrong one.
+            const auto fx_rate_for = [&quote_map, &port_ccy](const QString& symbol) -> std::optional<double> {
+                const QString raw = cached_symbol_currency(symbol);
+                if (raw.isEmpty())
+                    return std::nullopt; // currency still being discovered
+                const auto [pair, factor] = portfolio::fx_pair_for(raw, port_ccy);
+                if (pair.isEmpty())
+                    return factor; // same currency (factor folds GBp → GBP)
+                if (const auto it = quote_map.constFind(pair); it != quote_map.constEnd() && it->price > 0)
+                    return factor * it->price;
+                // Last known pair rate — FX closes barely move vs equity risk, and
+                // a slightly stale rate beats a face-value cross-currency sum.
+                const auto ml = finterm::CacheManager::instance().try_get(QStringLiteral("market_last:") + pair);
+                if (ml) {
+                    const double px = QJsonDocument::fromJson(ml->toUtf8()).object().value("price").toDouble();
+                    if (px > 0)
+                        return factor * px;
+                }
+                return std::nullopt;
+            };
 
-        double total_mv = 0;
-        double total_cost = 0;
-        double total_day = 0;
-        double day_base = 0; // market value of the holdings whose day change is known
-        // True when any holding lacked a fresh quote — priced from a stale
-        // last-known `market_last:` print, or not priced at all. Such a
-        // valuation is an estimate and must not be recorded as a 'live'
-        // observation (uncorrectable once the date has passed); with an
-        // unpriced holding no snapshot is written at all (see below).
-        bool valuation_estimated = false;
+            double total_mv = 0;
+            double total_cost = 0;
+            double total_day = 0;
+            double day_base = 0; // market value of the holdings whose day change is known
+            // True when any holding lacked a fresh quote — priced from a stale
+            // last-known `market_last:` print, or not priced at all. Such a
+            // valuation is an estimate and must not be recorded as a 'live'
+            // observation (uncorrectable once the date has passed); with an
+            // unpriced holding no snapshot is written at all (see below).
+            bool valuation_estimated = false;
 
-        for (const auto& asset : assets) {
-            portfolio::HoldingWithQuote h;
-            h.symbol = asset.symbol;
-            h.quantity = asset.quantity;
-            h.avg_buy_price = asset.avg_buy_price;
-            h.cost_basis = asset.quantity * asset.avg_buy_price;
-            h.first_purchase_date = asset.first_purchase_date;
-            // Prefer stored sector; fall back to resolver cache (which may
-            // populate async — see sector_resolved handler in constructor).
-            // A stored "Unclassified" is re-checked, not trusted: until
-            // 2026-10 a refused lookup was written here as one (LMT was), and
-            // sector_resolved then corrects the row. Empty while it is asked
-            // — unknown, not a class.
-            h.sector = (asset.sector.isEmpty() || asset.sector == QLatin1String("Unclassified"))
-                           ? SectorResolver::instance().sector_for(asset.symbol)
-                           : asset.sector;
+            for (const auto& asset : assets) {
+                portfolio::HoldingWithQuote h;
+                h.symbol = asset.symbol;
+                h.quantity = asset.quantity;
+                h.avg_buy_price = asset.avg_buy_price;
+                h.cost_basis = asset.quantity * asset.avg_buy_price;
+                h.first_purchase_date = asset.first_purchase_date;
+                // Prefer stored sector; fall back to resolver cache (which may
+                // populate async — see sector_resolved handler in constructor).
+                // A stored "Unclassified" is re-checked, not trusted: until
+                // 2026-10 a refused lookup was written here as one (LMT was), and
+                // sector_resolved then corrects the row. Empty while it is asked
+                // — unknown, not a class.
+                h.sector = (asset.sector.isEmpty() || asset.sector == QLatin1String("Unclassified"))
+                               ? SectorResolver::instance().sector_for(asset.symbol)
+                               : asset.sector;
 
-            auto it = quote_map.find(asset.symbol);
-            if (it != quote_map.end() && it->price > 0) {
-                h.current_price = it->price;
-                h.day_change = it->change;
-                h.day_change_percent = it->change_pct;
-                // Copy through the live order-book snapshot for the perf
-                // chart's focus-mode info bar to render bid/ask + day range.
-                // Zeros pass through unchanged; consumers treat 0 as "unavailable".
-                h.day_high = it->high;
-                h.day_low = it->low;
-                h.day_volume = it->volume;
-                h.bid = it->bid;
-                h.ask = it->ask;
-                h.bid_size = it->bid_size;
-                h.ask_size = it->ask_size;
-            } else if (auto lk = last_known.constFind(asset.symbol); lk != last_known.constEnd() && lk->price > 0) {
-                // No fresh quote — hold the last-known price so the ribbon/
-                // blotter keep showing a real (if stale) print instead of
-                // collapsing P&L to zero. It can be up to 7 days old — then
-                // the valuation is an estimate (≈), never a 'live' snapshot;
-                // written today (another screen's fresh quote) it is the
-                // current price (is_current_print).
-                // Its day change is only today's if the entry was written
-                // today; an older session's move is unknown, not "today".
-                // Order-book fields aren't in the 7d payload; leave them at 0.
-                h.current_price = lk->price;
-                // Shown without ≈ when today's print (is_current_print); the
-                // snapshot is still not a 'live' observation — the price came
-                // from the cache, not this fetch.
-                h.price_stale = !last_known_current.contains(asset.symbol);
-                if (h.price_stale)
-                    summary.stale_symbols.append(asset.symbol);
-                valuation_estimated = true;
-                if (last_known_change_stale.contains(asset.symbol)) {
+                auto it = quote_map.find(asset.symbol);
+                if (it != quote_map.end() && it->price > 0) {
+                    h.current_price = it->price;
+                    h.day_change = it->change;
+                    h.day_change_percent = it->change_pct;
+                    // Copy through the live order-book snapshot for the perf
+                    // chart's focus-mode info bar to render bid/ask + day range.
+                    // Zeros pass through unchanged; consumers treat 0 as "unavailable".
+                    h.day_high = it->high;
+                    h.day_low = it->low;
+                    h.day_volume = it->volume;
+                    h.bid = it->bid;
+                    h.ask = it->ask;
+                    h.bid_size = it->bid_size;
+                    h.ask_size = it->ask_size;
+                } else if (auto lk = last_known.constFind(asset.symbol); lk != last_known.constEnd() && lk->price > 0) {
+                    // No fresh quote — hold the last-known price so the ribbon/
+                    // blotter keep showing a real (if stale) print instead of
+                    // collapsing P&L to zero. It can be up to 7 days old — then
+                    // the valuation is an estimate (≈), never a 'live' snapshot;
+                    // written today (another screen's fresh quote) it is the
+                    // current price (is_current_print).
+                    // Its day change is only today's if the entry was written
+                    // today; an older session's move is unknown, not "today".
+                    // Order-book fields aren't in the 7d payload; leave them at 0.
+                    h.current_price = lk->price;
+                    // Shown without ≈ when today's print (is_current_print); the
+                    // snapshot is still not a 'live' observation — the price came
+                    // from the cache, not this fetch.
+                    h.price_stale = !last_known_current.contains(asset.symbol);
+                    if (h.price_stale)
+                        summary.stale_symbols.append(asset.symbol);
+                    valuation_estimated = true;
+                    if (last_known_change_stale.contains(asset.symbol)) {
+                        h.day_change = kNaN;
+                        h.day_change_percent = kNaN;
+                    } else {
+                        h.day_change = lk->change;
+                        h.day_change_percent = lk->change_pct;
+                        h.day_high = lk->high;
+                        h.day_low = lk->low;
+                        h.day_volume = lk->volume;
+                    }
+                } else {
+                    // Genuine cold start — no quote and nothing cached. There is no
+                    // price: leave every price-derived figure unknown (NaN → "—")
+                    // and keep the holding out of the totals, which are flagged
+                    // partial. Valuing it at avg buy price painted P&L 0.00 as fact.
+                    h.price_known = false;
+                    h.current_price = kNaN;
                     h.day_change = kNaN;
                     h.day_change_percent = kNaN;
+                    summary.unpriced_symbols.append(asset.symbol);
+                    valuation_estimated = true;
+                }
+
+                // Fold the instrument's currency into the portfolio's. Per-share
+                // fields above stay in the instrument currency (see PortfolioTypes);
+                // everything summed below is portfolio-currency.
+                {
+                    h.currency = cached_symbol_currency(asset.symbol);
+                    const auto rate = fx_rate_for(asset.symbol);
+                    // Unknown currency / rate: no conversion exists, so the
+                    // converted figures are unknown and the holding is left out
+                    // of the totals. An assumed 1.0 rate used to be summed in.
+                    h.fx_known = rate.has_value();
+                    h.fx_rate = rate.value_or(kNaN);
+                    if (!rate) {
+                        summary.fx_incomplete = true;
+                        summary.fx_unknown_symbols.append(asset.symbol);
+                    }
+                }
+                h.cost_basis *= h.fx_rate; // NaN when the conversion is unknown
+                if (h.valued()) {
+                    h.market_value = h.quantity * h.current_price * h.fx_rate;
+                    h.unrealized_pnl = h.market_value - h.cost_basis;
+                    h.unrealized_pnl_percent = (h.cost_basis > 0) ? (h.unrealized_pnl / h.cost_basis) * 100.0 : 0;
+                } else if (h.price_known) {
+                    // Priced but not convertible: P&L % is currency-free and real;
+                    // the portfolio-currency figures are unknown.
+                    h.market_value = 0; // excluded from totals (see fx_known)
+                    h.unrealized_pnl = kNaN;
+                    h.unrealized_pnl_percent =
+                        asset.avg_buy_price > 0 ? (h.current_price / asset.avg_buy_price - 1.0) * 100.0 : 0;
                 } else {
-                    h.day_change = lk->change;
-                    h.day_change_percent = lk->change_pct;
-                    h.day_high = lk->high;
-                    h.day_low = lk->low;
-                    h.day_volume = lk->volume;
+                    h.market_value = 0; // excluded from totals (see price_known)
+                    h.unrealized_pnl = kNaN;
+                    h.unrealized_pnl_percent = kNaN;
                 }
-            } else {
-                // Genuine cold start — no quote and nothing cached. There is no
-                // price: leave every price-derived figure unknown (NaN → "—")
-                // and keep the holding out of the totals, which are flagged
-                // partial. Valuing it at avg buy price painted P&L 0.00 as fact.
-                h.price_known = false;
-                h.current_price = kNaN;
-                h.day_change = kNaN;
-                h.day_change_percent = kNaN;
-                summary.unpriced_symbols.append(asset.symbol);
-                valuation_estimated = true;
-            }
+                // Peak high since entry comes from the cache filled by
+                // fetch_position_peaks below — zero (dash in the UI) until the
+                // first fan-out for this symbol lands.
+                const double cached_peak = self->cached_peak_high(h.symbol, h.first_purchase_date);
+                portfolio::set_peak_high(h, cached_peak);
+                // A live print above the last fetched daily high IS the new peak;
+                // push it back into the cache or the next 20 s rebuild would
+                // silently discard it and under-report the drawdown after the
+                // price falls back off that spike.
+                if (h.peak_price > cached_peak)
+                    self->raise_cached_peak(h.symbol, h.first_purchase_date, h.peak_price);
 
-            // Fold the instrument's currency into the portfolio's. Per-share
-            // fields above stay in the instrument currency (see PortfolioTypes);
-            // everything summed below is portfolio-currency.
-            {
-                h.currency = cached_symbol_currency(asset.symbol);
-                const auto rate = fx_rate_for(asset.symbol);
-                // Unknown currency / rate: no conversion exists, so the
-                // converted figures are unknown and the holding is left out
-                // of the totals. An assumed 1.0 rate used to be summed in.
-                h.fx_known = rate.has_value();
-                h.fx_rate = rate.value_or(kNaN);
-                if (!rate) {
-                    summary.fx_incomplete = true;
-                    summary.fx_unknown_symbols.append(asset.symbol);
-                }
-            }
-            h.cost_basis *= h.fx_rate; // NaN when the conversion is unknown
-            if (h.valued()) {
-                h.market_value = h.quantity * h.current_price * h.fx_rate;
-                h.unrealized_pnl = h.market_value - h.cost_basis;
-                h.unrealized_pnl_percent = (h.cost_basis > 0) ? (h.unrealized_pnl / h.cost_basis) * 100.0 : 0;
-            } else if (h.price_known) {
-                // Priced but not convertible: P&L % is currency-free and real;
-                // the portfolio-currency figures are unknown.
-                h.market_value = 0; // excluded from totals (see fx_known)
-                h.unrealized_pnl = kNaN;
-                h.unrealized_pnl_percent =
-                    asset.avg_buy_price > 0 ? (h.current_price / asset.avg_buy_price - 1.0) * 100.0 : 0;
-            } else {
-                h.market_value = 0; // excluded from totals (see price_known)
-                h.unrealized_pnl = kNaN;
-                h.unrealized_pnl_percent = kNaN;
-            }
-            // Peak high since entry comes from the cache filled by
-            // fetch_position_peaks below — zero (dash in the UI) until the
-            // first fan-out for this symbol lands.
-            const double cached_peak = self->cached_peak_high(h.symbol, h.first_purchase_date);
-            portfolio::set_peak_high(h, cached_peak);
-            // A live print above the last fetched daily high IS the new peak;
-            // push it back into the cache or the next 20 s rebuild would
-            // silently discard it and under-report the drawdown after the
-            // price falls back off that spike.
-            if (h.peak_price > cached_peak)
-                self->raise_cached_peak(h.symbol, h.first_purchase_date, h.peak_price);
-
-            if (h.valued()) {
-                // Totals cover valued holdings only; cost is excluded alongside
-                // value so an unpriced position never reads as a -100% loss.
-                total_mv += h.market_value;
-                total_cost += h.cost_basis;
-                if (portfolio::has_value(h.day_change)) {
-                    total_day += h.day_change * h.quantity * h.fx_rate;
-                    day_base += h.market_value;
+                if (h.valued()) {
+                    // Totals cover valued holdings only; cost is excluded alongside
+                    // value so an unpriced position never reads as a -100% loss.
+                    total_mv += h.market_value;
+                    total_cost += h.cost_basis;
+                    if (portfolio::has_value(h.day_change)) {
+                        total_day += h.day_change * h.quantity * h.fx_rate;
+                        day_base += h.market_value;
+                    } else {
+                        summary.day_change_unknown_symbols.append(asset.symbol);
+                    }
+                    if (h.unrealized_pnl >= 0)
+                        summary.gainers++;
+                    else
+                        summary.losers++;
                 } else {
                     summary.day_change_unknown_symbols.append(asset.symbol);
                 }
-                if (h.unrealized_pnl >= 0)
-                    summary.gainers++;
-                else
-                    summary.losers++;
+
+                summary.holdings.append(h);
+            }
+
+            // Compute weights
+            for (auto& h : summary.holdings) {
+                h.weight = (total_mv > 0) ? (h.market_value / total_mv) * 100.0 : 0;
+            }
+
+            // Realized P&L and dividend income from the transaction log —
+            // including symbols whose positions are fully closed and therefore
+            // have no holding row. One SQLite read + a pure replay per symbol;
+            // cheap at refresh-tick cadence, and the only way "REALIZED" can
+            // include the winners that were sold.
+            {
+                // Through the memo: this is the third full read of the same log
+                // in one tick (summary, metrics, chart).
+                bool log_ok = false;
+                const QVector<portfolio::Transaction> all_txns = self->all_transactions(portfolio_id, &log_ok);
+                if (log_ok) {
+                    QHash<QString, QVector<portfolio::Transaction>> by_symbol;
+                    for (const auto& t : all_txns)
+                        by_symbol[t.symbol.toUpper()].append(t);
+
+                    // Closed positions have no asset row, so the pre-fetch loop
+                    // never asked for their currency — yet their realized P&L and
+                    // their cash flows both need converting. Without this, the
+                    // "≈ approximate" flag would latch permanently for anyone who
+                    // has ever closed a foreign position.
+                    QStringList undiscovered;
+                    for (auto it = by_symbol.cbegin(); it != by_symbol.cend(); ++it)
+                        if (cached_symbol_currency(it.key()).isEmpty())
+                            undiscovered.append(it.key());
+                    if (!undiscovered.isEmpty())
+                        self->ensure_symbol_currencies(undiscovered);
+                    QHash<QString, portfolio::LedgerPosition> replayed;
+                    QSet<QString> convertible;
+                    for (auto it = by_symbol.cbegin(); it != by_symbol.cend(); ++it) {
+                        auto pos = portfolio::replay_transactions(it.value());
+                        const auto r = fx_rate_for(it.key());
+                        if (r) {
+                            // Every log symbol with a known rate, so the return
+                            // math can convert the flows of closed positions too.
+                            summary.fx_rates.insert(it.key(), *r);
+                            convertible.insert(it.key());
+                        } else if (pos.realized_pnl != 0.0 || pos.dividend_income != 0.0) {
+                            // No conversion: left out of the realized/dividend
+                            // totals (flagged ≈) rather than summed at 1.0.
+                            summary.fx_incomplete = true;
+                            summary.flows_fx_incomplete = true;
+                        }
+                        replayed.insert(it.key(), std::move(pos));
+                    }
+                    // Realized P&L and dividends convert at the rate on EACH
+                    // event's own date (sale / payment), from the historical FX
+                    // series a backfill captured, falling back to today's rate
+                    // where no series reaches — the same FxRates the return math
+                    // converts flows with. Converting a years-old realized gain at
+                    // today's rate restated it by every FX move since.
+                    const portfolio::FxRates fx_hist = self->fx_rates_for(portfolio_id, summary);
+                    const auto convert_events = [&fx_hist](const QString& sym,
+                                                           const QVector<QPair<QString, double>>& events) {
+                        double total = 0;
+                        for (const auto& e : events)
+                            total += e.second * fx_hist.rate_for(sym, e.first);
+                        return total;
+                    };
+                    QHash<QString, QPair<double, double>> converted; // symbol → (realized, dividends)
+                    for (auto it = replayed.cbegin(); it != replayed.cend(); ++it) {
+                        if (!convertible.contains(it.key()))
+                            continue;
+                        const double realized = convert_events(it.key(), it->realized_events);
+                        const double divs = convert_events(it.key(), it->dividend_events);
+                        if (!std::isfinite(realized) || !std::isfinite(divs)) {
+                            summary.fx_incomplete = true;
+                            summary.flows_fx_incomplete = true;
+                            continue;
+                        }
+                        converted.insert(it.key(), {realized, divs});
+                        summary.total_realized_pnl += realized;
+                        summary.total_dividend_income += divs;
+                    }
+                    for (auto& h : summary.holdings) {
+                        const auto it = converted.constFind(h.symbol.toUpper());
+                        if (it != converted.constEnd()) {
+                            h.realized_pnl = it->first;
+                            h.dividend_income = it->second;
+                        } else if (const auto rp = replayed.constFind(h.symbol.toUpper()); rp != replayed.constEnd()) {
+                            // No conversion known: NaN-propagating, as before.
+                            h.realized_pnl = rp->realized_pnl * h.fx_rate;
+                            h.dividend_income = rp->dividend_income * h.fx_rate;
+                        }
+                    }
+                }
+            }
+
+            summary.total_market_value = total_mv;
+            summary.total_cost_basis = total_cost;
+            summary.total_unrealized_pnl = total_mv - total_cost;
+            summary.total_unrealized_pnl_percent =
+                (total_cost > 0) ? ((total_mv - total_cost) / total_cost) * 100.0 : 0;
+            summary.total_day_change = total_day;
+            summary.total_day_change_percent =
+                (day_base - total_day > 0) ? (total_day / (day_base - total_day)) * 100.0 : 0;
+            summary.total_positions = assets.size();
+            summary.last_updated = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+
+            // Cache the result (P11)
+            {
+                QMutexLocker lock(&self->cache_mutex_);
+                self->summary_cache_[portfolio_id] = {summary, QDateTime::currentSecsSinceEpoch()};
+            }
+
+            // Persist to disk so the next app launch hydrates instantly without
+            // waiting for the quote round-trip.
+            portfolio_disk_cache().save(summary_filename(portfolio_id), QJsonDocument(summary_to_json(summary)));
+
+            // Save snapshot for performance history. Provenance depends on what
+            // actually priced the holdings: quotes and `market_last:` fallbacks are
+            // real prints, so the row is a 'live' observation that self-corrects on
+            // the next tick of the same day. If any holding had to be priced at its
+            // average buy cost (cold start, offline), the valuation is an estimate
+            // and is written through the backfill path instead — still gap-free,
+            // but correctable later, and never able to displace a real observation.
+            QString today = QDate::currentDate().toString(Qt::ISODate);
+            // fx_incomplete counts as estimated: a face-value cross-currency sum
+            // written as 'live' could never be repaired, because the backfill
+            // guard refuses to overwrite live rows.
+            if (summary.book_incomplete()) {
+                // A NAV missing whole positions is not a valuation of the book —
+                // recording it (even as a correctable backfill) would draw a
+                // fabricated dip into the history. Skip today's row instead.
+                LOG_WARN("PortfolioSvc",
+                         QString("No snapshot: holdings excluded — unpriced [%1], no FX [%2]")
+                             .arg(summary.unpriced_symbols.join(", "), summary.fx_unknown_symbols.join(", ")));
+            } else if (valuation_estimated || summary.fx_incomplete) {
+                PortfolioRepository::instance().save_backfill_snapshot(
+                    portfolio_id, summary.total_market_value, summary.total_cost_basis, summary.total_unrealized_pnl,
+                    summary.total_unrealized_pnl_percent, today);
             } else {
-                summary.day_change_unknown_symbols.append(asset.symbol);
+                PortfolioRepository::instance().save_snapshot(portfolio_id, summary.total_market_value,
+                                                              summary.total_cost_basis, summary.total_unrealized_pnl,
+                                                              summary.total_unrealized_pnl_percent, today);
             }
 
-            summary.holdings.append(h);
-        }
+            emit self->summary_loaded(summary);
 
-        // Compute weights
-        for (auto& h : summary.holdings) {
-            h.weight = (total_mv > 0) ? (h.market_value / total_mv) * 100.0 : 0;
-        }
-
-        // Realized P&L and dividend income from the transaction log —
-        // including symbols whose positions are fully closed and therefore
-        // have no holding row. One SQLite read + a pure replay per symbol;
-        // cheap at refresh-tick cadence, and the only way "REALIZED" can
-        // include the winners that were sold.
-        {
-            // Through the memo: this is the third full read of the same log
-            // in one tick (summary, metrics, chart).
-            bool log_ok = false;
-            const QVector<portfolio::Transaction> all_txns = self->all_transactions(portfolio_id, &log_ok);
-            if (log_ok) {
-                QHash<QString, QVector<portfolio::Transaction>> by_symbol;
-                for (const auto& t : all_txns)
-                    by_symbol[t.symbol.toUpper()].append(t);
-
-                // Closed positions have no asset row, so the pre-fetch loop
-                // never asked for their currency — yet their realized P&L and
-                // their cash flows both need converting. Without this, the
-                // "≈ approximate" flag would latch permanently for anyone who
-                // has ever closed a foreign position.
-                QStringList undiscovered;
-                for (auto it = by_symbol.cbegin(); it != by_symbol.cend(); ++it)
-                    if (cached_symbol_currency(it.key()).isEmpty())
-                        undiscovered.append(it.key());
-                if (!undiscovered.isEmpty())
-                    self->ensure_symbol_currencies(undiscovered);
-                QHash<QString, portfolio::LedgerPosition> replayed;
-                QSet<QString> convertible;
-                for (auto it = by_symbol.cbegin(); it != by_symbol.cend(); ++it) {
-                    auto pos = portfolio::replay_transactions(it.value());
-                    const auto r = fx_rate_for(it.key());
-                    if (r) {
-                        // Every log symbol with a known rate, so the return
-                        // math can convert the flows of closed positions too.
-                        summary.fx_rates.insert(it.key(), *r);
-                        convertible.insert(it.key());
-                    } else if (pos.realized_pnl != 0.0 || pos.dividend_income != 0.0) {
-                        // No conversion: left out of the realized/dividend
-                        // totals (flagged ≈) rather than summed at 1.0.
-                        summary.fx_incomplete = true;
-                        summary.flows_fx_incomplete = true;
-                    }
-                    replayed.insert(it.key(), std::move(pos));
-                }
-                // Realized P&L and dividends convert at the rate on EACH
-                // event's own date (sale / payment), from the historical FX
-                // series a backfill captured, falling back to today's rate
-                // where no series reaches — the same FxRates the return math
-                // converts flows with. Converting a years-old realized gain at
-                // today's rate restated it by every FX move since.
-                const portfolio::FxRates fx_hist = self->fx_rates_for(portfolio_id, summary);
-                const auto convert_events = [&fx_hist](const QString& sym,
-                                                       const QVector<QPair<QString, double>>& events) {
-                    double total = 0;
-                    for (const auto& e : events)
-                        total += e.second * fx_hist.rate_for(sym, e.first);
-                    return total;
-                };
-                QHash<QString, QPair<double, double>> converted; // symbol → (realized, dividends)
-                for (auto it = replayed.cbegin(); it != replayed.cend(); ++it) {
-                    if (!convertible.contains(it.key()))
-                        continue;
-                    const double realized = convert_events(it.key(), it->realized_events);
-                    const double divs = convert_events(it.key(), it->dividend_events);
-                    if (!std::isfinite(realized) || !std::isfinite(divs)) {
-                        summary.fx_incomplete = true;
-                        summary.flows_fx_incomplete = true;
-                        continue;
-                    }
-                    converted.insert(it.key(), {realized, divs});
-                    summary.total_realized_pnl += realized;
-                    summary.total_dividend_income += divs;
-                }
-                for (auto& h : summary.holdings) {
-                    const auto it = converted.constFind(h.symbol.toUpper());
-                    if (it != converted.constEnd()) {
-                        h.realized_pnl = it->first;
-                        h.dividend_income = it->second;
-                    } else if (const auto rp = replayed.constFind(h.symbol.toUpper()); rp != replayed.constEnd()) {
-                        // No conversion known: NaN-propagating, as before.
-                        h.realized_pnl = rp->realized_pnl * h.fx_rate;
-                        h.dividend_income = rp->dividend_income * h.fx_rate;
-                    }
-                }
-            }
-        }
-
-        summary.total_market_value = total_mv;
-        summary.total_cost_basis = total_cost;
-        summary.total_unrealized_pnl = total_mv - total_cost;
-        summary.total_unrealized_pnl_percent = (total_cost > 0) ? ((total_mv - total_cost) / total_cost) * 100.0 : 0;
-        summary.total_day_change = total_day;
-        summary.total_day_change_percent =
-            (day_base - total_day > 0) ? (total_day / (day_base - total_day)) * 100.0 : 0;
-        summary.total_positions = assets.size();
-        summary.last_updated = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
-
-        // Cache the result (P11)
-        {
-            QMutexLocker lock(&self->cache_mutex_);
-            self->summary_cache_[portfolio_id] = {summary, QDateTime::currentSecsSinceEpoch()};
-        }
-
-        // Persist to disk so the next app launch hydrates instantly without
-        // waiting for the quote round-trip.
-        portfolio_disk_cache().save(summary_filename(portfolio_id), QJsonDocument(summary_to_json(summary)));
-
-        // Save snapshot for performance history. Provenance depends on what
-        // actually priced the holdings: quotes and `market_last:` fallbacks are
-        // real prints, so the row is a 'live' observation that self-corrects on
-        // the next tick of the same day. If any holding had to be priced at its
-        // average buy cost (cold start, offline), the valuation is an estimate
-        // and is written through the backfill path instead — still gap-free,
-        // but correctable later, and never able to displace a real observation.
-        QString today = QDate::currentDate().toString(Qt::ISODate);
-        // fx_incomplete counts as estimated: a face-value cross-currency sum
-        // written as 'live' could never be repaired, because the backfill
-        // guard refuses to overwrite live rows.
-        if (summary.book_incomplete()) {
-            // A NAV missing whole positions is not a valuation of the book —
-            // recording it (even as a correctable backfill) would draw a
-            // fabricated dip into the history. Skip today's row instead.
-            LOG_WARN("PortfolioSvc",
-                     QString("No snapshot: holdings excluded — unpriced [%1], no FX [%2]")
-                         .arg(summary.unpriced_symbols.join(", "), summary.fx_unknown_symbols.join(", ")));
-        } else if (valuation_estimated || summary.fx_incomplete) {
-            PortfolioRepository::instance().save_backfill_snapshot(
-                portfolio_id, summary.total_market_value, summary.total_cost_basis, summary.total_unrealized_pnl,
-                summary.total_unrealized_pnl_percent, today);
-        } else {
-            PortfolioRepository::instance().save_snapshot(portfolio_id, summary.total_market_value,
-                                                          summary.total_cost_basis, summary.total_unrealized_pnl,
-                                                          summary.total_unrealized_pnl_percent, today);
-        }
-
-        emit self->summary_loaded(summary);
-
-        // Refresh any peak that's missing or older than the TTL. No-op on the
-        // common tick where every symbol is already cached.
-        self->fetch_position_peaks(portfolio_id, assets);
-    });
+            // Refresh any peak that's missing or older than the TTL. No-op on the
+            // common tick where every symbol is already cached.
+            self->fetch_position_peaks(portfolio_id, assets);
+        });
 }
 
 // ── Asset operations ─────────────────────────────────────────────────────────
@@ -1540,8 +1544,7 @@ void PortfolioService::fetch_benchmark_history(const QString& symbol, const QStr
     // same series, parser and cache as the charts and Equity Research.
     QPointer<PortfolioService> self = this;
     MarketDataService::instance().fetch_bars(
-        sym, period, QStringLiteral("1d"),
-        [self, sym, period](const MarketDataService::BarsReply& r) {
+        sym, period, QStringLiteral("1d"), [self, sym, period](const MarketDataService::BarsReply& r) {
             if (!self)
                 return;
 
@@ -1888,13 +1891,13 @@ void PortfolioService::fetch_risk_free_rate() {
             } else {
                 // Keep the last real value (NaN if there never was one —
                 // Sharpe/Sortino then render unavailable, not on a guess).
-                LOG_WARN("PortfolioSvc", QString("^TNX risk-free quote unusable (%1, px=%2) — %3")
-                                             .arg(ok ? QStringLiteral("ok") : err)
-                                             .arg(px)
-                                             .arg(std::isnan(self->rf_rate_)
-                                                      ? QStringLiteral("no rate available")
-                                                      : QStringLiteral("keeping last fetched %1")
-                                                            .arg(self->rf_rate_, 0, 'f', 4)));
+                LOG_WARN("PortfolioSvc",
+                         QString("^TNX risk-free quote unusable (%1, px=%2) — %3")
+                             .arg(ok ? QStringLiteral("ok") : err)
+                             .arg(px)
+                             .arg(std::isnan(self->rf_rate_)
+                                      ? QStringLiteral("no rate available")
+                                      : QStringLiteral("keeping last fetched %1").arg(self->rf_rate_, 0, 'f', 4)));
             }
             emit self->risk_free_rate_loaded(self->rf_rate_);
         },
@@ -2884,126 +2887,126 @@ void PortfolioService::fetch_portfolio_fundamentals(const QString& portfolio_id)
     for (auto it = mv_by_symbol.cbegin(); it != mv_by_symbol.cend(); ++it) {
         const QString sym = it.key();
         // The app's one company-info read (shared with Equity Research).
-        MarketDataService::instance().fetch_info_raw(
-            sym, [self, portfolio_id, sym, state, mv_by_symbol, price_by_symbol,
-                  total_mv](const MarketDataService::InfoReply& reply) {
-                if (!self)
-                    return;
+        MarketDataService::instance().fetch_info_raw(sym, [self, portfolio_id, sym, state, mv_by_symbol,
+                                                           price_by_symbol,
+                                                           total_mv](const MarketDataService::InfoReply& reply) {
+            if (!self)
+                return;
 
-                SymResult& r = state->results[sym];
-                // Absent fields read as 0 here and every use below is gated
-                // on > 0, so an unknown figure is left out, never averaged in.
-                if (reply.ok) {
-                    const QJsonObject& obj = reply.info;
-                    r.tgt_low = obj["target_low_price"].toDouble();
-                    r.tgt_mean = obj["target_mean_price"].toDouble();
-                    r.tgt_high = obj["target_high_price"].toDouble();
-                    // Python "info" action uses key "pe_ratio" (mapped from trailingPE).
-                    r.pe = obj["pe_ratio"].toDouble();
-                    // yfinance returns dividendYield as a fraction (e.g. 0.014)
-                    r.yield = obj["dividend_yield"].toDouble();
+            SymResult& r = state->results[sym];
+            // Absent fields read as 0 here and every use below is gated
+            // on > 0, so an unknown figure is left out, never averaged in.
+            if (reply.ok) {
+                const QJsonObject& obj = reply.info;
+                r.tgt_low = obj["target_low_price"].toDouble();
+                r.tgt_mean = obj["target_mean_price"].toDouble();
+                r.tgt_high = obj["target_high_price"].toDouble();
+                // Python "info" action uses key "pe_ratio" (mapped from trailingPE).
+                r.pe = obj["pe_ratio"].toDouble();
+                // yfinance returns dividendYield as a fraction (e.g. 0.014)
+                r.yield = obj["dividend_yield"].toDouble();
 
-                    // Map recommendation_key to a 1-5 score (lower = more bullish).
-                    const QString rec = obj["recommendation_key"].toString().toLower();
-                    if (rec == "strong_buy" || rec == "strongbuy")
-                        r.rec_score = 1;
-                    else if (rec == "buy")
-                        r.rec_score = 2;
-                    else if (rec == "hold" || rec == "neutral")
-                        r.rec_score = 3;
-                    else if (rec == "sell" || rec == "underperform")
-                        r.rec_score = 4;
-                    else if (rec == "strong_sell" || rec == "strongsell")
-                        r.rec_score = 5;
+                // Map recommendation_key to a 1-5 score (lower = more bullish).
+                const QString rec = obj["recommendation_key"].toString().toLower();
+                if (rec == "strong_buy" || rec == "strongbuy")
+                    r.rec_score = 1;
+                else if (rec == "buy")
+                    r.rec_score = 2;
+                else if (rec == "hold" || rec == "neutral")
+                    r.rec_score = 3;
+                else if (rec == "sell" || rec == "underperform")
+                    r.rec_score = 4;
+                else if (rec == "strong_sell" || rec == "strongsell")
+                    r.rec_score = 5;
+            }
+
+            if (--state->pending > 0)
+                return;
+
+            // All callbacks done — aggregate into portfolio-level fundamentals.
+            //
+            // TARGET NAV MATH:
+            //   Analyst target is a per-share price. To get the portfolio-level
+            //   target NAV we need qty_i × tgt_i = mv_i × (tgt_i / price_i).
+            //   For uncovered holdings (ETFs, MMFs, no analyst target) we keep
+            //   them at their current market value, so they contribute zero
+            //   upside/downside — the conservative, honest interpretation.
+            //   portfolio_tgt = Σ_covered(mv_i × tgt_i/price_i) + Σ_uncovered(mv_i)
+            //
+            // PE / YIELD / CONSENSUS use plain MV-weighted averages (dimensionless).
+            portfolio::PortfolioFundamentals f;
+            double tgt_low_sum = 0, tgt_mean_sum = 0, tgt_high_sum = 0;
+            double covered_mv = 0;
+            double w_pe = 0, w_yield = 0, w_rec = 0;
+            double cov_pe = 0, cov_yield = 0, cov_rec = 0;
+
+            for (auto jt = state->results.cbegin(); jt != state->results.cend(); ++jt) {
+                const QString& s = jt.key();
+                const SymResult& sr = jt.value();
+                const double mv = mv_by_symbol.value(s, 0);
+                const double price = price_by_symbol.value(s, 0);
+                const double w = total_mv > 0 ? mv / total_mv : 0;
+
+                // Require all three target fields to be positive: some
+                // symbols return only tgt_mean with tgt_low/high = 0,
+                // which would push f.tgt_low below f.tgt_mean.
+                if (sr.tgt_low > 0 && sr.tgt_mean > 0 && sr.tgt_high > 0 && price > 0) {
+                    tgt_low_sum += mv * sr.tgt_low / price;
+                    tgt_mean_sum += mv * sr.tgt_mean / price;
+                    tgt_high_sum += mv * sr.tgt_high / price;
+                    covered_mv += mv;
                 }
-
-                if (--state->pending > 0)
-                    return;
-
-                // All callbacks done — aggregate into portfolio-level fundamentals.
-                //
-                // TARGET NAV MATH:
-                //   Analyst target is a per-share price. To get the portfolio-level
-                //   target NAV we need qty_i × tgt_i = mv_i × (tgt_i / price_i).
-                //   For uncovered holdings (ETFs, MMFs, no analyst target) we keep
-                //   them at their current market value, so they contribute zero
-                //   upside/downside — the conservative, honest interpretation.
-                //   portfolio_tgt = Σ_covered(mv_i × tgt_i/price_i) + Σ_uncovered(mv_i)
-                //
-                // PE / YIELD / CONSENSUS use plain MV-weighted averages (dimensionless).
-                portfolio::PortfolioFundamentals f;
-                double tgt_low_sum = 0, tgt_mean_sum = 0, tgt_high_sum = 0;
-                double covered_mv = 0;
-                double w_pe = 0, w_yield = 0, w_rec = 0;
-                double cov_pe = 0, cov_yield = 0, cov_rec = 0;
-
-                for (auto jt = state->results.cbegin(); jt != state->results.cend(); ++jt) {
-                    const QString& s = jt.key();
-                    const SymResult& sr = jt.value();
-                    const double mv = mv_by_symbol.value(s, 0);
-                    const double price = price_by_symbol.value(s, 0);
-                    const double w = total_mv > 0 ? mv / total_mv : 0;
-
-                    // Require all three target fields to be positive: some
-                    // symbols return only tgt_mean with tgt_low/high = 0,
-                    // which would push f.tgt_low below f.tgt_mean.
-                    if (sr.tgt_low > 0 && sr.tgt_mean > 0 && sr.tgt_high > 0 && price > 0) {
-                        tgt_low_sum += mv * sr.tgt_low / price;
-                        tgt_mean_sum += mv * sr.tgt_mean / price;
-                        tgt_high_sum += mv * sr.tgt_high / price;
-                        covered_mv += mv;
-                    }
-                    // Portfolio P/E is Σ market value ÷ Σ earnings, i.e. the
-                    // MV-weighted HARMONIC mean — not the arithmetic mean of
-                    // the individual multiples, where one 300× name in a small
-                    // position drags the whole figure. Accumulate each
-                    // holding's earnings (mv / pe) and divide at the end.
-                    if (sr.pe > 0) {
-                        w_pe += mv / sr.pe;
-                        cov_pe += mv;
-                    }
-                    if (sr.yield > 0) {
-                        w_yield += w * sr.yield;
-                        cov_yield += w;
-                    }
-                    if (sr.rec_score > 0) {
-                        w_rec += w * sr.rec_score;
-                        cov_rec += w;
-                    }
+                // Portfolio P/E is Σ market value ÷ Σ earnings, i.e. the
+                // MV-weighted HARMONIC mean — not the arithmetic mean of
+                // the individual multiples, where one 300× name in a small
+                // position drags the whole figure. Accumulate each
+                // holding's earnings (mv / pe) and divide at the end.
+                if (sr.pe > 0) {
+                    w_pe += mv / sr.pe;
+                    cov_pe += mv;
                 }
+                if (sr.yield > 0) {
+                    w_yield += w * sr.yield;
+                    cov_yield += w;
+                }
+                if (sr.rec_score > 0) {
+                    w_rec += w * sr.rec_score;
+                    cov_rec += w;
+                }
+            }
 
-                if (covered_mv > 0) {
-                    // Covered holdings at analyst target + uncovered at current value.
-                    const double uncovered_mv = total_mv - covered_mv;
-                    f.tgt_low = tgt_low_sum + uncovered_mv;
-                    f.tgt_mean = tgt_mean_sum + uncovered_mv;
-                    f.tgt_high = tgt_high_sum + uncovered_mv;
-                    f.has_analyst_data = true;
-                }
-                if (cov_pe > 0 && w_pe > 0)
-                    f.pe_ratio = cov_pe / w_pe; // Σ MV / Σ earnings
-                if (cov_yield > 0)
-                    f.div_yield = w_yield / cov_yield;
-                if (cov_rec > 0) {
-                    const double s = w_rec / cov_rec;
-                    if (s < 1.5)
-                        f.consensus = QStringLiteral("Strong Buy");
-                    else if (s < 2.5)
-                        f.consensus = QStringLiteral("Buy");
-                    else if (s < 3.5)
-                        f.consensus = QStringLiteral("Hold");
-                    else if (s < 4.5)
-                        f.consensus = QStringLiteral("Sell");
-                    else
-                        f.consensus = QStringLiteral("Strong Sell");
-                }
+            if (covered_mv > 0) {
+                // Covered holdings at analyst target + uncovered at current value.
+                const double uncovered_mv = total_mv - covered_mv;
+                f.tgt_low = tgt_low_sum + uncovered_mv;
+                f.tgt_mean = tgt_mean_sum + uncovered_mv;
+                f.tgt_high = tgt_high_sum + uncovered_mv;
+                f.has_analyst_data = true;
+            }
+            if (cov_pe > 0 && w_pe > 0)
+                f.pe_ratio = cov_pe / w_pe; // Σ MV / Σ earnings
+            if (cov_yield > 0)
+                f.div_yield = w_yield / cov_yield;
+            if (cov_rec > 0) {
+                const double s = w_rec / cov_rec;
+                if (s < 1.5)
+                    f.consensus = QStringLiteral("Strong Buy");
+                else if (s < 2.5)
+                    f.consensus = QStringLiteral("Buy");
+                else if (s < 3.5)
+                    f.consensus = QStringLiteral("Hold");
+                else if (s < 4.5)
+                    f.consensus = QStringLiteral("Sell");
+                else
+                    f.consensus = QStringLiteral("Strong Sell");
+            }
 
-                {
-                    QMutexLocker lock(&self->cache_mutex_);
-                    self->fundamentals_cache_[portfolio_id] = f;
-                }
-                emit self->portfolio_fundamentals_loaded(portfolio_id, f);
-            });
+            {
+                QMutexLocker lock(&self->cache_mutex_);
+                self->fundamentals_cache_[portfolio_id] = f;
+            }
+            emit self->portfolio_fundamentals_loaded(portfolio_id, f);
+        });
     }
 }
 
@@ -3306,53 +3309,52 @@ void PortfolioService::ensure_symbol_currencies(const QStringList& symbols) {
     auto pending = std::make_shared<int>(static_cast<int>(missing.size()));
     for (const QString& sym : std::as_const(missing)) {
         // The app's one company-info read (shared with Equity Research).
-        MarketDataService::instance().fetch_info_raw(
-            sym, [self, sym, pending](const MarketDataService::InfoReply& reply) {
-                if (!self)
-                    return;
-                const bool ok = reply.ok;
-                const QJsonObject& obj = reply.info;
-                {
-                    QMutexLocker lock(&self->cache_mutex_);
-                    self->currency_inflight_.remove(sym);
-                }
-                const QString ccy = obj.value("currency").toString();
-                if (ok && !ccy.isEmpty()) {
-                    finterm::CacheManager::instance().put(symbol_currency_key(sym), ccy, kSymbolCurrencyTtlSec);
-                    QMutexLocker lock(&self->cache_mutex_);
-                    self->currency_memo_.insert(sym, ccy);
-                } else if (QMutexLocker lock(&self->cache_mutex_); !self->currency_memo_.contains(sym)) {
-                    // Remember the failure so the retry is paced — unless a
-                    // caller noted the currency meanwhile (note_symbol_currency):
-                    // a lookup that lost must not overwrite a known answer.
-                    // A refusal or a timeout is not an answer: retry in
-                    // minutes, not after the 6h an answer without one earns.
-                    lock.unlock();
-                    const bool transient = reply.transient;
-                    finterm::CacheManager::instance().put(symbol_currency_key(sym),
-                                                          QString::fromLatin1(kCurrencyUnknown),
-                                                          transient ? kCurrencyRetryTtlSec : kCurrencyUnknownTtlSec);
-                }
-                if (--(*pending) == 0) {
-                    emit self->symbol_currencies_resolved();
-                    // Histories that skipped dates for a currency now known:
-                    // fill them. Still-unknown ones wait for their own answer.
-                    QList<QPair<QString, QString>> rerun;
-                    for (auto it = self->backfill_needs_fx_.begin(); it != self->backfill_needs_fx_.end();) {
-                        const bool resolved =
-                            std::any_of(it->second.cbegin(), it->second.cend(),
-                                        [](const QString& sym) { return !cached_symbol_currency(sym).isEmpty(); });
-                        if (resolved) {
-                            rerun.append({it.key(), it->first});
-                            it = self->backfill_needs_fx_.erase(it);
-                        } else {
-                            ++it;
-                        }
+        MarketDataService::instance().fetch_info_raw(sym, [self, sym,
+                                                           pending](const MarketDataService::InfoReply& reply) {
+            if (!self)
+                return;
+            const bool ok = reply.ok;
+            const QJsonObject& obj = reply.info;
+            {
+                QMutexLocker lock(&self->cache_mutex_);
+                self->currency_inflight_.remove(sym);
+            }
+            const QString ccy = obj.value("currency").toString();
+            if (ok && !ccy.isEmpty()) {
+                finterm::CacheManager::instance().put(symbol_currency_key(sym), ccy, kSymbolCurrencyTtlSec);
+                QMutexLocker lock(&self->cache_mutex_);
+                self->currency_memo_.insert(sym, ccy);
+            } else if (QMutexLocker lock(&self->cache_mutex_); !self->currency_memo_.contains(sym)) {
+                // Remember the failure so the retry is paced — unless a
+                // caller noted the currency meanwhile (note_symbol_currency):
+                // a lookup that lost must not overwrite a known answer.
+                // A refusal or a timeout is not an answer: retry in
+                // minutes, not after the 6h an answer without one earns.
+                lock.unlock();
+                const bool transient = reply.transient;
+                finterm::CacheManager::instance().put(symbol_currency_key(sym), QString::fromLatin1(kCurrencyUnknown),
+                                                      transient ? kCurrencyRetryTtlSec : kCurrencyUnknownTtlSec);
+            }
+            if (--(*pending) == 0) {
+                emit self->symbol_currencies_resolved();
+                // Histories that skipped dates for a currency now known:
+                // fill them. Still-unknown ones wait for their own answer.
+                QList<QPair<QString, QString>> rerun;
+                for (auto it = self->backfill_needs_fx_.begin(); it != self->backfill_needs_fx_.end();) {
+                    const bool resolved = std::any_of(it->second.cbegin(), it->second.cend(), [](const QString& sym) {
+                        return !cached_symbol_currency(sym).isEmpty();
+                    });
+                    if (resolved) {
+                        rerun.append({it.key(), it->first});
+                        it = self->backfill_needs_fx_.erase(it);
+                    } else {
+                        ++it;
                     }
-                    for (const auto& [pid, per] : rerun)
-                        self->backfill_history(pid, per);
                 }
-            });
+                for (const auto& [pid, per] : rerun)
+                    self->backfill_history(pid, per);
+            }
+        });
     }
 }
 

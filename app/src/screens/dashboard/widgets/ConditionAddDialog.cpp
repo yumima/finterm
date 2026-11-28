@@ -61,12 +61,14 @@ ConditionAddDialog::ConditionAddDialog(Kind kind, QWidget* parent) : QDialog(par
         input_->hide();
         // The OECD long-term (10Y) rate series FRED carries (IRLTLT01xxM156N).
         static const QVector<QPair<QString, QString>> kCountries = {
-            {"IT", "Italy"},       {"FR", "France"},     {"ES", "Spain"},    {"PT", "Portugal"}, {"GR", "Greece"},
-            {"IE", "Ireland"},     {"BE", "Belgium"},    {"NL", "Netherlands"}, {"AT", "Austria"}, {"FI", "Finland"},
-            {"GB", "United Kingdom"}, {"JP", "Japan"},   {"CA", "Canada"},   {"AU", "Australia"}, {"NZ", "New Zealand"},
-            {"CH", "Switzerland"}, {"SE", "Sweden"},     {"NO", "Norway"},   {"DK", "Denmark"},  {"PL", "Poland"},
-            {"HU", "Hungary"},     {"CZ", "Czechia"},    {"MX", "Mexico"},   {"CL", "Chile"},    {"CO", "Colombia"},
-            {"ZA", "South Africa"}, {"IL", "Israel"},    {"KR", "South Korea"}, {"DE", "Germany"}, {"US", "United States"}};
+            {"IT", "Italy"},    {"FR", "France"},       {"ES", "Spain"},          {"PT", "Portugal"},
+            {"GR", "Greece"},   {"IE", "Ireland"},      {"BE", "Belgium"},        {"NL", "Netherlands"},
+            {"AT", "Austria"},  {"FI", "Finland"},      {"GB", "United Kingdom"}, {"JP", "Japan"},
+            {"CA", "Canada"},   {"AU", "Australia"},    {"NZ", "New Zealand"},    {"CH", "Switzerland"},
+            {"SE", "Sweden"},   {"NO", "Norway"},       {"DK", "Denmark"},        {"PL", "Poland"},
+            {"HU", "Hungary"},  {"CZ", "Czechia"},      {"MX", "Mexico"},         {"CL", "Chile"},
+            {"CO", "Colombia"}, {"ZA", "South Africa"}, {"IL", "Israel"},         {"KR", "South Korea"},
+            {"DE", "Germany"},  {"US", "United States"}};
         country_ = new QComboBox;
         for (const auto& [code, name] : kCountries)
             country_->addItem(name, code);
@@ -91,9 +93,9 @@ ConditionAddDialog::ConditionAddDialog(Kind kind, QWidget* parent) : QDialog(par
                 return;
             }
             symbol_ = QStringLiteral("FRED:IRLTLT01%1M156N-IRLTLT01%2M156N").arg(c, b);
-            label_ = QStringLiteral("%1 – %2 10Y, pp").arg(country_->currentText(),
-                                                          b == QLatin1String("DE") ? QStringLiteral("Germany")
-                                                                                   : QStringLiteral("US"));
+            label_ = QStringLiteral("%1 – %2 10Y, pp")
+                         .arg(country_->currentText(),
+                              b == QLatin1String("DE") ? QStringLiteral("Germany") : QStringLiteral("US"));
             accept();
         });
         return;
@@ -207,8 +209,8 @@ void ConditionAddDialog::fire_search() {
                 self->results_->addItem(it);
             }
             if (reply.results.isEmpty()) {
-                auto* it = new QListWidgetItem(QStringLiteral("No matches — press Enter to add “%1” as typed")
-                                                   .arg(q.toUpper()));
+                auto* it = new QListWidgetItem(
+                    QStringLiteral("No matches — press Enter to add “%1” as typed").arg(q.toUpper()));
                 it->setFlags(Qt::NoItemFlags);
                 self->results_->addItem(it);
             }

@@ -619,13 +619,12 @@ void AlertService::check_insiders() {
                                                .arg(short_date(ev.first_trade), short_date(ev.last_trade));
                 notifications::NotificationRequest req;
                 req.title = QStringLiteral("Insider cluster buy — %1").arg(ev.symbol);
-                req.message =
-                    QStringLiteral("%1: %2 bought on the open market %3 (%4); newest Form 4 filed %5. "
-                                   "Cluster = %6+ insiders within %7 days; 10% owners and 10b5-1 plan "
-                                   "trades excluded. A filing, not a call.")
-                        .arg(ev.symbol, who, span, money(ev.value), short_date(ev.newest_filed))
-                        .arg(ownership::kClusterMinInsiders)
-                        .arg(ownership::kClusterWindowDays);
+                req.message = QStringLiteral("%1: %2 bought on the open market %3 (%4); newest Form 4 filed %5. "
+                                             "Cluster = %6+ insiders within %7 days; 10% owners and 10b5-1 plan "
+                                             "trades excluded. A filing, not a call.")
+                                  .arg(ev.symbol, who, span, money(ev.value), short_date(ev.newest_filed))
+                                  .arg(ownership::kClusterMinInsiders)
+                                  .arg(ownership::kClusterWindowDays);
                 req.level = notifications::NotifLevel::Alert;
                 req.trigger = notifications::NotifTrigger::OwnershipAlert;
                 req.symbol = ev.symbol;
@@ -725,66 +724,72 @@ void AlertService::check_filings() {
 
     if (!stake_syms.isEmpty()) {
         ++filings_pending_;
-        own.query_stakes(list(stake_syms), kInsiderFreshDays + 7, [self, usable, stake_syms](const ownership::Stakes& found) {
-            if (!usable("stake", found.error))
-                return;
-            QVector<FilingEvent> rows;
-            QHash<QString, QPair<QString, QString>> text;
-            for (const auto& r : found.rows) {
-                if (!stake_is_news(r.activist, r.amendment, r.pct.value_or(kNaN), r.prev_pct.value_or(kNaN)))
-                    continue;
-                FilingEvent e{QStringLiteral("stake:") + r.accession, r.ticker.toUpper(), r.filed};
-                const QString form = r.activist ? QStringLiteral("13D") : QStringLiteral("13G");
-                const QString was = r.prev_pct ? QStringLiteral(" (was %1)").arg(pct_text(r.prev_pct)) : QString();
-                text.insert(e.key,
-                            {QStringLiteral("%1 %2 — %3")
-                                 .arg(form, r.amendment ? QStringLiteral("amended") : QStringLiteral("filed"), e.subject),
-                             QStringLiteral("%1 reports %2 of %3%4%5; filed %6. %7 A filing, not a call.")
-                                 .arg(r.filer, pct_text(r.pct), e.subject, was,
-                                      r.event.isValid() ? QStringLiteral(", event date %1").arg(short_date(r.event))
-                                                        : QString(),
-                                      short_date(e.filed),
-                                      r.activist ? QStringLiteral("A 13D means the holder may seek influence.")
-                                                 : QStringLiteral("A 13G is a passive holder."))});
-                rows.push_back(e);
-            }
-            bool dirty = false;
-            const auto events = step_filings(rows, stake_syms, self->set_.insider_seen, QDate::currentDate(), &dirty);
-            self->deliver_filings(events, Kind::StakeFiling, text);
-            if (dirty)
-                self->save_states();
-        });
+        own.query_stakes(
+            list(stake_syms), kInsiderFreshDays + 7, [self, usable, stake_syms](const ownership::Stakes& found) {
+                if (!usable("stake", found.error))
+                    return;
+                QVector<FilingEvent> rows;
+                QHash<QString, QPair<QString, QString>> text;
+                for (const auto& r : found.rows) {
+                    if (!stake_is_news(r.activist, r.amendment, r.pct.value_or(kNaN), r.prev_pct.value_or(kNaN)))
+                        continue;
+                    FilingEvent e{QStringLiteral("stake:") + r.accession, r.ticker.toUpper(), r.filed};
+                    const QString form = r.activist ? QStringLiteral("13D") : QStringLiteral("13G");
+                    const QString was = r.prev_pct ? QStringLiteral(" (was %1)").arg(pct_text(r.prev_pct)) : QString();
+                    text.insert(
+                        e.key,
+                        {QStringLiteral("%1 %2 — %3")
+                             .arg(form, r.amendment ? QStringLiteral("amended") : QStringLiteral("filed"), e.subject),
+                         QStringLiteral("%1 reports %2 of %3%4%5; filed %6. %7 A filing, not a call.")
+                             .arg(r.filer, pct_text(r.pct), e.subject, was,
+                                  r.event.isValid() ? QStringLiteral(", event date %1").arg(short_date(r.event))
+                                                    : QString(),
+                                  short_date(e.filed),
+                                  r.activist ? QStringLiteral("A 13D means the holder may seek influence.")
+                                             : QStringLiteral("A 13G is a passive holder."))});
+                    rows.push_back(e);
+                }
+                bool dirty = false;
+                const auto events =
+                    step_filings(rows, stake_syms, self->set_.insider_seen, QDate::currentDate(), &dirty);
+                self->deliver_filings(events, Kind::StakeFiling, text);
+                if (dirty)
+                    self->save_states();
+            });
     }
 
     if (!move_syms.isEmpty()) {
         ++filings_pending_;
-        own.query_big_moves(list(move_syms), kInsiderFreshDays + 7, [self, usable, move_syms](const ownership::BigMoves& found) {
-            if (!usable("13F move", found.error))
-                return;
-            QVector<FilingEvent> rows;
-            QHash<QString, QPair<QString, QString>> text;
-            for (const auto& r : found.rows) {
-                FilingEvent e{QStringLiteral("move:") + r.url + QLatin1Char('|') + r.cusip, r.ticker.toUpper(), r.filed};
-                // The share of the book is unknown when the filer's book value
-                // is: said nothing about, never "0.0%".
-                const QString of_book =
-                    r.book_pct ? QStringLiteral(" (%1% of its book)").arg(*r.book_pct, 0, 'f', 1) : QString();
-                text.insert(e.key,
-                            {QStringLiteral("13F: %1 %2 %3").arg(r.manager, r.kind, e.subject),
-                             QStringLiteral("%1 %2 %3 — about %4%5, %6 vs %7; filed %8. "
-                                            "Estimated from quarter-end holdings; a filing, not a call.")
-                                 .arg(r.manager, r.kind, e.subject,
-                                      (r.flow >= 0 ? QStringLiteral("+") : QStringLiteral("−")) + money(std::fabs(r.flow)),
-                                      of_book, quarter_text(r.quarter), quarter_text(r.prior_quarter),
-                                      short_date(e.filed))});
-                rows.push_back(e);
-            }
-            bool dirty = false;
-            const auto events = step_filings(rows, move_syms, self->set_.insider_seen, QDate::currentDate(), &dirty);
-            self->deliver_filings(events, Kind::FundMove, text);
-            if (dirty)
-                self->save_states();
-        });
+        own.query_big_moves(
+            list(move_syms), kInsiderFreshDays + 7, [self, usable, move_syms](const ownership::BigMoves& found) {
+                if (!usable("13F move", found.error))
+                    return;
+                QVector<FilingEvent> rows;
+                QHash<QString, QPair<QString, QString>> text;
+                for (const auto& r : found.rows) {
+                    FilingEvent e{QStringLiteral("move:") + r.url + QLatin1Char('|') + r.cusip, r.ticker.toUpper(),
+                                  r.filed};
+                    // The share of the book is unknown when the filer's book value
+                    // is: said nothing about, never "0.0%".
+                    const QString of_book =
+                        r.book_pct ? QStringLiteral(" (%1% of its book)").arg(*r.book_pct, 0, 'f', 1) : QString();
+                    text.insert(e.key, {QStringLiteral("13F: %1 %2 %3").arg(r.manager, r.kind, e.subject),
+                                        QStringLiteral("%1 %2 %3 — about %4%5, %6 vs %7; filed %8. "
+                                                       "Estimated from quarter-end holdings; a filing, not a call.")
+                                            .arg(r.manager, r.kind, e.subject,
+                                                 (r.flow >= 0 ? QStringLiteral("+") : QStringLiteral("−")) +
+                                                     money(std::fabs(r.flow)),
+                                                 of_book, quarter_text(r.quarter), quarter_text(r.prior_quarter),
+                                                 short_date(e.filed))});
+                    rows.push_back(e);
+                }
+                bool dirty = false;
+                const auto events =
+                    step_filings(rows, move_syms, self->set_.insider_seen, QDate::currentDate(), &dirty);
+                self->deliver_filings(events, Kind::FundMove, text);
+                if (dirty)
+                    self->save_states();
+            });
     }
 
     if (!funds.isEmpty()) {
@@ -797,18 +802,17 @@ void AlertService::check_filings() {
             auto move = [](const std::optional<ownership::FirmMoveTop>& m) {
                 if (!m)
                     return QStringLiteral("—");
-                return QStringLiteral("%1 %2%3")
-                    .arg(m->ticker.isEmpty() ? m->issuer : m->ticker,
-                         m->value >= 0 ? QStringLiteral("+") : QStringLiteral("−"), money(std::fabs(m->value)));
+                return QStringLiteral("%1 %2%3").arg(m->ticker.isEmpty() ? m->issuer : m->ticker,
+                                                     m->value >= 0 ? QStringLiteral("+") : QStringLiteral("−"),
+                                                     money(std::fabs(m->value)));
             };
             for (const auto& f : found.rows) {
                 FilingEvent e{QStringLiteral("fund:") + f.accession, f.cik, f.filed};
-                text.insert(e.key,
-                            {QStringLiteral("13F filed — %1").arg(f.manager),
-                             QStringLiteral("%1 filed its %2 13F on %3. Biggest buy: %4. Biggest sell: %5 "
-                                            "(estimated dollars).")
-                                 .arg(f.manager, quarter_text(f.quarter), short_date(e.filed), move(f.top_buy),
-                                      move(f.top_sell))});
+                text.insert(e.key, {QStringLiteral("13F filed — %1").arg(f.manager),
+                                    QStringLiteral("%1 filed its %2 13F on %3. Biggest buy: %4. Biggest sell: %5 "
+                                                   "(estimated dollars).")
+                                        .arg(f.manager, quarter_text(f.quarter), short_date(e.filed), move(f.top_buy),
+                                             move(f.top_sell))});
                 rows.push_back(e);
             }
             bool dirty = false;
@@ -855,8 +859,8 @@ void AlertService::deliver_filings(const QVector<FilingEvent>& events, Kind kind
 void AlertService::deliver_cross(const Rule& r, double price, const QString& source) {
     const bool above = r.kind == Kind::PriceAbove;
     notifications::NotificationRequest req;
-    req.title = QStringLiteral("%1 %2 %3").arg(r.symbol, above ? QStringLiteral("above") : QStringLiteral("below"),
-                                               fmt_price(r.level));
+    req.title = QStringLiteral("%1 %2 %3")
+                    .arg(r.symbol, above ? QStringLiteral("above") : QStringLiteral("below"), fmt_price(r.level));
     req.message = QStringLiteral("%1 at %2 crossed %3 your %4 level (%5). Fires once; re-arms after it is back %6 %7.")
                       .arg(r.symbol, fmt_price(price), above ? QStringLiteral("above") : QStringLiteral("below"),
                            fmt_price(r.level), source, above ? QStringLiteral("below") : QStringLiteral("above"),
@@ -868,8 +872,8 @@ void AlertService::deliver_cross(const Rule& r, double price, const QString& sou
 }
 
 void AlertService::deliver_move(const Rule& r, double change_pct, double baseline, double price) {
-    const QString signed_pct = (change_pct >= 0 ? QStringLiteral("+") : QString()) +
-                               QString::number(change_pct, 'f', 2) + QLatin1Char('%');
+    const QString signed_pct =
+        (change_pct >= 0 ? QStringLiteral("+") : QString()) + QString::number(change_pct, 'f', 2) + QLatin1Char('%');
     notifications::NotificationRequest req;
     // "on the day", not "today": a quote polled before the open still
     // describes the session that closed last.

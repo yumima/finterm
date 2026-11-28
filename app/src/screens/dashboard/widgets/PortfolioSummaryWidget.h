@@ -1,8 +1,8 @@
 #pragma once
-#include "ui/RenderCoalescer.h"
 #include "screens/dashboard/widgets/BaseWidget.h"
 #include "screens/portfolio/PortfolioTypes.h"
 #include "services/markets/MarketDataService.h"
+#include "ui/RenderCoalescer.h"
 
 #include <QComboBox>
 #include <QGridLayout>

@@ -5,19 +5,19 @@
 #include "ui/charts/ChartFactory.h"
 #include "ui/theme/Theme.h"
 
-#include <QtCharts/QChart>
-#include <QtCharts/QChartView>
 #include <QDateTime>
-#include <QMap>
-#include <QtCharts/QDateTimeAxis>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMap>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QtCharts/QChart>
+#include <QtCharts/QChartView>
+#include <QtCharts/QDateTimeAxis>
 #include <QtCharts/QLegend>
 #include <QtCharts/QLineSeries>
-#include <QPushButton>
 #include <QtCharts/QScatterSeries>
 #include <QtCharts/QValueAxis>
-#include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
@@ -270,7 +270,8 @@ QChartView* price_history(const PrivateCompany& c, int days, QString* note) {
     if (note) {
         QStringList parts;
         if (!c.market.points.isEmpty())
-            parts << QStringLiteral("Model price = %1's estimate from platform indications and trades, not a trade print.")
+            parts << QStringLiteral(
+                         "Model price = %1's estimate from platform indications and trades, not a trade print.")
                          .arg(c.market.source);
         if (marks.dropped > 0)
             parts << QStringLiteral("%1 fund-mark date%2 left off: marked on another share basis (split or class).")

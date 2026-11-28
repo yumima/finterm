@@ -30,15 +30,13 @@ void open_alerts_manager(QWidget* parent);
 
 /// "Add alert…" prefilled with `symbol` and, when known, its current price
 /// (NaN → the service's last polled price, else blank).
-void open_add_alert(QWidget* parent, const QString& symbol,
-                    double price = std::numeric_limits<double>::quiet_NaN());
+void open_add_alert(QWidget* parent, const QString& symbol, double price = std::numeric_limits<double>::quiet_NaN());
 
 class AlertEditDialog : public QDialog {
     Q_OBJECT
   public:
     /// `existing` set → edit that rule; else a new rule for `symbol`.
-    AlertEditDialog(QWidget* parent, const std::optional<alerts::Rule>& existing, const QString& symbol,
-                    double price);
+    AlertEditDialog(QWidget* parent, const std::optional<alerts::Rule>& existing, const QString& symbol, double price);
     alerts::Rule rule() const;
 
   private:

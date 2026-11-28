@@ -99,8 +99,8 @@ inline int run(QCoreApplication& app, const QString& report_path) {
                 else if (priced)
                     finish(0, "data", QStringLiteral("AAPL %1 via the data daemon").arg(price), extra);
                 else
-                    finish(3, "data",
-                           error.isEmpty() ? QStringLiteral("the daemon answered without a price") : error, extra);
+                    finish(3, "data", error.isEmpty() ? QStringLiteral("the daemon answered without a price") : error,
+                           extra);
             },
             180'000);
     };

@@ -152,7 +152,8 @@ void DashboardToolBar::set_in_tab_row(bool on) {
 void DashboardToolBar::refresh_theme() {
     // A restyle re-polishes every child — only when the theme changed (it ran
     // on every show; see the per-show restyle cost on the dashboard).
-    const QString key = QString::fromLatin1(ui::colors::BG_SURFACE()) + ui::colors::AMBER() + ui::colors::TEXT_PRIMARY();
+    const QString key =
+        QString::fromLatin1(ui::colors::BG_SURFACE()) + ui::colors::AMBER() + ui::colors::TEXT_PRIMARY();
     if (key == applied_theme_key_)
         return;
     applied_theme_key_ = key;
@@ -167,34 +168,33 @@ void DashboardToolBar::refresh_theme() {
         w->setAttribute(Qt::WA_StyledBackground, true);
     }
     const QString tmpl = QStringLiteral(
-                "#dashToolBar { background:%1; border-bottom:1px solid %2; }"
-                "#dashToolBar[inTabRow=\"true\"] { background:transparent; border:none; }"
-                "#dtLeftContainer, #dtRightContainer { background:transparent; }"
-                "#dtSep { color:%3; background:transparent; }"
-                "#dtBrand { color:%4; font-weight:bold; letter-spacing:1px; background:transparent; }"
-                "QPushButton#dtClock { color:%5; background:transparent; border:none; padding:0; "
-                "text-align:left; }"
-                "QPushButton#dtClock:hover { color:%9; }"
-                "#dtWidgetCount { color:%6; font-weight:bold; background:transparent; }"
-                "#dtBtn { background:%7; border:1px solid %3; color:%5; padding:0 10px; font-weight:bold; }"
-                "#dtBtn:hover { background:%8; color:%9; border-color:%10; }"
-                "#dtAddBtn { background:%7; border:1px solid %11; color:%4; padding:0 10px; font-weight:bold; }"
-                "#dtAddBtn:hover { background:%8; color:%9; border-color:%10; }"
-                "#dtResetBtn { background:%7; border:1px solid %12; color:%12; padding:0 10px; font-weight:bold; }"
-                "#dtResetBtn:hover { background:%8; color:%9; border-color:%10; }");
-    setStyleSheet(
-        tmpl.arg(ui::colors::BG_SURFACE())     // %1
-            .arg(ui::colors::BORDER_DIM())     // %2
-            .arg(ui::colors::BORDER_MED())     // %3
-            .arg(ui::colors::AMBER())          // %4
-            .arg(ui::colors::TEXT_SECONDARY()) // %5
-            .arg(ui::colors::CYAN())           // %6
-            .arg(ui::colors::BG_RAISED())      // %7
-            .arg(ui::colors::BG_HOVER())       // %8
-            .arg(ui::colors::TEXT_PRIMARY())   // %9
-            .arg(ui::colors::BORDER_BRIGHT())  // %10
-            .arg(ui::colors::AMBER_DIM())      // %11
-            .arg(ui::colors::NEGATIVE()));     // %12
+        "#dashToolBar { background:%1; border-bottom:1px solid %2; }"
+        "#dashToolBar[inTabRow=\"true\"] { background:transparent; border:none; }"
+        "#dtLeftContainer, #dtRightContainer { background:transparent; }"
+        "#dtSep { color:%3; background:transparent; }"
+        "#dtBrand { color:%4; font-weight:bold; letter-spacing:1px; background:transparent; }"
+        "QPushButton#dtClock { color:%5; background:transparent; border:none; padding:0; "
+        "text-align:left; }"
+        "QPushButton#dtClock:hover { color:%9; }"
+        "#dtWidgetCount { color:%6; font-weight:bold; background:transparent; }"
+        "#dtBtn { background:%7; border:1px solid %3; color:%5; padding:0 10px; font-weight:bold; }"
+        "#dtBtn:hover { background:%8; color:%9; border-color:%10; }"
+        "#dtAddBtn { background:%7; border:1px solid %11; color:%4; padding:0 10px; font-weight:bold; }"
+        "#dtAddBtn:hover { background:%8; color:%9; border-color:%10; }"
+        "#dtResetBtn { background:%7; border:1px solid %12; color:%12; padding:0 10px; font-weight:bold; }"
+        "#dtResetBtn:hover { background:%8; color:%9; border-color:%10; }");
+    setStyleSheet(tmpl.arg(ui::colors::BG_SURFACE())     // %1
+                      .arg(ui::colors::BORDER_DIM())     // %2
+                      .arg(ui::colors::BORDER_MED())     // %3
+                      .arg(ui::colors::AMBER())          // %4
+                      .arg(ui::colors::TEXT_SECONDARY()) // %5
+                      .arg(ui::colors::CYAN())           // %6
+                      .arg(ui::colors::BG_RAISED())      // %7
+                      .arg(ui::colors::BG_HOVER())       // %8
+                      .arg(ui::colors::TEXT_PRIMARY())   // %9
+                      .arg(ui::colors::BORDER_BRIGHT())  // %10
+                      .arg(ui::colors::AMBER_DIM())      // %11
+                      .arg(ui::colors::NEGATIVE()));     // %12
 
     // Force child containers to re-evaluate their background after stylesheet change.
     // Without this, Qt may repaint them with the default palette grey on show events.

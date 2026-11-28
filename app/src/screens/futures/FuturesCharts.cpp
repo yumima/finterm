@@ -281,14 +281,16 @@ void CurveChart::paintEvent(QPaintEvent*) {
         p.setPen(QPen(QColor(ui::colors::BORDER_BRIGHT()), 1, Qt::DashLine));
         p.drawLine(QPointF(x, plot.top()), QPointF(x, plot.bottom()));
         const auto& c = k[hover_];
-        QStringList lines{QStringLiteral("%1  %2%3").arg(c.month_label(), c.code(),
-                                                         c.stale ? QStringLiteral("  (no recent print)") : QString())};
+        QStringList lines{
+            QStringLiteral("%1  %2%3")
+                .arg(c.month_label(), c.code(), c.stale ? QStringLiteral("  (no recent print)") : QString())};
         QVector<QColor> colors{QColor(ui::colors::TEXT_PRIMARY())};
         const int dp = as_rate_ ? 4 : decimals_;
         for (int i = series.size() - 1; i >= 0; --i) {
             if (!std::isfinite(series[i].values[hover_]))
                 continue;
-            lines << QStringLiteral("%1  %2%3").arg(series[i].label, -12)
+            lines << QStringLiteral("%1  %2%3")
+                         .arg(series[i].label, -12)
                          .arg(QLocale::c().toString(series[i].values[hover_], 'f', dp),
                               as_rate_ ? QStringLiteral("%") : QString());
             colors << series[i].color;
@@ -368,7 +370,8 @@ void SpreadChart::paintEvent(QPaintEvent*) {
     // Zero is where contango turns to backwardation, so it is kept in view
     // when the spread has been anywhere near it — but not when that would
     // flatten the line against one edge (an index spread sits 70 points up).
-    if (range.valid && (range.lo <= 0 || range.hi >= 0) && std::min(std::abs(range.lo), std::abs(range.hi)) <= (range.hi - range.lo))
+    if (range.valid && (range.lo <= 0 || range.hi >= 0) &&
+        std::min(std::abs(range.lo), std::abs(range.hi)) <= (range.hi - range.lo))
         range.add(0.0);
     range.pad();
     auto x_at = [&](int i) { return plot.left() + plot.width() * i / (n - 1); };
@@ -549,13 +552,12 @@ void CotChart::paintEvent(QPaintEvent*) {
             return std::isfinite(v) ? QLocale(QLocale::English).toString(static_cast<qlonglong>(std::llround(v)))
                                     : ui::formatting::placeholder();
         };
-        draw_readout(p, rect(), QPointF(x, range.y(std::isfinite(r.nc_net()) ? r.nc_net() : 0.0, plot)),
-                     {r.date.toString(QStringLiteral("d MMM yyyy")),
-                      QStringLiteral("Speculators  %1").arg(num(r.nc_net())),
-                      QStringLiteral("Commercials  %1").arg(num(r.c_net())),
-                      QStringLiteral("Small        %1").arg(num(r.nr_net())),
-                      QStringLiteral("Open int.    %1").arg(num(r.oi))},
-                     {QColor(ui::colors::TEXT_PRIMARY()), spec, hedger, small, QColor(ui::colors::TEXT_SECONDARY())});
+        draw_readout(
+            p, rect(), QPointF(x, range.y(std::isfinite(r.nc_net()) ? r.nc_net() : 0.0, plot)),
+            {r.date.toString(QStringLiteral("d MMM yyyy")), QStringLiteral("Speculators  %1").arg(num(r.nc_net())),
+             QStringLiteral("Commercials  %1").arg(num(r.c_net())),
+             QStringLiteral("Small        %1").arg(num(r.nr_net())), QStringLiteral("Open int.    %1").arg(num(r.oi))},
+            {QColor(ui::colors::TEXT_PRIMARY()), spec, hedger, small, QColor(ui::colors::TEXT_SECONDARY())});
     }
 }
 

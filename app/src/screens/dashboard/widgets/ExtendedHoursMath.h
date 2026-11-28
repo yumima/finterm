@@ -12,7 +12,6 @@
 #include <QTimeZone>
 #include <QtGlobal>
 
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -39,8 +38,9 @@ inline constexpr std::array<ExtSide, kSideCount> kSides{ExtSide::Pre, ExtSide::P
 
 /// The machine contract (daemon JSON, snapshot, a futures-table code).
 inline QString ext_side_key(ExtSide s) {
-    return s == ExtSide::Pre ? QStringLiteral("PRE") : s == ExtSide::Post ? QStringLiteral("POST")
-                                                                          : QStringLiteral("OVERNIGHT");
+    return s == ExtSide::Pre    ? QStringLiteral("PRE")
+           : s == ExtSide::Post ? QStringLiteral("POST")
+                                : QStringLiteral("OVERNIGHT");
 }
 inline std::optional<ExtSide> ext_side_from_key(const QString& k) {
     if (k == QLatin1String("PRE"))
@@ -53,18 +53,19 @@ inline std::optional<ExtSide> ext_side_from_key(const QString& k) {
 }
 /// Short tag for a tight cell (heatmap tile, table cell).
 inline QString ext_side_tag(ExtSide s) {
-    return s == ExtSide::Pre ? QStringLiteral("PRE") : s == ExtSide::Post ? QStringLiteral("AH")
-                                                                          : QStringLiteral("ON");
+    return s == ExtSide::Pre ? QStringLiteral("PRE") : s == ExtSide::Post ? QStringLiteral("AH") : QStringLiteral("ON");
 }
 /// Full name for tooltips, panel titles and status lines.
 inline QString ext_side_name(ExtSide s) {
-    return s == ExtSide::Pre ? QStringLiteral("Pre-market") : s == ExtSide::Post ? QStringLiteral("After-hours")
-                                                                                 : QStringLiteral("Overnight");
+    return s == ExtSide::Pre    ? QStringLiteral("Pre-market")
+           : s == ExtSide::Post ? QStringLiteral("After-hours")
+                                : QStringLiteral("Overnight");
 }
 /// The session's ET window (after-hours runs 13:00–17:00 on an early close).
 inline QString ext_side_window(ExtSide s) {
-    return s == ExtSide::Pre ? QStringLiteral("04:00–09:30") : s == ExtSide::Post ? QStringLiteral("16:00–20:00")
-                                                                                       : QStringLiteral("20:00–04:00");
+    return s == ExtSide::Pre    ? QStringLiteral("04:00–09:30")
+           : s == ExtSide::Post ? QStringLiteral("16:00–20:00")
+                                : QStringLiteral("20:00–04:00");
 }
 /// What "EXT" means wherever a surface shows it.
 inline QString ext_definition() {
@@ -72,7 +73,9 @@ inline QString ext_definition() {
                           "overnight 20:00–04:00 ET, vs the last regular close.");
 }
 /// Column / mode name.
-inline QString ext_column_title() { return QStringLiteral("EXT%"); }
+inline QString ext_column_title() {
+    return QStringLiteral("EXT%");
+}
 
 /// Whether a pre-market or after-hours print can land at `at`: a trading day,
 /// 04:00–09:30 ET, or the bell to the end of after-hours — 16:00–20:00, and
@@ -151,10 +154,10 @@ inline bool is_current(const SymbolExt& x, const Reading& r) {
 /// What a portfolio EXT surface shows: the latest current reading, named.
 struct HeldQuote {
     double pct = 0;
-    double price = 0;     ///< the extended print
-    double regular = 0;   ///< the close it is measured against
+    double price = 0;   ///< the extended print
+    double regular = 0; ///< the close it is measured against
     ExtSide side = ExtSide::Post;
-    qint64 print_ts = 0;  ///< EVENT-STAMP: when the print happened (0 = unknown)
+    qint64 print_ts = 0;   ///< EVENT-STAMP: when the print happened (0 = unknown)
     qint64 updated_at = 0; ///< when this value last arrived
 };
 
@@ -231,11 +234,15 @@ inline bool merge_reading(std::optional<Reading>& slot, const Reading& in) {
 /// earlier day): no number, and a live print must not build one back either.
 /// Read from the explicit flag only — a row with no prints is "none yet", and
 /// reading that as a refusal blanked heatmap tiles for good (2026-11-17).
-inline bool row_declined(const QJsonObject& row) { return row.value(QLatin1String("declined")).toBool(); }
+inline bool row_declined(const QJsonObject& row) {
+    return row.value(QLatin1String("declined")).toBool();
+}
 
 /// The source refused or dropped this symbol (rate limit, timeout): not an
 /// answer. Keep what is shown and ask again.
-inline bool row_unavailable(const QJsonObject& row) { return row.value(QLatin1String("unavailable")).toBool(); }
+inline bool row_unavailable(const QJsonObject& row) {
+    return row.value(QLatin1String("unavailable")).toBool();
+}
 
 /// One session object of a row ({price, ts, day, ref, ref_ts, ref_date}).
 inline std::optional<Reading> reading_from_json(const QJsonValue& v, qint64 now_secs) {
@@ -262,13 +269,10 @@ inline std::optional<Reading> reading_from_json(const QJsonValue& v, qint64 now_
 
 /// The same schema back (the service's snapshot), so one reader parses both.
 inline QJsonObject reading_to_json(const Reading& r) {
-    return QJsonObject{{"price", r.price},
-                       {"ts", r.print_ts},
-                       {"day", r.day.toString(Qt::ISODate)},
-                       {"ref", r.regular},
-                       {"ref_ts", r.regular_ts},
-                       {"ref_date", r.regular_day.toString(Qt::ISODate)},
-                       {"updated_at", r.updated_at}};
+    return QJsonObject{
+        {"price", r.price},          {"ts", r.print_ts},       {"day", r.day.toString(Qt::ISODate)},
+        {"ref", r.regular},          {"ref_ts", r.regular_ts}, {"ref_date", r.regular_day.toString(Qt::ISODate)},
+        {"updated_at", r.updated_at}};
 }
 
 /// What one `extended_hours` row did.

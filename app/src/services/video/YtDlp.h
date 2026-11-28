@@ -34,9 +34,9 @@ inline QString ytdlp_program() {
     const QString exe_name = "yt-dlp";
 #endif
     const QString exe_dir = QCoreApplication::applicationDirPath();
-    for (const QString& candidate : {QDir(exe_dir).filePath(exe_name), QDir(exe_dir).filePath("tools/" + exe_name),
-                                     QDir(exe_dir).filePath("bin/" + exe_name),
-                                     QDir(exe_dir).filePath("../tools/" + exe_name)}) {
+    for (const QString& candidate :
+         {QDir(exe_dir).filePath(exe_name), QDir(exe_dir).filePath("tools/" + exe_name),
+          QDir(exe_dir).filePath("bin/" + exe_name), QDir(exe_dir).filePath("../tools/" + exe_name)}) {
         if (QFileInfo::exists(candidate))
             return QDir::cleanPath(candidate);
     }
@@ -95,8 +95,8 @@ inline QString ytdlp_update_hint() {
 
 /// Answers that mean the stream isn't on yet (or no more), not a failure.
 inline bool ytdlp_not_live(const QString& err) {
-    for (const char* sign : {"will begin in", "not currently live", "is offline", "not live", "Premieres in",
-                             "live event will begin"})
+    for (const char* sign :
+         {"will begin in", "not currently live", "is offline", "not live", "Premieres in", "live event will begin"})
         if (err.contains(QLatin1String(sign), Qt::CaseInsensitive))
             return true;
     return false;

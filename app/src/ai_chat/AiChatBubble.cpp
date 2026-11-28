@@ -13,6 +13,7 @@
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QClipboard>
 #include <QDateTime>
@@ -27,7 +28,6 @@
 #include <QScrollBar>
 #include <QShowEvent>
 #include <QTextBrowser>
-#include <QAbstractTextDocumentLayout>
 #include <QTextDocument>
 #include <QUuid>
 
@@ -43,10 +43,10 @@ namespace {
 // ── Layout constants ──────────────────────────────────────────────────────────
 using ai_chat::panel_size::BASE_PANEL_H;
 using ai_chat::panel_size::BASE_PANEL_W;
-using ai_chat::panel_size::MIN_PANEL_H;
-using ai_chat::panel_size::MIN_PANEL_W;
 using ai_chat::panel_size::clamp_panel_size;
 using ai_chat::panel_size::default_panel_size;
+using ai_chat::panel_size::MIN_PANEL_H;
+using ai_chat::panel_size::MIN_PANEL_W;
 constexpr int BTN_W = 30; // launcher: sized to sit inside the 26px status bar
 constexpr int BTN_H = 22;
 constexpr int MARGIN = 8;
@@ -132,9 +132,7 @@ class AutoText : public QTextBrowser {
         hug_w_ = int(std::ceil(d.idealWidth())) + 4;
         updateGeometry();
     }
-    QSize sizeHint() const override {
-        return hug_w_ > 0 ? QSize(hug_w_, height()) : QTextBrowser::sizeHint();
-    }
+    QSize sizeHint() const override { return hug_w_ > 0 ? QSize(hug_w_, height()) : QTextBrowser::sizeHint(); }
     void refit() {
         // The widget's own content width, not viewport(): during a resize the
         // scroll area lays its viewport out AFTER this runs, so the viewport
@@ -160,8 +158,8 @@ class AutoText : public QTextBrowser {
                 if (w2 <= 0)
                     return;
                 document()->setTextWidth(w2);
-                const int h2 = std::max(
-                    20, int(std::ceil(document()->documentLayout()->documentSize().height())) + chrome());
+                const int h2 =
+                    std::max(20, int(std::ceil(document()->documentLayout()->documentSize().height())) + chrome());
                 if (h2 != height())
                     setFixedHeight(h2);
             });
@@ -267,19 +265,18 @@ void AiChatBubble::refresh_theme() {
     if (msg_container_)
         msg_container_->setStyleSheet(QString("background:%1;").arg(col::BG_SURFACE()));
     if (scroll_area_)
-        scroll_area_->setStyleSheet(
-            QString("QScrollArea{background:%1;border:none;}"
-                    "QScrollBar:vertical{background:transparent;width:6px;margin:2px;}"
-                    "QScrollBar::handle:vertical{background:%2;min-height:20px;}"
-                    "QScrollBar::handle:vertical:hover{background:%3;}"
-                    "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}")
-                .arg(col::BG_SURFACE(), col::BORDER_MED(), col::AMBER()));
+        scroll_area_->setStyleSheet(QString("QScrollArea{background:%1;border:none;}"
+                                            "QScrollBar:vertical{background:transparent;width:6px;margin:2px;}"
+                                            "QScrollBar::handle:vertical{background:%2;min-height:20px;}"
+                                            "QScrollBar::handle:vertical:hover{background:%3;}"
+                                            "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}")
+                                        .arg(col::BG_SURFACE(), col::BORDER_MED(), col::AMBER()));
     if (input_box_)
-        input_box_->setStyleSheet(QString("QPlainTextEdit{background:%1;color:%2;border:1px solid %3;"
-                                          "padding:6px 10px;%5}"
-                                          "QPlainTextEdit:focus{border-color:%4;}")
-                                      .arg(col::BG_RAISED(), col::TEXT_PRIMARY(), col::BORDER_MED(), col::AMBER(),
-                                           chat_font_css()));
+        input_box_->setStyleSheet(
+            QString("QPlainTextEdit{background:%1;color:%2;border:1px solid %3;"
+                    "padding:6px 10px;%5}"
+                    "QPlainTextEdit:focus{border-color:%4;}")
+                .arg(col::BG_RAISED(), col::TEXT_PRIMARY(), col::BORDER_MED(), col::AMBER(), chat_font_css()));
     if (send_btn_)
         send_btn_->setStyleSheet(
             QString("QPushButton{background:%1;color:%2;border:none;font-size:20px;font-weight:700;}"
@@ -305,8 +302,8 @@ void AiChatBubble::reposition() {
     if (expanded_) {
         chat_panel_->setGeometry(pr.adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN));
     } else {
-        const QSize sz = user_panel_size_.isValid() ? clamp_panel_size(user_panel_size_, pr.size())
-                                                    : default_panel_size(pr.size());
+        const QSize sz =
+            user_panel_size_.isValid() ? clamp_panel_size(user_panel_size_, pr.size()) : default_panel_size(pr.size());
         const int px = std::max(0, pr.width() - sz.width() - MARGIN);
         const int py = std::max(0, pr.height() - sz.height() - MARGIN);
         chat_panel_->setGeometry(px, py, sz.width(), sz.height());
@@ -464,8 +461,8 @@ void AiChatBubble::build_chat_panel() {
     resize_grip_->setFixedSize(GRIP, GRIP);
     resize_grip_->setCursor(Qt::SizeFDiagCursor);
     resize_grip_->setToolTip(QStringLiteral("Drag to resize"));
-    resize_grip_->setStyleSheet(QString("background:transparent;border-top:2px solid %1;border-left:2px solid %1;")
-                                    .arg(col::BORDER_BRIGHT()));
+    resize_grip_->setStyleSheet(
+        QString("background:transparent;border-top:2px solid %1;border-left:2px solid %1;").arg(col::BORDER_BRIGHT()));
     resize_grip_->installEventFilter(this);
     refresh_theme();
 }
@@ -713,8 +710,8 @@ void AiChatBubble::on_new_session() {
         auto* hint = new QLabel("How can I help you?");
         hint->setObjectName("chatHint");
         hint->setAlignment(Qt::AlignCenter);
-        hint->setStyleSheet(QString("color:%1;font-size:16px;background:transparent;padding-top:40px;")
-                                .arg(col::TEXT_TERTIARY()));
+        hint->setStyleSheet(
+            QString("color:%1;font-size:16px;background:transparent;padding-top:40px;").arg(col::TEXT_TERTIARY()));
         msg_layout_->insertWidget(msg_layout_->count() - 1, hint);
     } else {
         auto* err = new QLabel("Session error — please restart.");
@@ -881,8 +878,8 @@ void AiChatBubble::add_user_message(const QString& text) {
 
     auto* bubble = new QWidget;
     bubble->setObjectName("userBubble");
-    bubble->setStyleSheet(QString("QWidget#userBubble{background:%1;border:1px solid %2;}")
-                              .arg(col::BG_RAISED(), col::BORDER_MED()));
+    bubble->setStyleSheet(
+        QString("QWidget#userBubble{background:%1;border:1px solid %2;}").arg(col::BG_RAISED(), col::BORDER_MED()));
     bubble->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
     auto* bl = new QVBoxLayout(bubble);
     bl->setContentsMargins(12, 8, 12, 8);
@@ -907,8 +904,7 @@ QWidget* AiChatBubble::add_assistant_message(const QString& markdown, bool strea
     v->setSpacing(4);
 
     auto* by = new QLabel(QStringLiteral("⬡  finterm AI"));
-    by->setStyleSheet(
-        QString("color:%1;font-size:12px;font-weight:700;background:transparent;").arg(col::AMBER()));
+    by->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;background:transparent;").arg(col::AMBER()));
     v->addWidget(by);
 
     auto* body = new AutoText(col::TEXT_PRIMARY());
@@ -958,11 +954,11 @@ void AiChatBubble::finish_assistant_message(QWidget* row, const QString& markdow
                                      "QPushButton:hover{border-color:%1;}")
                                  .arg(col::BORDER_MED()));
         al->addWidget(speak);
-        auto* toggle = new ui::ReadAloudToggle(
-            speak,
-            {QStringLiteral("Listen"), QStringLiteral("Pause"), QStringLiteral("Resume"), QStringLiteral("Stop"),
-             QStringLiteral("Preparing"), /*icons=*/true},
-            QStringLiteral("Read the reply aloud (right-click for the voice)"));
+        auto* toggle =
+            new ui::ReadAloudToggle(speak,
+                                    {QStringLiteral("Listen"), QStringLiteral("Pause"), QStringLiteral("Resume"),
+                                     QStringLiteral("Stop"), QStringLiteral("Preparing"), /*icons=*/true},
+                                    QStringLiteral("Read the reply aloud (right-click for the voice)"));
         const QString spoken = services::speech::from_markdown(markdown);
         connect(speak, &QPushButton::clicked, speak, [toggle, spoken]() {
             toggle->toggle([spoken]() { return services::TtsService::instance().speak_via_engine(spoken); });

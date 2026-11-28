@@ -1,10 +1,9 @@
 #include "ui/theme/Theme.h"
 
-#include <QWidget>
-
 #include "ui/theme/ThemeManager.h"
 
 #include <QApplication>
+#include <QWidget>
 
 #include <cmath>
 

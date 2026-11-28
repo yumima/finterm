@@ -298,8 +298,8 @@ class PreIpoService : public QObject {
     int failed_bits_ = 0;
     bool loading_ = false;
     QTimer* retry_timer_ = nullptr; // after a failed SEC load: one retry, 30 minutes on
-    bool force_refresh_ = false; // set for the duration of a forced refresh
-    QJsonObject cursors_;        // per-source change markers (cursors.json)
+    bool force_refresh_ = false;    // set for the duration of a forced refresh
+    QJsonObject cursors_;           // per-source change markers (cursors.json)
 
     QVector<pre_ipo::PrivateCompany> companies_;
     QVector<ValuationSeed> seed_; // curated valuation overlay

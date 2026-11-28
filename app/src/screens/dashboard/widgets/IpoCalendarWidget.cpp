@@ -1,17 +1,16 @@
 // src/screens/dashboard/widgets/IpoCalendarWidget.cpp
-#include "ui/VisibleRefresh.h"
 #include "screens/dashboard/widgets/IpoCalendarWidget.h"
 
 #include "core/errors/DataFailure.h"
-
-#include <algorithm>
-
 #include "services/pre_ipo/IpoDealsFeed.h"
+#include "ui/VisibleRefresh.h"
 #include "ui/theme/Theme.h"
 
 #include <QDate>
 #include <QHBoxLayout>
 #include <QJsonObject>
+
+#include <algorithm>
 
 namespace finterm::screens::widgets {
 
@@ -120,14 +119,16 @@ IpoCalendarWidget::IpoCalendarWidget(const QJsonObject& cfg, QWidget* parent)
 }
 
 QJsonObject IpoCalendarWidget::config() const {
-    return QJsonObject{{"window", window_ == Window::Priced  ? "priced"
+    return QJsonObject{{"window", window_ == Window::Priced   ? "priced"
                                   : window_ == Window::Next30 ? "next30"
                                                               : "next7"}};
 }
 
 void IpoCalendarWidget::apply_config(const QJsonObject& cfg) {
     const QString w = cfg.value("window").toString();
-    window_ = w == QLatin1String("priced") ? Window::Priced : w == QLatin1String("next30") ? Window::Next30 : Window::Next7;
+    window_ = w == QLatin1String("priced")   ? Window::Priced
+              : w == QLatin1String("next30") ? Window::Next30
+                                             : Window::Next7;
     apply_styles();
     if (services::IpoDealsFeed::instance().loaded())
         populate();
@@ -328,8 +329,8 @@ void IpoCalendarWidget::populate() {
         const bool estimate = entry.pending && !entry.firm;
         auto* dt_lbl = new QLabel((estimate ? QStringLiteral("~") : QString()) + entry.date.toString("MMM d"));
         if (estimate)
-            dt_lbl->setToolTip(entry.basis.isEmpty() ? QStringLiteral("Estimated") : QStringLiteral("Estimated: ") +
-                                                                                         entry.basis);
+            dt_lbl->setToolTip(entry.basis.isEmpty() ? QStringLiteral("Estimated")
+                                                     : QStringLiteral("Estimated: ") + entry.basis);
         else if (entry.pending)
             dt_lbl->setToolTip(QStringLiteral("Scheduled"));
         dt_lbl->setStyleSheet(QString("color: %1; background: transparent; %2").arg(ui::colors::TEXT_SECONDARY(), fs));
@@ -366,7 +367,8 @@ void IpoCalendarWidget::populate() {
             text = QStringLiteral("No IPOs expected in the next 30 days.");
         }
         if (window_ != Window::Priced && undated_pending_ > 0)
-            text += QStringLiteral(" %1 filed without a date yet: PRIVATE MARKET › IPO CALENDAR.").arg(undated_pending_);
+            text +=
+                QStringLiteral(" %1 filed without a date yet: PRIVATE MARKET › IPO CALENDAR.").arg(undated_pending_);
         auto* none = new QLabel(text);
         none->setWordWrap(true);
         none->setStyleSheet(QString("color: %1; padding: 8px; %2").arg(ui::colors::TEXT_SECONDARY(), fs));

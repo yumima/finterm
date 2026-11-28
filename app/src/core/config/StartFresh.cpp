@@ -182,10 +182,11 @@ Outcome run_if_scheduled() {
 
     const QString proot = ProfileManager::instance().profile_root();
     const QString profile = ProfileManager::instance().active();
-    out.backup_dir = QDir(backup_root()).filePath(
-        QStringLiteral("pre-reset-%1%2")
-            .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")),
-                 profile == QLatin1String("default") ? QString() : QStringLiteral("-") + profile));
+    out.backup_dir =
+        QDir(backup_root())
+            .filePath(QStringLiteral("pre-reset-%1%2")
+                          .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")),
+                               profile == QLatin1String("default") ? QString() : QStringLiteral("-") + profile));
     if (!make_backup_dir(out.backup_dir)) {
         out.problems << QStringLiteral("Could not create the backup folder %1, so nothing was changed.")
                             .arg(QDir::toNativeSeparators(out.backup_dir));
@@ -197,8 +198,8 @@ Outcome run_if_scheduled() {
     //    same things in. A move, not a delete — nothing personal is lost.
     bool moved_any = false; // a backup folder holds something
     QStringList moved;      // to put back if a later one fails
-    for (const QString& sub : {QStringLiteral("user"), QStringLiteral("data"), QStringLiteral("files"),
-                               QStringLiteral("workspaces")}) {
+    for (const QString& sub :
+         {QStringLiteral("user"), QStringLiteral("data"), QStringLiteral("files"), QStringLiteral("workspaces")}) {
         const QString from = QDir(proot).filePath(sub);
         if (!QFileInfo(from).isDir())
             continue;
@@ -246,8 +247,7 @@ Outcome run_if_scheduled() {
     }
 
     // 3. Credentials of this profile.
-    if (auto r = SecureStorage::instance().remove_all_in_profile(QFileInfo(out.backup_dir).fileName());
-        r.is_err())
+    if (auto r = SecureStorage::instance().remove_all_in_profile(QFileInfo(out.backup_dir).fileName()); r.is_err())
         out.problems << QStringLiteral("Some saved keys could not be set aside in the system keyring (%1).")
                             .arg(QString::fromStdString(r.error()));
 

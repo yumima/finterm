@@ -14,8 +14,8 @@ namespace finterm {
 /// their entries under it; the user's own entries stay.
 inline QProcessEnvironment without_app_mount(QProcessEnvironment env) {
     const QString appdir = env.value(QStringLiteral("APPDIR"));
-    for (const QString& k : {QStringLiteral("APPDIR"), QStringLiteral("APPIMAGE"), QStringLiteral("ARGV0"),
-                             QStringLiteral("OWD")})
+    for (const QString& k :
+         {QStringLiteral("APPDIR"), QStringLiteral("APPIMAGE"), QStringLiteral("ARGV0"), QStringLiteral("OWD")})
         env.remove(k);
     if (appdir.isEmpty())
         return env;

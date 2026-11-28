@@ -382,10 +382,9 @@ void QuoteTableWidget::render_from_cache() {
         const bool stale = row_quotes[row] && stale_shown_.contains(row_syms[row]);
         if (auto* price = table_->item(row, 1)) {
             price->setForeground(QColor(stale ? ui::colors::TEXT_SECONDARY() : ui::colors::WHITE()));
-            price->setToolTip(!row_quotes[row]
-                                  ? QStringLiteral("No quote yet.")
-                                  : stale ? QStringLiteral("Stale — waiting for a fresh quote")
-                                          : QString());
+            price->setToolTip(!row_quotes[row] ? QStringLiteral("No quote yet.")
+                              : stale          ? QStringLiteral("Stale — waiting for a fresh quote")
+                                               : QString());
         }
         if (!row_quotes[row])
             continue;

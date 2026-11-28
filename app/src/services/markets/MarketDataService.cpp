@@ -1,7 +1,5 @@
 #include "services/markets/MarketDataService.h"
 
-#include "services/markets/LivePrice.h"
-
 #include "core/logging/Logger.h"
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
@@ -9,6 +7,7 @@
 #include "network/http/HttpClient.h"
 #include "python/PythonRunner.h"
 #include "python/PythonWorker.h"
+#include "services/markets/LivePrice.h"
 #include "services/markets/SecIdentity.h"
 #include "storage/cache/CacheManager.h"
 #include "storage/secure/SecureStorage.h"
@@ -310,9 +309,9 @@ void MarketDataService::refresh(const QStringList& topics) {
             const QString all_refused = root.value("quotes_error").toString();
             for (const auto& sym : quote_syms)
                 if (!answered_quotes.contains(sym))
-                    hub.publish_error(QStringLiteral("market:quote:") + sym,
-                                      quote_errors.value(sym, all_refused.isEmpty() ? kNoQuoteError : all_refused)
-                                          .left(300));
+                    hub.publish_error(
+                        QStringLiteral("market:quote:") + sym,
+                        quote_errors.value(sym, all_refused.isEmpty() ? kNoQuoteError : all_refused).left(300));
 
             // Sparklines — {sym: [closes]}. Refused as a whole: the daemon's
             // reason ("sparklines_error") goes to each topic asked for —
@@ -503,8 +502,8 @@ QuoteData MarketDataService::with_live_price(QuoteData q, double price, double v
     // previous close — never mix in the stream's change, whose baseline may
     // differ from the one this quote was polled against. A fast-lane snapshot
     // brings its own close (same snapshot as its price) and uses that.
-    const double prev = (std::isfinite(prev_close) && prev_close > 0)     ? prev_close
-                        : (std::isfinite(q.prev_close) && q.prev_close > 0) ? q.prev_close
+    const double prev = (std::isfinite(prev_close) && prev_close > 0)                        ? prev_close
+                        : (std::isfinite(q.prev_close) && q.prev_close > 0)                  ? q.prev_close
                         : (std::isfinite(q.change) && std::isfinite(q.price) && q.price > 0) ? q.price - q.change
                                                                                              : qQNaN();
     apply_live_price(q, prev, price, volume);
@@ -943,14 +942,10 @@ QJsonObject MarketDataService::quote_json(const QuoteData& q) {
     auto num = [](double v) { return std::isfinite(v) ? QJsonValue(v) : QJsonValue(); };
     auto price = [](double v) { return std::isfinite(v) && v > 0 ? QJsonValue(v) : QJsonValue(); };
     QJsonObject o{
-        {"symbol", q.symbol},
-        {"price", price(q.price)},
-        {"change", num(q.change)},
-        {"change_pct", num(q.change_pct)},
-        {"open", price(q.open)},
-        {"prev_close", price(q.prev_close)},
-        {"day_high", price(q.high)},
-        {"day_low", price(q.low)},
+        {"symbol", q.symbol},        {"price", price(q.price)},
+        {"change", num(q.change)},   {"change_pct", num(q.change_pct)},
+        {"open", price(q.open)},     {"prev_close", price(q.prev_close)},
+        {"day_high", price(q.high)}, {"day_low", price(q.low)},
         {"volume", num(q.volume)},
     };
     if (!q.name.isEmpty())
@@ -1270,54 +1265,54 @@ void MarketDataService::fetch_info(const QString& symbol, InfoCallback cb) {
 
     // ── Call 1: the one company-info read ───────────────────────────────────
     fetch_info_raw(symbol, [shared, symbol, try_complete](const InfoReply& reply) {
-            shared->info_done = true;
-            if (!reply.ok) {
-                shared->info.info_transient = reply.transient;
-                try_complete();
-                return;
-            }
-            const QJsonObject& o = reply.info;
-            shared->info.symbol = o["symbol"].toString(symbol);
-            shared->info.name = o["company_name"].toString();
-            // The daemon's get_info defaults missing string fields to "N/A"
-            // for human display. The C++ side prefers an empty QString so
-            // callers can branch on `.isEmpty()` instead of doing the
-            // sentinel check at every consumer.
-            auto scrub = [](const QJsonValue& v) {
-                QString s = v.toString();
-                return s == "N/A" ? QString() : s;
-            };
-            shared->info.sector = scrub(o["sector"]);
-            shared->info.industry = scrub(o["industry"]);
-            shared->info.country = scrub(o["country"]);
-            shared->info.currency = scrub(o["currency"]);
-            shared->info.market_cap = num(o, "market_cap");
-            shared->info.beta = num(o, "beta");
-            shared->info.week52_high = num(o, "fifty_two_week_high");
-            shared->info.week52_low = num(o, "fifty_two_week_low");
-            shared->info.avg_volume = num(o, "average_volume");
-            // Symmetric with the ratios callback
-            // below: the two run in parallel with
-            // independent cache entries and can
-            // disagree, so neither may clear a
-            // value the other supplied.
-            if (const double rps = num(o, "revenue_per_share"); std::isfinite(rps))
-                shared->info.eps = rps;
-            shared->info.description = scrub(o["description"]);
-            shared->info.website = scrub(o["website"]);
-            shared->info.employees = o["employees"].toInt();
-            const QJsonArray off_arr = o["officers"].toArray();
-            for (const auto& v : off_arr) {
-                const QJsonObject obj = v.toObject();
-                OfficerInfo co;
-                co.name = obj["name"].toString();
-                co.title = obj["title"].toString();
-                if (!co.name.isEmpty())
-                    shared->info.officers.append(co);
-            }
-            shared->info_ok = true;
-            shared->info.info_answered = true;
+        shared->info_done = true;
+        if (!reply.ok) {
+            shared->info.info_transient = reply.transient;
             try_complete();
+            return;
+        }
+        const QJsonObject& o = reply.info;
+        shared->info.symbol = o["symbol"].toString(symbol);
+        shared->info.name = o["company_name"].toString();
+        // The daemon's get_info defaults missing string fields to "N/A"
+        // for human display. The C++ side prefers an empty QString so
+        // callers can branch on `.isEmpty()` instead of doing the
+        // sentinel check at every consumer.
+        auto scrub = [](const QJsonValue& v) {
+            QString s = v.toString();
+            return s == "N/A" ? QString() : s;
+        };
+        shared->info.sector = scrub(o["sector"]);
+        shared->info.industry = scrub(o["industry"]);
+        shared->info.country = scrub(o["country"]);
+        shared->info.currency = scrub(o["currency"]);
+        shared->info.market_cap = num(o, "market_cap");
+        shared->info.beta = num(o, "beta");
+        shared->info.week52_high = num(o, "fifty_two_week_high");
+        shared->info.week52_low = num(o, "fifty_two_week_low");
+        shared->info.avg_volume = num(o, "average_volume");
+        // Symmetric with the ratios callback
+        // below: the two run in parallel with
+        // independent cache entries and can
+        // disagree, so neither may clear a
+        // value the other supplied.
+        if (const double rps = num(o, "revenue_per_share"); std::isfinite(rps))
+            shared->info.eps = rps;
+        shared->info.description = scrub(o["description"]);
+        shared->info.website = scrub(o["website"]);
+        shared->info.employees = o["employees"].toInt();
+        const QJsonArray off_arr = o["officers"].toArray();
+        for (const auto& v : off_arr) {
+            const QJsonObject obj = v.toObject();
+            OfficerInfo co;
+            co.name = obj["name"].toString();
+            co.title = obj["title"].toString();
+            if (!co.name.isEmpty())
+                shared->info.officers.append(co);
+        }
+        shared->info_ok = true;
+        shared->info.info_answered = true;
+        try_complete();
     });
 
     // ── Call 2: financial_ratios via daemon ───────────────────────────────────
@@ -1355,7 +1350,6 @@ void MarketDataService::fetch_info(const QString& symbol, InfoCallback cb) {
 }
 
 // ── History fetch (OHLCV) ────────────────────────────────────────────────────
-
 
 void MarketDataService::fetch_bars(const QString& symbol_in, const QString& period, const QString& interval,
                                    BarsCallback cb, Adjust adjust) {
@@ -1646,8 +1640,8 @@ void MarketDataService::fetch_movers_all(std::function<void(bool, const TopMover
                 return;
             }
             finterm::CacheManager::instance().put(
-                kMoversCacheKey, QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Compact)),
-                kMoversTtlSec, "movers");
+                kMoversCacheKey, QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Compact)), kMoversTtlSec,
+                "movers");
             const TopMovers tm = parse_movers(result);
             for (const auto& w : waiters)
                 w(true, tm, {});
@@ -1948,32 +1942,31 @@ void MarketDataService::read_sec_submissions(const QString& tkr, const QString& 
         QHash<QByteArray, QByteArray> headers;
         const SecContact contact = sec_contact();
         headers["User-Agent"] = sec_user_agent(contact);
-        finterm::HttpClient::instance().get(
-            url, headers, [parse, tkr, self_ptr, contact](Result<QJsonDocument> res) {
-                if (!self_ptr)
-                    return;
-                QString error;
-                QJsonObject obj;
-                if (!res.is_ok() || !res.value().isObject()) {
-                    const QString err =
-                        res.is_ok() ? QStringLiteral("not a JSON object") : QString::fromStdString(res.error());
-                    sec_refused(contact, err);
-                    const QString why = sec_failure(contact, err);
-                    LOG_WARN("MarketData", "SEC submissions fetch failed for " + tkr + why);
-                    error = QStringLiteral("SEC submissions fetch failed for %1%2").arg(tkr, why);
-                } else {
-                    obj = res.value().object();
-                    const QString raw = QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
-                    finterm::CacheManager::instance().put("sec_filings:" + tkr, raw, kSecFilingsCacheTtlSec, "sec");
-                }
-                const auto waiters = self_ptr->sec_submissions_waiters_.take(tkr);
-                for (const auto& w : waiters) {
-                    if (error.isEmpty())
-                        w.done({true, parse(obj, w.form, w.limit), {}}, true);
-                    else
-                        w.done({false, {}, error}, true);
-                }
-            });
+        finterm::HttpClient::instance().get(url, headers, [parse, tkr, self_ptr, contact](Result<QJsonDocument> res) {
+            if (!self_ptr)
+                return;
+            QString error;
+            QJsonObject obj;
+            if (!res.is_ok() || !res.value().isObject()) {
+                const QString err =
+                    res.is_ok() ? QStringLiteral("not a JSON object") : QString::fromStdString(res.error());
+                sec_refused(contact, err);
+                const QString why = sec_failure(contact, err);
+                LOG_WARN("MarketData", "SEC submissions fetch failed for " + tkr + why);
+                error = QStringLiteral("SEC submissions fetch failed for %1%2").arg(tkr, why);
+            } else {
+                obj = res.value().object();
+                const QString raw = QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+                finterm::CacheManager::instance().put("sec_filings:" + tkr, raw, kSecFilingsCacheTtlSec, "sec");
+            }
+            const auto waiters = self_ptr->sec_submissions_waiters_.take(tkr);
+            for (const auto& w : waiters) {
+                if (error.isEmpty())
+                    w.done({true, parse(obj, w.form, w.limit), {}}, true);
+                else
+                    w.done({false, {}, error}, true);
+            }
+        });
     };
 
     if (sec_cik_loaded_) {
@@ -2011,8 +2004,7 @@ void MarketDataService::read_sec_submissions(const QString& tkr, const QString& 
                         self_ptr->sec_cik_map_.insert(it.key(), cik);
             }
             const QString why =
-                ok ? QString()
-                   : QStringLiteral(" — %1").arg(root.value("error").toString(python::failure_message(r)));
+                ok ? QString() : QStringLiteral(" — %1").arg(root.value("error").toString(python::failure_message(r)));
             if (!ok)
                 LOG_WARN("MarketData", "SEC ticker map unavailable" + why);
             self_ptr->sec_cik_loaded_ = ok;

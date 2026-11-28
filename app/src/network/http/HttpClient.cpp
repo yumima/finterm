@@ -23,7 +23,8 @@ QNetworkRequest HttpClient::build_request(const QString& url) const {
     QUrl qurl(full_url);
     QNetworkRequest req{qurl};
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("finterm/") + QCoreApplication::applicationVersion());
+    req.setHeader(QNetworkRequest::UserAgentHeader,
+                  QStringLiteral("finterm/") + QCoreApplication::applicationVersion());
 
     // Bound hang time. Without this, a half-open or stalled connection
     // leaves the QNetworkReply pending until the OS TCP timeout (minutes),

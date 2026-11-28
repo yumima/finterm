@@ -1,14 +1,12 @@
 #include "python/PythonWorker.h"
-#include "core/util/SecureRandom.h"
 
-#include "core/util/AppLifecycle.h"
 #include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
+#include "core/util/AppLifecycle.h"
+#include "core/util/SecureRandom.h"
 #include "python/PythonRunner.h"
 #include "python/PythonSetupManager.h"
 
-#include <QHostAddress>
-#include <QTcpSocket>
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDateTime>
@@ -16,9 +14,11 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSet>
+#include <QTcpSocket>
 
 #include <algorithm>
 
@@ -423,10 +423,9 @@ void PythonWorker::launch_process() {
         LOG_INFO("PythonWorker", QString("Launching daemon: %1 %2 --daemon --tcp").arg(python_exe).arg(script_path));
         proc_->start(python_exe, {script_path, "--daemon", "--tcp"});
     } else {
-        LOG_INFO("PythonWorker", QString("Launching daemon: %1 %2 --daemon --socket %3")
-                                     .arg(python_exe)
-                                     .arg(script_path)
-                                     .arg(socket_path_));
+        LOG_INFO(
+            "PythonWorker",
+            QString("Launching daemon: %1 %2 --daemon --socket %3").arg(python_exe).arg(script_path).arg(socket_path_));
         proc_->start(python_exe, {script_path, "--daemon", "--socket", socket_path_});
     }
     // The first start of a session loads Python's data libraries from a cold
@@ -543,9 +542,9 @@ void PythonWorker::on_ready_read() {
             };
             if (use_tcp_) {
                 const int port = obj.value("port").toInt();
-                LOG_INFO("PythonWorker", QString("Daemon ready (pid=%1) — connecting 127.0.0.1:%2")
-                                             .arg(obj.value("pid").toInt())
-                                             .arg(port));
+                LOG_INFO(
+                    "PythonWorker",
+                    QString("Daemon ready (pid=%1) — connecting 127.0.0.1:%2").arg(obj.value("pid").toInt()).arg(port));
                 auto* tcp = new QTcpSocket(this);
                 socket_ = tcp;
                 connect(tcp, &QTcpSocket::readyRead, this, &PythonWorker::on_socket_data);

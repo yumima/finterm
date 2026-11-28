@@ -1,4 +1,3 @@
-#include "ui/VisibleRefresh.h"
 #include "screens/screener/ScreenerScreen.h"
 
 #include "datahub/DataHub.h"
@@ -9,6 +8,7 @@
 #include "services/portfolio/PortfolioService.h"
 #include "services/screener/ScreenerService.h"
 #include "storage/repositories/PortfolioRepository.h"
+#include "ui/VisibleRefresh.h"
 #include "ui/theme/Theme.h"
 
 #include <QButtonGroup>
@@ -233,8 +233,7 @@ void ScreenerScreen::build_ui() {
     head->addWidget(universe_);
     refresh_btn_ = new QPushButton(QStringLiteral("REFRESH"));
     refresh_btn_->setCursor(Qt::PointingHandCursor);
-    refresh_btn_->setToolTip(
-        QStringLiteral("Re-run every screen"));
+    refresh_btn_->setToolTip(QStringLiteral("Re-run every screen"));
     head->addWidget(refresh_btn_);
     market_ = new QLabel;
     market_->setTextFormat(Qt::RichText);
@@ -351,8 +350,7 @@ void ScreenerScreen::build_ui() {
         vl->addWidget(b);
     }
     passing_btn_->setToolTip(QStringLiteral("The names that pass every rule today"));
-    setup_btn_->setToolTip(
-        QStringLiteral("Names one rule short of passing"));
+    setup_btn_->setToolTip(QStringLiteral("Names one rule short of passing"));
     auto* views = new QButtonGroup(this);
     views->setExclusive(true);
     views->addButton(passing_btn_);
@@ -377,8 +375,7 @@ void ScreenerScreen::build_ui() {
     account_->setPrefix(QStringLiteral("$"));
     account_->setGroupSeparatorShown(true);
     account_->setValue(account_value_);
-    account_->setToolTip(
-        QStringLiteral("Account size, used to size positions"));
+    account_->setToolTip(QStringLiteral("Account size, used to size positions"));
     pl->addWidget(account_);
     auto* rlab = new QLabel(QStringLiteral("Risk / trade"));
     rlab->setStyleSheet(QString("color:%1;").arg(ui::colors::TEXT_SECONDARY()));
@@ -866,8 +863,7 @@ void ScreenerScreen::apply_result(const screener::ScanResult& r, bool provisiona
                 .arg(ui::colors::TEXT_SECONDARY(),
                      mark(r.above50, r.above50 ? QStringLiteral("above 50D") : QStringLiteral("below 50D")),
                      mark(r.above200, r.above200 ? QStringLiteral("above 200D") : QStringLiteral("below 200D"))));
-        market_->setToolTip(
-            QStringLiteral("CAN SLIM's \"M\" filter — shown, not applied"));
+        market_->setToolTip(QStringLiteral("CAN SLIM's \"M\" filter — shown, not applied"));
     } else {
         market_->clear();
     }
@@ -932,10 +928,9 @@ void ScreenerScreen::update_view_toggle() {
         return;
     passing_btn_->setText(QStringLiteral("Passing · %1").arg(s->symbols.size()));
     setup_btn_->setText(QStringLiteral("Setting up · %1").arg(result_.setups.value(s->setups_from).size()));
-    setup_btn_->setToolTip(
-        s->setups_from == current_id_
-            ? QStringLiteral("Next in line: %1").arg(s->setup_desc)
-            : QStringLiteral("Names one rule short of the Trend Template"));
+    setup_btn_->setToolTip(s->setups_from == current_id_
+                               ? QStringLiteral("Next in line: %1").arg(s->setup_desc)
+                               : QStringLiteral("Names one rule short of the Trend Template"));
     const QSignalBlocker b1(passing_btn_), b2(setup_btn_);
     (setting_up_ ? setup_btn_ : passing_btn_)->setChecked(true); // the group unchecks the other
 }
@@ -1150,8 +1145,7 @@ void ScreenerScreen::fill_table() {
             else if (cols[c].col == Col::Misses)
                 h->setToolTip(QStringLiteral("The one rule it fails today"));
             else if (cols[c].col == Col::Gap)
-                h->setToolTip(QStringLiteral(
-                    "How far that rule's measure must still move"));
+                h->setToolTip(QStringLiteral("How far that rule's measure must still move"));
         }
     }
     table_->setRowCount(symbols.size());
@@ -1295,16 +1289,14 @@ void ScreenerScreen::hideEvent(QHideEvent* e) {
 
 void ScreenerScreen::follow_listed() {
     if (!live_) {
-        live_ = new services::LiveQuoteFollower(this, [this](const services::QuoteData& q) {
-            on_live_quote(q.symbol, q.price, q.change_pct);
-        });
+        live_ = new services::LiveQuoteFollower(
+            this, [this](const services::QuoteData& q) { on_live_quote(q.symbol, q.price, q.change_pct); });
         // Scrolling brings other rows on screen: follow those instead.
         auto* follow_scroll = new QTimer(this);
         follow_scroll->setSingleShot(true);
         follow_scroll->setInterval(600); // settle first: not every row a fast scroll passes
         connect(follow_scroll, &QTimer::timeout, this, &ScreenerScreen::follow_listed);
-        connect(table_->verticalScrollBar(), &QScrollBar::valueChanged, follow_scroll,
-                qOverload<>(&QTimer::start));
+        connect(table_->verticalScrollBar(), &QScrollBar::valueChanged, follow_scroll, qOverload<>(&QTimer::start));
         // A header sort puts other names on screen: follow those.
         connect(table_->horizontalHeader(), &QHeaderView::sortIndicatorChanged, this, [this, follow_scroll]() {
             followed_first_ = followed_last_ = -1;
@@ -1682,7 +1674,7 @@ void ScreenerScreen::fill_band() {
         const QString record_line =
             beat.isEmpty()
                 ? QStringLiteral("No screen beat the equal-weighted S&amp;P 500 with significance, 2010-2026.")
-                : beat.size() == 1
+            : beat.size() == 1
                 ? QStringLiteral("Only %1 beat the equal-weighted S&amp;P 500 with significance (t 2 or more); "
                                  "read its record before trusting it.")
                       .arg(who)
@@ -1690,12 +1682,12 @@ void ScreenerScreen::fill_band() {
                                  "read their records before trusting them.")
                       .arg(who);
         const QString record_bold =
-            beat.isEmpty() ? QStringLiteral("<b>None beat the equal-weighted index with statistical significance</b>.")
-                           : QStringLiteral("<b>Only %1 beat the equal-weighted index with statistical significance"
-                                            "</b>, and %2 how many names and months that rests on; none of the "
-                                            "others did.")
-                                 .arg(who, beat.size() == 1 ? QStringLiteral("its card says")
-                                                            : QStringLiteral("their cards say"));
+            beat.isEmpty()
+                ? QStringLiteral("<b>None beat the equal-weighted index with statistical significance</b>.")
+                : QStringLiteral("<b>Only %1 beat the equal-weighted index with statistical significance"
+                                 "</b>, and %2 how many names and months that rests on; none of the "
+                                 "others did.")
+                      .arg(who, beat.size() == 1 ? QStringLiteral("its card says") : QStringLiteral("their cards say"));
         band_html_ =
             card_head(QStringLiteral("Overview"),
                       QStringLiteral("Names on two or more screens (RS Leaders, nested in the Trend Template, counts "
@@ -1720,16 +1712,16 @@ void ScreenerScreen::fill_band() {
                                     : QStringLiteral("<span style='color:%1'>not backtested</span>").arg(dim));
         }
         t += QStringLiteral("</table>");
-        details_head_ =
-            card_head(QStringLiteral("Overview"), QStringLiteral("How to read the screens and their records"),
-                      QStringLiteral("The screens come from practitioners — US Investing Champions Minervini and "
-                                     "Luk, O'Neil's CAN SLIM (with which David Ryan won), Kullamägi's "
-                                     "self-reported method, Buffett's letters and Lynch's ratio made exact — and from the "
-                                     "academic literature; Quality + Momentum is this terminal's combination of "
-                                     "two published factors. Most "
-                                     "code only the SELECTION rules (the Leader Pullback also codes entry, stop, "
-                                     "size and exits); what the practitioners add — entries, stops, sizing, "
-                                     "judgment — is described under each strategy and is not in the list."));
+        details_head_ = card_head(
+            QStringLiteral("Overview"), QStringLiteral("How to read the screens and their records"),
+            QStringLiteral("The screens come from practitioners — US Investing Champions Minervini and "
+                           "Luk, O'Neil's CAN SLIM (with which David Ryan won), Kullamägi's "
+                           "self-reported method, Buffett's letters and Lynch's ratio made exact — and from the "
+                           "academic literature; Quality + Momentum is this terminal's combination of "
+                           "two published factors. Most "
+                           "code only the SELECTION rules (the Leader Pullback also codes entry, stop, "
+                           "size and exits); what the practitioners add — entries, stops, sizing, "
+                           "judgment — is described under each strategy and is not in the list."));
         details_parts_
             << part(QStringLiteral("1 · HOW TO READ THE RECORDS")) +
                    QStringLiteral(
@@ -1932,8 +1924,9 @@ void ScreenerScreen::fill_band() {
                         // the Trend Template's base counts every non-passer (setups_backtest.py)
                         s->setups_from == QLatin1String("trend_template") ? QStringLiteral("all non-passers")
                                                                           : QStringLiteral("every other name"),
-                        QStringLiteral("%1 to %2").arg(rec.value(QStringLiteral("from")).toString(),
-                                                       rec.value(QStringLiteral("to")).toString())));
+                        QStringLiteral("%1 to %2")
+                            .arg(rec.value(QStringLiteral("from")).toString(),
+                                 rec.value(QStringLiteral("to")).toString())));
         if (s->setups_from == QLatin1String("trend_template") && !trap.isEmpty()) {
             // the verdict comes from the record: under the first RS formula it
             // was t -2.4, under O'Neil's published weights it is noise

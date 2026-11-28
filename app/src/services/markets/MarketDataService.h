@@ -1,8 +1,8 @@
 #pragma once
 #include "core/result/Result.h"
 #include "core/util/BarTime.h"
-#include "services/markets/Bars.h"
 #include "datahub/Producer.h"
+#include "services/markets/Bars.h"
 
 #include <QDateTime>
 #include <QHash>
@@ -430,9 +430,9 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
     /// One company's yfinance `info` answer, as every reader gets it.
     struct InfoReply {
         bool ok = false;
-        QJsonObject info;     ///< the daemon's info dict (each reader parses its own view)
-        QDateTime as_of;      ///< when fetched (a cache hit keeps its original time)
-        QString error;        ///< the vendor's reason when !ok
+        QJsonObject info;       ///< the daemon's info dict (each reader parses its own view)
+        QDateTime as_of;        ///< when fetched (a cache hit keeps its original time)
+        QString error;          ///< the vendor's reason when !ok
         bool transient = false; ///< a refusal / no answer — ask again later, never "no such company"
     };
     using InfoReplyCallback = std::function<void(const InfoReply&)>;
@@ -488,7 +488,7 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
     /// or not: a caller that sets up state after the call (a counter, a
     /// guard, a render already running) must never see its callback inside it.
     void later(std::function<void()> f) { QTimer::singleShot(0, this, std::move(f)); }
-    QHash<QString, QVector<BarsCallback>> bars_waiters_; // series key → callers waiting on its request
+    QHash<QString, QVector<BarsCallback>> bars_waiters_;      // series key → callers waiting on its request
     QHash<QString, QVector<InfoReplyCallback>> info_waiters_; // symbol → callers waiting on its info
     void request_info(const QString& symbol, int tries_left);
     /// The one movers fetch (kMoversMax per side): cached kMoversTtlSec,
@@ -600,9 +600,9 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
     // ticks (indices, most futures).
     struct LastTick {
         double price = 0;
-        double volume = 0;   ///< NaN when the tick carried none
-        qint64 time_ms = 0;  ///< exchange timestamp of the tick (ordering)
-        qint64 seen_ms = 0;  ///< when it arrived (freshness vs a poll)
+        double volume = 0;  ///< NaN when the tick carried none
+        qint64 time_ms = 0; ///< exchange timestamp of the tick (ordering)
+        qint64 seen_ms = 0; ///< when it arrived (freshness vs a poll)
         /// Fast-lane quotes only (indices, ROOT=F): the previous close from the
         /// SAME snapshot as the price, so the change is derived from that pair.
         /// NaN for push-stream prints (they ride the polled quote's baseline).
@@ -619,19 +619,19 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
     QHash<QObject*, QStringList> stream_extras_;
     QSet<QObject*> extras_watched_; ///< owners whose destroyed() is connected
     QHash<QString, LastTick> last_tick_;
-    QHash<QString, qint64> last_raw_ms_; ///< newest push print per symbol, any session (ordering)
-    QSet<QString> spark_live_;      ///< sparklines whose last point is today's in-progress bar
+    QHash<QString, qint64> last_raw_ms_;      ///< newest push print per symbol, any session (ordering)
+    QSet<QString> spark_live_;                ///< sparklines whose last point is today's in-progress bar
     QHash<QString, qint64> session_start_ms_; ///< first regular print after a quiet 30 min (local ms)
     QHash<QString, qint64> last_print_ms_;    ///< when a NEW regular print last arrived (not a re-send)
-    QSet<QString> polled_syms_; ///< hub holds a quote polled THIS process (tick baseline)
+    QSet<QString> polled_syms_;               ///< hub holds a quote polled THIS process (tick baseline)
     /// fetch_quotes() answers from the poll cache, which ticks never touch:
     /// for a symbol streaming now, hand out the hub's tick-refined quote
     /// instead, or a screen rebuilding from fetch_quotes (Portfolio, every
     /// 20s) snaps back to the older poll price.
     void overlay_live(QVector<QuoteData>& quotes) const;
-    QStringList stream_syms_;              ///< the set the daemon was last sent
-    QTimer* stream_sync_timer_ = nullptr;  ///< debounces topic_active/topic_idle bursts
-    bool stream_unavailable_ = false;      ///< this daemon can't stream; retried on restart
+    QStringList stream_syms_;             ///< the set the daemon was last sent
+    QTimer* stream_sync_timer_ = nullptr; ///< debounces topic_active/topic_idle bursts
+    bool stream_unavailable_ = false;     ///< this daemon can't stream; retried on restart
     static constexpr int kTickWinsOverPollMs = 15'000;
     /// A fast-lane snapshot's previous close stays the baseline for a poll of
     /// the same symbol this long (it is re-sent only when it changes, and a
@@ -695,8 +695,8 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
         int limit = 0;
         SecSubmissionsDone done;
     };
-    QHash<QString, QVector<SecSubmissionsWaiter>> sec_submissions_waiters_; // ticker → callers
-    QHash<QString, QVector<OptionsChainCallback>> options_chain_waiters_; // symbol → callers
+    QHash<QString, QVector<SecSubmissionsWaiter>> sec_submissions_waiters_;   // ticker → callers
+    QHash<QString, QVector<OptionsChainCallback>> options_chain_waiters_;     // symbol → callers
     QHash<QString, QVector<OptionsSurfaceCallback>> options_surface_waiters_; // symbol → callers
 };
 

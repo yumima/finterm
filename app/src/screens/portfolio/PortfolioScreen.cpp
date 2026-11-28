@@ -6,10 +6,10 @@
 #include "core/symbol/SymbolRef.h"
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
+#include "screens/portfolio/BrokerCsvDialog.h"
 #include "screens/portfolio/PortfolioBlotter.h"
 #include "screens/portfolio/PortfolioCommandBar.h"
 #include "screens/portfolio/PortfolioDetailWrapper.h"
-#include "screens/portfolio/BrokerCsvDialog.h"
 #include "screens/portfolio/PortfolioDialogs.h"
 #include "screens/portfolio/PortfolioFFNView.h"
 #include "screens/portfolio/PortfolioHeatmap.h"
@@ -26,6 +26,7 @@
 #include "services/portfolio/PortfolioService.h"
 #include "storage/repositories/SettingsRepository.h"
 #include "ui/theme/Theme.h"
+#include "ui/widgets/RememberedSplitter.h"
 
 #include <QFileDialog>
 #include <QFrame>
@@ -38,7 +39,6 @@
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QSplitter>
-#include "ui/widgets/RememberedSplitter.h"
 #include <QVBoxLayout>
 
 #include <algorithm>

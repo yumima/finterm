@@ -74,9 +74,9 @@ class WeeklyBriefPanel : public QWidget {
     QJsonObject drafts_;
     QJsonObject channels_;
     bool busy_ = false;
-    QString built_before_; ///< the draft on disk when the build was first seen
+    QString built_before_;  ///< the draft on disk when the build was first seen
     bool building_ = false; ///< a build was seen running: its end is said
-    bool loading_ = false; ///< settings being applied to the controls: no save
+    bool loading_ = false;  ///< settings being applied to the controls: no save
 
     QLabel* issue_ = nullptr;
     QLabel* status_ = nullptr;

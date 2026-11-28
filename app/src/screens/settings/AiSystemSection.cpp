@@ -481,8 +481,8 @@ void AiSystemSection::show_proposal_dialog(const Result<services::SkillProposal>
     dlg->resize(800, 700);
 
     auto* root = new QVBoxLayout(dlg);
-    auto* header =
-        new QLabel(QStringLiteral("<b>Skill:</b> %1<br><b>Path:</b> <code>%2</code>").arg(p.skill_name, services::skill_store::in_use(p.skill_rel)));
+    auto* header = new QLabel(QStringLiteral("<b>Skill:</b> %1<br><b>Path:</b> <code>%2</code>")
+                                  .arg(p.skill_name, services::skill_store::in_use(p.skill_rel)));
     header->setTextInteractionFlags(Qt::TextSelectableByMouse);
     root->addWidget(header);
 
@@ -530,8 +530,7 @@ void AiSystemSection::show_proposal_dialog(const Result<services::SkillProposal>
             return;
         }
         if (self_save)
-            self_save->show_status(
-                QStringLiteral("Saved %1").arg(services::skill_store::user_copy(p.skill_rel)));
+            self_save->show_status(QStringLiteral("Saved %1").arg(services::skill_store::user_copy(p.skill_rel)));
         dlg->accept();
     });
     connect(close_btn, &QPushButton::clicked, dlg, &QDialog::accept);

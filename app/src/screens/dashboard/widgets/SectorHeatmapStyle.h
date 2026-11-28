@@ -19,7 +19,7 @@ inline QString cell_bg(double change_pct) {
     // Unknown change (NaN, no previous close) → neutral, untinted cell.
     const bool known = std::isfinite(change_pct);
     const int intensity = known ? static_cast<int>(std::min(std::abs(change_pct) * 60.0, 200.0)) : 0;
-    QColor tint(!known              ? ui::colors::TEXT_TERTIARY()
+    QColor tint(!known            ? ui::colors::TEXT_TERTIARY()
                 : change_pct >= 0 ? ui::colors::POSITIVE()
                                   : ui::colors::NEGATIVE());
     tint.setAlpha(40 + intensity);

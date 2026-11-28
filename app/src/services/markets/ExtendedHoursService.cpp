@@ -70,8 +70,7 @@ ExtendedHoursService& ExtendedHoursService::instance() {
 ExtendedHoursService::ExtendedHoursService() {
     timer_.setInterval(kPollMs);
     connect(&timer_, &QTimer::timeout, this, [this] { fetch(); });
-    connect(&MarketDataService::instance(), &MarketDataService::stream_ticks, this,
-            &ExtendedHoursService::on_ticks);
+    connect(&MarketDataService::instance(), &MarketDataService::stream_ticks, this, &ExtendedHoursService::on_ticks);
     save_timer_.setSingleShot(true);
     save_timer_.setInterval(60 * 1000);
     connect(&save_timer_, &QTimer::timeout, this, [this] { save_snapshot(); });
@@ -185,8 +184,7 @@ bool ExtendedHoursService::fetch_could_help() const {
     if (refusal_streak_ == 0)
         return true;
     // The source has been refusing: wait it out instead of feeding the limit.
-    const qint64 backoff =
-        std::min(kOwedBackoffMaxSecs, kOwedBackoffSecs << std::min(refusal_streak_ - 1, 3));
+    const qint64 backoff = std::min(kOwedBackoffMaxSecs, kOwedBackoffSecs << std::min(refusal_streak_ - 1, 3));
     return !last_attempt_.isValid() || last_attempt_.secsTo(QDateTime::currentDateTime()) >= backoff;
 }
 
@@ -308,7 +306,6 @@ void ExtendedHoursService::on_ticks(const QVector<StreamTick>& ticks) {
 // overnight gap (a 16:30 ET save is still good at the 04:00 ET pre-open)
 // without reaching back past a regular session; is_current() then keeps any
 // reading older than the last close off the portfolio.
-
 
 void ExtendedHoursService::save_snapshot() const {
     QJsonArray arr;

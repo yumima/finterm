@@ -165,23 +165,22 @@ inline QString classify(const QString& lowered, const QSet<QString>& allowed = {
 /// keyword matched (see refine_category()). Space-delimited entries match whole
 /// words, the rest are substrings — same convention as kCategoryRules.
 inline constexpr const char* kMarketEvidence[] = {
-    "stock",      "shares",      " share ",    "investor",   "wall street", " bond",      "yield",
-    "treasur",    " index ",     "futures",    " ipo ",      "merger",      "acquisition", "acquire",
-    "takeover",   "dividend",    "buyback",    "valuation",  "revenue",     "profit",      " sales ",
-    "forecast",   "analyst",     "trading",    " trader",    " market",     " markets ",   "dollar",
-    "currency",   "forex",       " euro ",     " yen ",      " yuan ",      "commodit",    " gold ",
-    "copper",     "economy",     "economic",   " bank ",     " banks ",     "lender",      "credit",
-    "debt",       " rates ",     " tariff",    "price",      " ceo ",       " company ",   "companies",
-    " firm ",     " startup",    "funding",    "investment", "fund ",       " etf",        " imf ",
-    " earnings ", " layoff",     " job cuts ", "bankrupt",   "regulator",   "antitrust",   " sec ",
+    "stock",      "shares",    " share ",    "investor", "wall street", " bond",     "yield",    "treasur",
+    " index ",    "futures",   " ipo ",      "merger",   "acquisition", "acquire",   "takeover", "dividend",
+    "buyback",    "valuation", "revenue",    "profit",   " sales ",     "forecast",  "analyst",  "trading",
+    " trader",    " market",   " markets ",  "dollar",   "currency",    "forex",     " euro ",   " yen ",
+    " yuan ",     "commodit",  " gold ",     "copper",   "economy",     "economic",  " bank ",   " banks ",
+    "lender",     "credit",    "debt",       " rates ",  " tariff",     "price",     " ceo ",    " company ",
+    "companies",  " firm ",    " startup",   "funding",  "investment",  "fund ",     " etf",     " imf ",
+    " earnings ", " layoff",   " job cuts ", "bankrupt", "regulator",   "antitrust", " sec ",
 };
 
 /// Evidence strong enough to keep a sport/entertainment-flavoured story in
 /// MARKETS ("Manchester United shares fall", "NFL media-rights deal lifts
 /// Disney revenue").
 inline constexpr const char* kStrongMarketEvidence[] = {
-    "stock",  "shares",  "investor",  "wall street", " ipo ",    "merger",     "acquisition",
-    "takeover", "revenue", "profit", "valuation",    " earnings ", "bankrupt",
+    "stock",    "shares",  "investor", "wall street", " ipo ",      "merger",   "acquisition",
+    "takeover", "revenue", "profit",   "valuation",   " earnings ", "bankrupt",
 };
 
 /// Words that mark a story as sport, entertainment or celebrity — the
@@ -190,13 +189,12 @@ inline constexpr const char* kNonMarketMarkers[] = {
     // Only words with no ordinary business sense: "match", "coach", "actor"
     // and "episode" all occur in market copy ("fails to match gains",
     // "state actor", "volatility episode").
-    " football ",   " soccer ",      " nba ",       " nfl ",        " nhl ",       " mlb ",
-    "premier league", " cricket ",   " rugby ",     " tennis ",     " golf ",      " olympic",
-    " world cup ",  " championship ", " goalkeeper ", " striker ",  " quarterback ", " touchdown ",
-    " grand slam ", " album ",       " singer ",    " concert ",    " tour dates ", " grammy",
-    " oscar",       " celebrity ",   " pop star ",  " rapper ",     " music video ", " box set ",
-    " tv series ",  " actress ",     " red carpet ", " eurovision ", " k pop ",    " horoscope ",
-    " recipe ",     " fashion week ",
+    " football ",    " soccer ",     " nba ",          " nfl ",       " nhl ",        " mlb ",        "premier league",
+    " cricket ",     " rugby ",      " tennis ",       " golf ",      " olympic",     " world cup ",  " championship ",
+    " goalkeeper ",  " striker ",    " quarterback ",  " touchdown ", " grand slam ", " album ",      " singer ",
+    " concert ",     " tour dates ", " grammy",        " oscar",      " celebrity ",  " pop star ",   " rapper ",
+    " music video ", " box set ",    " tv series ",    " actress ",   " red carpet ", " eurovision ", " k pop ",
+    " horoscope ",   " recipe ",     " fashion week ",
 };
 
 namespace detail {

@@ -69,15 +69,15 @@ QFont data_font(int px_offset, bool bold = false) {
 
 QColor phase_color(Phase p) {
     switch (p) {
-    case Phase::Open:
-        return QColor(ui::colors::POSITIVE());
-    case Phase::Pre:
-    case Phase::Post:
-        return QColor(ui::colors::WARNING());
-    case Phase::Break:
-        return QColor(ui::colors::INFO());
-    case Phase::Closed:
-        break;
+        case Phase::Open:
+            return QColor(ui::colors::POSITIVE());
+        case Phase::Pre:
+        case Phase::Post:
+            return QColor(ui::colors::WARNING());
+        case Phase::Break:
+            return QColor(ui::colors::INFO());
+        case Phase::Closed:
+            break;
     }
     return QColor(ui::colors::TEXT_TERTIARY());
 }
@@ -89,10 +89,10 @@ QString holidays_note() {
 /// What one row prints, decided once for the painter and the tooltip.
 struct RowView {
     QString last, chg, pct;
-    double heat = kNaN;  ///< tint value for the %CHG cell
-    double sign = kNaN;  ///< sign source for the CHG text colour
+    double heat = kNaN; ///< tint value for the %CHG cell
+    double sign = kNaN; ///< sign source for the CHG text colour
     RowStatus status = RowStatus::Missing;
-    QString tag;         ///< small dim tag after the name ("STALE", "EOD 13 Nov")
+    QString tag; ///< small dim tag after the name ("STALE", "EOD 13 Nov")
     bool clickable = true;
 };
 
@@ -359,8 +359,7 @@ void WorldSectionWidget::paintEvent(QPaintEvent*) {
     head(hc.chg, rates ? QString() : QStringLiteral("CHG"));
     head(hc.pct, rates ? QStringLiteral("CHG bp") : QStringLiteral("%CHG"));
     if (!hc.spark.isNull())
-        p.drawText(QRect(hc.spark.left(), hrow.top(), hc.spark.width(), kColH), Qt::AlignCenter,
-                   QStringLiteral("5D"));
+        p.drawText(QRect(hc.spark.left(), hrow.top(), hc.spark.width(), kColH), Qt::AlignCenter, QStringLiteral("5D"));
     if (!hc.sess.isNull())
         p.drawText(QRect(hc.sess.left(), hrow.top(), hc.sess.width(), kColH), Qt::AlignCenter,
                    QStringLiteral("SESSION"));
@@ -524,19 +523,18 @@ QString WorldSectionWidget::row_tooltip(int row, const QPoint& pos) const {
     }
     lines << QStringLiteral("%1  (%2)").arg(in.label, in.symbol);
     switch (view_->status_of(in.symbol)) {
-    case RowStatus::Missing:
-        lines << (view_->error_of(in.symbol).isEmpty()
-                      ? QStringLiteral("No quote yet.")
-                      : QStringLiteral("No quote: %1").arg(view_->error_of(in.symbol).left(160)));
-        break;
-    case RowStatus::Stale:
-        lines << (view_->error_of(in.symbol).isEmpty()
-                      ? QStringLiteral("Stale — waiting for a fresh quote")
-                      : QStringLiteral("Stale — refresh failed (%1)")
-                            .arg(view_->error_of(in.symbol).left(160)));
-        break;
-    case RowStatus::Live:
-        break;
+        case RowStatus::Missing:
+            lines << (view_->error_of(in.symbol).isEmpty()
+                          ? QStringLiteral("No quote yet.")
+                          : QStringLiteral("No quote: %1").arg(view_->error_of(in.symbol).left(160)));
+            break;
+        case RowStatus::Stale:
+            lines << (view_->error_of(in.symbol).isEmpty()
+                          ? QStringLiteral("Stale — waiting for a fresh quote")
+                          : QStringLiteral("Stale — refresh failed (%1)").arg(view_->error_of(in.symbol).left(160)));
+            break;
+        case RowStatus::Live:
+            break;
     }
     if (in.kind == Kind::Yield)
         lines << QStringLiteral("Cboe yield index; change in basis points.");
@@ -551,8 +549,9 @@ QString WorldSectionWidget::row_tooltip(int row, const QPoint& pos) const {
     }
     if (const ExchangeHours* ex = find_exchange(in.exchange)) {
         const SessionInfo s = session_at(*ex, now);
-        lines << QString() << QStringLiteral("%1: %2 %3").arg(QString::fromLatin1(ex->venue), phase_label(s.phase),
-                                                               next_change_text(s, now));
+        lines << QString()
+              << QStringLiteral("%1: %2 %3")
+                     .arg(QString::fromLatin1(ex->venue), phase_label(s.phase), next_change_text(s, now));
         lines << hours_text(*ex);
         if (ex->shape == WeekShape::Cash || ex->shape == WeekShape::Globex)
             lines << holidays_note();
@@ -685,28 +684,27 @@ void WorldMarketsView::build_ui() {
     root->setSpacing(0);
 
     if (shows_header()) {
-    top_bar_ = new QWidget(this);
-    top_bar_->setFixedHeight(28);
-    auto* tl = new QHBoxLayout(top_bar_);
-    tl->setContentsMargins(kPad + 2, 0, kPad + 2, 0);
-    tl->setSpacing(10);
-    auto* tag = new QLabel(QStringLiteral("OVERNIGHT"), top_bar_);
-    tag->setObjectName(QStringLiteral("worldTag"));
-    tl->addWidget(tag);
-    overnight_label_ = new QLabel(QStringLiteral("Waiting for quotes…"), top_bar_);
-    overnight_label_->setObjectName(QStringLiteral("worldOvernight"));
-    overnight_label_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    overnight_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    overnight_label_->setToolTip(
-        QStringLiteral("Generated from the numbers below by fixed rules"));
-    tl->addWidget(overnight_label_, 1);
-    asof_label_ = new QLabel(top_bar_);
-    asof_label_->setObjectName(QStringLiteral("worldAsof"));
-    tl->addWidget(asof_label_);
-    root->addWidget(top_bar_);
+        top_bar_ = new QWidget(this);
+        top_bar_->setFixedHeight(28);
+        auto* tl = new QHBoxLayout(top_bar_);
+        tl->setContentsMargins(kPad + 2, 0, kPad + 2, 0);
+        tl->setSpacing(10);
+        auto* tag = new QLabel(QStringLiteral("OVERNIGHT"), top_bar_);
+        tag->setObjectName(QStringLiteral("worldTag"));
+        tl->addWidget(tag);
+        overnight_label_ = new QLabel(QStringLiteral("Waiting for quotes…"), top_bar_);
+        overnight_label_->setObjectName(QStringLiteral("worldOvernight"));
+        overnight_label_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        overnight_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        overnight_label_->setToolTip(QStringLiteral("Generated from the numbers below by fixed rules"));
+        tl->addWidget(overnight_label_, 1);
+        asof_label_ = new QLabel(top_bar_);
+        asof_label_->setObjectName(QStringLiteral("worldAsof"));
+        tl->addWidget(asof_label_);
+        root->addWidget(top_bar_);
 
-    strip_ = new SessionsStrip(this);
-    root->addWidget(strip_);
+        strip_ = new SessionsStrip(this);
+        root->addWidget(strip_);
     }
     if (!parts_.isEmpty() && parts_ == QStringList{kSessionsPart}) {
         root->addStretch(1);

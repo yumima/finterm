@@ -120,8 +120,8 @@ Palette Palette::from_theme() {
     p.accent = QColor(ui::colors::AMBER());
     p.positive = QColor(ui::colors::POSITIVE());
     p.negative = QColor(ui::colors::NEGATIVE());
-    p.series = {QColor(ui::colors::AMBER()), QColor(ui::colors::CYAN()), QColor(ui::colors::INFO()),
-                QColor(ui::colors::POSITIVE()), QColor(0xB0, 0x7A, 0xD9), QColor(ui::colors::TEXT_SECONDARY())};
+    p.series = {QColor(ui::colors::AMBER()),    QColor(ui::colors::CYAN()), QColor(ui::colors::INFO()),
+                QColor(ui::colors::POSITIVE()), QColor(0xB0, 0x7A, 0xD9),   QColor(ui::colors::TEXT_SECONDARY())};
     // A report is read, not scanned: the system's proportional face rather
     // than the terminal's monospace, one size up from the data tables.
     p.font_family = QStringLiteral("sans-serif");
@@ -157,7 +157,9 @@ QImage render_chart(const ChartSpec& spec, const Palette& pal, QSize logical, qr
     int top = header(p, pal, W, spec.title, spec.note);
 
     QVector<QPair<QString, QColor>> bar_legend, line_legend;
-    auto color_of = [&pal](int i) { return pal.series[((i % pal.series.size()) + pal.series.size()) % pal.series.size()]; };
+    auto color_of = [&pal](int i) {
+        return pal.series[((i % pal.series.size()) + pal.series.size()) % pal.series.size()];
+    };
     for (const auto& s : spec.bars)
         bar_legend.append({s.name, color_of(s.color)});
     for (const auto& s : spec.lines)
@@ -178,7 +180,8 @@ QImage render_chart(const ChartSpec& spec, const Palette& pal, QSize logical, qr
     p.setFont(font(pal, -1));
     const QFontMetrics fm(p.font());
     const int axis_w = 52;
-    const QRectF plot(kPad + axis_w, top + 6, W - 2 * kPad - axis_w - (right_axis ? axis_w : 0), H - top - 6 - 22 - kPad);
+    const QRectF plot(kPad + axis_w, top + 6, W - 2 * kPad - axis_w - (right_axis ? axis_w : 0),
+                      H - top - 6 - 22 - kPad);
 
     Range left, right;
     if (spec.stacked) {
@@ -372,8 +375,9 @@ QImage render_hbars(const HBarSpec& spec, const Palette& pal, QSize logical, qre
         p.setPen(pal.text_dim);
         const QString t = spec.reference_label + QLatin1Char(' ') + fmt_or(spec.fmt, spec.reference);
         const int tw = QFontMetrics(p.font()).horizontalAdvance(t);
-        p.drawText(QRectF(std::clamp(xr - tw / 2.0, double(body.left()), double(body.right() - tw)), body.top(), tw + 4, 14),
-                   Qt::AlignLeft | Qt::AlignVCenter, t);
+        p.drawText(
+            QRectF(std::clamp(xr - tw / 2.0, double(body.left()), double(body.right() - tw)), body.top(), tw + 4, 14),
+            Qt::AlignLeft | Qt::AlignVCenter, t);
     }
     for (int i = 0; i < n; ++i) {
         const double y = body.top() + ref_h + row_h * i;
@@ -391,7 +395,8 @@ QImage render_hbars(const HBarSpec& spec, const Palette& pal, QSize logical, qre
         QColor c = hi ? pal.accent : pal.text_dim;
         if (!hi)
             c.setAlphaF(0.55);
-        p.fillRect(QRectF(std::min(zero_x, xv), y + row_h * 0.22, std::max(1.0, std::abs(xv - zero_x)), row_h * 0.56), c);
+        p.fillRect(QRectF(std::min(zero_x, xv), y + row_h * 0.22, std::max(1.0, std::abs(xv - zero_x)), row_h * 0.56),
+                   c);
         // On a plate, so the median rule never runs through a figure.
         const QString text = fmt_or(spec.fmt, v);
         const QRectF plate(std::max(zero_x, xv) + 3, y + 3, fm.horizontalAdvance(text) + 6, row_h - 6);
@@ -428,8 +433,10 @@ QImage render_range(const RangeSpec& spec, const Palette& pal, QSize logical, qr
     p.fillRect(QRectF(x_at(spec.low), mid - 7, x_at(spec.high) - x_at(spec.low), 14), band);
     p.setFont(font(pal, -1));
     p.setPen(pal.text_dim);
-    p.drawText(QRectF(x_at(spec.low) - 60, mid + 10, 120, 16), Qt::AlignHCenter, QStringLiteral("low ") + fmt_or(spec.fmt, spec.low));
-    p.drawText(QRectF(x_at(spec.high) - 60, mid + 10, 120, 16), Qt::AlignHCenter, QStringLiteral("high ") + fmt_or(spec.fmt, spec.high));
+    p.drawText(QRectF(x_at(spec.low) - 60, mid + 10, 120, 16), Qt::AlignHCenter,
+               QStringLiteral("low ") + fmt_or(spec.fmt, spec.low));
+    p.drawText(QRectF(x_at(spec.high) - 60, mid + 10, 120, 16), Qt::AlignHCenter,
+               QStringLiteral("high ") + fmt_or(spec.fmt, spec.high));
     if (std::isfinite(spec.mean)) {
         p.setPen(QPen(pal.accent, 3));
         p.drawLine(QPointF(x_at(spec.mean), mid - 11), QPointF(x_at(spec.mean), mid + 11));
@@ -452,8 +459,9 @@ QImage render_range(const RangeSpec& spec, const Palette& pal, QSize logical, qr
         p.setFont(font(pal, -1, true));
         const QString t = spec.current_label + QLatin1Char(' ') + fmt_or(spec.fmt, spec.current);
         const int tw = QFontMetrics(p.font()).horizontalAdvance(t);
-        p.drawText(QRectF(std::clamp(xc - tw / 2.0, double(body.left()), double(body.right() - tw)), mid - 38, tw + 4, 16),
-                   Qt::AlignLeft | Qt::AlignVCenter, t);
+        p.drawText(
+            QRectF(std::clamp(xc - tw / 2.0, double(body.left()), double(body.right() - tw)), mid - 38, tw + 4, 16),
+            Qt::AlignLeft | Qt::AlignVCenter, t);
     }
     return img;
 }
@@ -507,7 +515,8 @@ QImage render_stack(const StackSpec& spec, const Palette& pal, QSize logical, qr
             if (seg >= 20) {
                 p.setPen(pal.panel);
                 p.setFont(font(pal, -1, true));
-                p.drawText(QRectF(x, y, seg - 1, row_h), Qt::AlignCenter, QString::number(static_cast<int>(std::lround(v))));
+                p.drawText(QRectF(x, y, seg - 1, row_h), Qt::AlignCenter,
+                           QString::number(static_cast<int>(std::lround(v))));
             }
             x += seg;
         }

@@ -2,7 +2,6 @@
 #include "screens/equity_research/EquityOverviewTab.h"
 
 #include "core/errors/DataFailure.h"
-
 #include "datahub/DataHub.h"
 #include "screens/equity_research/PriceRangeStrip.h"
 #include "screens/knowledge/HelpHint.h"
@@ -22,6 +21,7 @@
 #include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QHideEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -30,7 +30,6 @@
 #include <QPainterPath>
 #include <QPointer>
 #include <QScrollArea>
-#include <QHideEvent>
 #include <QShowEvent>
 #include <QSizePolicy>
 #include <QTimeZone>
@@ -1082,8 +1081,8 @@ QWidget* EquityOverviewTab::build_extended_panel() {
         // The session's ET window. No "ET": the 220px column cut it off.
         b.window = new QLabel;
         b.window->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        b.window->setStyleSheet(QString("color:%1;font-size:11px;background:transparent;border:0;")
-                                    .arg(ui::colors::TEXT_SECONDARY()));
+        b.window->setStyleSheet(
+            QString("color:%1;font-size:11px;background:transparent;border:0;").arg(ui::colors::TEXT_SECONDARY()));
         head->addWidget(b.title);
         head->addWidget(b.window, 1);
         bl->addLayout(head);
@@ -1101,12 +1100,12 @@ QWidget* EquityOverviewTab::build_extended_panel() {
     // bars carry none): with none seen since the last close, say why the
     // block is missing rather than leave it to look like an omission.
     ext_on_note_ = new QLabel(QStringLiteral("OVERNIGHT — none received"));
-    ext_on_note_->setToolTip(QStringLiteral(
-        "Overnight session 20:00–04:00 ET: no print received since the last close.\n"
-        "Yahoo's quote and minute bars carry no overnight trades; they arrive only live,\n"
-        "while a finterm screen showing this symbol is open."));
-    ext_on_note_->setStyleSheet(QString("color:%1;font-size:11px;background:transparent;border:0;")
-                                    .arg(ui::colors::TEXT_SECONDARY()));
+    ext_on_note_->setToolTip(
+        QStringLiteral("Overnight session 20:00–04:00 ET: no print received since the last close.\n"
+                       "Yahoo's quote and minute bars carry no overnight trades; they arrive only live,\n"
+                       "while a finterm screen showing this symbol is open."));
+    ext_on_note_->setStyleSheet(
+        QString("color:%1;font-size:11px;background:transparent;border:0;").arg(ui::colors::TEXT_SECONDARY()));
     ext_on_note_->hide();
     pl->addWidget(ext_on_note_);
     pl->addStretch();
@@ -1188,26 +1187,27 @@ void EquityOverviewTab::render_ext_block(ExtBlock& b, const services::equity::Ex
         return;
     // Live is a green dot (tooltip says so): the column has no room for the word.
     const QString name = exthours::ext_side_name(side).toUpper();
-    b.title->setText(s.live ? QString("%1 <span style='color:%2;'>●</span>").arg(name, ui::colors::POSITIVE())
-                            : name);
+    b.title->setText(s.live ? QString("%1 <span style='color:%2;'>●</span>").arg(name, ui::colors::POSITIVE()) : name);
     b.title->setToolTip(s.live ? QStringLiteral("Trading now") : QString());
     b.window->setText(exthours::ext_side_window(side));
-    b.window->setToolTip(QString("%1 session, Eastern time%2.")
-                             .arg(exthours::ext_side_name(side),
-                                  side == exthours::ExtSide::Post ? QStringLiteral(" (13:00–17:00 on an early close)")
-                                                                  : QString()));
+    b.window->setToolTip(
+        QString("%1 session, Eastern time%2.")
+            .arg(exthours::ext_side_name(side),
+                 side == exthours::ExtSide::Post ? QStringLiteral(" (13:00–17:00 on an early close)") : QString()));
 
     const QLocale en = QLocale::c();
     if (std::isfinite(s.pct)) {
-        const char* tone = s.pct > 0 ? ui::colors::POSITIVE() : s.pct < 0 ? ui::colors::NEGATIVE() : ui::colors::TEXT_SECONDARY();
+        const char* tone = s.pct > 0   ? ui::colors::POSITIVE()
+                           : s.pct < 0 ? ui::colors::NEGATIVE()
+                                       : ui::colors::TEXT_SECONDARY();
         b.price->setText(QString("%1 <span style='color:%2;'>%3%4%</span>")
                              .arg(fmt_price(s.last), tone, s.pct > 0 ? "+" : "", QString::number(s.pct, 'f', 2)));
         const QString against = side == exthours::ExtSide::Pre ? QStringLiteral("Against the previous close:")
                                                                : QStringLiteral("Against that day's close:");
-        b.price->setToolTip(s.ref_date.isValid()
-                                ? QString("%1 %2 on %3.").arg(against, fmt_price(s.ref_close),
-                                                              en.toString(s.ref_date, "ddd d MMM"))
-                                : QString("%1 %2.").arg(against, fmt_price(s.ref_close)));
+        b.price->setToolTip(
+            s.ref_date.isValid()
+                ? QString("%1 %2 on %3.").arg(against, fmt_price(s.ref_close), en.toString(s.ref_date, "ddd d MMM"))
+                : QString("%1 %2.").arg(against, fmt_price(s.ref_close)));
     } else {
         b.price->setText(fmt_price(s.last));
         b.price->setToolTip(QStringLiteral("No close to measure this session against."));
@@ -1215,15 +1215,13 @@ void EquityOverviewTab::render_ext_block(ExtBlock& b, const services::equity::Ex
 
     // EVENT-STAMP: the session's last print — a real instant, read in ET.
     const QDateTime at = QDateTime::fromSecsSinceEpoch(s.last_ts, QTimeZone("America/New_York"));
-    const QString when = s.last_ts > 0 ? en.toString(at.date(), "d MMM") + at.toString(" HH:mm")
-                                       : en.toString(s.date, "ddd d MMM");
-    b.last->setText(latest ? QString("<span style='color:%1;'>LATEST</span> %2").arg(ui::colors::AMBER(), when)
-                           : when);
-    b.last->setToolTip(QString("The session's last print, Eastern time.%1%2")
-                           .arg(s.minutes > 0 ? QString(" It traded in %1 of the session's minutes.").arg(s.minutes)
-                                              : QString(),
-                                latest ? QStringLiteral("\nLATEST: the print the portfolio's EXT% shows.")
-                                       : QString()));
+    const QString when =
+        s.last_ts > 0 ? en.toString(at.date(), "d MMM") + at.toString(" HH:mm") : en.toString(s.date, "ddd d MMM");
+    b.last->setText(latest ? QString("<span style='color:%1;'>LATEST</span> %2").arg(ui::colors::AMBER(), when) : when);
+    b.last->setToolTip(
+        QString("The session's last print, Eastern time.%1%2")
+            .arg(s.minutes > 0 ? QString(" It traded in %1 of the session's minutes.").arg(s.minutes) : QString(),
+                 latest ? QStringLiteral("\nLATEST: the print the portfolio's EXT% shows.") : QString()));
 
     // Range and volume come from the bars; a session they do not cover (the
     // overnight one, or a newer print than the bars have) shows neither —
@@ -1237,14 +1235,13 @@ void EquityOverviewTab::render_ext_block(ExtBlock& b, const services::equity::Ex
     // A partial reading is a floor, and is shown as one.
     const QString more = s.volume_partial && has_volume ? QStringLiteral("+") : QString();
     const double share = s.volume_pct_of_day();
-    b.volume->setText(fmt_large(s.volume) + more +
-                      (std::isfinite(share) ? QString(" (%1%)").arg(QString::number(share, 'f', share < 10 ? 2 : 1))
-                                            : QString()));
-    QString tip = QStringLiteral(
-        "In brackets: this session's volume as a share of an average full trading day\n"
-        "(the 20 sessions before it). Extended hours are thin: a move on a fraction of\n"
-        "a percent of a day's volume is a handful of orders. After-hours volume includes\n"
-        "closing-auction and late-reported trades that print after 16:00.");
+    b.volume->setText(
+        fmt_large(s.volume) + more +
+        (std::isfinite(share) ? QString(" (%1%)").arg(QString::number(share, 'f', share < 10 ? 2 : 1)) : QString()));
+    QString tip = QStringLiteral("In brackets: this session's volume as a share of an average full trading day\n"
+                                 "(the 20 sessions before it). Extended hours are thin: a move on a fraction of\n"
+                                 "a percent of a day's volume is a handful of orders. After-hours volume includes\n"
+                                 "closing-auction and late-reported trades that print after 16:00.");
     if (s.volume_partial)
         tip += QStringLiteral("\n\nAt least this much: read while the session was still trading,\n"
                               "and its total was gone from the source by the next look.");
@@ -1267,10 +1264,11 @@ void EquityOverviewTab::render_extended_sessions() {
     }
     ext_note_->setVisible(!any);
     if (!any) {
-        ext_note_->setText(!ext_answered_ ? QString() // the overlay's bars say it
-                           : shown.unsupported
-                               ? QStringLiteral("No US pre-market, after-hours or overnight session for this instrument.")
-                               : QStringLiteral("No pre-market, after-hours or overnight trades in the last five sessions."));
+        ext_note_->setText(
+            !ext_answered_ ? QString() // the overlay's bars say it
+            : shown.unsupported
+                ? QStringLiteral("No US pre-market, after-hours or overnight session for this instrument.")
+                : QStringLiteral("No pre-market, after-hours or overnight trades in the last five sessions."));
     }
     // Most recent first.
     struct Item {
@@ -2027,9 +2025,8 @@ void EquityOverviewTab::update_primary_stats_row(int hover_idx) {
         primary_52w_lbl_->setText(QString("52w-hi %1%").arg(off_high, 0, 'f', 1));
         // Which basis this actually used depends on whether the loaded window
         // spans a year; say the one that was used rather than assuming.
-        primary_52w_lbl_->setToolTip(
-            derived_hi > 0.0 ? QStringLiteral("From the 52-week high, adjusted prices")
-                             : QStringLiteral("From the vendor's raw 52-week high"));
+        primary_52w_lbl_->setToolTip(derived_hi > 0.0 ? QStringLiteral("From the 52-week high, adjusted prices")
+                                                      : QStringLiteral("From the vendor's raw 52-week high"));
         // Green when close to the high (within 5%), dim otherwise. Always
         // negative for normal data so we don't bother with a "+" prefix.
         set_fg(primary_52w_lbl_,
@@ -2618,15 +2615,17 @@ void EquityOverviewTab::render_current_price() {
         current_val_->setText(fmt_price(price));
         return;
     }
-    const char* tone = pct > 0 ? ui::colors::POSITIVE() : pct < 0 ? ui::colors::NEGATIVE() : ui::colors::TEXT_SECONDARY();
+    const char* tone = pct > 0   ? ui::colors::POSITIVE()
+                       : pct < 0 ? ui::colors::NEGATIVE()
+                                 : ui::colors::TEXT_SECONDARY();
     current_val_->setText(QString("%1 <span style='color:%2;'>%3%4%</span>")
                               .arg(fmt_price(price), tone, pct > 0 ? "+" : "", QString::number(pct, 'f', 2)));
 }
 
 void EquityOverviewTab::follow_live_quote() {
     auto& hub = datahub::DataHub::instance();
-    const QString want = (isVisible() && !current_symbol_.isEmpty()) ? QStringLiteral("market:quote:") + current_symbol_
-                                                                     : QString();
+    const QString want =
+        (isVisible() && !current_symbol_.isEmpty()) ? QStringLiteral("market:quote:") + current_symbol_ : QString();
     if (want == live_topic_)
         return;
     if (!live_topic_.isEmpty())

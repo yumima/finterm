@@ -36,21 +36,23 @@ struct ConditionWidgetDef {
 /// Every condition widget, in reading order.
 inline const QVector<ConditionWidgetDef>& condition_widget_defs() {
     static const QVector<ConditionWidgetDef> k = {
-        {"cond_futures", "Futures Majors", "Front-month futures — live price, trend, 200-day and 1-year position", 4, 6},
+        {"cond_futures", "Futures Majors", "Front-month futures — live price, trend, 200-day and 1-year position", 4,
+         6},
         {"cond_equity", "ETFs & SPDR Sectors",
          "SPY, QQQ, DIA, the 11 SPDR sectors and broad / regional ETFs with trend, 200-day, percentile", 4, 6},
         {"cond_vol", "Volatility", "VIX, VVIX, VXN and MOVE with their 1-year percentile and VIX term structure", 4, 4},
         {"cond_curve", "US Yield Curve", "Treasury par curve vs 1M / 1Y ago, and spreads (2s10s, 3M10Y…)", 4, 6},
         {"cond_credit", "Credit Stress",
          "High-yield and investment-grade OAS (FRED), MOVE, Treasury yields, Treasury / bond / credit ETFs", 4, 5},
-        {"cond_macro", "Macro Indicators", "Fed funds, CPI YoY, US debt/GDP, CAPE — level and 10-year percentile", 4, 5},
+        {"cond_macro", "Macro Indicators", "Fed funds, CPI YoY, US debt/GDP, CAPE — level and 10-year percentile", 4,
+         5},
         {"cond_commod", "Commodity Conditions",
          "Gold & miners, metals, energy, grains and softs futures, GSCI, dry bulk", 4, 6},
         {"cond_fx", "FX Spot",
          "Dollar index, the majors, crosses and Asian pairs incl. USD/CNH, with trend and percentile", 4, 4},
         {"cond_crypto", "Crypto Spot", "Bitcoin, Ether, MSTR and the large coins with trend and percentile", 4, 3},
-        {"cond_corr", "Cross-Asset Correlation", "63-day correlation of daily changes — S&P, 10Y, BTC, gold, oil, copper",
-         6, 5},
+        {"cond_corr", "Cross-Asset Correlation",
+         "63-day correlation of daily changes — S&P, 10Y, BTC, gold, oil, copper", 6, 5},
         {"cond_sector_corr", "Sector Correlation", "63-day correlation of the S&P 500 and its 11 sector ETFs", 6, 6},
         {"cond_odds", "Prediction Odds (Kalshi)", "Kalshi odds on Fed decisions, recession, CPI — a reference", 4, 6},
     };
@@ -68,11 +70,10 @@ inline QVector<ConditionRowDef> futures_majors() {
 }
 
 inline QVector<ConditionRowDef> sectors_with_spx() {
-    return {{"^GSPC", "S&P 500"}, {"XLK", "Tech"},       {"XLF", "Financials"}, {"XLV", "Health"},
+    return {{"^GSPC", "S&P 500"}, {"XLK", "Tech"},        {"XLF", "Financials"},    {"XLV", "Health"},
             {"XLE", "Energy"},    {"XLI", "Industrials"}, {"XLY", "Discretionary"}, {"XLP", "Staples"},
-            {"XLU", "Utilities"}, {"XLB", "Materials"},  {"XLRE", "Real Estate"}, {"XLC", "Comm Svcs"}};
+            {"XLU", "Utilities"}, {"XLB", "Materials"},   {"XLRE", "Real Estate"},  {"XLC", "Comm Svcs"}};
 }
-
 
 /// The list a condition widget starts with (its config's rows replace it).
 /// The old MARKETS PANELS folded into these: what a user's panel listed is
@@ -175,18 +176,9 @@ inline QVector<ConditionRowDef> default_rows(const QString& type_id) {
         };
     if (type_id == QLatin1String("cond_crypto"))
         return {
-            {"BTC-USD", "Bitcoin"},
-            {"ETH-USD", "Ether"},
-            {"MSTR", "Strategy (MSTR)"},
-            {"SOL-USD", "Solana"},
-            {"BNB-USD", "BNB"},
-            {"XRP-USD", "XRP"},
-            {"ADA-USD", "Cardano"},
-            {"DOGE-USD", "Dogecoin"},
-            {"LINK-USD", "Chainlink"},
-            {"DOT-USD", "Polkadot"},
-            {"AVAX-USD", "Avalanche"},
-            {"ATOM-USD", "Cosmos"},
+            {"BTC-USD", "Bitcoin"},    {"ETH-USD", "Ether"},    {"MSTR", "Strategy (MSTR)"}, {"SOL-USD", "Solana"},
+            {"BNB-USD", "BNB"},        {"XRP-USD", "XRP"},      {"ADA-USD", "Cardano"},      {"DOGE-USD", "Dogecoin"},
+            {"LINK-USD", "Chainlink"}, {"DOT-USD", "Polkadot"}, {"AVAX-USD", "Avalanche"},   {"ATOM-USD", "Cosmos"},
         };
     return {};
 }
@@ -212,8 +204,8 @@ inline BaseWidget* create_condition_widget(const QString& type_id, const QJsonOb
         return w;
     }
     if (type_id == QLatin1String("cond_futures")) {
-        auto* w = new ConditionTableWidget(QStringLiteral("FUTURES MAJORS"), M::Market, condition_detail::futures_majors(),
-                                           cfg, ui::colors::AMBER(), parent);
+        auto* w = new ConditionTableWidget(QStringLiteral("FUTURES MAJORS"), M::Market,
+                                           condition_detail::futures_majors(), cfg, ui::colors::AMBER(), parent);
         w->set_note(QStringLiteral("Continuous front month (Yahoo, ~10 min delayed). Click a row: its chart, and its "
                                    "curve and months on the screen's futures widgets."));
         return w;
@@ -223,9 +215,9 @@ inline BaseWidget* create_condition_widget(const QString& type_id, const QJsonOb
                                         condition_detail::default_rows("cond_equity"), cfg, ui::colors::POSITIVE(),
                                         parent);
     if (type_id == QLatin1String("cond_vol")) {
-        auto* w = new ConditionTableWidget(QStringLiteral("VOLATILITY"), M::Market,
-                                           condition_detail::default_rows("cond_vol"), cfg, ui::colors::NEGATIVE(),
-                                           parent);
+        auto* w =
+            new ConditionTableWidget(QStringLiteral("VOLATILITY"), M::Market,
+                                     condition_detail::default_rows("cond_vol"), cfg, ui::colors::NEGATIVE(), parent);
         // The WORLD board's term-structure reading, from the same live quotes.
         w->set_footer({"^VIX", "^VIX3M"}, [](const QHash<QString, services::QuoteData>& q) {
             const double vix = q.contains("^VIX") ? q.value("^VIX").price : world::kNaN;
@@ -240,9 +232,9 @@ inline BaseWidget* create_condition_widget(const QString& type_id, const QJsonOb
     if (type_id == QLatin1String("cond_curve"))
         return new YieldCurveWidget(cfg, parent);
     if (type_id == QLatin1String("cond_credit")) {
-        auto* w = new ConditionTableWidget(QStringLiteral("BONDS & CREDIT"), M::Market,
-                                           condition_detail::default_rows("cond_credit"), cfg, ui::colors::CYAN(),
-                                           parent);
+        auto* w =
+            new ConditionTableWidget(QStringLiteral("BONDS & CREDIT"), M::Market,
+                                     condition_detail::default_rows("cond_credit"), cfg, ui::colors::CYAN(), parent);
         w->set_note(QStringLiteral("OAS: ICE BofA option-adjusted spreads via FRED (daily, a day behind) — the "
                                    "credit-stress gauges; a high percentile is stress."));
         return w;
@@ -259,9 +251,9 @@ inline BaseWidget* create_condition_widget(const QString& type_id, const QJsonOb
         return w;
     }
     if (type_id == QLatin1String("cond_commod")) {
-        auto* w = new ConditionTableWidget(QStringLiteral("COMMODITY CONDITIONS"), M::Market,
-                                           condition_detail::default_rows("cond_commod"), cfg, ui::colors::WARNING(),
-                                           parent);
+        auto* w =
+            new ConditionTableWidget(QStringLiteral("COMMODITY CONDITIONS"), M::Market,
+                                     condition_detail::default_rows("cond_commod"), cfg, ui::colors::WARNING(), parent);
         w->set_note(QStringLiteral("BDRY holds Capesize / Panamax / Supramax freight futures — it tracks dry-bulk "
                                    "rates, not the Baltic Dry Index itself, which has no free feed. Gold is COMEX GC: "
                                    "Yahoo's E-mini gold (QO=F) history is not a gold series."));
@@ -291,14 +283,13 @@ inline BaseWidget* create_condition_widget(const QString& type_id, const QJsonOb
         return new CorrelationWidget(QStringLiteral("SECTOR CORRELATION"), condition_detail::sectors_with_spx(), cfg,
                                      parent);
     if (type_id == QLatin1String("sov_spreads")) {
-        auto* w = new ConditionTableWidget(
-            QStringLiteral("SOVEREIGN 10Y SPREADS"), M::Macro,
-            {{"FRED:IRLTLT01ITM156N-IRLTLT01DEM156N", "Italy – Germany 10Y, pp"},
-             {"FRED:IRLTLT01FRM156N-IRLTLT01DEM156N", "France – Germany 10Y, pp"},
-             {"FRED:IRLTLT01ESM156N-IRLTLT01DEM156N", "Spain – Germany 10Y, pp"},
-             {"FRED:IRLTLT01GBM156N-IRLTLT01USM156N", "UK – US 10Y, pp"},
-             {"FRED:IRLTLT01JPM156N-IRLTLT01USM156N", "Japan – US 10Y, pp"}},
-            cfg, ui::colors::NEGATIVE(), parent);
+        auto* w = new ConditionTableWidget(QStringLiteral("SOVEREIGN 10Y SPREADS"), M::Macro,
+                                           {{"FRED:IRLTLT01ITM156N-IRLTLT01DEM156N", "Italy – Germany 10Y, pp"},
+                                            {"FRED:IRLTLT01FRM156N-IRLTLT01DEM156N", "France – Germany 10Y, pp"},
+                                            {"FRED:IRLTLT01ESM156N-IRLTLT01DEM156N", "Spain – Germany 10Y, pp"},
+                                            {"FRED:IRLTLT01GBM156N-IRLTLT01USM156N", "UK – US 10Y, pp"},
+                                            {"FRED:IRLTLT01JPM156N-IRLTLT01USM156N", "Japan – US 10Y, pp"}},
+                                           cfg, ui::colors::NEGATIVE(), parent);
         w->set_add_sovereign(true);
         w->set_note(QStringLiteral("Government bond yield spreads (OECD, monthly, via FRED) — the free stand-in for "
                                    "sovereign CDS, which has no free feed. + ADD: any country."));

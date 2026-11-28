@@ -1,6 +1,9 @@
 #include "ai_chat/HearthService.h"
 #include "ai_chat/LlmService.h"
+#include "app/DataGate.h"
 #include "app/MainWindow.h"
+#include "app/SelfTest.h"
+#include "app/SetupAssistant.h"
 #include "auth/AuthManager.h"
 #include "auth/AuthService.h"
 #include "auth/InactivityGuard.h"
@@ -10,34 +13,29 @@
 #include "core/config/AppIdentity.h"
 #include "core/config/AppPaths.h"
 #include "core/config/LayoutMigrations.h"
-#include "core/config/StartFresh.h"
-#include "core/network/ProxySettings.h"
-#include "services/data_health/DataHealth.h"
 #include "core/config/ProfileManager.h"
+#include "core/config/StartFresh.h"
 #include "core/crash/CrashHandler.h"
 #include "core/keys/KeyConfigManager.h"
 #include "core/logging/Logger.h"
+#include "core/network/ProxySettings.h"
 #include "core/session/ScreenStateManager.h"
 #include "core/session/SessionManager.h"
+#include "core/setup/SetupPaths.h"
 #include "core/symbol/SymbolGroup.h"
 #include "core/symbol/SymbolRef.h"
+#include "core/util/AppLifecycle.h"
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
 #include "datahub/TopicPolicy.h"
 #include "mcp/McpInit.h"
 #include "network/http/HttpClient.h"
-#include "app/DataGate.h"
-#include "core/setup/SetupPaths.h"
-#include "app/SelfTest.h"
-#include "app/SetupAssistant.h"
-#include "services/updater/UpdateInstaller.h"
 #include "python/PythonSetupManager.h"
 #include "python/PythonWorker.h"
-#include "services/ownership/OwnershipService.h"
-#include "core/util/AppLifecycle.h"
 #include "screens/setup/SetupScreen.h"
 #include "services/agents/AgentScheduler.h"
 #include "services/agents/AgentService.h"
+#include "services/data_health/DataHealth.h"
 #include "services/dbnomics/DBnomicsService.h"
 #include "services/economics/EconomicsService.h"
 #include "services/geopolitics/GeopoliticsService.h"
@@ -46,6 +44,7 @@
 #include "services/maritime/MaritimeService.h"
 #include "services/markets/MarketDataService.h"
 #include "services/news/NewsService.h"
+#include "services/ownership/OwnershipService.h"
 #include "services/polymarket/PolymarketWebSocket.h"
 #include "services/prediction/PredictionCredentialStore.h"
 #include "services/prediction/PredictionExchangeRegistry.h"
@@ -53,14 +52,15 @@
 #include "services/prediction/polymarket/PolymarketAdapter.h"
 #include "services/relationship_map/RelationshipMapService.h"
 #include "services/report_builder/ReportBuilderService.h"
+#include "services/updater/UpdateInstaller.h"
 #include "storage/cache/CacheManager.h"
 #include "storage/repositories/NewsArticleRepository.h"
 #include "storage/repositories/SettingsRepository.h"
 #include "storage/secure/SecureStorage.h"
 #include "storage/sqlite/CacheDatabase.h"
-#include "storage/sweep/RetiredStorage.h"
 #include "storage/sqlite/Database.h"
 #include "storage/sqlite/migrations/MigrationRunner.h"
+#include "storage/sweep/RetiredStorage.h"
 #include "trading/DataStreamManager.h"
 #include "trading/ExchangeService.h"
 #include "trading/ExchangeSessionManager.h"
@@ -69,7 +69,6 @@
 #include "ui/theme/ThemeManager.h"
 #include "ui/theme/Tooltips.h"
 
-#include <cstdio>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -81,6 +80,7 @@
 #include <QTimer>
 #include <QUuid>
 
+#include <cstdio>
 #include <memory>
 #include <singleapplication.h>
 
@@ -209,8 +209,8 @@ int main(int argc, char* argv[]) {
         const bool decided = given.contains("--disable-gpu") || given.contains("--disable-gpu-compositing") ||
                              given.contains("--enable-gpu-compositing");
         if (!decided)
-            qputenv("QTWEBENGINE_CHROMIUM_FLAGS", (flags.isEmpty() ? QByteArray() : flags + ' ') +
-                                                       QByteArrayLiteral("--disable-gpu-compositing"));
+            qputenv("QTWEBENGINE_CHROMIUM_FLAGS",
+                    (flags.isEmpty() ? QByteArray() : flags + ' ') + QByteArrayLiteral("--disable-gpu-compositing"));
     }
 
     // Pin Qt Multimedia's audio-device backend to PulseAudio. Qt 6.10 defaults
@@ -274,8 +274,9 @@ int main(int argc, char* argv[]) {
     // never on a data folder an older build's could not finish moving.
     {
         const QStringList args = QCoreApplication::arguments();
-        if (!data_root_ready && (args.contains(QStringLiteral("--upgrade-data")) ||
-                                 args.contains(QStringLiteral("--import")) || args.contains(QStringLiteral("--export")))) {
+        if (!data_root_ready &&
+            (args.contains(QStringLiteral("--upgrade-data")) || args.contains(QStringLiteral("--import")) ||
+             args.contains(QStringLiteral("--export")))) {
             std::printf("{\"ok\":false,\"error\":\"the data folder is still being moved from an older finterm: "
                         "close every finterm and try again\"}\n");
             std::fflush(stdout);
@@ -317,15 +318,14 @@ int main(int argc, char* argv[]) {
     // running, or the rename failed): stop here. Running on it would split the
     // user's state — settings and keyring entries move below, the data would not.
     if (!data_root_ready) {
-        QMessageBox::warning(
-            nullptr, QStringLiteral("finterm"),
-            QStringLiteral("This version of finterm moves its data folder to\n%1\n\n"
-                           "It could not finish moving %2 — an older finterm (any profile) or one of "
-                           "its helper processes is probably still running, or a file in that folder "
-                           "is open.\n\n"
-                           "Close every finterm window and start it again: the move picks up where it "
-                           "stopped. Nothing is deleted.")
-                .arg(finterm::AppPaths::current_root_path(), finterm::AppPaths::legacy_root_path()));
+        QMessageBox::warning(nullptr, QStringLiteral("finterm"),
+                             QStringLiteral("This version of finterm moves its data folder to\n%1\n\n"
+                                            "It could not finish moving %2 — an older finterm (any profile) or one of "
+                                            "its helper processes is probably still running, or a file in that folder "
+                                            "is open.\n\n"
+                                            "Close every finterm window and start it again: the move picks up where it "
+                                            "stopped. Nothing is deleted.")
+                                 .arg(finterm::AppPaths::current_root_path(), finterm::AppPaths::legacy_root_path()));
         return 1;
     }
 
@@ -621,18 +621,19 @@ int main(int argc, char* argv[]) {
     // The chat's configuration is the user's, too: read again for whoever is in.
     QObject::connect(&finterm::auth::AuthManager::instance(), &finterm::auth::AuthManager::logged_out, &app,
                      []() { finterm::ai_chat::LlmService::instance().reload_config(); });
-    QObject::connect(&finterm::auth::AuthManager::instance(), &finterm::auth::AuthManager::terminal_unlocked, &app, []() {
-        finterm::ai_chat::LlmService::instance().reload_config();
-        QTimer::singleShot(3000, qApp, []() {
-            auto& hearth = finterm::HearthService::instance();
-            // Looked for whether connected (it may have been updated, or not) or
-            // never asked about; not for one who said no.
-            if (hearth.link() == finterm::engine::Link::Connected)
-                hearth.start_if_wanted();
-            if (hearth.link() != finterm::engine::Link::Declined)
-                hearth.detect();
-        });
-    });
+    QObject::connect(&finterm::auth::AuthManager::instance(), &finterm::auth::AuthManager::terminal_unlocked, &app,
+                     []() {
+                         finterm::ai_chat::LlmService::instance().reload_config();
+                         QTimer::singleShot(3000, qApp, []() {
+                             auto& hearth = finterm::HearthService::instance();
+                             // Looked for whether connected (it may have been updated, or not) or
+                             // never asked about; not for one who said no.
+                             if (hearth.link() == finterm::engine::Link::Connected)
+                                 hearth.start_if_wanted();
+                             if (hearth.link() != finterm::engine::Link::Declined)
+                                 hearth.detect();
+                         });
+                     });
 
     // Initialize auth: load_session() synchronously opens the per-user DB if a
     // saved session exists, so the DB is available for the theme load below.
@@ -740,7 +741,8 @@ int main(int argc, char* argv[]) {
         const QStringList args = app.arguments();
         const qsizetype at = args.indexOf(QStringLiteral("--selftest"));
         if (at >= 0) {
-            const QString report = at + 1 < args.size() && !args.at(at + 1).startsWith(u'-') ? args.at(at + 1) : QString();
+            const QString report =
+                at + 1 < args.size() && !args.at(at + 1).startsWith(u'-') ? args.at(at + 1) : QString();
             return finterm::selftest::run(app, report);
         }
     }

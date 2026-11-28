@@ -260,8 +260,7 @@ void AuthManager::signup_local(const QString& username, const QString& pin) {
         if (r.success) {
             emit local_users_changed();
             emit signup_succeeded(r.data["username"].toString(), r.data["recovery_key"].toString());
-        }
-        else
+        } else
             emit signup_failed(r.error.isEmpty() ? "Could not create user" : r.error);
     });
 }
@@ -320,8 +319,7 @@ void AuthManager::login_local(const QString& username, const QString& pin) {
     });
 }
 
-QString AuthManager::reset_pin_with_recovery_key(const QString& username, const QString& key,
-                                                 const QString& new_pin) {
+QString AuthManager::reset_pin_with_recovery_key(const QString& username, const QString& key, const QString& new_pin) {
     const QString why = AuthService::instance().reset_pin_with_recovery_key(username, key, new_pin);
     if (why.isEmpty())
         PinManager::instance().pin_was_reset(username.toLower().trimmed());
@@ -347,27 +345,27 @@ void AuthManager::delete_local_user(const QString& username, std::function<void(
     AuthService::instance().delete_local_user(
         username,
         [this, username, keep_in, on_done = std::move(on_done)](ApiResponse r) {
-        // Only once the user row is really gone: a failed delete leaves a
-        // live user whose channels and device PIN must keep working.
-        if (!r.success) {
+            // Only once the user row is really gone: a failed delete leaves a
+            // live user whose channels and device PIN must keep working.
+            if (!r.success) {
+                if (on_done)
+                    on_done(false, r.error.isEmpty() ? QStringLiteral("Could not delete user.") : r.error);
+                return;
+            }
+            // Kept beside the database when the reset keeps a backup.
+            notifications::remove_user_secrets(username, keep_in.isEmpty() ? QString() : QFileInfo(keep_in).fileName());
+            PinManager::instance().forget_user(username.toLower().trimmed());
+            // "Reset this user" is the forgotten-credentials recovery path: the
+            // deleted user's device PIN must not gate a future account re-created
+            // under the same name.
+            const auto owner = finterm::SecureStorage::instance().retrieve("pin_owner");
+            if (owner.is_ok() && owner.value() == username.toLower().trimmed()) {
+                PinManager::instance().clear_pin();
+                finterm::SecureStorage::instance().remove("pin_owner");
+            }
+            emit local_users_changed();
             if (on_done)
-                on_done(false, r.error.isEmpty() ? QStringLiteral("Could not delete user.") : r.error);
-            return;
-        }
-        // Kept beside the database when the reset keeps a backup.
-        notifications::remove_user_secrets(username, keep_in.isEmpty() ? QString() : QFileInfo(keep_in).fileName());
-        PinManager::instance().forget_user(username.toLower().trimmed());
-        // "Reset this user" is the forgotten-credentials recovery path: the
-        // deleted user's device PIN must not gate a future account re-created
-        // under the same name.
-        const auto owner = finterm::SecureStorage::instance().retrieve("pin_owner");
-        if (owner.is_ok() && owner.value() == username.toLower().trimmed()) {
-            PinManager::instance().clear_pin();
-            finterm::SecureStorage::instance().remove("pin_owner");
-        }
-        emit local_users_changed();
-        if (on_done)
-            on_done(true, {});
+                on_done(true, {});
         },
         keep_in);
 }
@@ -452,8 +450,8 @@ void AuthManager::regenerate_api_key(std::function<void(bool, const QString&)> o
                                            "asked for your PIN at the next launch."));
                 return;
             }
-            AuthService::instance().save_session(old_key, QString::fromUtf8(QJsonDocument(session_.to_json())
-                                                                                 .toJson(QJsonDocument::Compact)));
+            AuthService::instance().save_session(
+                old_key, QString::fromUtf8(QJsonDocument(session_.to_json()).toJson(QJsonDocument::Compact)));
             LOG_WARN("Auth", "API key regeneration rolled back: keyring save failed");
             done(false, QStringLiteral("The new key could not be saved to the system keyring, so the old key "
                                        "was kept."));

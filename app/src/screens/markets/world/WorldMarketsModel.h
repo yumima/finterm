@@ -28,13 +28,13 @@ enum class Kind {
     Fx,        ///< currency pair or the dollar index
     Commodity, ///< commodity future
     Crypto,
-    Vol,       ///< volatility index
-    Treasury,  ///< from the Treasury par curve, not a Yahoo symbol (no chart)
+    Vol,      ///< volatility index
+    Treasury, ///< from the Treasury par curve, not a Yahoo symbol (no chart)
 };
 
 struct Instrument {
-    QString symbol;   ///< the Yahoo symbol, or a "UST:" key for Treasury rows
-    QString label;    ///< what the row says
+    QString symbol; ///< the Yahoo symbol, or a "UST:" key for Treasury rows
+    QString label;  ///< what the row says
     Kind kind = Kind::Index;
     QString exchange; ///< MarketSessions id for the session column; empty = none shown
     int decimals = 2;
@@ -68,7 +68,8 @@ inline const QVector<Section>& world_sections() {
              {"^GSPTSE", "S&P/TSX", Kind::Index, "TOR"},
              {"^BVSP", "BOVESPA", Kind::Index, "SAO"},
          },
-         true, true,
+         true,
+         true,
          QStringLiteral("FUT% is each index's future (pinned contract vs its own previous close), shown while "
                         "the cash market is not in its regular session — a cash index has no extended-hours "
                         "prints.")},
@@ -83,7 +84,8 @@ inline const QVector<Section>& world_sections() {
              {"^SSMI", "SMI", Kind::Index, "ZRH"},
              {"^AEX", "AEX", Kind::Index, "AMS"},
          },
-         true, false,
+         true,
+         false,
          QStringLiteral("The feed carries no Eurex / ICE index futures, so European indices have no FUT%.")},
         {QStringLiteral("ASIA-PACIFIC"),
          {
@@ -95,7 +97,8 @@ inline const QVector<Section>& world_sections() {
              {"^AXJO", "ASX 200", Kind::Index, "SYD"},
              {"^TWII", "TAIEX", Kind::Index, "TPE"},
          },
-         true, true,
+         true,
+         true,
          QStringLiteral("FUT% only for the Nikkei (CME NIY, in yen); the feed has no HKEX / SGX / CFFEX "
                         "index futures.")},
         {QStringLiteral("US FUTURES"),
@@ -105,7 +108,9 @@ inline const QVector<Section>& world_sections() {
              {"YM=F", "E-MINI DOW", Kind::Future, "CME"},
              {"RTY=F", "E-MINI RUSSELL", Kind::Future, "CME"},
          },
-         true, false, QStringLiteral("Continuous front-month contracts; change vs the previous settle.")},
+         true,
+         false,
+         QStringLiteral("Continuous front-month contracts; change vs the previous settle.")},
         {QStringLiteral("US RATES"),
          {
              {kUst2y, "US 2Y", Kind::Treasury, QString(), 3},
@@ -114,7 +119,8 @@ inline const QVector<Section>& world_sections() {
              {"^TYX", "US 30Y", Kind::Yield, QString(), 3},
              {kUst2s10s, "2s10s", Kind::Treasury, QString(), 1},
          },
-         false, false,
+         false,
+         false,
          QStringLiteral("5Y/10Y/30Y: Cboe yield indices via Yahoo, live. 2Y and 2s10s: US Treasury daily par "
                         "yield curve, end of day (Yahoo has no cash 2-year). Bund, Gilt and JGB 10-year "
                         "yields have no free live source on the feed, so they are not shown.")},
@@ -127,7 +133,9 @@ inline const QVector<Section>& world_sections() {
              {"CNH=X", "USD/CNH", Kind::Fx, "FX", 4},
              {"AUDUSD=X", "AUD/USD", Kind::Fx, "FX", 4},
          },
-         false, false, QString()},
+         false,
+         false,
+         QString()},
         {QStringLiteral("COMMODITIES"),
          {
              {"CL=F", "WTI CRUDE", Kind::Commodity, "CME"},
@@ -137,20 +145,26 @@ inline const QVector<Section>& world_sections() {
              {"HG=F", "COPPER", Kind::Commodity, "CME", 4},
              {"NG=F", "NATURAL GAS", Kind::Commodity, "CME", 3},
          },
-         false, false, QStringLiteral("NYMEX / COMEX front-month futures; change vs the previous settle.")},
+         false,
+         false,
+         QStringLiteral("NYMEX / COMEX front-month futures; change vs the previous settle.")},
         {QStringLiteral("CRYPTO"),
          {
              {"BTC-USD", "BITCOIN", Kind::Crypto, "24/7"},
              {"ETH-USD", "ETHER", Kind::Crypto, "24/7"},
          },
-         false, false, QStringLiteral("Change since the feed's 00:00 UTC daily close (a 24/7 market has no session close).")},
+         false,
+         false,
+         QStringLiteral("Change since the feed's 00:00 UTC daily close (a 24/7 market has no session close).")},
         {QStringLiteral("VOLATILITY"),
          {
              {"^VIX", "VIX", Kind::Vol, QString()},
              {"^VIX9D", "VIX 9-DAY", Kind::Vol, QString()},
              {"^VIX3M", "VIX 3-MONTH", Kind::Vol, QString()},
          },
-         false, false, QString()},
+         false,
+         false,
+         QString()},
     };
     return v;
 }

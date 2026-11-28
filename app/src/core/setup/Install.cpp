@@ -168,7 +168,8 @@ void sweep_temporaries(const QString& path, const QDateTime& now, qint64 age, qi
     for (const char* old : {".new", ".new.part", ".part"})
         legacy.insert(fi.fileName() + QLatin1String(old));
     for (const QFileInfo& e : dir.entryInfoList(QDir::Files | QDir::Hidden)) {
-        if (e.isSymLink() || e.fileName() == skip || !(legacy.contains(e.fileName()) || ours.match(e.fileName()).hasMatch()))
+        if (e.isSymLink() || e.fileName() == skip ||
+            !(legacy.contains(e.fileName()) || ours.match(e.fileName()).hasMatch()))
             continue;
         if (e.lastModified() < now.addSecs(-age) || e.lastModified() > now.addDays(ahead_days))
             QFile::remove(e.absoluteFilePath());
@@ -184,9 +185,10 @@ class Beside {
     /// `perms`: what the file is to have (the temporary starts owner-only);
     /// given to it before the rename, so the entry never lacks them.
     Beside(const QString& path, const QString& text, QFileDevice::Permissions perms)
-        : path_(path), tmp_(QDir(QFileInfo(path).absolutePath()).filePath(QStringLiteral(".") +
-                                                                          QFileInfo(path).fileName() +
-                                                                          QStringLiteral(".finterm-tmp.XXXXXX"))) {
+        : path_(path),
+          tmp_(
+              QDir(QFileInfo(path).absolutePath())
+                  .filePath(QStringLiteral(".") + QFileInfo(path).fileName() + QStringLiteral(".finterm-tmp.XXXXXX"))) {
         QDir().mkpath(QFileInfo(path).absolutePath());
         tmp_.setAutoRemove(true);
         const QByteArray bytes = text.toUtf8();
@@ -220,10 +222,10 @@ class Beside {
     bool ok_ = false;
 };
 
-constexpr QFileDevice::Permissions kReadable = QFileDevice::ReadOwner | QFileDevice::WriteOwner |
-                                                QFileDevice::ReadGroup | QFileDevice::ReadOther;
-constexpr QFileDevice::Permissions kRunnable = kReadable | QFileDevice::ExeOwner | QFileDevice::ExeGroup |
-                                               QFileDevice::ExeOther;
+constexpr QFileDevice::Permissions kReadable =
+    QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther;
+constexpr QFileDevice::Permissions kRunnable =
+    kReadable | QFileDevice::ExeOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther;
 #endif
 
 #if defined(Q_OS_LINUX)
@@ -236,11 +238,11 @@ bool write_text(const QString& path, const QString& text, QFileDevice::Permissio
 #if defined(Q_OS_LINUX)
 /// What a symbolic link says (as written — relative stays relative).
 QString link_text(const QString& path) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+#    if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
     return QFileInfo(path).readSymLink();
-#else
+#    else
     return QFileInfo(path).symLinkTarget();
-#endif
+#    endif
 }
 #endif
 
@@ -285,9 +287,9 @@ bool gsettings_favourites(QStringList& out) {
     if (QStandardPaths::findExecutable(QStringLiteral("gsettings")).isEmpty())
         return false;
     bool ok = false;
-    const QString value = run(QStringLiteral("gsettings"), {QStringLiteral("get"), QStringLiteral("org.gnome.shell"),
-                                                            QStringLiteral("favorite-apps")},
-                              5000, &ok);
+    const QString value =
+        run(QStringLiteral("gsettings"),
+            {QStringLiteral("get"), QStringLiteral("org.gnome.shell"), QStringLiteral("favorite-apps")}, 5000, &ok);
     if (!ok)
         return false;
     out.clear();
@@ -304,8 +306,9 @@ bool set_gsettings_favourites(const QStringList& list) {
     for (const QString& s : list)
         quoted << QLatin1Char('\'') + QString(s).remove(QLatin1Char('\'')) + QLatin1Char('\'');
     bool ok = false;
-    run(QStringLiteral("gsettings"), {QStringLiteral("set"), QStringLiteral("org.gnome.shell"),
-                                      QStringLiteral("favorite-apps"), QLatin1Char('[') + quoted.join(QStringLiteral(", ")) + QLatin1Char(']')},
+    run(QStringLiteral("gsettings"),
+        {QStringLiteral("set"), QStringLiteral("org.gnome.shell"), QStringLiteral("favorite-apps"),
+         QLatin1Char('[') + quoted.join(QStringLiteral(", ")) + QLatin1Char(']')},
         5000, &ok);
     return ok;
 }
@@ -316,8 +319,8 @@ void refresh_desktop_caches(const Env& env) {
     if (!QStandardPaths::findExecutable(QStringLiteral("update-desktop-database")).isEmpty())
         run(QStringLiteral("update-desktop-database"), {QDir(env.data_home).filePath(QStringLiteral("applications"))});
     if (!QStandardPaths::findExecutable(QStringLiteral("gtk-update-icon-cache")).isEmpty())
-        run(QStringLiteral("gtk-update-icon-cache"),
-            {QStringLiteral("-q"), QStringLiteral("-t"), QDir(env.data_home).filePath(QStringLiteral("icons/hicolor"))});
+        run(QStringLiteral("gtk-update-icon-cache"), {QStringLiteral("-q"), QStringLiteral("-t"),
+                                                      QDir(env.data_home).filePath(QStringLiteral("icons/hicolor"))});
 }
 #endif
 
@@ -341,72 +344,74 @@ QString launch_script_text(const QString& installed) {
     QString quoted = installed;
     quoted.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
     return QStringLiteral(
-        "#!/bin/sh\n"
-        "# finterm's launcher, written by its installer: the image mounted through FUSE\n"
-        "# where a test mount works, else unpacked (which always works).\n"
-        "app='%1'\n"
-        "[ -n \"$APPIMAGE_EXTRACT_AND_RUN\" ] && exec \"$app\" \"$@\"\n"
-        "tmp=\n"
-        "probe=\n"
-        "# (No \"--\" before the group: dash's kill doesn't take it.)\n"
-        "alive() { kill -0 \"-$probe\" 2>/dev/null || kill -0 \"$probe\" 2>/dev/null; }\n"
-        "signal() { kill \"$1\" \"-$probe\" 2>/dev/null || kill \"$1\" \"$probe\" 2>/dev/null; }\n"
-        "# Stop the test mount and all it started (its process group): TERM, and\n"
-        "# KILL only for what is still there after a second. Its pid: what it wrote\n"
-        "# itself (right even if setsid forked), else $! (set the moment it started).\n"
-        "stop_probe() {\n"
-        "    # (Just started: give it a moment to write its pid.)\n"
-        "    n=0\n"
-        "    while [ -n \"$tmp\" ] && [ ! -s \"$tmp/pid\" ] && [ -n \"$!\" ] && [ \"$n\" -lt 10 ]; do sleep 0.05; n=$((n + 1)); done\n"
-        "    [ -n \"$tmp\" ] && [ -s \"$tmp/pid\" ] && probe=$(cat \"$tmp/pid\")\n"
-        "    probe=${probe:-$!}\n"
-        "    [ -n \"$probe\" ] || return 0\n"
-        "    signal -TERM\n"
-        "    n=0\n"
-        "    while alive && [ \"$n\" -lt 20 ]; do sleep 0.05; n=$((n + 1)); done\n"
-        "    alive && signal -KILL\n"
-        "    return 0\n"
-        "}\n"
-        "cleanup() { stop_probe; [ -n \"$tmp\" ] && rm -rf \"$tmp\"; }\n"
-        "trap 'cleanup; exit 130' INT\n"
-        "trap 'cleanup; exit 143' TERM\n"
-        "trap 'cleanup; exit 129' HUP\n"
-        "tmp=$(mktemp -d) || { trap - INT TERM HUP; APPIMAGE_EXTRACT_AND_RUN=1 exec \"$app\" \"$@\"; }\n"
-        "# The test mount in a process group of its own (setsid, from util-linux or\n"
-        "# busybox). Without it the runtime's process alone is signalled; its FUSE\n"
-        "# child unmounts when that process goes (the runtime's keep-alive pipe).\n"
-        "# It writes its own pid before it becomes the image.\n"
-        "start='echo $$ >\"$1/pid\"; exec \"$2\" --appimage-mount >\"$1/out\" 2>\"$1/err\"'\n"
-        "if command -v setsid >/dev/null 2>&1; then\n"
-        "    setsid /bin/sh -c \"$start\" sh \"$tmp\" \"$app\" &\n"
-        "else\n"
-        "    /bin/sh -c \"$start\" sh \"$tmp\" \"$app\" &\n"
-        "fi\n"
-        "probe=$!\n"
-        "i=0\n"
-        "while [ \"$i\" -lt 200 ] && [ ! -s \"$tmp/out\" ]; do\n"
-        "    [ -s \"$tmp/pid\" ] && probe=$(cat \"$tmp/pid\")\n"
-        "    kill -0 \"$probe\" 2>/dev/null || [ ! -s \"$tmp/pid\" ] || break\n"
-        "    sleep 0.05; i=$((i + 1))\n"
-        "done\n"
-        "mounted=no\n"
-        "[ -s \"$tmp/out\" ] && [ -d \"$(head -n 1 \"$tmp/out\")\" ] && mounted=yes\n"
-        "stop_probe\n"
-        "trap - INT TERM HUP\n"
-        "if [ \"$mounted\" = yes ]; then\n"
-        "    rm -rf \"$tmp\"\n"
-        "    exec \"$app\" \"$@\"\n"
-        "fi\n"
-        "# Why this start runs unpacked, with finterm's own logs (AppPaths: always\n"
-        "# ~/.local/share/finterm on Linux); the last 200 lines, replaced in one move.\n"
-        "log=\"$HOME/.local/share/finterm/logs/launch.log\"\n"
-        "if mkdir -p \"$(dirname \"$log\")\" 2>/dev/null; then\n"
-        "    { date; echo 'FUSE mount failed or did not answer: starting unpacked.'; cat \"$tmp/err\"; } >>\"$log\" 2>/dev/null\n"
-        "    tail -n 200 \"$log\" >\"$log.$$\" 2>/dev/null && mv -f \"$log.$$\" \"$log\" 2>/dev/null\n"
-        "    rm -f \"$log.$$\"\n"
-        "fi\n"
-        "rm -rf \"$tmp\"\n"
-        "APPIMAGE_EXTRACT_AND_RUN=1 exec \"$app\" \"$@\"\n")
+               "#!/bin/sh\n"
+               "# finterm's launcher, written by its installer: the image mounted through FUSE\n"
+               "# where a test mount works, else unpacked (which always works).\n"
+               "app='%1'\n"
+               "[ -n \"$APPIMAGE_EXTRACT_AND_RUN\" ] && exec \"$app\" \"$@\"\n"
+               "tmp=\n"
+               "probe=\n"
+               "# (No \"--\" before the group: dash's kill doesn't take it.)\n"
+               "alive() { kill -0 \"-$probe\" 2>/dev/null || kill -0 \"$probe\" 2>/dev/null; }\n"
+               "signal() { kill \"$1\" \"-$probe\" 2>/dev/null || kill \"$1\" \"$probe\" 2>/dev/null; }\n"
+               "# Stop the test mount and all it started (its process group): TERM, and\n"
+               "# KILL only for what is still there after a second. Its pid: what it wrote\n"
+               "# itself (right even if setsid forked), else $! (set the moment it started).\n"
+               "stop_probe() {\n"
+               "    # (Just started: give it a moment to write its pid.)\n"
+               "    n=0\n"
+               "    while [ -n \"$tmp\" ] && [ ! -s \"$tmp/pid\" ] && [ -n \"$!\" ] && [ \"$n\" -lt 10 ]; do sleep "
+               "0.05; n=$((n + 1)); done\n"
+               "    [ -n \"$tmp\" ] && [ -s \"$tmp/pid\" ] && probe=$(cat \"$tmp/pid\")\n"
+               "    probe=${probe:-$!}\n"
+               "    [ -n \"$probe\" ] || return 0\n"
+               "    signal -TERM\n"
+               "    n=0\n"
+               "    while alive && [ \"$n\" -lt 20 ]; do sleep 0.05; n=$((n + 1)); done\n"
+               "    alive && signal -KILL\n"
+               "    return 0\n"
+               "}\n"
+               "cleanup() { stop_probe; [ -n \"$tmp\" ] && rm -rf \"$tmp\"; }\n"
+               "trap 'cleanup; exit 130' INT\n"
+               "trap 'cleanup; exit 143' TERM\n"
+               "trap 'cleanup; exit 129' HUP\n"
+               "tmp=$(mktemp -d) || { trap - INT TERM HUP; APPIMAGE_EXTRACT_AND_RUN=1 exec \"$app\" \"$@\"; }\n"
+               "# The test mount in a process group of its own (setsid, from util-linux or\n"
+               "# busybox). Without it the runtime's process alone is signalled; its FUSE\n"
+               "# child unmounts when that process goes (the runtime's keep-alive pipe).\n"
+               "# It writes its own pid before it becomes the image.\n"
+               "start='echo $$ >\"$1/pid\"; exec \"$2\" --appimage-mount >\"$1/out\" 2>\"$1/err\"'\n"
+               "if command -v setsid >/dev/null 2>&1; then\n"
+               "    setsid /bin/sh -c \"$start\" sh \"$tmp\" \"$app\" &\n"
+               "else\n"
+               "    /bin/sh -c \"$start\" sh \"$tmp\" \"$app\" &\n"
+               "fi\n"
+               "probe=$!\n"
+               "i=0\n"
+               "while [ \"$i\" -lt 200 ] && [ ! -s \"$tmp/out\" ]; do\n"
+               "    [ -s \"$tmp/pid\" ] && probe=$(cat \"$tmp/pid\")\n"
+               "    kill -0 \"$probe\" 2>/dev/null || [ ! -s \"$tmp/pid\" ] || break\n"
+               "    sleep 0.05; i=$((i + 1))\n"
+               "done\n"
+               "mounted=no\n"
+               "[ -s \"$tmp/out\" ] && [ -d \"$(head -n 1 \"$tmp/out\")\" ] && mounted=yes\n"
+               "stop_probe\n"
+               "trap - INT TERM HUP\n"
+               "if [ \"$mounted\" = yes ]; then\n"
+               "    rm -rf \"$tmp\"\n"
+               "    exec \"$app\" \"$@\"\n"
+               "fi\n"
+               "# Why this start runs unpacked, with finterm's own logs (AppPaths: always\n"
+               "# ~/.local/share/finterm on Linux); the last 200 lines, replaced in one move.\n"
+               "log=\"$HOME/.local/share/finterm/logs/launch.log\"\n"
+               "if mkdir -p \"$(dirname \"$log\")\" 2>/dev/null; then\n"
+               "    { date; echo 'FUSE mount failed or did not answer: starting unpacked.'; cat \"$tmp/err\"; } "
+               ">>\"$log\" 2>/dev/null\n"
+               "    tail -n 200 \"$log\" >\"$log.$$\" 2>/dev/null && mv -f \"$log.$$\" \"$log\" 2>/dev/null\n"
+               "    rm -f \"$log.$$\"\n"
+               "fi\n"
+               "rm -rf \"$tmp\"\n"
+               "APPIMAGE_EXTRACT_AND_RUN=1 exec \"$app\" \"$@\"\n")
         .arg(quoted);
 }
 #endif
@@ -424,8 +429,7 @@ bool launch_script_usable(const QString& installed) {
 #if defined(Q_OS_LINUX)
 /// The launch script is this build's, and usable.
 bool launch_script_ok(const QString& installed) {
-    return launch_script_usable(installed) &&
-           read_text(launch_script_path(installed)) == launch_script_text(installed);
+    return launch_script_usable(installed) && read_text(launch_script_path(installed)) == launch_script_text(installed);
 }
 #endif
 
@@ -610,8 +614,8 @@ QString dock_tile_url(const QString& bundle) {
 }
 
 bool mac_dock_has(const QString& bundle) {
-    return run(QStringLiteral("defaults"), {QStringLiteral("read"), QStringLiteral("com.apple.dock"),
-                                            QStringLiteral("persistent-apps")})
+    return run(QStringLiteral("defaults"),
+               {QStringLiteral("read"), QStringLiteral("com.apple.dock"), QStringLiteral("persistent-apps")})
         .contains(QDir::cleanPath(bundle));
 }
 
@@ -621,8 +625,9 @@ bool mac_dock_add(const QString& bundle) {
                        "</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>")
             .arg(dock_tile_url(bundle).toHtmlEscaped());
     bool ok = false;
-    run(QStringLiteral("defaults"), {QStringLiteral("write"), QStringLiteral("com.apple.dock"),
-                                     QStringLiteral("persistent-apps"), QStringLiteral("-array-add"), tile},
+    run(QStringLiteral("defaults"),
+        {QStringLiteral("write"), QStringLiteral("com.apple.dock"), QStringLiteral("persistent-apps"),
+         QStringLiteral("-array-add"), tile},
         10000, &ok);
     if (ok)
         run(QStringLiteral("killall"), {QStringLiteral("Dock")});
@@ -647,8 +652,8 @@ bool mac_dock_remove(const QString& bundle) {
         QSettings s(plist, QSettings::NativeFormat);
         QVariantList apps = s.value(QStringLiteral("persistent-apps")).toList();
         for (int i = apps.size() - 1; i >= 0; --i) {
-            const QVariantMap file = apps[i].toMap().value(QStringLiteral("tile-data")).toMap()
-                                         .value(QStringLiteral("file-data")).toMap();
+            const QVariantMap file =
+                apps[i].toMap().value(QStringLiteral("tile-data")).toMap().value(QStringLiteral("file-data")).toMap();
             if (file.value(QStringLiteral("_CFURLString")).toString().contains(QDir::cleanPath(bundle))) {
                 apps.removeAt(i);
                 removed = true;
@@ -721,14 +726,15 @@ Env current_env() {
         env.built = t.toUTC().toString(Qt::ISODate);
     // Only a release is a package to install: a dev build ("-dev") runs from
     // its build tree. FINTERM_SETUP_DEV=1 lets a dev build try it out.
-    const bool release = !env.version.contains(QLatin1Char('-')) || qEnvironmentVariableIntValue("FINTERM_SETUP_DEV") == 1;
+    const bool release =
+        !env.version.contains(QLatin1Char('-')) || qEnvironmentVariableIntValue("FINTERM_SETUP_DEV") == 1;
 #if defined(Q_OS_LINUX)
     const QString appimage = qEnvironmentVariable("APPIMAGE");
     if (release && !appimage.isEmpty() && QFileInfo(appimage).isFile())
         env.package = QFileInfo(appimage).absoluteFilePath();
     const QString appdir = qEnvironmentVariable("APPDIR");
-    for (const QString& rel : {QStringLiteral("usr/share/icons/hicolor/256x256/apps/finterm.png"),
-                               QStringLiteral("finterm.png")})
+    for (const QString& rel :
+         {QStringLiteral("usr/share/icons/hicolor/256x256/apps/finterm.png"), QStringLiteral("finterm.png")})
         if (!appdir.isEmpty() && QFileInfo(QDir(appdir).filePath(rel)).isFile()) {
             env.package_icon = QDir(appdir).filePath(rel);
             break;
@@ -965,7 +971,8 @@ Result install(const Env& env, const Options& opt) {
     }
     if (st.installed) {
         // Installing the same version again: the kept previous stays (see Linux).
-        const QString aside = st.found == Found::Same ? QDir(dir).filePath(QStringLiteral(".finterm-replaced.app")) : previous;
+        const QString aside =
+            st.found == Found::Same ? QDir(dir).filePath(QStringLiteral(".finterm-replaced.app")) : previous;
         remove_path(aside);
         if (!QFile::rename(st.path, aside)) {
             remove_path(part);
@@ -977,7 +984,8 @@ Result install(const Env& env, const Options& opt) {
     }
     if (!QFile::rename(part, st.path)) {
         if (st.installed)
-            QFile::rename(st.found == Found::Same ? QDir(dir).filePath(QStringLiteral(".finterm-replaced.app")) : previous,
+            QFile::rename(st.found == Found::Same ? QDir(dir).filePath(QStringLiteral(".finterm-replaced.app"))
+                                                  : previous,
                           st.path);
         remove_path(part);
         r.error = QStringLiteral("could not put finterm in %1").arg(dir);
@@ -1112,13 +1120,13 @@ bool launch_installed(const QString& installed, const QStringList& args) {
     // (whatever version wrote it; its refresh keeps it current), written only
     // when it is missing or unusable.
     QProcess p;
-#if defined(Q_OS_LINUX)
+#    if defined(Q_OS_LINUX)
     const QString script = launch_script_path(installed);
     const bool have_script = launch_script_usable(installed) || write_launch_script(installed);
     p.setProgram(have_script ? script : installed);
-#else
+#    else
     p.setProgram(installed);
-#endif
+#    endif
     p.setArguments(all);
     p.setProcessEnvironment(clean_environment());
     p.setWorkingDirectory(QDir::homePath());

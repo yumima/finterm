@@ -268,7 +268,7 @@ class DockScreenRouter : public QObject {
         QByteArray state;
         QVector<QPair<QPointer<ads::CDockWidget>, QPointer<ads::CDockAreaWidget>>> panes;
         QVector<QPointer<ads::CDockWidget>> current_tabs; // each area's front tab
-        QString tree; // the persisted form (from a previous session: panes empty)
+        QString tree;                                     // the persisted form (from a previous session: panes empty)
     };
     QString current_primary_id_;
     /// After its host is shown: brings a moved page (host_of) to the front.

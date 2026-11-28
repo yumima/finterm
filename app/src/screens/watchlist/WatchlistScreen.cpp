@@ -487,10 +487,9 @@ void WatchlistScreen::refresh_ownership_headers() {
     // settlement, an insider count as of the last day the store read — three
     // clocks, stated on the column that runs on each.
     if (auto* hh = table_->horizontalHeaderItem(8))
-        hh->setToolTip(
-            QStringLiteral("13F holders and change vs the prior quarter — as of %1")
-                .arg(w.quarter.isValid() ? w.quarter.toString(QStringLiteral("d MMM yyyy"))
-                                         : QStringLiteral("no index")));
+        hh->setToolTip(QStringLiteral("13F holders and change vs the prior quarter — as of %1")
+                           .arg(w.quarter.isValid() ? w.quarter.toString(QStringLiteral("d MMM yyyy"))
+                                                    : QStringLiteral("no index")));
     if (auto* hh = table_->horizontalHeaderItem(10))
         hh->setToolTip(
             QStringLiteral("Short interest ÷ 13F shares, days to cover — FINRA %1, published ~%2")

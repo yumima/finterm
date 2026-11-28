@@ -62,10 +62,10 @@ static constexpr auto TAG = "SecureStorage";
 // Where secrets are filed. The current identity, and the one older builds used
 // — read only by SecureStorage::migrate_identity(), which moves them over.
 struct KeyringIdentity {
-    const char* service;      // keychain service / Secret Service schema / obfuscation seed
-    const char* attr;         // Secret Service attribute holding the key name
+    const char* service;       // keychain service / Secret Service schema / obfuscation seed
+    const char* attr;          // Secret Service attribute holding the key name
     const wchar_t* win_prefix; // Credential Manager target prefix
-    const char* settings_org; // QSettings organization of the obfuscated fallback
+    const char* settings_org;  // QSettings organization of the obfuscated fallback
 };
 static const KeyringIdentity kCurrentId{finterm::AppIdentity::kBundleId, "finterm-key", L"finterm/",
                                         finterm::AppIdentity::kOrg};
@@ -517,8 +517,8 @@ const Result<QString> kNotFound = Result<QString>::err("Not found");
 void preload_all(SecretCache& c) {
     GError* err = nullptr;
     const int flags = SECRET_SEARCH_ALL | SECRET_SEARCH_UNLOCK | SECRET_SEARCH_LOAD_SECRETS;
-    GList* items =
-        secret_password_search_sync(schema_for(kCurrentId), static_cast<SecretSearchFlags>(flags), nullptr, &err, nullptr);
+    GList* items = secret_password_search_sync(schema_for(kCurrentId), static_cast<SecretSearchFlags>(flags), nullptr,
+                                               &err, nullptr);
     if (err) {
         LOG_WARN(TAG, QString("libsecret preload failed, using per-key lookups: ") + QString::fromUtf8(err->message));
         g_error_free(err);

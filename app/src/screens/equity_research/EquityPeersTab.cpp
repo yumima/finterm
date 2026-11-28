@@ -2,7 +2,6 @@
 #include "screens/equity_research/EquityPeersTab.h"
 
 #include "core/errors/DataFailure.h"
-
 #include "services/equity/EquityResearchService.h"
 #include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"

@@ -461,8 +461,8 @@ inline double correlation(const QVector<DatedValue>& a, bool a_diff, const QVect
 }
 
 /// Rolling `window` correlation, one point per paired date from the window's end.
-inline QVector<DatedValue> rolling_correlation(const QVector<DatedValue>& a, bool a_diff,
-                                               const QVector<DatedValue>& b, bool b_diff, int window) {
+inline QVector<DatedValue> rolling_correlation(const QVector<DatedValue>& a, bool a_diff, const QVector<DatedValue>& b,
+                                               bool b_diff, int window) {
     QVector<DatedValue> out;
     QVector<QDate> d;
     QVector<double> xa, xb;

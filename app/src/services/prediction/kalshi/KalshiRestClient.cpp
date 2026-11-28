@@ -171,7 +171,8 @@ QString KalshiRestClient::absolute_url(const QString& path) const {
 
 void KalshiRestClient::get_json(const QString& path, JsonCallback on_success, const QString& error_ctx) {
     QNetworkRequest req{QUrl(absolute_url(path))};
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("finterm/") + QCoreApplication::applicationVersion());
+    req.setHeader(QNetworkRequest::UserAgentHeader,
+                  QStringLiteral("finterm/") + QCoreApplication::applicationVersion());
     auto* reply = nam_->get(req);
     QPointer<KalshiRestClient> self = this;
     connect(reply, &QNetworkReply::finished, this, [self, reply, on_success, error_ctx]() {

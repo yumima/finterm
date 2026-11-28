@@ -24,16 +24,16 @@ bool weekday(const QDate& d) {
     return d.dayOfWeek() <= 5;
 }
 
-constexpr int kWatchFastSec = 60;        // in a release slot
-constexpr int kWatchSlowSec = 10 * 60;   // between a date-only print's two slots
-constexpr int kLandedSec = 3 * 60;       // release out, Yahoo's actual not yet
-constexpr int kMinGapSec = 60;           // never sooner than this after a fetch
-constexpr int kRecentPrintDays = 3;      // a print this recent is still "the" print
+constexpr int kWatchFastSec = 60;      // in a release slot
+constexpr int kWatchSlowSec = 10 * 60; // between a date-only print's two slots
+constexpr int kLandedSec = 3 * 60;     // release out, Yahoo's actual not yet
+constexpr int kMinGapSec = 60;         // never sooner than this after a fetch
+constexpr int kRecentPrintDays = 3;    // a print this recent is still "the" print
 
 struct Window {
-    QDateTime start;     // first moment the release can be out
-    QDateTime end;       // give up watching (Yahoo or EDGAR never showed it)
-    bool timed = false;  // Yahoo carried a time of day
+    QDateTime start;    // first moment the release can be out
+    QDateTime end;      // give up watching (Yahoo or EDGAR never showed it)
+    bool timed = false; // Yahoo carried a time of day
 };
 
 /// The release window of a print announced at `when` (an event instant).
@@ -112,13 +112,15 @@ CurrentPrint current_print(const EarningsAnalysis& a, const QDateTime& now) {
     return c;
 }
 
-EarningsRefreshPlan plan_earnings_refresh(const EarningsAnalysis& a, const QDateTime& fetched_at,
-                                          const QDateTime& now, const QDate& release_seen) {
+EarningsRefreshPlan plan_earnings_refresh(const EarningsAnalysis& a, const QDateTime& fetched_at, const QDateTime& now,
+                                          const QDate& release_seen) {
     const QDateTime floor = fetched_at.addSecs(kMinGapSec);
     const auto refresh = [&](QDateTime at, const QDate& print, const QString& why) {
         return EarningsRefreshPlan{std::max(at, floor), EarningsRefreshMode::Refresh, print, why};
     };
-    const auto quiet = [&]() { return refresh(next_close_after(fetched_at), {}, QStringLiteral("daily, after the close")); };
+    const auto quiet = [&]() {
+        return refresh(next_close_after(fetched_at), {}, QStringLiteral("daily, after the close"));
+    };
 
     CurrentPrint cur = current_print(a, now);
     if (cur.from_history && cur.reported) {

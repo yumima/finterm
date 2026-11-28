@@ -538,8 +538,8 @@ void OwnershipService::set_my_fund(const QString& cik, const QString& name, bool
     QJsonArray a;
     for (const auto& f : my_funds_)
         a.append(QJsonObject{{"cik", f.cik}, {"name", f.name}});
-    finterm::SettingsRepository::instance().set(kMyFundsKey, QString::fromUtf8(QJsonDocument(a).toJson(QJsonDocument::Compact)),
-                                                QStringLiteral("ownership"));
+    finterm::SettingsRepository::instance().set(
+        kMyFundsKey, QString::fromUtf8(QJsonDocument(a).toJson(QJsonDocument::Compact)), QStringLiteral("ownership"));
     emit my_funds_changed();
     load_top_firms(/*force=*/true);
     // A fund just added may have no corrections stored for its quarter pair;
@@ -1530,8 +1530,7 @@ void OwnershipService::run_query(const QString& script, const QString& action, c
         /*on_line=*/{}, timeout_ms);
 }
 
-void OwnershipService::settle_query(const QString& key, quint64 id, const QJsonObject& answer,
-                                    const QString& error) {
+void OwnershipService::settle_query(const QString& key, quint64 id, const QJsonObject& answer, const QString& error) {
     const auto it = queries_in_flight_.find(key);
     if (it == queries_in_flight_.end() || it->id != id)
         return; // already settled: answered, or its deadline passed
@@ -1545,8 +1544,7 @@ void OwnershipService::settle_query(const QString& key, quint64 id, const QJsonO
     });
 }
 
-void OwnershipService::query_cluster_buys(const QStringList& symbols, int days,
-                                          std::function<void(ClusterBuys)> done) {
+void OwnershipService::query_cluster_buys(const QStringList& symbols, int days, std::function<void(ClusterBuys)> done) {
     run_query(QStringLiteral("ownership_watch.py"), QStringLiteral("cluster_rows"),
               {{"symbols", sorted_upper(symbols)}, {"days", days}}, 60'000,
               [done](const QJsonObject& o, const QString& error) {
@@ -1602,7 +1600,6 @@ void OwnershipService::query_fund_filings(const QStringList& ciks, std::function
               });
 }
 
-
 // ── Filers ───────────────────────────────────────────────────────────────────
 
 void OwnershipService::load_top_firms(bool force) {
@@ -1613,7 +1610,8 @@ void OwnershipService::load_top_firms(bool force) {
     top_firms_loading_ = true;
     QPointer<OwnershipService> self = this;
     python::PythonRunner::instance().run_interactive(
-        QStringLiteral("sec_13f_bulk.py"), {QStringLiteral("top_firms"), payload_of({{"limit", 20}, {"ciks", my_fund_ciks()}})},
+        QStringLiteral("sec_13f_bulk.py"),
+        {QStringLiteral("top_firms"), payload_of({{"limit", 20}, {"ciks", my_fund_ciks()}})},
         [self](python::PythonResult result) {
             if (!self)
                 return;
@@ -1665,7 +1663,8 @@ void OwnershipService::load_top_firms(bool force) {
             // A failed re-read of a result kept on screen (stale after new 13F
             // data) keeps its rows; it stays stale and is asked again after the
             // panels' retry interval, never an error page under the reader.
-            if (!t.error.isEmpty() && self->top_firms_stale_ && self->top_firms_.loaded && self->top_firms_.error.isEmpty()) {
+            if (!t.error.isEmpty() && self->top_firms_stale_ && self->top_firms_.loaded &&
+                self->top_firms_.error.isEmpty()) {
                 self->top_firms_reread_failed_ = true;
                 LOG_WARN(TAG, QStringLiteral("top_firms re-read failed, kept the previous result: ") + t.error);
             } else {
@@ -1681,8 +1680,7 @@ void OwnershipService::load_top_firms(bool force) {
     emit top_firms_updated(); // so the panel can show "loading"
 }
 
-void OwnershipService::load_big_moves(const QString& side, const QString& sort, bool active_only,
-                                      int filed_within) {
+void OwnershipService::load_big_moves(const QString& side, const QString& sort, bool active_only, int filed_within) {
     const QString want = side + QLatin1Char('|') + sort + QLatin1Char('|') + (active_only ? "1" : "0") +
                          QLatin1Char('|') + QString::number(filed_within);
     if (big_moves_loading_) {
@@ -1693,12 +1691,11 @@ void OwnershipService::load_big_moves(const QString& side, const QString& sort, 
     QPointer<OwnershipService> self = this;
     python::PythonRunner::instance().run_interactive(
         QStringLiteral("sec_13f_bulk.py"),
-        {QStringLiteral("big_moves"),
-         payload_of({{"limit", 300},
-                     {"side", side},
-                     {"sort", sort},
-                     {"active_only", active_only},
-                     {"filed_within", filed_within}})},
+        {QStringLiteral("big_moves"), payload_of({{"limit", 300},
+                                                  {"side", side},
+                                                  {"sort", sort},
+                                                  {"active_only", active_only},
+                                                  {"filed_within", filed_within}})},
         [self](python::PythonResult result) {
             if (!self)
                 return;
@@ -1720,7 +1717,8 @@ void OwnershipService::load_big_moves(const QString& side, const QString& sort, 
             // A failed re-read of a result kept on screen (stale after new 13F
             // data) keeps its rows; it stays stale and is asked again after the
             // panels' retry interval, never an error page under the reader.
-            if (!b.error.isEmpty() && self->big_moves_stale_ && self->big_moves_.loaded && self->big_moves_.error.isEmpty()) {
+            if (!b.error.isEmpty() && self->big_moves_stale_ && self->big_moves_.loaded &&
+                self->big_moves_.error.isEmpty()) {
                 self->big_moves_reread_failed_ = true;
                 LOG_WARN(TAG, QStringLiteral("big_moves re-read failed, kept the previous result: ") + b.error);
             } else {
@@ -1750,7 +1748,8 @@ void OwnershipService::pull_latest_filings(int top) {
                                 .arg(top));
     QPointer<OwnershipService> self = this;
     python::PythonRunner::instance().run(
-        QStringLiteral("sec_13f_bulk.py"), {QStringLiteral("ingest_current"), payload_of({{"top", top}, {"ciks", my_fund_ciks()}})},
+        QStringLiteral("sec_13f_bulk.py"),
+        {QStringLiteral("ingest_current"), payload_of({{"top", top}, {"ciks", my_fund_ciks()}})},
         [self](python::PythonResult result) {
             if (!self)
                 return;
@@ -2028,7 +2027,8 @@ void OwnershipService::run_13f_sync() {
     QPointer<OwnershipService> self = this;
     const QJsonArray self_ciks = my_fund_ciks(); // their quarter pairs are corrected too
     python::PythonRunner::instance().run(
-        QStringLiteral("sec_13f_bulk.py"), {QStringLiteral("sync"), payload_of({{"max_filings", kSyncFilingsPerPass}, {"ciks", self_ciks}})},
+        QStringLiteral("sec_13f_bulk.py"),
+        {QStringLiteral("sync"), payload_of({{"max_filings", kSyncFilingsPerPass}, {"ciks", self_ciks}})},
         [self](python::PythonResult result) {
             if (!self)
                 return;
@@ -2057,15 +2057,13 @@ void OwnershipService::run_13f_sync() {
                 emit self->big_moves_updated();
             }
             if (failed) {
-                self->sync_status_ = QStringLiteral("13F update failed — trying again in 30 minutes: ") +
-                                     (result.success ? o.value(QStringLiteral("error")).toString()
-                                                     : result.error)
-                                         .left(160);
+                self->sync_status_ =
+                    QStringLiteral("13F update failed — trying again in 30 minutes: ") +
+                    (result.success ? o.value(QStringLiteral("error")).toString() : result.error).left(160);
                 LOG_WARN(TAG, self->sync_status_);
             } else {
-                self->sync_status_ = through.isEmpty()
-                                         ? QStringLiteral("13F up to date")
-                                         : QStringLiteral("13F filings read through %1").arg(through);
+                self->sync_status_ = through.isEmpty() ? QStringLiteral("13F up to date")
+                                                       : QStringLiteral("13F filings read through %1").arg(through);
                 // `refreshed`: the pass rescanned the stored big moves with no
                 // new filing of its own (an earlier pass was cut short, or the
                 // rules changed) — the screens read that store, so they reload.
@@ -2107,7 +2105,8 @@ void OwnershipService::run_stakes_scan() {
     stakes_scanning_ = true;
     QPointer<OwnershipService> self = this;
     python::PythonRunner::instance().run(
-        QStringLiteral("sec_stakes_market.py"), {QStringLiteral("scan"), payload_of({{"days", 30}, {"max_new_days", 5}})},
+        QStringLiteral("sec_stakes_market.py"),
+        {QStringLiteral("scan"), payload_of({{"days", 30}, {"max_new_days", 5}})},
         [self](python::PythonResult result) {
             if (!self)
                 return;
@@ -2135,7 +2134,8 @@ void OwnershipService::load_stakes(int days, const QString& kind, bool new_only)
     QPointer<OwnershipService> self = this;
     python::PythonRunner::instance().run_interactive(
         QStringLiteral("sec_stakes_market.py"),
-        {QStringLiteral("recent"), payload_of({{"days", days}, {"kind", kind}, {"new_only", new_only}, {"limit", 400}})},
+        {QStringLiteral("recent"),
+         payload_of({{"days", days}, {"kind", kind}, {"new_only", new_only}, {"limit", 400}})},
         [self](python::PythonResult result) {
             if (!self)
                 return;

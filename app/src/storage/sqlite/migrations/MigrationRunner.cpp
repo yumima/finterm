@@ -46,7 +46,8 @@ int MigrationRunner::newest_version() {
 
 bool MigrationRunner::external_after(int version) {
     const auto& all = all_migrations();
-    return std::any_of(all.begin(), all.end(), [version](const Migration& m) { return m.version > version && m.external; });
+    return std::any_of(all.begin(), all.end(),
+                       [version](const Migration& m) { return m.version > version && m.external; });
 }
 
 // ── Instance methods ─────────────────────────────────────────────────────────

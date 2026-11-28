@@ -30,8 +30,8 @@
 #include <QMap>
 #include <QRegularExpression>
 #include <QSet>
-#include <QStringList>
 #include <QString>
+#include <QStringList>
 #include <QTime>
 #include <QTimeZone>
 #include <QVector>
@@ -64,25 +64,25 @@ struct Item {
     QDateTime when; ///< instant; for untimed items, local midnight of the day
                     ///< (earnings: the ET session's nominal hour, for ordering)
     bool timed = false;
-    QString kind;   ///< FED / LABOR / INFLATION / GROWTH / MACRO / IPO / EARNINGS /
-                    ///< EX-DIV / INSIDER / RATES / MARKET
-    QString title;  ///< main text ("CPI m/m", "Acme Corp (ACME)")
+    QString kind;    ///< FED / LABOR / INFLATION / GROWTH / MACRO / IPO / EARNINGS /
+                     ///< EX-DIV / INSIDER / RATES / MARKET
+    QString title;   ///< main text ("CPI m/m", "Acme Corp (ACME)")
     QString figures; ///< "F 0.3% · P 0.4%", "$15.00-17.00 · $200M" — may be empty
-    QString detail; ///< multi-line detail shown on click
-    QString key;    ///< IPO: ticker, else company (fallback IPO Watch selection key)
+    QString detail;  ///< multi-line detail shown on click
+    QString key;     ///< IPO: ticker, else company (fallback IPO Watch selection key)
     QString deal_id; ///< IPO: the calendar's deal id — tickers repeat across re-filings
     Impact impact = Impact::Low;
-    bool mine = false;   ///< touches a watchlist/portfolio symbol
-    QString symbol;      ///< EARNINGS / EX-DIV / INSIDER: the ticker (opens Equity Research)
-    QString session;     ///< EARNINGS: "BMO" / "AMC" / "" (not supplied)
-    QString group;       ///< non-empty: items with the same group on the same day share one row
-    bool released = false; ///< the number is out (macro actual, auction result, reported EPS)
+    bool mine = false;         ///< touches a watchlist/portfolio symbol
+    QString symbol;            ///< EARNINGS / EX-DIV / INSIDER: the ticker (opens Equity Research)
+    QString session;           ///< EARNINGS: "BMO" / "AMC" / "" (not supplied)
+    QString group;             ///< non-empty: items with the same group on the same day share one row
+    bool released = false;     ///< the number is out (macro actual, auction result, reported EPS)
     double surprise_pct = NAN; ///< EARNINGS: reported EPS vs consensus, % (NaN until reported)
-    QDate day; ///< set for date-anchored items (earnings): the listed ET date, NOT
-               ///< shifted by the viewer's zone ("Thu AMC" stays Thursday in Tokyo)
-    QString name;      ///< EARNINGS / IPO / EX-DIV: short company name ("NVIDIA", "Anthropic")
-    double size = NAN; ///< EARNINGS: market cap; IPO: deal size (top of range) — ordering only
-    QString when_note; ///< untimed: what the day means ("expected to price") — after the date
+    QDate day;                 ///< set for date-anchored items (earnings): the listed ET date, NOT
+                               ///< shifted by the viewer's zone ("Thu AMC" stays Thursday in Tokyo)
+    QString name;              ///< EARNINGS / IPO / EX-DIV: short company name ("NVIDIA", "Anthropic")
+    double size = NAN;         ///< EARNINGS: market cap; IPO: deal size (top of range) — ordering only
+    QString when_note;         ///< untimed: what the day means ("expected to price") — after the date
 
     QDate local_date() const { return day.isValid() ? day : when.toLocalTime().date(); }
     /// Stable identity across re-renders (an expanded row stays expanded).
@@ -96,17 +96,16 @@ struct Item {
 
 /// The table, as the panel's tooltip states it.
 inline QString impact_rules() {
-    return QStringLiteral(
-        "Impact is a fixed table, not a judgement per event:\n"
-        "HIGH — FOMC decision, CPI, nonfarm payrolls, unemployment rate, GDP, PCE prices;\n"
-        "        earnings of companies worth $500B+; IPOs raising $10B+\n"
-        "MED — PPI, retail sales, jobless claims, ISM, JOLTS, hourly earnings, Fed Chair remarks,\n"
-        "        FOMC minutes, other releases the calendar rates high; earnings of $50B+ companies\n"
-        "        and of your stocks; IPOs raising $1B+; 10Y+ note/bond auctions; market holidays,\n"
-        "        early closes, quad witching, quarter end; insider cluster buys in your stocks\n"
-        "LOW — everything else (no tag): shown only under ALL\n"
-        "IPO size = shares offered x top of the price range (Nasdaq calendar), before the\n"
-        "        underwriters' over-allotment option");
+    return QStringLiteral("Impact is a fixed table, not a judgement per event:\n"
+                          "HIGH — FOMC decision, CPI, nonfarm payrolls, unemployment rate, GDP, PCE prices;\n"
+                          "        earnings of companies worth $500B+; IPOs raising $10B+\n"
+                          "MED — PPI, retail sales, jobless claims, ISM, JOLTS, hourly earnings, Fed Chair remarks,\n"
+                          "        FOMC minutes, other releases the calendar rates high; earnings of $50B+ companies\n"
+                          "        and of your stocks; IPOs raising $1B+; 10Y+ note/bond auctions; market holidays,\n"
+                          "        early closes, quad witching, quarter end; insider cluster buys in your stocks\n"
+                          "LOW — everything else (no tag): shown only under ALL\n"
+                          "IPO size = shares offered x top of the price range (Nasdaq calendar), before the\n"
+                          "        underwriters' over-allotment option");
 }
 
 constexpr double kNotableIpo = 1e9; ///< an IPO raising this much (top of range) is MED…
@@ -143,9 +142,10 @@ inline QString short_company(const QString& raw) {
     if (s.startsWith(QLatin1String("The "), Qt::CaseInsensitive) && s.size() > 4)
         s = s.mid(4);
     static const QStringList tails = {
-        "inc", "inc.", "incorporated", "corp", "corp.", "corporation", "co", "co.", "company", "ltd", "ltd.",
-        "limited", "plc", "p.l.c.", "n.v.", "nv", "s.a.", "sa", "s.p.a.", "ag", "se", "pbc", "llc", "l.p.", "lp",
-        "holdings", "holding", "group", "(adr)", "adr", "&", "and"};
+        "inc",     "inc.",     "incorporated", "corp",    "corp.", "corporation", "co",   "co.",
+        "company", "ltd",      "ltd.",         "limited", "plc",   "p.l.c.",      "n.v.", "nv",
+        "s.a.",    "sa",       "s.p.a.",       "ag",      "se",    "pbc",         "llc",  "l.p.",
+        "lp",      "holdings", "holding",      "group",   "(adr)", "adr",         "&",    "and"};
     for (;;) {
         while (s.endsWith(QLatin1Char(',')) || s.endsWith(QLatin1Char(' ')))
             s.chop(1);
@@ -303,8 +303,8 @@ using FredSeries = QHash<QString, QVector<mr::Obs>>; ///< FRED id → observatio
 
 /// FRED series needed to print the actuals of releases already out (from
 /// `from` up to `now`) — what the panel downloads.
-inline QStringList fred_series_needed(const QVector<mc::MacroEvent>& events, const QDateTime& now,
-                                      const QDate& from, bool top_tier_us_only) {
+inline QStringList fred_series_needed(const QVector<mc::MacroEvent>& events, const QDateTime& now, const QDate& from,
+                                      bool top_tier_us_only) {
     QStringList out;
     for (const auto& e : events) {
         if (!e.when.isValid() || e.when > now || e.when.toLocalTime().date() < from)
@@ -349,8 +349,8 @@ inline QVector<Item> items_from_macro(const QVector<mc::MacroEvent>& events, con
         if (it.kind.isEmpty())
             it.kind = QStringLiteral("MACRO");
         const bool us = e.country == QLatin1String("USD") || e.country == QLatin1String("US");
-        it.title = e.country == QLatin1String("USD") ? plain_macro_title(e.title)
-                                                     : e.country + QLatin1Char(' ') + e.title;
+        it.title =
+            e.country == QLatin1String("USD") ? plain_macro_title(e.title) : e.country + QLatin1Char(' ') + e.title;
         it.impact = us ? macro_impact(e.title, e.importance) : (e.importance >= 3 ? Impact::Med : Impact::Low);
         it.figures = macro_figures(e);
         QString source_note = QStringLiteral("Source: ForexFactory weekly calendar (forecast = consensus)");
@@ -363,20 +363,21 @@ inline QVector<Item> items_from_macro(const QVector<mc::MacroEvent>& events, con
                 // Until FRED posts the period: "Actual pending", never last month's number.
                 it.figures = figures_text(p.actual, e.forecast, !p.prior.isEmpty() ? p.prior : e.previous,
                                           /*pending=*/true);
-                source_note = p.actual.isEmpty()
-                                  ? QStringLiteral("Actual: FRED %1 has not posted %2 yet. Forecast/previous: "
-                                                   "ForexFactory.")
-                                        .arg(spec->fred_id,
-                                             mr::period_label(*spec, mr::expected_period(*spec, release_day)))
-                                  : QStringLiteral("Actual and revised prior: FRED %1 (%2), computed with the "
-                                                   "headline's transform — may differ from the published figure by "
-                                                   "rounding. Forecast: ForexFactory consensus.")
-                                        .arg(spec->fred_id, mr::period_label(*spec, p.period));
+                source_note =
+                    p.actual.isEmpty()
+                        ? QStringLiteral("Actual: FRED %1 has not posted %2 yet. Forecast/previous: "
+                                         "ForexFactory.")
+                              .arg(spec->fred_id, mr::period_label(*spec, mr::expected_period(*spec, release_day)))
+                        : QStringLiteral("Actual and revised prior: FRED %1 (%2), computed with the "
+                                         "headline's transform — may differ from the published figure by "
+                                         "rounding. Forecast: ForexFactory consensus.")
+                              .arg(spec->fred_id, mr::period_label(*spec, p.period));
             }
         }
-        const QString imp = e.importance >= 3 ? QStringLiteral("High") : e.importance == 2 ? QStringLiteral("Medium")
-                                                                     : e.importance == 1  ? QStringLiteral("Low")
-                                                                                          : QStringLiteral("Holiday");
+        const QString imp = e.importance >= 3   ? QStringLiteral("High")
+                            : e.importance == 2 ? QStringLiteral("Medium")
+                            : e.importance == 1 ? QStringLiteral("Low")
+                                                : QStringLiteral("Holiday");
         const QDateTime et = e.when.toTimeZone(et_zone());
         it.detail = QStringLiteral("%1 — %2\n%3 · calendar impact %4\nActual %5 · Forecast %6 · Previous %7\n%8")
                         .arg(e.country, e.title,
@@ -472,15 +473,14 @@ inline QString share_price(double p) {
 inline QString ipo_figures(const DealSize& z, const QString& exchange) {
     QStringList fig;
     if (std::isfinite(z.price_lo))
-        fig << (z.price_hi > z.price_lo
-                    ? share_price(z.price_lo) + QStringLiteral("–") + share_price(z.price_hi).mid(1)
-                    : share_price(z.price_lo)) +
+        fig << (z.price_hi > z.price_lo ? share_price(z.price_lo) + QStringLiteral("–") + share_price(z.price_hi).mid(1)
+                                        : share_price(z.price_lo)) +
                    QStringLiteral(" a share");
     if (std::isfinite(z.lo) && z.hi > z.lo) {
         const QString lo = usd_compact(z.lo), hi = usd_compact(z.hi);
         // "$58–64B" when both ends share a unit, else "$800M–1.2B".
-        fig << QStringLiteral("raising ") + (lo.right(1) == hi.right(1) ? lo.chopped(1) : lo) +
-                   QStringLiteral("–") + hi.mid(1);
+        fig << QStringLiteral("raising ") + (lo.right(1) == hi.right(1) ? lo.chopped(1) : lo) + QStringLiteral("–") +
+                   hi.mid(1);
     } else if (std::isfinite(z.hi)) {
         fig << (z.registered ? QStringLiteral("up to %1") : QStringLiteral("raising %1")).arg(usd_compact(z.hi));
     }
@@ -541,12 +541,11 @@ inline QVector<Item> items_from_ipo_deals(const QJsonArray& deals, const QDate& 
         it.key = ticker.isEmpty() ? company : ticker;
         it.deal_id = o.value(QLatin1String("deal_id")).toString();
         const QString size_line =
-            std::isfinite(z.lo)
-                ? QStringLiteral("%1M shares at $%2–%3 = %4–%5, before the over-allotment option")
-                      .arg(QString::number(z.shares / 1e6, 'f', z.shares >= 1e7 ? 0 : 1))
-                      .arg(z.price_lo, 0, 'f', 2)
-                      .arg(z.price_hi, 0, 'f', 2)
-                      .arg(usd_compact(z.lo), usd_compact(z.hi))
+            std::isfinite(z.lo) ? QStringLiteral("%1M shares at $%2–%3 = %4–%5, before the over-allotment option")
+                                      .arg(QString::number(z.shares / 1e6, 'f', z.shares >= 1e7 ? 0 : 1))
+                                      .arg(z.price_lo, 0, 'f', 2)
+                                      .arg(z.price_hi, 0, 'f', 2)
+                                      .arg(usd_compact(z.lo), usd_compact(z.hi))
             : std::isfinite(z.hi) ? QStringLiteral("Offering of up to %1 (Nasdaq's dollar value of the shares "
                                                    "offered, incl. the over-allotment option); no share count yet")
                                         .arg(usd_compact(z.hi))
@@ -560,11 +559,10 @@ inline QVector<Item> items_from_ipo_deals(const QJsonArray& deals, const QDate& 
         } else {
             const QDate lo = QDate::fromString(proj.value(QLatin1String("lo")).toString(), Qt::ISODate);
             const QDate hi = QDate::fromString(proj.value(QLatin1String("hi")).toString(), Qt::ISODate);
-            it.when_note = lo.isValid() && hi.isValid() && hi > lo
-                               ? QStringLiteral("projected, window %1 – %2")
-                                     .arg(en.toString(lo, QStringLiteral("MMM d")),
-                                          en.toString(hi, QStringLiteral("MMM d")))
-                               : QStringLiteral("projected");
+            it.when_note = lo.isValid() && hi.isValid() && hi > lo ? QStringLiteral("projected, window %1 – %2")
+                                                                         .arg(en.toString(lo, QStringLiteral("MMM d")),
+                                                                              en.toString(hi, QStringLiteral("MMM d")))
+                                                                   : QStringLiteral("projected");
             it.detail = QStringLiteral("%1 — filed, no pricing date set. The IPO calendar's projection: %2\n%3")
                             .arg(company, proj.value(QLatin1String("basis")).toString(), size_line);
         }
@@ -669,8 +667,8 @@ inline QVector<Item> items_from_earnings(const QJsonArray& rows, const QDate& fr
             if (std::isfinite(est))
                 it.figures += QStringLiteral(" vs %1 expected").arg(eps(est));
             if (std::isfinite(sur))
-                it.figures += QStringLiteral(" (%1%2% surprise)").arg(sur >= 0 ? QStringLiteral("+") : QString(),
-                                                             QString::number(sur, 'f', 1));
+                it.figures += QStringLiteral(" (%1%2% surprise)")
+                                  .arg(sur >= 0 ? QStringLiteral("+") : QString(), QString::number(sur, 'f', 1));
         } else if (std::isfinite(est)) {
             it.figures = QStringLiteral("EPS estimate %1").arg(eps(est));
         }
@@ -681,8 +679,7 @@ inline QVector<Item> items_from_earnings(const QJsonArray& rows, const QDate& fr
         const QString fq = o.value(QLatin1String("fiscal_quarter")).toString();
         it.detail = QStringLiteral("%1 (%2) — %3, %4\nMarket cap %5%6%7%8")
                         .arg(name.isEmpty() ? sym : name, sym, en.toString(d, QStringLiteral("ddd d MMM")), when_txt,
-                             money_short(cap),
-                             it.figures.isEmpty() ? QString() : QStringLiteral(" · ") + it.figures,
+                             money_short(cap), it.figures.isEmpty() ? QString() : QStringLiteral(" · ") + it.figures,
                              std::isfinite(n_est) ? QStringLiteral(" (%1 estimates)").arg(int(n_est)) : QString(),
                              fq.isEmpty() ? QString() : QStringLiteral(" · quarter ending ") + fq);
         out.append(it);
@@ -743,13 +740,13 @@ inline QVector<Item> items_from_insiders(const QJsonArray& rows, const QDate& fr
         it.released = true;
         it.title = QStringLiteral("%1 — %2 insiders bought").arg(sym).arg(n);
         it.figures = money_short(jnum(o, "value"));
-        it.detail = QStringLiteral("%1: open-market purchases by %2 insiders, last filed %3 (trades to %4).\n"
-                                   "Source: SEC Form 4, from the Ownership scan's local store%5")
-                        .arg(o.value(QLatin1String("issuer")).toString())
-                        .arg(n)
-                        .arg(d.toString(Qt::ISODate), o.value(QLatin1String("last_trade")).toString(),
-                             last_scanned.isEmpty() ? QString()
-                                                    : QStringLiteral(" (last scanned %1)").arg(last_scanned));
+        it.detail =
+            QStringLiteral("%1: open-market purchases by %2 insiders, last filed %3 (trades to %4).\n"
+                           "Source: SEC Form 4, from the Ownership scan's local store%5")
+                .arg(o.value(QLatin1String("issuer")).toString())
+                .arg(n)
+                .arg(d.toString(Qt::ISODate), o.value(QLatin1String("last_trade")).toString(),
+                     last_scanned.isEmpty() ? QString() : QStringLiteral(" (last scanned %1)").arg(last_scanned));
         out.append(it);
     }
     return out;
@@ -778,9 +775,9 @@ inline QVector<Item> items_from_auctions(const QVector<ta::Auction>& auctions, c
             it.group = QStringLiteral("BILLS");
         it.detail = QStringLiteral("%1 %2 — competitive close %3%4\n%5Source: TreasuryDirect")
                         .arg(a.term, a.type,
-                             a.close.isValid() ? en.toString(a.close.toTimeZone(et_zone()),
-                                                             QStringLiteral("ddd d MMM HH:mm 'ET'"))
-                                               : en.toString(a.date, QStringLiteral("ddd d MMM")),
+                             a.close.isValid()
+                                 ? en.toString(a.close.toTimeZone(et_zone()), QStringLiteral("ddd d MMM HH:mm 'ET'"))
+                                 : en.toString(a.date, QStringLiteral("ddd d MMM")),
                              a.announced ? QString() : QStringLiteral(" (tentative — not yet announced)"),
                              it.figures.isEmpty() ? QString() : it.figures + QLatin1Char('\n'));
         out.append(it);
@@ -867,12 +864,12 @@ inline bool is_ahead(const Item& it, const QDateTime& now) {
 /// "CPI m/m", "Microsoft (MSFT) goes ex-dividend".
 inline QString event_phrase(const Item& it) {
     switch (it.source) {
-    case Item::Source::Earnings:
-        return (it.name.isEmpty() ? it.symbol : it.name) + QStringLiteral(" earnings");
-    case Item::Source::Ipo:
-        return (it.name.isEmpty() ? it.title : it.name) + QStringLiteral(" IPO prices");
-    default:
-        return it.title;
+        case Item::Source::Earnings:
+            return (it.name.isEmpty() ? it.symbol : it.name) + QStringLiteral(" earnings");
+        case Item::Source::Ipo:
+            return (it.name.isEmpty() ? it.title : it.name) + QStringLiteral(" IPO prices");
+        default:
+            return it.title;
     }
 }
 
@@ -899,8 +896,6 @@ inline std::optional<Item> next_up(const QVector<Item>& items, const QDateTime& 
     return best;
 }
 
-
-
 // ── Sections ────────────────────────────────────────────────────────────────
 
 enum class Section { Earlier, Today, ThisWeek, ThisMonth, Later, None };
@@ -913,34 +908,34 @@ inline Section section_for(const QDate& d, const QDate& today) {
     if (d < today)
         return d >= week_start(today) ? Section::Earlier : Section::None;
     switch (mc::bucket_for(d, today)) {
-    case mc::Bucket::Today:
-        return Section::Today;
-    case mc::Bucket::ThisWeek:
-        return Section::ThisWeek;
-    case mc::Bucket::ThisMonth:
-        return Section::ThisMonth;
-    case mc::Bucket::Upcoming:
-        return Section::Later;
-    case mc::Bucket::Past:
-        break;
+        case mc::Bucket::Today:
+            return Section::Today;
+        case mc::Bucket::ThisWeek:
+            return Section::ThisWeek;
+        case mc::Bucket::ThisMonth:
+            return Section::ThisMonth;
+        case mc::Bucket::Upcoming:
+            return Section::Later;
+        case mc::Bucket::Past:
+            break;
     }
     return Section::None;
 }
 
 inline QString section_title(Section s) {
     switch (s) {
-    case Section::Earlier:
-        return QStringLiteral("EARLIER THIS WEEK");
-    case Section::Today:
-        return QStringLiteral("TODAY");
-    case Section::ThisWeek:
-        return QStringLiteral("THIS WEEK");
-    case Section::ThisMonth:
-        return QStringLiteral("THIS MONTH");
-    case Section::Later:
-        return QStringLiteral("UPCOMING");
-    case Section::None:
-        break;
+        case Section::Earlier:
+            return QStringLiteral("EARLIER THIS WEEK");
+        case Section::Today:
+            return QStringLiteral("TODAY");
+        case Section::ThisWeek:
+            return QStringLiteral("THIS WEEK");
+        case Section::ThisMonth:
+            return QStringLiteral("THIS MONTH");
+        case Section::Later:
+            return QStringLiteral("UPCOMING");
+        case Section::None:
+            break;
     }
     return {};
 }
@@ -962,8 +957,8 @@ struct Row {
 };
 
 struct Filter {
-    bool mine_only = false;           ///< MY STOCKS: only events on the user's symbols
-    Impact min_impact = Impact::Low;  ///< the impact selector: HIGH / MED+ / ALL (Low)
+    bool mine_only = false;          ///< MY STOCKS: only events on the user's symbols
+    Impact min_impact = Impact::Low; ///< the impact selector: HIGH / MED+ / ALL (Low)
 };
 
 /// Earnings in a row: your names first, then by impact, then by market cap

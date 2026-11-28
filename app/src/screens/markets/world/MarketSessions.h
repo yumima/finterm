@@ -119,29 +119,29 @@ inline QVector<Span> spans_on(const ExchangeHours& ex, const QDate& local_day) {
     QVector<Span> out;
     const int dow = local_day.dayOfWeek(); // 1 = Mon .. 7 = Sun
     switch (ex.shape) {
-    case WeekShape::Always:
-        out.append({0, 1440, Phase::Open});
-        return out;
-    case WeekShape::Globex:
-        // A CME trading day opens 17:00 the evening before; 16:00–17:00 is
-        // the daily maintenance halt; Friday 16:00 to Sunday 17:00 is shut.
-        if (dow >= 1 && dow <= 5)
-            out.append({0, hm(16, 0), Phase::Open});
-        if (dow >= 1 && dow <= 4)
-            out.append({hm(16, 0), hm(17, 0), Phase::Break});
-        if (dow == 7 || (dow >= 1 && dow <= 4))
-            out.append({hm(17, 0), 1440, Phase::Open});
-        return out;
-    case WeekShape::Fx24:
-        if (dow == 7)
-            out.append({hm(17, 0), 1440, Phase::Open});
-        else if (dow >= 1 && dow <= 4)
+        case WeekShape::Always:
             out.append({0, 1440, Phase::Open});
-        else if (dow == 5)
-            out.append({0, hm(17, 0), Phase::Open});
-        return out;
-    case WeekShape::Cash:
-        break;
+            return out;
+        case WeekShape::Globex:
+            // A CME trading day opens 17:00 the evening before; 16:00–17:00 is
+            // the daily maintenance halt; Friday 16:00 to Sunday 17:00 is shut.
+            if (dow >= 1 && dow <= 5)
+                out.append({0, hm(16, 0), Phase::Open});
+            if (dow >= 1 && dow <= 4)
+                out.append({hm(16, 0), hm(17, 0), Phase::Break});
+            if (dow == 7 || (dow >= 1 && dow <= 4))
+                out.append({hm(17, 0), 1440, Phase::Open});
+            return out;
+        case WeekShape::Fx24:
+            if (dow == 7)
+                out.append({hm(17, 0), 1440, Phase::Open});
+            else if (dow >= 1 && dow <= 4)
+                out.append({0, 1440, Phase::Open});
+            else if (dow == 5)
+                out.append({0, hm(17, 0), Phase::Open});
+            return out;
+        case WeekShape::Cash:
+            break;
     }
     if (dow > 5)
         return out;
@@ -216,8 +216,7 @@ inline SessionInfo session_at(const ExchangeHours& ex, const QDateTime& now_utc)
         if (a.start <= now && now < a.end) {
             info.phase = a.phase;
             info.phase_end_utc = a.end;
-            info.next_phase =
-                (i + 1 < line.size() && line[i + 1].start == a.end) ? line[i + 1].phase : Phase::Closed;
+            info.next_phase = (i + 1 < line.size() && line[i + 1].start == a.end) ? line[i + 1].phase : Phase::Closed;
             break;
         }
     }
@@ -240,16 +239,16 @@ inline SessionInfo session_at(const ExchangeHours& ex, const QDateTime& now_utc)
 
 inline QString phase_label(Phase p) {
     switch (p) {
-    case Phase::Open:
-        return QStringLiteral("OPEN");
-    case Phase::Pre:
-        return QStringLiteral("PRE");
-    case Phase::Post:
-        return QStringLiteral("POST");
-    case Phase::Break:
-        return QStringLiteral("BREAK");
-    case Phase::Closed:
-        break;
+        case Phase::Open:
+            return QStringLiteral("OPEN");
+        case Phase::Pre:
+            return QStringLiteral("PRE");
+        case Phase::Post:
+            return QStringLiteral("POST");
+        case Phase::Break:
+            return QStringLiteral("BREAK");
+        case Phase::Closed:
+            break;
     }
     return QStringLiteral("CLOSED");
 }
@@ -289,14 +288,14 @@ inline QString hours_text(const ExchangeHours& ex) {
         return QStringLiteral("%1:%2").arg(m / 60, 2, 10, QLatin1Char('0')).arg(m % 60, 2, 10, QLatin1Char('0'));
     };
     switch (ex.shape) {
-    case WeekShape::Always:
-        return QStringLiteral("Trades around the clock, every day.");
-    case WeekShape::Globex:
-        return QStringLiteral("Sun 17:00 – Fri 16:00 America/Chicago; daily halt 16:00–17:00 Mon–Thu.");
-    case WeekShape::Fx24:
-        return QStringLiteral("Sun 17:00 – Fri 17:00 America/New_York, around the clock in between.");
-    case WeekShape::Cash:
-        break;
+        case WeekShape::Always:
+            return QStringLiteral("Trades around the clock, every day.");
+        case WeekShape::Globex:
+            return QStringLiteral("Sun 17:00 – Fri 16:00 America/Chicago; daily halt 16:00–17:00 Mon–Thu.");
+        case WeekShape::Fx24:
+            return QStringLiteral("Sun 17:00 – Fri 17:00 America/New_York, around the clock in between.");
+        case WeekShape::Cash:
+            break;
     }
     QString s = t(ex.open1) + QStringLiteral("–") + t(ex.close1);
     if (ex.close1_us_std >= 0)

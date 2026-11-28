@@ -92,16 +92,16 @@ class MarketsScreen : public QWidget, public IStatefulScreen {
     void refresh_theme();
     void refresh_all();
 
-    QVector<PageDef> pages_;              ///< the user's screens, then the market pages, then FUTURES
-    QVector<MarketScreenPage*> widgets_;  ///< parallel to pages_ (nullptr until first shown)
-    QVector<QPushButton*> buttons_;       ///< parallel to pages_
+    QVector<PageDef> pages_;             ///< the user's screens, then the market pages, then FUTURES
+    QVector<MarketScreenPage*> widgets_; ///< parallel to pages_ (nullptr until first shown)
+    QVector<QPushButton*> buttons_;      ///< parallel to pages_
     int current_ = -1;
     bool answered_request_ = false; ///< a pending futures request was shown at construction
     QStackedWidget* stack_ = nullptr;
     QWidget* mine_box_ = nullptr; ///< the user's screens' buttons (rebuilt on edits)
     QHBoxLayout* mine_layout_ = nullptr;
-    QToolButton* add_btn_ = nullptr;          ///< "+" — add a screen of the user's
-    QPushButton* add_widget_btn_ = nullptr;   ///< "+ ADD" — add a widget (as on the dashboard)
+    QToolButton* add_btn_ = nullptr;        ///< "+" — add a screen of the user's
+    QPushButton* add_widget_btn_ = nullptr; ///< "+ ADD" — add a widget (as on the dashboard)
     QPushButton* reset_btn_ = nullptr;
     QWidget* header_bar_ = nullptr;
     QLabel* session_label_ = nullptr;

@@ -40,7 +40,6 @@ class RowMarkDelegate : public QStyledItemDelegate {
         if (first_column)
             p->fillRect(QRect(r.left(), r.top(), 3, r.height()), QColor(colors::AMBER()));
     }
-
 };
 
 } // namespace finterm::ui

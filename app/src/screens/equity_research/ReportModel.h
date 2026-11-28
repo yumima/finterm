@@ -90,11 +90,15 @@ inline QString p1(double v) { // "12.3%"
     return QLocale(QLocale::English).toString(v, 'f', 1) + QLatin1Char('%');
 }
 inline QString sp1(double v) { // "+12.3%"
-    return (v > 0 ? QStringLiteral("+") : v < 0 ? QStringLiteral("−") : QString()) +
+    return (v > 0   ? QStringLiteral("+")
+            : v < 0 ? QStringLiteral("−")
+                    : QString()) +
            QLocale(QLocale::English).toString(std::abs(v), 'f', 1) + QLatin1Char('%');
 }
 inline QString pts(double v) { // "+2.1 pts"
-    return (v > 0 ? QStringLiteral("+") : v < 0 ? QStringLiteral("−") : QString()) +
+    return (v > 0   ? QStringLiteral("+")
+            : v < 0 ? QStringLiteral("−")
+                    : QString()) +
            QLocale(QLocale::English).toString(std::abs(v), 'f', 1) + QStringLiteral(" pts");
 }
 
@@ -117,7 +121,7 @@ struct AnalystAction {
 };
 
 struct RecBucket {
-    QString period; ///< "0m" now, "-1m" a month ago …
+    QString period;                                                        ///< "0m" now, "-1m" a month ago …
     int strong_buy = -1, buy = -1, hold = -1, sell = -1, strong_sell = -1; ///< -1 = not reported
     int total() const {
         return std::max(0, strong_buy) + std::max(0, buy) + std::max(0, hold) + std::max(0, sell) +
@@ -129,7 +133,7 @@ struct Extras {
     QString symbol;
     QString financial_currency; ///< the currency the statements are in; may differ from the quote's
     qint64 as_of = 0;
-    QVector<Quarter> quarters; ///< newest first
+    QVector<Quarter> quarters;      ///< newest first
     QVector<AnalystAction> actions; ///< newest first
     QVector<RecBucket> rec_trend;
     QStringList problems; ///< parts that failed, in words
@@ -493,13 +497,13 @@ inline double estimate_drift_pct(const services::equity::EarningsAnalysis& a, co
 // ── How the stock has behaved ───────────────────────────────────────────────
 
 struct RiskProfile {
-    int sessions = 0;             ///< daily returns the figures are taken over
-    double return_pct = kNaN;     ///< first close to last
-    double volatility_pct = kNaN; ///< standard deviation of daily returns, annualised
+    int sessions = 0;               ///< daily returns the figures are taken over
+    double return_pct = kNaN;       ///< first close to last
+    double volatility_pct = kNaN;   ///< standard deviation of daily returns, annualised
     double max_drawdown_pct = kNaN; ///< deepest fall from a prior high, negative
-    double beta = kNaN;           ///< sensitivity of its daily returns to the benchmark's
-    double correlation = kNaN;    ///< of its daily returns with the benchmark's
-    int paired_sessions = 0;      ///< sessions both traded
+    double beta = kNaN;             ///< sensitivity of its daily returns to the benchmark's
+    double correlation = kNaN;      ///< of its daily returns with the benchmark's
+    int paired_sessions = 0;        ///< sessions both traded
 };
 
 /// Realised over the candles given (a year of daily bars). History, not a
@@ -655,8 +659,9 @@ inline QuarterReview review_quarter(const QVector<Quarter>& q) {
     if (year)
         r.year_ago_period = year->period;
     auto money = [&](const QString& name, double Quarter::*f) {
-        QuarterMetric m{name, now.*f, prev ? growth_pct(now.*f, prev->*f) : kNaN, year ? growth_pct(now.*f, year->*f) : kNaN,
-                        false, true};
+        QuarterMetric m{
+            name,  now.*f, prev ? growth_pct(now.*f, prev->*f) : kNaN, year ? growth_pct(now.*f, year->*f) : kNaN,
+            false, true};
         if (ok(m.latest))
             r.metrics.append(m);
     };
@@ -675,8 +680,12 @@ inline QuarterReview review_quarter(const QVector<Quarter>& q) {
     margin(QStringLiteral("Operating margin"), &Quarter::operating_income);
     money(QStringLiteral("Net income"), &Quarter::net_income);
     {
-        QuarterMetric m{QStringLiteral("Diluted EPS"), now.eps, prev ? growth_pct(now.eps, prev->eps) : kNaN,
-                        year ? growth_pct(now.eps, year->eps) : kNaN, false, false};
+        QuarterMetric m{QStringLiteral("Diluted EPS"),
+                        now.eps,
+                        prev ? growth_pct(now.eps, prev->eps) : kNaN,
+                        year ? growth_pct(now.eps, year->eps) : kNaN,
+                        false,
+                        false};
         if (ok(m.latest))
             r.metrics.append(m);
     }
@@ -696,8 +705,8 @@ struct MultiplePoint {
 /// history rather than only against other companies. A year with a loss has
 /// no multiple. `candles` must reach back to the years asked about; a year
 /// end with no bar within ten days before it is left out.
-inline QVector<MultiplePoint> pe_history(const QVector<FiscalYear>& years, const QVector<services::equity::Candle>& candles,
-                                         double pe_now) {
+inline QVector<MultiplePoint> pe_history(const QVector<FiscalYear>& years,
+                                         const QVector<services::equity::Candle>& candles, double pe_now) {
     QVector<MultiplePoint> out;
     for (const auto& y : years) {
         const QDate end = QDate::fromString(y.period.left(10), Qt::ISODate);
@@ -738,17 +747,20 @@ inline SectorProfile sector_profile(const QString& sector, const QString& indust
     SectorProfile p;
     const QString s = sector.toLower(), i = industry.toLower();
     if (s.contains(QLatin1String("financial")) &&
-        (i.contains(QLatin1String("bank")) || i.contains(QLatin1String("insurance")) || i.contains(QLatin1String("capital markets")) ||
-         i.contains(QLatin1String("credit")) || i.contains(QLatin1String("mortgage")) || i.contains(QLatin1String("asset management")))) {
+        (i.contains(QLatin1String("bank")) || i.contains(QLatin1String("insurance")) ||
+         i.contains(QLatin1String("capital markets")) || i.contains(QLatin1String("credit")) ||
+         i.contains(QLatin1String("mortgage")) || i.contains(QLatin1String("asset management")))) {
         p.balance_sheet_business = true;
         p.high_roe_pct = 12.0;
-        p.note = QStringLiteral("A financial company: borrowing is its business, so the debt, free-cash-flow and gross-margin "
-                                "readings used for other companies are left out.");
+        p.note = QStringLiteral(
+            "A financial company: borrowing is its business, so the debt, free-cash-flow and gross-margin "
+            "readings used for other companies are left out.");
     } else if (s.contains(QLatin1String("real estate")) && i.contains(QLatin1String("reit"))) {
         p.reit = true;
         p.balance_sheet_business = true;
-        p.note = QStringLiteral("A REIT: it distributes most of its cash and is judged on funds from operations, which are "
-                                "not in this data, so the free-cash-flow and leverage readings are left out.");
+        p.note =
+            QStringLiteral("A REIT: it distributes most of its cash and is judged on funds from operations, which are "
+                           "not in this data, so the free-cash-flow and leverage readings are left out.");
     }
     return p;
 }
@@ -810,7 +822,8 @@ inline QStringList changes_since(const Snapshot& then, const Snapshot& now) {
     auto moved = [&](const QString& what, double a, double b, int dp, const QString& prefix) {
         const double g = growth_pct(b, a);
         if (ok(g) && std::abs(g) >= 0.5)
-            out << QStringLiteral("%1 %2%3 → %2%4 (%5)").arg(what, prefix, loc.toString(a, 'f', dp), loc.toString(b, 'f', dp), sp1(g));
+            out << QStringLiteral("%1 %2%3 → %2%4 (%5)")
+                       .arg(what, prefix, loc.toString(a, 'f', dp), loc.toString(b, 'f', dp), sp1(g));
     };
     moved(QStringLiteral("Share price"), then.price, now.price, 2, QString());
     moved(QStringLiteral("Mean analyst target"), then.target_mean, now.target_mean, 2, QString());
@@ -818,11 +831,15 @@ inline QStringList changes_since(const Snapshot& then, const Snapshot& now) {
     moved(QStringLiteral("Consensus EPS, next fiscal year"), then.eps_fy1, now.eps_fy1, 2, QString());
     moved(QStringLiteral("Forward P/E"), then.forward_pe, now.forward_pe, 1, QString());
     if (!then.latest_quarter.isEmpty() && !now.latest_quarter.isEmpty() && then.latest_quarter != now.latest_quarter)
-        out << QStringLiteral("A new quarter has been reported: the one ended %1 (it was %2).").arg(now.latest_quarter, then.latest_quarter);
+        out << QStringLiteral("A new quarter has been reported: the one ended %1 (it was %2).")
+                   .arg(now.latest_quarter, then.latest_quarter);
     if (then.analysts_total > 0 && now.analysts_total > 0 && then.analysts_buy >= 0 && now.analysts_buy >= 0 &&
         then.analysts_buy != now.analysts_buy)
         out << QStringLiteral("Analysts rating it a buy: %1 of %2 → %3 of %4.")
-                   .arg(then.analysts_buy).arg(then.analysts_total).arg(now.analysts_buy).arg(now.analysts_total);
+                   .arg(then.analysts_buy)
+                   .arg(then.analysts_total)
+                   .arg(now.analysts_buy)
+                   .arg(now.analysts_total);
     // One line per kind of change, however many findings moved: the brief stays brief.
     auto moved_findings = [&out](const QString& lead, const QStringList& from, const QStringList& to) {
         QStringList gone;
@@ -842,7 +859,7 @@ inline QStringList changes_since(const Snapshot& then, const Snapshot& now) {
 // ── What the price implies ──────────────────────────────────────────────────
 
 struct ImpliedPrice {
-    QString basis;     ///< where the multiple comes from
+    QString basis; ///< where the multiple comes from
     double multiple = kNaN;
     double price = kNaN; ///< multiple × the consensus EPS
     double vs_now_pct = kNaN;
@@ -920,7 +937,8 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
     if (n >= 2) {
         const double g = growth_pct(y[n - 1].revenue, y[n - 2].revenue);
         if (ok(g)) {
-            const QString d = QStringLiteral("Revenue %1 in %2 against %3.").arg(sp1(g), y[n - 1].label(), y[n - 2].label());
+            const QString d =
+                QStringLiteral("Revenue %1 in %2 against %3.").arg(sp1(g), y[n - 1].label(), y[n - 2].label());
             if (g >= 10.0)
                 add(Tone::Strength, "GROWTH", QStringLiteral("Revenue growing at a double-digit rate"), d);
             else if (g < 0.0)
@@ -994,7 +1012,8 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
         const auto& last = y[n - 1];
         if (last.cash >= last.debt)
             add(Tone::Strength, "BALANCE SHEET", QStringLiteral("More cash than debt"),
-                QStringLiteral("Cash and short-term investments exceed total debt at the end of %1.").arg(last.label()));
+                QStringLiteral("Cash and short-term investments exceed total debt at the end of %1.")
+                    .arg(last.label()));
         else if (ok(last.ebitda) && last.ebitda > 0) {
             const double turns = (last.debt - last.cash) / last.ebitda;
             if (turns >= 3.0)
@@ -1014,7 +1033,8 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
         if (std::abs(d) > kMaxShareChangePct) {
         } else if (d <= -1.0)
             add(Tone::Strength, "BALANCE SHEET", QStringLiteral("Share count is falling"),
-                QStringLiteral("Shares outstanding %1 over %2 — buybacks are outrunning issuance.").arg(sp1(d), y[n - 1].label()));
+                QStringLiteral("Shares outstanding %1 over %2 — buybacks are outrunning issuance.")
+                    .arg(sp1(d), y[n - 1].label()));
         else if (d >= 3.0)
             add(Tone::Risk, "BALANCE SHEET", QStringLiteral("Shareholders are being diluted"),
                 QStringLiteral("Shares outstanding %1 over %2.").arg(sp1(d), y[n - 1].label()));
@@ -1023,7 +1043,8 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
     // Earnings: the record against consensus, and where consensus is heading.
     const BeatRecord br = beat_record(in.earnings);
     if (br.quarters >= 4) {
-        const QString d = QStringLiteral("Beat consensus EPS in %1 of the last %2 reported quarters.").arg(br.beats).arg(br.quarters);
+        const QString d =
+            QStringLiteral("Beat consensus EPS in %1 of the last %2 reported quarters.").arg(br.beats).arg(br.quarters);
         if (br.beats * 4 >= br.quarters * 3)
             add(Tone::Strength, "EARNINGS", QStringLiteral("Consistently beats estimates"), d);
         else if (br.beats * 2 < br.quarters)
@@ -1031,7 +1052,8 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
     }
     const double drift = estimate_drift_pct(in.earnings, QStringLiteral("0y"));
     if (ok(drift)) {
-        const QString d = QStringLiteral("Consensus EPS for the current fiscal year is %1 against 90 days ago.").arg(sp1(drift));
+        const QString d =
+            QStringLiteral("Consensus EPS for the current fiscal year is %1 against 90 days ago.").arg(sp1(drift));
         if (drift >= 2.0)
             add(Tone::Strength, "EARNINGS", QStringLiteral("Estimates are being raised"), d);
         else if (drift <= -2.0)
@@ -1050,9 +1072,12 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
         else if (prem <= -20.0)
             add(Tone::Note, "VALUATION", QStringLiteral("Priced below peers"), d);
     }
-    if (ok(in.info.target_mean) && ok(in.info.current_price) && in.info.current_price > 0 && in.info.analyst_count >= 3) {
+    if (ok(in.info.target_mean) && ok(in.info.current_price) && in.info.current_price > 0 &&
+        in.info.analyst_count >= 3) {
         const double up = (in.info.target_mean - in.info.current_price) / in.info.current_price * 100.0;
-        const QString d = QStringLiteral("Mean analyst target is %1 from the current price (%2 analysts).").arg(sp1(up)).arg(in.info.analyst_count);
+        const QString d = QStringLiteral("Mean analyst target is %1 from the current price (%2 analysts).")
+                              .arg(sp1(up))
+                              .arg(in.info.analyst_count);
         if (up <= -5.0)
             add(Tone::Risk, "VALUATION", QStringLiteral("Trading above the average analyst target"), d);
         else if (up >= 15.0)
@@ -1063,7 +1088,8 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
     for (const auto& c : in.filings.customers)
         if (c.pct >= 10.0) {
             add(Tone::Risk, "CONCENTRATION", QStringLiteral("Depends on a few customers"),
-                QStringLiteral("The annual report names a customer at %1 of %2 revenue (10% or more is disclosed as a concentration).")
+                QStringLiteral("The annual report names a customer at %1 of %2 revenue (10% or more is disclosed as a "
+                               "concentration).")
                     .arg(p1(c.pct), c.scope.isEmpty() ? QStringLiteral("total") : c.scope));
             break; // the largest says it; the table lists the rest
         }
@@ -1072,15 +1098,18 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
             const double share = b->top_share_pct();
             if (ok(share) && share >= 60.0)
                 add(Tone::Note, "CONCENTRATION", QStringLiteral("One line of business dominates"),
-                    QStringLiteral("%1 is %2 of revenue in the year to %3.").arg(b->rows.first().label, p1(share), b->period));
+                    QStringLiteral("%1 is %2 of revenue in the year to %3.")
+                        .arg(b->rows.first().label, p1(share), b->period));
             break; // one cut is enough; segment is preferred over product
         }
 
     // How it has traded.
     if (in.risk.sessions >= 60 && ok(in.risk.max_drawdown_pct) && in.risk.max_drawdown_pct <= -30.0)
         add(Tone::Risk, "MARKET RISK", QStringLiteral("Deep drawdown within the year"),
-            QStringLiteral("The shares fell %1 from a high at their worst over the last %2 sessions (30% or more counts as deep).")
-                .arg(p1(std::abs(in.risk.max_drawdown_pct))).arg(in.risk.sessions));
+            QStringLiteral(
+                "The shares fell %1 from a high at their worst over the last %2 sessions (30% or more counts as deep).")
+                .arg(p1(std::abs(in.risk.max_drawdown_pct)))
+                .arg(in.risk.sessions));
 
     // Sentiment: short interest, insiders, the technical picture.
     if (ok(in.info.short_pct_of_float)) {
@@ -1090,8 +1119,11 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
                 QStringLiteral("%1 of the float is sold short (10% or more counts as heavy).").arg(p1(s)));
     }
     if (in.insiders.known && (in.insiders.buys > 0 || in.insiders.sells > 0)) {
-        const QString d = QStringLiteral("%1 open-market purchases and %2 sales by insiders over %3 months, plan trades excluded.")
-                              .arg(in.insiders.buys).arg(in.insiders.sells).arg(in.insiders.window_months);
+        const QString d =
+            QStringLiteral("%1 open-market purchases and %2 sales by insiders over %3 months, plan trades excluded.")
+                .arg(in.insiders.buys)
+                .arg(in.insiders.sells)
+                .arg(in.insiders.window_months);
         if (in.insiders.buys >= 2 && in.insiders.values_complete && in.insiders.buy_value > in.insiders.sell_value)
             add(Tone::Strength, "SENTIMENT", QStringLiteral("Insiders are buying"), d);
         else if (in.insiders.buys == 0 && in.insiders.sells >= 5)
@@ -1102,11 +1134,13 @@ inline QVector<Finding> derive_findings(const Inputs& in) {
         const TechSignal s = in.technical_signal;
         if (s == TechSignal::StrongBuy || s == TechSignal::Buy)
             add(Tone::Note, "SENTIMENT", QStringLiteral("Price trend is up"),
-                QStringLiteral("The daily technical rating reads %1 — a description of the move so far, not a forecast.")
+                QStringLiteral(
+                    "The daily technical rating reads %1 — a description of the move so far, not a forecast.")
                     .arg(s == TechSignal::StrongBuy ? QStringLiteral("strong buy") : QStringLiteral("buy")));
         else if (s == TechSignal::StrongSell || s == TechSignal::Sell)
             add(Tone::Note, "SENTIMENT", QStringLiteral("Price trend is down"),
-                QStringLiteral("The daily technical rating reads %1 — a description of the move so far, not a forecast.")
+                QStringLiteral(
+                    "The daily technical rating reads %1 — a description of the move so far, not a forecast.")
                     .arg(s == TechSignal::StrongSell ? QStringLiteral("strong sell") : QStringLiteral("sell")));
     }
     return out;

@@ -43,36 +43,36 @@ void BacktestingService::execute(const QString& provider, const QString& command
     auto ctx = QString("%1/%2").arg(provider, command);
 
     auto done = [self, provider, command, ctx](python::PythonResult result) {
-            if (!self)
-                return;
-            if (!result.success) {
-                LOG_ERROR("Backtesting", QString("[%1] Failed: %2").arg(ctx, result.error));
-                emit self->error_occurred(ctx, result.error);
-                return;
-            }
-            auto json_out = python::extract_json(result.output);
-            auto doc = QJsonDocument::fromJson(json_out.toUtf8());
-            if (doc.isNull()) {
-                LOG_ERROR("Backtesting", QString("[%1] Invalid JSON").arg(ctx));
-                emit self->error_occurred(ctx, "Invalid JSON response");
-                return;
-            }
-            // Providers report data/compute failures in-band as
-            // {"success": false, "error": "..."} with exit code 0. Surface those
-            // as errors so the screen never renders an empty/partial result.
-            const QJsonObject obj = doc.object();
-            const QJsonValue success = obj.value("success");
-            if (success.isBool() && !success.toBool()) {
-                QString msg = obj.value("error").toString();
-                if (msg.isEmpty())
-                    msg = obj.value("message").toString("Provider reported failure without an error message");
-                LOG_ERROR("Backtesting", QString("[%1] Provider error: %2").arg(ctx, msg));
-                emit self->error_occurred(ctx, msg);
-                return;
-            }
-            LOG_INFO("Backtesting", QString("[%1] Result ready").arg(ctx));
-            emit self->result_ready(provider, command, obj);
-        };
+        if (!self)
+            return;
+        if (!result.success) {
+            LOG_ERROR("Backtesting", QString("[%1] Failed: %2").arg(ctx, result.error));
+            emit self->error_occurred(ctx, result.error);
+            return;
+        }
+        auto json_out = python::extract_json(result.output);
+        auto doc = QJsonDocument::fromJson(json_out.toUtf8());
+        if (doc.isNull()) {
+            LOG_ERROR("Backtesting", QString("[%1] Invalid JSON").arg(ctx));
+            emit self->error_occurred(ctx, "Invalid JSON response");
+            return;
+        }
+        // Providers report data/compute failures in-band as
+        // {"success": false, "error": "..."} with exit code 0. Surface those
+        // as errors so the screen never renders an empty/partial result.
+        const QJsonObject obj = doc.object();
+        const QJsonValue success = obj.value("success");
+        if (success.isBool() && !success.toBool()) {
+            QString msg = obj.value("error").toString();
+            if (msg.isEmpty())
+                msg = obj.value("message").toString("Provider reported failure without an error message");
+            LOG_ERROR("Backtesting", QString("[%1] Provider error: %2").arg(ctx, msg));
+            emit self->error_occurred(ctx, msg);
+            return;
+        }
+        LOG_INFO("Backtesting", QString("[%1] Result ready").arg(ctx));
+        emit self->result_ready(provider, command, obj);
+    };
     // What walks the whole history, perhaps many times; the rest is quick and
     // must not queue behind it.
     static const QSet<QString> kLong = {"backtest", "optimize", "walk_forward"};

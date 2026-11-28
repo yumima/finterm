@@ -213,8 +213,8 @@ class FuturesBoardWidget : public BaseWidget {
     void subscribe();
     void render();
     QString group_;
-    bool fixed_ = false;        ///< the group is set by the page (no group tabs)
-    QWidget* bar_ = nullptr;     ///< the group tabs
+    bool fixed_ = false;     ///< the group is set by the page (no group tabs)
+    QWidget* bar_ = nullptr; ///< the group tabs
     QString selected_root_;
     QButtonGroup* groups_ = nullptr;
     QTableWidget* table_ = nullptr;

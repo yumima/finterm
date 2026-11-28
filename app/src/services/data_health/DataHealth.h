@@ -31,18 +31,17 @@ class DataHealth : public QObject {
     /// A failure outside the DataHub. `key` identifies the request (a later
     /// report_success(key) clears it); `what` is how the user knows it
     /// ("Earnings calendar", "News: Reuters").
-    void report_failure(const QString& key, const QString& what, const QString& error,
-                        const QString& source_hint = {});
+    void report_failure(const QString& key, const QString& what, const QString& error, const QString& source_hint = {});
     void report_success(const QString& key);
 
     /// One problem: one source failing one way, and what it hit.
     struct Problem {
         data_failure::Failure failure;
-        QStringList items;     ///< "Quotes: AAPL, MSFT", "Charts: NVDA" …
-        QStringList keys;      ///< the DataHub topics among them, to retry
+        QStringList items; ///< "Quotes: AAPL, MSFT", "Charts: NVDA" …
+        QStringList keys;  ///< the DataHub topics among them, to retry
         QDateTime last;
-        int count = 0;         ///< failures seen (not distinct items)
-        int affected = 0;      ///< distinct requests failing
+        int count = 0;    ///< failures seen (not distinct items)
+        int affected = 0; ///< distinct requests failing
     };
     /// Current problems, the most widespread first.
     QVector<Problem> problems() const;
@@ -57,8 +56,8 @@ class DataHealth : public QObject {
   private:
     DataHealth();
     struct Entry {
-        QString group;  ///< "Quotes"
-        QString item;   ///< "AAPL"
+        QString group; ///< "Quotes"
+        QString item;  ///< "AAPL"
         data_failure::Failure failure;
         QDateTime last;
         int count = 0;

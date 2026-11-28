@@ -1,8 +1,5 @@
 #include "app/DockScreenRouter.h"
 
-#include "screens/markets/MarketsScreen.h"
-#include "screens/news/NewsScreen.h"
-
 #include "auth/InactivityGuard.h"
 #include "core/components/PopularityTracker.h"
 #include "core/logging/Logger.h"
@@ -13,6 +10,8 @@
 #include "core/symbol/SymbolGroupRegistry.h"
 #include "core/symbol/SymbolRef.h"
 #include "screens/IStatefulScreen.h"
+#include "screens/markets/MarketsScreen.h"
+#include "screens/news/NewsScreen.h"
 #include "ui/widgets/GroupBadge.h"
 
 #include <QApplication>
@@ -24,10 +23,9 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
-#include <QTimer>
-#include <functional>
-#include <QSplitter>
 #include <QMenu>
+#include <QSplitter>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <DockAreaWidget.h>
@@ -36,6 +34,7 @@
 #include <DockWidgetTab.h>
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 
 namespace finterm {
 
@@ -112,10 +111,9 @@ DockScreenRouter::DockScreenRouter(ads::CDockManager* manager, QObject* parent) 
     // navigate(); follow it so the nav highlight and current_id_ stay true.
     // Deferred: during navigate()/split the focus passes through intermediate
     // widgets — read it once the operation has settled.
-    connect(manager_, &ads::CDockManager::focusedDockWidgetChanged, this,
-            [this](ads::CDockWidget*, ads::CDockWidget*) {
-                QTimer::singleShot(0, this, [this]() { sync_current_from_view(); });
-            });
+    connect(manager_, &ads::CDockManager::focusedDockWidgetChanged, this, [this](ads::CDockWidget*, ads::CDockWidget*) {
+        QTimer::singleShot(0, this, [this]() { sync_current_from_view(); });
+    });
 }
 
 void DockScreenRouter::sync_current_from_view() {
@@ -450,8 +448,8 @@ void DockScreenRouter::navigate(const QString& id, bool exclusive, bool with_vie
     // closed MARKETS whose last area was floating came back as a second
     // top-level window (a strip over an empty main window). Only a pane that
     // is OPEN there stays there (go_to raises it in place).
-    const bool area_outside = existing_area && dw->isClosed() &&
-                              (existing_area->dockContainer() != manager_ || existing_area->isAutoHide());
+    const bool area_outside =
+        existing_area && dw->isClosed() && (existing_area->dockContainer() != manager_ || existing_area->isAutoHide());
     const bool must_place = needs_add || !existing_area || area_is_poisoned || area_outside;
 
     // ── Helper: sync grid tracking from currently open areas ────────────────
@@ -641,7 +639,8 @@ void DockScreenRouter::load_tab_layouts(int window_id, bool use_saved, const QSt
         const QString tree = QString::fromUtf8(it.value());
         // Stale (no restored window beside it), the tab the restored window
         // already is, or not this build's form: dropped.
-        if (!use_saved || it.key() == shown_tab || !(tree.startsWith(QLatin1Char('H')) || tree.startsWith(QLatin1Char('V')))) {
+        if (!use_saved || it.key() == shown_tab ||
+            !(tree.startsWith(QLatin1Char('H')) || tree.startsWith(QLatin1Char('V')))) {
             SessionManager::instance().save_tab_layout(window_id, it.key(), {});
             continue;
         }
@@ -680,8 +679,8 @@ QString tree_of(QWidget* w) {
             kids << k;
     if (kids.size() <= 1)
         return kids.value(0); // a splitter of one is that one
-    return (sp->orientation() == Qt::Horizontal ? QStringLiteral("H(") : QStringLiteral("V(")) + kids.join(QLatin1Char(',')) +
-           QLatin1Char(')');
+    return (sp->orientation() == Qt::Horizontal ? QStringLiteral("H(") : QStringLiteral("V(")) +
+           kids.join(QLatin1Char(',')) + QLatin1Char(')');
 }
 
 struct TreeNode {
@@ -806,7 +805,8 @@ void DockScreenRouter::reopen_tree(const QString& primary, const QString& tree) 
                 if (id != pivot && id != primary && known(id))
                     tab_into(id, area);
             for (const auto& id : n.panes) // the front tab as saved (the first that came back)
-                if (auto* front = find_dock_widget(id); front && !front->isClosed() && front->dockAreaWidget() == area) {
+                if (auto* front = find_dock_widget(id);
+                    front && !front->isClosed() && front->dockAreaWidget() == area) {
                     front->setAsCurrentTab();
                     break;
                 }
@@ -851,7 +851,7 @@ void DockScreenRouter::set_primary(const QString& id) {
 }
 
 const DockScreenRouter::PrimaryLayout* DockScreenRouter::reopenable_layout(const QString& id,
-                                                                          ads::CDockWidget* primary) const {
+                                                                           ads::CDockWidget* primary) const {
     auto it = layout_snapshots_.constFind(id);
     if (it == layout_snapshots_.constEnd() || it->panes.isEmpty())
         return nullptr;
@@ -859,8 +859,7 @@ const DockScreenRouter::PrimaryLayout* DockScreenRouter::reopenable_layout(const
     for (const auto& [pane, area] : it->panes) {
         // A pane that was closed, deleted, dragged elsewhere, floated or
         // auto-hidden since: only restoreState() can put it back.
-        if (!pane || !area || pane->dockAreaWidget() != area || area->dockContainer() != manager_ ||
-            area->isAutoHide())
+        if (!pane || !area || pane->dockAreaWidget() != area || area->dockContainer() != manager_ || area->isAutoHide())
             return nullptr;
         has_primary = has_primary || pane == primary;
     }

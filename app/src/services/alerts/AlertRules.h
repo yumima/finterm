@@ -32,7 +32,7 @@
 
 #include "screens/ownership/OwnershipFlags.h" // kClusterWindowDays / kClusterMinInsiders
 #include "screens/ownership/OwnershipTypes.h" // ClusterBuy
-#include "services/markets/LivePrice.h"      // tick_pairs_with
+#include "services/markets/LivePrice.h"       // tick_pairs_with
 
 #include <QDate>
 #include <QDateTime>
@@ -40,9 +40,9 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QSet>
-#include <QTimeZone>
 #include <QString>
 #include <QStringList>
+#include <QTimeZone>
 #include <QVector>
 
 #include <algorithm>
@@ -107,9 +107,9 @@ enum class Arm {
 struct Rule {
     QString id;
     Kind kind = Kind::PriceAbove;
-    QString symbol; ///< upper-case; empty only for Scope::OwnNames
-    double level = kNaN;     ///< price rules
-    double pct = kNaN;       ///< day-move rules: threshold in percent, > 0
+    QString symbol;      ///< upper-case; empty only for Scope::OwnNames
+    double level = kNaN; ///< price rules
+    double pct = kNaN;   ///< day-move rules: threshold in percent, > 0
     Session session = Session::Regular;
     Scope scope = Scope::Symbol;
     bool paused = false;
@@ -226,26 +226,26 @@ inline QString describe(const Rule& r) {
         case Kind::PriceAbove:
         case Kind::PriceBelow:
             return QStringLiteral("Price crosses %1 %2 · %3")
-                .arg(r.kind == Kind::PriceAbove ? QStringLiteral("above") : QStringLiteral("below"),
-                     fmt_price(r.level),
+                .arg(r.kind == Kind::PriceAbove ? QStringLiteral("above") : QStringLiteral("below"), fmt_price(r.level),
                      r.session == Session::Extended ? QStringLiteral("incl. extended hours")
                                                     : QStringLiteral("regular session"));
         case Kind::DayMove:
             return QStringLiteral("Day move beyond ±%1% vs previous close").arg(QString::number(r.pct, 'g', 4));
         case Kind::InsiderCluster:
-            return r.scope == Scope::OwnNames
-                       ? QStringLiteral("Insider cluster buy · every watchlist & portfolio name")
-                       : QStringLiteral("Insider cluster buy (%1+ insiders in %2 days)")
-                             .arg(ownership::kClusterMinInsiders)
-                             .arg(ownership::kClusterWindowDays);
+            return r.scope == Scope::OwnNames ? QStringLiteral("Insider cluster buy · every watchlist & portfolio name")
+                                              : QStringLiteral("Insider cluster buy (%1+ insiders in %2 days)")
+                                                    .arg(ownership::kClusterMinInsiders)
+                                                    .arg(ownership::kClusterWindowDays);
         case Kind::StakeFiling:
-            return r.scope == Scope::OwnNames ? QStringLiteral("5% stake filed (13D / 13G) · every watchlist & portfolio name")
-                                              : QStringLiteral("5% stake filed (13D / 13G)");
+            return r.scope == Scope::OwnNames
+                       ? QStringLiteral("5% stake filed (13D / 13G) · every watchlist & portfolio name")
+                       : QStringLiteral("5% stake filed (13D / 13G)");
         case Kind::FundMove:
             return r.scope == Scope::OwnNames ? QStringLiteral("Big 13F move · every watchlist & portfolio name")
                                               : QStringLiteral("Big 13F move by an active manager");
         case Kind::FundFiled:
-            return QStringLiteral("13F filed by %1").arg(r.label.isEmpty() ? QStringLiteral("CIK ") + r.symbol : r.label);
+            return QStringLiteral("13F filed by %1")
+                .arg(r.label.isEmpty() ? QStringLiteral("CIK ") + r.symbol : r.label);
     }
     return {};
 }
@@ -552,7 +552,8 @@ inline QJsonObject to_json(const Rule& r) {
     } else if (r.kind == Kind::DayMove) {
         o.insert(QStringLiteral("pct"), r.pct);
     } else if (is_filing_kind(r.kind)) {
-        o.insert(QStringLiteral("scope"), r.scope == Scope::OwnNames ? QStringLiteral("own") : QStringLiteral("symbol"));
+        o.insert(QStringLiteral("scope"),
+                 r.scope == Scope::OwnNames ? QStringLiteral("own") : QStringLiteral("symbol"));
         if (!r.label.isEmpty())
             o.insert(QStringLiteral("label"), r.label);
     }
@@ -574,7 +575,7 @@ inline std::optional<Rule> rule_from_json(const QJsonObject& o) {
     r.level = o.value(QStringLiteral("level")).toDouble(kNaN);
     r.pct = o.value(QStringLiteral("pct")).toDouble(kNaN);
     r.session = o.value(QStringLiteral("session")).toString() == QLatin1String("extended") ? Session::Extended
-                                                                                            : Session::Regular;
+                                                                                           : Session::Regular;
     r.scope = o.value(QStringLiteral("scope")).toString() == QLatin1String("own") ? Scope::OwnNames : Scope::Symbol;
     r.label = o.value(QStringLiteral("label")).toString();
     if (r.id.isEmpty() || !r.valid())

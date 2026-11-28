@@ -150,7 +150,8 @@ void GovDataScreen::build_ui() {
             GovProviderOptions ckan_opts;
             ckan_opts.portal_combo_items = {"data.gov.uk",    "open.canada.ca", "data.gov.au", "data.gov.hk",
                                             "opendata.swiss", "data.gouv.fr",   "data.gov",    "openafrica.net"};
-            ckan_opts.portal_combo_tooltip = "Queries data.gov.uk; the list shows every CKAN portal the universal provider covers.";
+            ckan_opts.portal_combo_tooltip =
+                "Queries data.gov.uk; the list shows every CKAN portal the universal provider covers.";
             panel = new GovDataProviderPanel(prov.script, prov.color, "Publishers", ckan_opts, panel_stack_);
         } else if (prov.id == "australia") {
             panel = new GovDataAustraliaPanel(panel_stack_);

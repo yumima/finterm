@@ -3,9 +3,9 @@
 #include "screens/equity_research/ReportBuilder.h"
 #include "services/query/QueryStore.h"
 
-#include <QIcon>
 #include <QElapsedTimer>
 #include <QHash>
+#include <QIcon>
 #include <QImage>
 #include <QTextBrowser>
 #include <QWidget>
@@ -59,7 +59,20 @@ class EquityReportTab : public QWidget {
     void set_symbol(const QString& symbol);
 
   private:
-    enum Part { Info, Financials, Extras, Earnings, Peers, News, Technicals, Prices, Benchmark, Filings, History, PartCount };
+    enum Part {
+        Info,
+        Financials,
+        Extras,
+        Earnings,
+        Peers,
+        News,
+        Technicals,
+        Prices,
+        Benchmark,
+        Filings,
+        History,
+        PartCount
+    };
 
     void build_ui();
     void apply_theme();
@@ -84,7 +97,8 @@ class EquityReportTab : public QWidget {
     };
     void maybe_write_narrative(bool force = false);
     void write_sections(QVector<Section> todo, std::shared_ptr<QStringList> problems, quint64 epoch);
-    void run_model(const QString& prompt, int max_tokens, std::function<void(bool ok, QString reply, QString model)> done);
+    void run_model(const QString& prompt, int max_tokens,
+                   std::function<void(bool ok, QString reply, QString model)> done);
     void record_direction(const QString& model);
     QString export_path(const QString& extension, const QString& filter);
     void export_pdf();

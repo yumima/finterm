@@ -24,8 +24,8 @@ enum class Session {
 };
 
 struct Reading {
-    bool valid = false;    ///< false when this system has no America/New_York zone
-    QDateTime et;          ///< now, in New York
+    bool valid = false; ///< false when this system has no America/New_York zone
+    QDateTime et;       ///< now, in New York
     Session session = Session::Closed;
     qint64 secs_to_event = 0; ///< to the close when Open, else to the next open
     QDateTime next_event;     ///< that close / open, in New York

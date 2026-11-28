@@ -54,8 +54,8 @@ NetworkSection::NetworkSection(QWidget* parent) : QWidget(parent) {
     const struct {
         int id;
         const char* label;
-    } choices[] = {{0, "Use the system's proxy setting (default)"}, {1, "No proxy — connect directly"},
-                   {2, "Use this proxy:"}};
+    } choices[] = {
+        {0, "Use the system's proxy setting (default)"}, {1, "No proxy — connect directly"}, {2, "Use this proxy:"}};
     QRadioButton* manual = nullptr;
     for (const auto& c : choices) {
         auto* r = new QRadioButton(QString::fromUtf8(c.label), this);

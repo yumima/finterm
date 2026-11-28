@@ -1,7 +1,7 @@
 // src/services/equity/EquityResearchModels.h
 #pragma once
-#include "services/markets/Bars.h"
 #include "core/util/BarTime.h"
+#include "services/markets/Bars.h"
 
 #include <QDate>
 #include <QJsonObject>
@@ -481,15 +481,15 @@ struct EarningsAnalysis {
 /// Any URL may be empty; all are http(s) only by the time they get here.
 struct EarningsLinks {
     QDate report_date;
-    QString call_url;      // the call's own live webcast / replay
-    QString call_page;     // the company's page for this call (no webcast link posted yet)
-    QString ir_url;        // the IR site — only a fallback, never labelled as the call
-    QString audio_url;     // something finterm can play itself (no registration in front)
-    QString audio_kind;    // "media" | "youtube" | "youtube_live"
-    QString release_url;   // this print's EX-99.1 release, once filed
+    QString call_url;    // the call's own live webcast / replay
+    QString call_page;   // the company's page for this call (no webcast link posted yet)
+    QString ir_url;      // the IR site — only a fallback, never labelled as the call
+    QString audio_url;   // something finterm can play itself (no registration in front)
+    QString audio_kind;  // "media" | "youtube" | "youtube_live"
+    QString release_url; // this print's EX-99.1 release, once filed
     QDate release_filed;
-    QDate release_due;     // set while this print's release isn't out yet
-    QString note;          // why a link is missing, for the tooltip
+    QDate release_due; // set while this print's release isn't out yet
+    QString note;      // why a link is missing, for the tooltip
 };
 
 } // namespace finterm::services::equity

@@ -1,8 +1,5 @@
 #include "screens/dashboard/canvas/DashboardCanvas.h"
 
-#include <QHash>
-#include <QSet>
-
 #include "core/logging/Logger.h"
 #include "screens/dashboard/canvas/DashboardTemplates.h"
 #include "screens/dashboard/canvas/SelectionLink.h"
@@ -10,6 +7,7 @@
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
+#include <QHash>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPalette>
@@ -18,6 +16,7 @@
 #include <QResizeEvent>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
 #include <QShowEvent>
 #include <QUuid>
 

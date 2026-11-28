@@ -102,7 +102,8 @@ void migrate_settings_store(const char* dst_org, const char* new_app, const char
     Store dst(dst_org, new_app);
     const int n = merge_store(src.s, dst.s);
     if (n > 0)
-        narrate(QString("settings: imported %1 keys from legacy \"%2\" store").arg(n).arg(QString::fromLatin1(old_app)));
+        narrate(
+            QString("settings: imported %1 keys from legacy \"%2\" store").arg(n).arg(QString::fromLatin1(old_app)));
 }
 
 void step_v1_settings_rebrand() {
@@ -435,7 +436,9 @@ void move_settings_org() {
         narrate("settings: could not write the new settings store — keeping the old one");
         return;
     }
-    narrate(QString("settings: moved %1 keys from the \"%2\" store").arg(n).arg(QString::fromLatin1(AppIdentity::kOrgLegacy)));
+    narrate(QString("settings: moved %1 keys from the \"%2\" store")
+                .arg(n)
+                .arg(QString::fromLatin1(AppIdentity::kOrgLegacy)));
     remove_store(src.s);
 }
 

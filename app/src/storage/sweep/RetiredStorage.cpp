@@ -5,8 +5,8 @@
 #include "storage/repositories/SettingsRepository.h"
 
 #include <QDir>
-#include <QtConcurrent>
 #include <QSettings>
+#include <QtConcurrent>
 
 namespace finterm::storage {
 

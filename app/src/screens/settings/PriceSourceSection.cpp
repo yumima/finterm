@@ -26,18 +26,28 @@ struct Vendor {
 const QList<Vendor>& vendors() {
     static const QList<Vendor> v = {
         {"yahoo", "Yahoo Finance (default)", {}, "Everything, no key. Unofficial; can rate-limit or refuse."},
-        {"tiingo", "Tiingo", {"TIINGO_API_KEY"},
+        {"tiingo",
+         "Tiingo",
+         {"TIINGO_API_KEY"},
          "Daily bars (adjusted) and live IEX quotes. Free tier covers both, within its daily limits."},
-        {"polygon", "Polygon.io / Massive", {"POLYGON_API_KEY"},
+        {"polygon",
+         "Polygon.io / Massive",
+         {"POLYGON_API_KEY"},
          "Split-adjusted daily bars, used where finterm wants prices without dividend adjustment (the "
          "trailing stop); snapshot quotes on paid plans. Free tier: bars only, 5 calls a minute."},
-        {"alpaca", "Alpaca market data (free IEX feed)", {"ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"},
+        {"alpaca",
+         "Alpaca market data (free IEX feed)",
+         {"ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"},
          "Live quotes, price only (one venue's volume would mislead). Bars stay on Yahoo. Free with an "
          "Alpaca account."},
-        {"alpaca_sip", "Alpaca market data (paid consolidated feed)", {"ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"},
+        {"alpaca_sip",
+         "Alpaca market data (paid consolidated feed)",
+         {"ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"},
          "Daily bars (adjusted) and quotes from the full tape. Needs Alpaca's paid market-data plan."},
         {"finnhub", "Finnhub", {"FINNHUB_API_KEY"}, "Live quotes only (bars stay on Yahoo). Free tier covers quotes."},
-        {"fmp", "Financial Modeling Prep", {"FMP_API_KEY"},
+        {"fmp",
+         "Financial Modeling Prep",
+         {"FMP_API_KEY"},
          "Daily bars (adjusted) and quotes. Free tier: 250 calls a day."},
     };
     return v;
@@ -88,9 +98,8 @@ PriceSourceSection::PriceSourceSection(QWidget* parent) : QWidget(parent) {
 }
 
 void PriceSourceSection::reload() {
-    const QString current = QSettings(AppIdentity::kOrg, AppIdentity::kApp)
-                                .value(kSettingKey, QStringLiteral("yahoo"))
-                                .toString();
+    const QString current =
+        QSettings(AppIdentity::kOrg, AppIdentity::kApp).value(kSettingKey, QStringLiteral("yahoo")).toString();
     const QSignalBlocker block(combo_);
     combo_->clear();
     missing_keys_.clear();

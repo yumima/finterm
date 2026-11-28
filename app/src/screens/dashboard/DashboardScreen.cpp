@@ -1,8 +1,8 @@
 #include "screens/dashboard/DashboardScreen.h"
 
 #include "screens/dashboard/canvas/AddWidgetDialog.h"
-#include "screens/dashboard/canvas/LayoutCodec.h"
 #include "screens/dashboard/canvas/DashboardTemplates.h"
+#include "screens/dashboard/canvas/LayoutCodec.h"
 #include "screens/dashboard/canvas/TemplatePicker.h"
 #include "screens/dashboard/canvas/WidgetRegistry.h"
 #include "services/markets/MarketDataService.h"
@@ -10,11 +10,6 @@
 #include "storage/repositories/SettingsRepository.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
-
-#include <DockAreaTabBar.h>
-#include <DockAreaTitleBar.h>
-#include <DockAreaWidget.h>
-#include <DockWidget.h>
 
 #include <QBoxLayout>
 #include <QDataStream>
@@ -24,6 +19,11 @@
 #include <QPointer>
 #include <QShowEvent>
 #include <QVBoxLayout>
+
+#include <DockAreaTabBar.h>
+#include <DockAreaTitleBar.h>
+#include <DockAreaWidget.h>
+#include <DockWidget.h>
 
 namespace {
 
@@ -217,8 +217,7 @@ void DashboardScreen::attach_toolbar() {
     ads::CDockWidget* dock = nullptr;
     for (QWidget* w = parentWidget(); w && !dock; w = w->parentWidget())
         dock = qobject_cast<ads::CDockWidget*>(w);
-    ads::CDockAreaTitleBar* bar =
-        dock && dock->dockAreaWidget() ? dock->dockAreaWidget()->titleBar() : nullptr;
+    ads::CDockAreaTitleBar* bar = dock && dock->dockAreaWidget() ? dock->dockAreaWidget()->titleBar() : nullptr;
     if (!bar || !bar->tabBar()) {
         // Not docked: its own bar at the top of the screen.
         detach_toolbar();
@@ -275,8 +274,6 @@ void DashboardScreen::showEvent(QShowEvent* event) {
         restore_layout();
     }
 }
-
-
 
 // ── Event filter: sync canvas width to scroll viewport ────────────────────────
 

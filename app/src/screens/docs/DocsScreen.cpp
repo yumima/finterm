@@ -225,7 +225,7 @@ QWidget* DocsScreen::page_welcome() {
 
     vl->addWidget(make_heading("FINTERM  —  DOCUMENTATION"));
     vl->addWidget(make_muted_label(QStringLiteral("v%1  |  Native C++ Financial Intelligence Terminal")
-                                         .arg(QCoreApplication::applicationVersion())));
+                                       .arg(QCoreApplication::applicationVersion())));
 
     auto* sep = new QFrame;
     sep->setFrameShape(QFrame::HLine);
@@ -927,26 +927,27 @@ QWidget* DocsScreen::page_agent_config() {
 }
 
 QWidget* DocsScreen::page_alpha_arena() {
-    return make_page("ALPHA ARENA", "AI models trade the same market with paper money",
-                     {
-                         {"OVERVIEW", "Alpha Arena lets the AI models set up in Settings > AI Config trade one market "
-                                      "with paper money, against each other and a rule-based grid bot. In every cycle "
-                                      "each model gets the same prices, indicators and headlines, and its own "
-                                      "portfolio; what it decides is filled at the exchange's bid or ask, less a 0.1% "
-                                      "fee."},
-                         {"KEY FEATURES", "■  Crypto at Kraken's or Coinbase's prices, or Polymarket's prediction markets\n"
-                                          "■  Leaderboard, and every decision with its reason\n"
-                                          "■  A model that gave no usable answer is shown as NO DECISION, with why\n"
-                                          "■  METRICS, SENTIMENT (the headlines), GRID and EXCHANGES tabs\n"
-                                          "■  HISTORY opens an earlier competition, to look at or go on with"},
-                         {"REAL-WORLD USAGE", "■  See how models handle the same information\n"
-                                              "■  Compare them with a strategy that uses no model\n"
-                                              "■  Run cycles by hand, or AUTO RUN at an interval while the screen is open"},
-                         {"SKILL LEVELS", "BEGINNER: Two models, baseline mode, run a few cycles\n"
-                                          "INTERMEDIATE: Compare modes (monk trades small and only when confident)\n"
-                                          "ADVANCED: Add the grid bot as a benchmark, choose its range and levels\n"
-                                          "PRO: Prediction markets, where a model must put a price on a probability"},
-                     });
+    return make_page(
+        "ALPHA ARENA", "AI models trade the same market with paper money",
+        {
+            {"OVERVIEW", "Alpha Arena lets the AI models set up in Settings > AI Config trade one market "
+                         "with paper money, against each other and a rule-based grid bot. In every cycle "
+                         "each model gets the same prices, indicators and headlines, and its own "
+                         "portfolio; what it decides is filled at the exchange's bid or ask, less a 0.1% "
+                         "fee."},
+            {"KEY FEATURES", "■  Crypto at Kraken's or Coinbase's prices, or Polymarket's prediction markets\n"
+                             "■  Leaderboard, and every decision with its reason\n"
+                             "■  A model that gave no usable answer is shown as NO DECISION, with why\n"
+                             "■  METRICS, SENTIMENT (the headlines), GRID and EXCHANGES tabs\n"
+                             "■  HISTORY opens an earlier competition, to look at or go on with"},
+            {"REAL-WORLD USAGE", "■  See how models handle the same information\n"
+                                 "■  Compare them with a strategy that uses no model\n"
+                                 "■  Run cycles by hand, or AUTO RUN at an interval while the screen is open"},
+            {"SKILL LEVELS", "BEGINNER: Two models, baseline mode, run a few cycles\n"
+                             "INTERMEDIATE: Compare modes (monk trades small and only when confident)\n"
+                             "ADVANCED: Add the grid bot as a benchmark, choose its range and levels\n"
+                             "PRO: Prediction markets, where a model must put a price on a probability"},
+        });
 }
 
 // ============================================================================

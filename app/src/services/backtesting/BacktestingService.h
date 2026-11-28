@@ -21,7 +21,6 @@ class BacktestingService : public QObject {
     /// Load command option lists (label_types, splitter_types, etc.) for a provider
     void load_command_options(const QString& provider);
 
-
   signals:
     void result_ready(QString provider, QString command, QJsonObject data);
     void command_options_loaded(QString provider, QJsonObject options);

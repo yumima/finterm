@@ -1,9 +1,9 @@
 #include "screens/dashboard/widgets/MarketsWidgets.h"
-#include "screens/dashboard/canvas/SelectionLink.h"
 
 #include "core/util/BarTime.h"
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
+#include "screens/dashboard/canvas/SelectionLink.h"
 #include "screens/markets/MarketChartDialog.h"
 #include "screens/markets/world/WorldMarketsView.h"
 #include "services/markets/ConditionService.h"
@@ -89,8 +89,8 @@ MarketRegimeWidget::MarketRegimeWidget(QWidget* parent)
     });
     connect(table_, &QTableWidget::cellClicked, this, [this](int row, int) {
         if (row >= 0 && row < static_cast<int>(std::size(kRows)))
-            MarketChartDialog::show_for(QString::fromLatin1(kRows[row].symbol),
-                                        QString::fromUtf8(kRows[row].label), this);
+            MarketChartDialog::show_for(QString::fromLatin1(kRows[row].symbol), QString::fromUtf8(kRows[row].label),
+                                        this);
     });
     content_layout()->addWidget(table_, 1);
     connect(this, &BaseWidget::refresh_requested, this, []() {
@@ -175,8 +175,8 @@ void MarketRegimeWidget::render() {
         } else {
             const auto q = quotes_.constFind(sym);
             const bool live = q != quotes_.constEnd() && q->price > 0 && !services::last_known_is_stale(sym);
-            const auto lr = cnd::live_reading(dated(c, "closes"), live ? q->price : cnd::kNaN,
-                                              core::bartime::market_today_et());
+            const auto lr =
+                cnd::live_reading(dated(c, "closes"), live ? q->price : cnd::kNaN, core::bartime::market_today_et());
             last = lr.last;
             p1 = lr.pctile_1y;
             vs = lr.vs_sma200_pct;
@@ -198,7 +198,9 @@ void MarketRegimeWidget::render() {
                 break;
             case ClassRow::Stress:
                 if (std::isfinite(p1)) {
-                    read = p1 >= 80 ? QStringLiteral("STRESS") : p1 <= 20 ? QStringLiteral("CALM") : QStringLiteral("NORMAL");
+                    read = p1 >= 80   ? QStringLiteral("STRESS")
+                           : p1 <= 20 ? QStringLiteral("CALM")
+                                      : QStringLiteral("NORMAL");
                     color = p1 >= 80 ? ui::colors::NEGATIVE() : p1 <= 20 ? ui::colors::POSITIVE() : color;
                 }
                 break;
@@ -213,10 +215,10 @@ void MarketRegimeWidget::render() {
                 break;
         }
         const int dp = std::isfinite(last) && std::abs(last) < 10 ? 3 : 2;
-        rows.append({QString::fromLatin1(r.cls), QString::fromUtf8(r.label),
-                     std::isfinite(last) ? QLocale(QLocale::English).toString(last, 'f', dp)
-                                         : ui::formatting::placeholder(),
-                     std::isfinite(p1) ? QString::number(std::lround(p1)) : ui::formatting::placeholder(), read});
+        rows.append(
+            {QString::fromLatin1(r.cls), QString::fromUtf8(r.label),
+             std::isfinite(last) ? QLocale(QLocale::English).toString(last, 'f', dp) : ui::formatting::placeholder(),
+             std::isfinite(p1) ? QString::number(std::lround(p1)) : ui::formatting::placeholder(), read});
         colors.append({fresh_.contains(t) ? ui::colors::WHITE() : ui::colors::TEXT_SECONDARY(), color});
         tips.append(QStringLiteral("%1 — read from %2 (%3). Click for its chart.")
                         .arg(QString::fromLatin1(r.cls), QString::fromUtf8(r.label), sym));
@@ -226,8 +228,9 @@ void MarketRegimeWidget::render() {
         for (int col = 0; col < 5; ++col)
             if (auto* it = table_->item(i, col)) {
                 it->setToolTip(tips[i]);
-                it->setForeground(QColor(col == 2 ? colors[i].first : col == 4 ? colors[i].second
-                                                                              : ui::colors::TEXT_PRIMARY()));
+                it->setForeground(QColor(col == 2   ? colors[i].first
+                                         : col == 4 ? colors[i].second
+                                                    : ui::colors::TEXT_PRIMARY()));
             }
     }
 }
@@ -235,9 +238,9 @@ void MarketRegimeWidget::render() {
 // ── World board ────────────────────────────────────────────────────────────
 
 WorldBoardWidget::WorldBoardWidget(const QString& part, QWidget* parent)
-    : BaseWidget(part.isEmpty()                                        ? QStringLiteral("WORLD MARKETS")
+    : BaseWidget(part.isEmpty()                                   ? QStringLiteral("WORLD MARKETS")
                  : part == world::WorldMarketsView::kSessionsPart ? QStringLiteral("SESSIONS · OVERNIGHT")
-                                                                       : part,
+                                                                  : part,
                  parent, ui::colors::CYAN()) {
     view_ = part.isEmpty() ? new world::WorldMarketsView(this) : new world::WorldMarketsView({part}, this);
     content_layout()->setContentsMargins(0, 0, 0, 0);
@@ -326,9 +329,9 @@ void MstrPremiumWidget::fetch_cap() {
             // to the class-A count, which understates the company.
             self->market_cap_ = std::isfinite(implied) && implied > 0 ? implied
                                 : std::isfinite(shares) && shares > 0 ? shares
-                                                                     : cnd::kNaN;
-            self->cap_error_ = r.ok ? (std::isfinite(self->market_cap_) ? QString() : QStringLiteral("no share count"))
-                                    : r.error;
+                                                                      : cnd::kNaN;
+            self->cap_error_ =
+                r.ok ? (std::isfinite(self->market_cap_) ? QString() : QStringLiteral("no share count")) : r.error;
             self->render_.request();
         });
 }
@@ -350,7 +353,8 @@ void MstrPremiumWidget::render() {
     if (std::isfinite(mnav))
         html += QStringLiteral("<div style='color:%1'>%2 to its bitcoin</div>")
                     .arg(pri, (mnav >= 1 ? QStringLiteral("+") : QString()) + fmt((mnav - 1) * 100, 1) +
-                                  QStringLiteral("% ") + (mnav >= 1 ? QStringLiteral("premium") : QStringLiteral("discount")));
+                                  QStringLiteral("% ") +
+                                  (mnav >= 1 ? QStringLiteral("premium") : QStringLiteral("discount")));
     html += QStringLiteral("<table style='color:%1;margin-top:6px'>").arg(pri);
     auto row = [&](const QString& k, const QString& v) {
         html += QStringLiteral("<tr><td style='color:%1;padding-right:10px'>%2</td><td>%3</td></tr>").arg(sec, k, v);
@@ -359,15 +363,17 @@ void MstrPremiumWidget::render() {
         std::isfinite(held) ? fmt(held, 0) + QStringLiteral(" BTC · as of ") + holding_.value("as_of").toString()
                             : (holding_error_.isEmpty() ? QStringLiteral("loading…") : holding_error_.toHtmlEscaped()));
     row(QStringLiteral("× BTC price"), fmt(btc_.price, 0));
-    row(QStringLiteral("= bitcoin value"), std::isfinite(btc_value) ? QStringLiteral("$") + fmt(btc_value / 1e9, 1) + "B" : ui::formatting::placeholder());
+    row(QStringLiteral("= bitcoin value"),
+        std::isfinite(btc_value) ? QStringLiteral("$") + fmt(btc_value / 1e9, 1) + "B" : ui::formatting::placeholder());
     row(QStringLiteral("MSTR market cap"),
         std::isfinite(cap) ? QStringLiteral("$") + fmt(cap / 1e9, 1) + QStringLiteral("B (") + fmt(shares / 1e6, 1) +
                                  QStringLiteral("M sh × ") + fmt(mstr_.price, 2) + ")"
                            : (cap_error_.isEmpty() ? QStringLiteral("loading…") : cap_error_.toHtmlEscaped()));
-    html += QStringLiteral("</table><div style='color:%1;font-size:10px;margin-top:6px'>Holdings: Strategy's weekly 8-K "
-                           "BTC Update (SEC EDGAR); shares: Yahoo; prices live. Equity value only — debt and "
-                           "preferred are not counted. Click for MSTR's chart.</div>")
-                .arg(ui::colors::TEXT_TERTIARY());
+    html +=
+        QStringLiteral("</table><div style='color:%1;font-size:10px;margin-top:6px'>Holdings: Strategy's weekly 8-K "
+                       "BTC Update (SEC EDGAR); shares: Yahoo; prices live. Equity value only — debt and "
+                       "preferred are not counted. Click for MSTR's chart.</div>")
+            .arg(ui::colors::TEXT_TERTIARY());
     body_->setText(html);
 }
 

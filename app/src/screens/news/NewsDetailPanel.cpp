@@ -136,11 +136,11 @@ NewsDetailPanel::NewsDetailPanel(QWidget* parent) : QWidget(parent) {
     tldr_listen_btn_->hide();
     header_layout->addWidget(tldr_listen_btn_);
     root->addWidget(header);
-    tldr_listen_ = new ui::ReadAloudToggle(
-        tldr_listen_btn_,
-        {QStringLiteral("Listen"), QStringLiteral("Pause"), QStringLiteral("Resume"), QStringLiteral("Stop"),
-         QStringLiteral("Preparing"), /*icons=*/true},
-        QStringLiteral("Read the TL;DR aloud (voice from the configured LLM engine)"));
+    tldr_listen_ =
+        new ui::ReadAloudToggle(tldr_listen_btn_,
+                                {QStringLiteral("Listen"), QStringLiteral("Pause"), QStringLiteral("Resume"),
+                                 QStringLiteral("Stop"), QStringLiteral("Preparing"), /*icons=*/true},
+                                QStringLiteral("Read the TL;DR aloud (voice from the configured LLM engine)"));
     // A prewarm that finds the engine dead (or route-less) lands after the
     // brief rendered on a cache hit: re-check, so the speaker goes away rather
     // than offering a voice that is not there.
@@ -379,9 +379,9 @@ QWidget* NewsDetailPanel::build_content_view() {
         listen_toggle_->toggle([this]() {
             // One line per paragraph, each closed with a stop, so the headline
             // and every body paragraph get their own pause (SpeechText.h).
-            const QString text = services::speech::from_paragraphs(
-                current_article_.headline, current_article_.summary,
-                body_label_ ? body_label_->toPlainText() : QString());
+            const QString text =
+                services::speech::from_paragraphs(current_article_.headline, current_article_.summary,
+                                                  body_label_ ? body_label_->toPlainText() : QString());
             // The engine's natural voice; falls back to on-device Piper itself.
             return services::TtsService::instance().speak_via_engine(text);
         });

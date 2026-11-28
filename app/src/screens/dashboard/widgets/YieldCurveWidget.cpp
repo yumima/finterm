@@ -1,7 +1,7 @@
 #include "screens/dashboard/widgets/YieldCurveWidget.h"
-#include "screens/dashboard/canvas/SelectionLink.h"
 
 #include "datahub/DataHub.h"
+#include "screens/dashboard/canvas/SelectionLink.h"
 #include "screens/markets/MarketChartDialog.h"
 #include "services/markets/ConditionService.h"
 #include "services/markets/MarketConditions.h"
@@ -68,10 +68,9 @@ QString spread_label(const QString& key) {
     const QStringList p = key.split(QLatin1Char('-'));
     if (p.size() != 2)
         return key;
-    static const QHash<QString, QString> shortn = {{"m1", "1M"}, {"m2", "2M"}, {"m3", "3M"}, {"m4", "4M"},
-                                                   {"m6", "6M"}, {"y1", "1"},  {"y2", "2"},  {"y3", "3"},
-                                                   {"y5", "5"},  {"y7", "7"},  {"y10", "10"}, {"y20", "20"},
-                                                   {"y30", "30"}};
+    static const QHash<QString, QString> shortn = {
+        {"m1", "1M"}, {"m2", "2M"}, {"m3", "3M"}, {"m4", "4M"},  {"m6", "6M"},  {"y1", "1"},  {"y2", "2"},
+        {"y3", "3"},  {"y5", "5"},  {"y7", "7"},  {"y10", "10"}, {"y20", "20"}, {"y30", "30"}};
     const QString a = shortn.value(p[1]), b = shortn.value(p[0]);
     if (key == QLatin1String("y10-m3"))
         return QStringLiteral("3M10Y");
@@ -383,17 +382,19 @@ void YieldCurveWidget::render() {
             it->setToolTip(QStringLiteral("Remove this spread"));
         }
         if (auto* it = table_->item(i, 0))
-            it->setToolTip(QStringLiteral("Long minus short par yield, in basis points. Negative = inverted.\n"
-                                          "Source: US Treasury daily par yield curve, end of day%1.\nClick for its chart.")
-                               .arg(now ? QStringLiteral(" (%1)").arg(now->date.toString(Qt::ISODate)) : QString()));
+            it->setToolTip(
+                QStringLiteral("Long minus short par yield, in basis points. Negative = inverted.\n"
+                               "Source: US Treasury daily par yield curve, end of day%1.\nClick for its chart.")
+                    .arg(now ? QStringLiteral(" (%1)").arg(now->date.toString(Qt::ISODate)) : QString()));
     }
     if (auto* it = table_->item(spreads_.size(), 0)) {
         it->setForeground(QColor(ui::colors::AMBER()));
         it->setToolTip(QStringLiteral("Add a spread between two tenors"));
     }
     if (!rows.isEmpty())
-        set_title(QStringLiteral("US YIELD CURVE · %1%2")
-                      .arg(now->date.toString(QStringLiteral("d MMM")), fresh_ ? QString() : QStringLiteral(" · updating")));
+        set_title(
+            QStringLiteral("US YIELD CURVE · %1%2")
+                .arg(now->date.toString(QStringLiteral("d MMM")), fresh_ ? QString() : QStringLiteral(" · updating")));
 }
 
 void YieldCurveWidget::add_spread() {

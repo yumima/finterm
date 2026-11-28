@@ -70,7 +70,10 @@ GridLayout arranged_markets() {
     p.at("mstr_mnav", 9, 2, 3, 2);
     p.at("cond_fx", 0, 3, 3, 2);
     p.at("cond_crypto", 9, 4, 3, 3, cfg(R"j({"columns":["pct","p1y","trend"]})j"));
-    p.at("quote_list", 0, 5, 3, 3, with_index_rows(cfg(R"j({"columns":["last","pct","vs200","p1y","trend"],"rows":[{"label":"S&P 500","symbol":"^GSPC"},{"label":"Nasdaq 100","symbol":"^NDX"},{"label":"Dow","symbol":"^DJI"},{"label":"Russell 2000","symbol":"^RUT"},{"label":"Euro Stoxx 50","symbol":"^STOXX50E"},{"label":"DAX","symbol":"^GDAXI"},{"label":"FTSE 100","symbol":"^FTSE"},{"label":"Nikkei 225","symbol":"^N225"},{"label":"Hang Seng","symbol":"^HSI"},{"label":"CSI 300","symbol":"000300.SS"}],"title":"INDEX CONDITIONS"})j")));
+    p.at(
+        "quote_list", 0, 5, 3, 3,
+        with_index_rows(cfg(
+            R"j({"columns":["last","pct","vs200","p1y","trend"],"rows":[{"label":"S&P 500","symbol":"^GSPC"},{"label":"Nasdaq 100","symbol":"^NDX"},{"label":"Dow","symbol":"^DJI"},{"label":"Russell 2000","symbol":"^RUT"},{"label":"Euro Stoxx 50","symbol":"^STOXX50E"},{"label":"DAX","symbol":"^GDAXI"},{"label":"FTSE 100","symbol":"^FTSE"},{"label":"Nikkei 225","symbol":"^N225"},{"label":"Hang Seng","symbol":"^HSI"},{"label":"CSI 300","symbol":"000300.SS"}],"title":"INDEX CONDITIONS"})j")));
     return p.layout();
 }
 
@@ -87,7 +90,8 @@ GridLayout arranged_equity() {
 GridLayout arranged_rates() {
     Packer p;
     p.at("cond_macro", 0, 0, 3, 2);
-    p.at("market_chart", 3, 0, 5, 6, cfg(R"j({"label":"France – Germany 10Y, pp","symbol":"FRED:IRLTLT01FRM156N-IRLTLT01DEM156N"})j"));
+    p.at("market_chart", 3, 0, 5, 6,
+         cfg(R"j({"label":"France – Germany 10Y, pp","symbol":"FRED:IRLTLT01FRM156N-IRLTLT01DEM156N"})j"));
     p.at("cond_curve", 8, 0, 4, 6);
     p.at("cond_credit", 0, 2, 3, 4);
     p.at("cond_corr", 3, 6, 5, 4);
@@ -112,7 +116,9 @@ GridLayout arranged_world() {
 
 GridLayout arranged_myview() {
     Packer p;
-    p.at("quote_list", 0, 0, 3, 5, cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"^GSPC"},{"label":"","symbol":"^IXIC"},{"label":"","symbol":"^DJI"},{"label":"","symbol":"^RUT"},{"label":"","symbol":"^VIX"},{"label":"","symbol":"^FTSE"},{"label":"","symbol":"^GDAXI"},{"label":"","symbol":"^N225"},{"label":"","symbol":"^FCHI"},{"label":"","symbol":"^HSI"},{"label":"","symbol":"^AXJO"},{"label":"","symbol":"000300.SS"},{"label":"","symbol":"000001.SS"},{"label":"","symbol":"^STOXX50E"},{"label":"","symbol":"^NYA"},{"label":"","symbol":"^SOX"},{"label":"","symbol":"^IBEX"},{"label":"","symbol":"^AEX"}],"title":"Stock Indices"})j"));
+    p.at(
+        "quote_list", 0, 0, 3, 5,
+        cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"^GSPC"},{"label":"","symbol":"^IXIC"},{"label":"","symbol":"^DJI"},{"label":"","symbol":"^RUT"},{"label":"","symbol":"^VIX"},{"label":"","symbol":"^FTSE"},{"label":"","symbol":"^GDAXI"},{"label":"","symbol":"^N225"},{"label":"","symbol":"^FCHI"},{"label":"","symbol":"^HSI"},{"label":"","symbol":"^AXJO"},{"label":"","symbol":"000300.SS"},{"label":"","symbol":"000001.SS"},{"label":"","symbol":"^STOXX50E"},{"label":"","symbol":"^NYA"},{"label":"","symbol":"^SOX"},{"label":"","symbol":"^IBEX"},{"label":"","symbol":"^AEX"}],"title":"Stock Indices"})j"));
     p.at("market_chart", 3, 0, 6, 8, cfg(R"j({"label":"^GSPC","symbol":"^GSPC"})j"));
     p.at("cond_macro", 9, 0, 3, 5);
     p.at("cond_vol", 0, 5, 3, 4);
@@ -120,11 +126,17 @@ GridLayout arranged_myview() {
     p.at("cond_corr", 3, 8, 3, 5);
     p.at("cond_curve", 6, 8, 3, 5);
     p.at("cond_futures", 0, 9, 3, 10);
-    p.at("quote_list", 9, 9, 3, 4, cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"^TNX"},{"label":"","symbol":"^TYX"},{"label":"","symbol":"^IRX"},{"label":"","symbol":"^FVX"},{"label":"","symbol":"TLT"},{"label":"","symbol":"IEF"},{"label":"","symbol":"SHY"},{"label":"","symbol":"BND"},{"label":"","symbol":"AGG"},{"label":"","symbol":"LQD"},{"label":"","symbol":"HYG"},{"label":"","symbol":"JNK"}],"title":"Bonds"})j"));
+    p.at(
+        "quote_list", 9, 9, 3, 4,
+        cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"^TNX"},{"label":"","symbol":"^TYX"},{"label":"","symbol":"^IRX"},{"label":"","symbol":"^FVX"},{"label":"","symbol":"TLT"},{"label":"","symbol":"IEF"},{"label":"","symbol":"SHY"},{"label":"","symbol":"BND"},{"label":"","symbol":"AGG"},{"label":"","symbol":"LQD"},{"label":"","symbol":"HYG"},{"label":"","symbol":"JNK"}],"title":"Bonds"})j"));
     p.at("cond_commod", 3, 13, 3, 8);
-    p.at("quote_list", 6, 13, 3, 8, cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"EURUSD=X"},{"label":"","symbol":"GBPUSD=X"},{"label":"","symbol":"USDJPY=X"},{"label":"","symbol":"USDCHF=X"},{"label":"","symbol":"USDCAD=X"},{"label":"","symbol":"AUDUSD=X"},{"label":"","symbol":"NZDUSD=X"},{"label":"","symbol":"EURGBP=X"},{"label":"","symbol":"EURJPY=X"},{"label":"","symbol":"GBPJPY=X"},{"label":"","symbol":"USDCNY=X"},{"label":"","symbol":"USDKRW=X"},{"label":"","symbol":"USDHKD=X"},{"label":"","symbol":"USDTWD=X"},{"label":"","symbol":"USDSGD=X"},{"label":"","symbol":"JPY=X"},{"label":"","symbol":"EUR=X"}],"title":"Forex"})j"));
+    p.at(
+        "quote_list", 6, 13, 3, 8,
+        cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"EURUSD=X"},{"label":"","symbol":"GBPUSD=X"},{"label":"","symbol":"USDJPY=X"},{"label":"","symbol":"USDCHF=X"},{"label":"","symbol":"USDCAD=X"},{"label":"","symbol":"AUDUSD=X"},{"label":"","symbol":"NZDUSD=X"},{"label":"","symbol":"EURGBP=X"},{"label":"","symbol":"EURJPY=X"},{"label":"","symbol":"GBPJPY=X"},{"label":"","symbol":"USDCNY=X"},{"label":"","symbol":"USDKRW=X"},{"label":"","symbol":"USDHKD=X"},{"label":"","symbol":"USDTWD=X"},{"label":"","symbol":"USDSGD=X"},{"label":"","symbol":"JPY=X"},{"label":"","symbol":"EUR=X"}],"title":"Forex"})j"));
     p.at("cond_credit", 9, 13, 3, 8);
-    p.at("quote_list", 0, 19, 3, 2, cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"GC=F"},{"label":"","symbol":"SI=F"},{"label":"","symbol":"PL=F"},{"label":"","symbol":"PA=F"},{"label":"","symbol":"HG=F"},{"label":"","symbol":"CL=F"},{"label":"","symbol":"BZ=F"},{"label":"","symbol":"NG=F"},{"label":"","symbol":"RB=F"},{"label":"","symbol":"HO=F"},{"label":"","symbol":"ZC=F"},{"label":"","symbol":"ZW=F"},{"label":"","symbol":"ZS=F"},{"label":"","symbol":"KC=F"},{"label":"","symbol":"CT=F"},{"label":"","symbol":"SB=F"},{"label":"","symbol":"CC=F"},{"label":"","symbol":"LBR=F"}],"title":"Commodities"})j"));
+    p.at(
+        "quote_list", 0, 19, 3, 2,
+        cfg(R"j({"columns":["last","chg","pct","high","low"],"rows":[{"label":"","symbol":"GC=F"},{"label":"","symbol":"SI=F"},{"label":"","symbol":"PL=F"},{"label":"","symbol":"PA=F"},{"label":"","symbol":"HG=F"},{"label":"","symbol":"CL=F"},{"label":"","symbol":"BZ=F"},{"label":"","symbol":"NG=F"},{"label":"","symbol":"RB=F"},{"label":"","symbol":"HO=F"},{"label":"","symbol":"ZC=F"},{"label":"","symbol":"ZW=F"},{"label":"","symbol":"ZS=F"},{"label":"","symbol":"KC=F"},{"label":"","symbol":"CT=F"},{"label":"","symbol":"SB=F"},{"label":"","symbol":"CC=F"},{"label":"","symbol":"LBR=F"}],"title":"Commodities"})j"));
     return p.layout();
 }
 
@@ -249,11 +261,14 @@ GridLayout futures_page(const QString& group) {
 
 const QVector<ScreenTemplate>& market_pages() {
     static const QVector<ScreenTemplate> k = {
-        {"markets", "MARKETS", "Cross-asset conditions at a glance: a read per asset class, volatility, index "
-                               "conditions, FX, crypto, Strategy's premium — and the chart they drive"},
-        {"equity", "EQUITY", "Inside the US market: ETFs and SPDR sectors, the heatmap, sector correlation, top movers"},
-        {"rates", "RATES & MACRO", "The Treasury curve, bonds and credit stress, fed funds / CPI / debt / CAPE, "
-                                   "cross-asset correlation, sovereign spreads"},
+        {"markets", "MARKETS",
+         "Cross-asset conditions at a glance: a read per asset class, volatility, index "
+         "conditions, FX, crypto, Strategy's premium — and the chart they drive"},
+        {"equity", "EQUITY",
+         "Inside the US market: ETFs and SPDR sectors, the heatmap, sector correlation, top movers"},
+        {"rates", "RATES & MACRO",
+         "The Treasury curve, bonds and credit stress, fed funds / CPI / debt / CAPE, "
+         "cross-asset correlation, sovereign spreads"},
         {"world", "WORLD", "Global markets: sessions, every region, US futures, rates, FX, commodities, crypto"},
     };
     return k;
@@ -304,12 +319,24 @@ QString futures_group_for(const QString& r) {
 
 const QVector<std::pair<QString, QString>>& index_condition_rows() {
     static const QVector<std::pair<QString, QString>> k = {
-        {"^GSPC", "S&P 500"},           {"^NDX", "Nasdaq 100"},       {"^IXIC", "Nasdaq Composite"},
-        {"^DJI", "Dow"},                {"^RUT", "Russell 2000"},     {"^NYA", "NYSE Composite"},
-        {"^SOX", "Philadelphia Semis"}, {"^STOXX50E", "Euro Stoxx 50"}, {"^GDAXI", "DAX"},
-        {"^FTSE", "FTSE 100"},          {"^FCHI", "CAC 40"},          {"^IBEX", "IBEX 35"},
-        {"^AEX", "AEX"},                {"^N225", "Nikkei 225"},      {"^HSI", "Hang Seng"},
-        {"000300.SS", "CSI 300"},       {"000001.SS", "Shanghai Composite"}, {"^AXJO", "ASX 200"},
+        {"^GSPC", "S&P 500"},
+        {"^NDX", "Nasdaq 100"},
+        {"^IXIC", "Nasdaq Composite"},
+        {"^DJI", "Dow"},
+        {"^RUT", "Russell 2000"},
+        {"^NYA", "NYSE Composite"},
+        {"^SOX", "Philadelphia Semis"},
+        {"^STOXX50E", "Euro Stoxx 50"},
+        {"^GDAXI", "DAX"},
+        {"^FTSE", "FTSE 100"},
+        {"^FCHI", "CAC 40"},
+        {"^IBEX", "IBEX 35"},
+        {"^AEX", "AEX"},
+        {"^N225", "Nikkei 225"},
+        {"^HSI", "Hang Seng"},
+        {"000300.SS", "CSI 300"},
+        {"000001.SS", "Shanghai Composite"},
+        {"^AXJO", "ASX 200"},
     };
     return k;
 }

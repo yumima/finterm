@@ -237,9 +237,8 @@ QWidget* QuantModulePanel::build_llm_picker(QWidget* parent, QComboBox** out_com
     // engine found at start has none); then the saved profiles.
     const QJsonObject def = AIQuantLabService::llm_config();
     if (!def.isEmpty())
-        combo->addItem(
-            QString("Default  [%1 / %2]").arg(def["llm_provider"].toString(), def["llm_model"].toString()),
-            QStringLiteral("default"));
+        combo->addItem(QString("Default  [%1 / %2]").arg(def["llm_provider"].toString(), def["llm_model"].toString()),
+                       QStringLiteral("default"));
     auto profiles_result = LlmProfileRepository::instance().list_profiles();
     if (profiles_result.is_ok()) {
         for (const auto& p : profiles_result.value()) {
@@ -1544,7 +1543,6 @@ QWidget* QuantModulePanel::build_rd_agent_tab(QComboBox* llm_combo) {
     fm_task->setStyleSheet(input_ss());
     fm_vl->addWidget(build_input_row("Task Description", fm_task, fm_w));
 
-
     auto* fm_iter = new QSpinBox(fm_w);
     fm_iter->setRange(1, 100);
     fm_iter->setValue(10);
@@ -1650,12 +1648,10 @@ QWidget* QuantModulePanel::build_rd_agent_tab(QComboBox* llm_combo) {
     qr_vl->addWidget(qr_desc);
 
     auto* qr_goal = new QTextEdit(qr_w);
-    qr_goal->setPlaceholderText(
-        "Research goal...\ne.g. \"Combine value and momentum factors with a tree model\"");
+    qr_goal->setPlaceholderText("Research goal...\ne.g. \"Combine value and momentum factors with a tree model\"");
     qr_goal->setFixedHeight(70);
     qr_goal->setStyleSheet(input_ss());
     qr_vl->addWidget(build_input_row("Research Goal", qr_goal, qr_w));
-
 
     auto* qr_iter = new QSpinBox(qr_w);
     qr_iter->setRange(1, 100);
@@ -2774,9 +2770,10 @@ void QuantModulePanel::on_result(const QString& module_id, const QString& comman
         status_label_->setText(QString("MCP ready on port %1").arg(payload["port"].toInt()));
         if (rd_agent_output_)
             rd_agent_output_->setPlainText(
-                QString("finterm's read-only tools, for an MCP client on this computer:\n\n  %1\n\nThe address is the "
-                        "key: whoever has it can read what the tools read, your portfolios included. It changes at every "
-                        "start.\n\nTools:\n  %2")
+                QString(
+                    "finterm's read-only tools, for an MCP client on this computer:\n\n  %1\n\nThe address is the "
+                    "key: whoever has it can read what the tools read, your portfolios included. It changes at every "
+                    "start.\n\nTools:\n  %2")
                     .arg(payload["url"].toString(), names.join("\n  ")));
         return;
     }

@@ -1,8 +1,8 @@
-#include "ui/VisibleRefresh.h"
 #include "screens/dashboard/widgets/NewsWidget.h"
 
 #include "core/logging/Logger.h"
 #include "services/markets/MarketDataService.h"
+#include "ui/VisibleRefresh.h"
 #include "ui/components/ExternalLink.h"
 #include "ui/theme/Theme.h"
 
@@ -191,7 +191,7 @@ void NewsWidget::populate(const QJsonArray& articles) {
         if (when.isValid()) {
             const QDateTime local = when.toLocalTime();
             time_str = local.date() == QDate::currentDate() ? local.toString(QStringLiteral("HH:mm"))
-                                                             : QLocale::c().toString(local, QStringLiteral("MMM d"));
+                                                            : QLocale::c().toString(local, QStringLiteral("MMM d"));
         }
 
         auto* row = new QWidget(this);

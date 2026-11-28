@@ -12,10 +12,10 @@
 // install() is a no-op on a view that already has a custom delegate: wrapping
 // someone else's painting is not worth the surprise.
 
-#include <QHash>
-#include <QPointer>
 #include "ui/tables/RowMarkDelegate.h"
 
+#include <QHash>
+#include <QPointer>
 #include <QStyledItemDelegate>
 
 class QAbstractItemView;

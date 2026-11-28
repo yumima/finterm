@@ -38,16 +38,16 @@ struct CurveContract {
     double oi = kNaN;
     double bid = kNaN;
     double ask = kNaN;
-    QDate expiry; ///< last trading day, as the vendor reports it
-    qint64 ts = 0; ///< time of the last print
+    QDate expiry;       ///< last trading day, as the vendor reports it
+    qint64 ts = 0;      ///< time of the last print
     bool stale = false; ///< has not printed for a day and a half
 
     QString code() const { return symbol.section(QLatin1Char('.'), 0, 0); }
     QString month_label() const {
-        return month >= 1 && month <= 12
-                   ? QStringLiteral("%1 %2").arg(QLocale::c().monthName(month, QLocale::ShortFormat))
-                         .arg(year % 100, 2, 10, QLatin1Char('0'))
-                   : QString();
+        return month >= 1 && month <= 12 ? QStringLiteral("%1 %2")
+                                               .arg(QLocale::c().monthName(month, QLocale::ShortFormat))
+                                               .arg(year % 100, 2, 10, QLatin1Char('0'))
+                                         : QString();
     }
 };
 
@@ -137,10 +137,14 @@ enum class Shape { Unknown, Contango, Backwardation, Flat };
 
 inline QString shape_label(Shape s) {
     switch (s) {
-        case Shape::Contango: return QStringLiteral("CONTANGO");
-        case Shape::Backwardation: return QStringLiteral("BACKWARDATION");
-        case Shape::Flat: return QStringLiteral("FLAT");
-        case Shape::Unknown: break;
+        case Shape::Contango:
+            return QStringLiteral("CONTANGO");
+        case Shape::Backwardation:
+            return QStringLiteral("BACKWARDATION");
+        case Shape::Flat:
+            return QStringLiteral("FLAT");
+        case Shape::Unknown:
+            break;
     }
     return QString();
 }
@@ -172,7 +176,7 @@ struct CurveSummary {
     int anchor = -1; ///< index of the front month in Curve::contracts
     int next = -1;   ///< the next month out that has printed recently
     // Not "far": windows.h defines near and far as (empty) macros.
-    int far_month = -1;    ///< the month nearest one year past the anchor
+    int far_month = -1; ///< the month nearest one year past the anchor
     Carry next_carry;
     Carry far_carry;
     Shape shape = Shape::Unknown;
@@ -235,7 +239,7 @@ struct SpreadPoint {
 
 struct SpreadHistory {
     QString near_symbol, far_symbol; ///< contract symbols
-    QVector<SpreadPoint> points; ///< oldest first; only sessions both months traded
+    QVector<SpreadPoint> points;     ///< oldest first; only sessions both months traded
 };
 
 inline SpreadHistory parse_spread(const QJsonObject& o) {
@@ -481,9 +485,11 @@ inline QString bracket_problem(bool is_long, double entry, const Bracket& b) {
     if (!(entry > 0))
         return QStringLiteral("no fill price to set the levels against");
     if (std::isfinite(b.stop) && !(is_long ? b.stop < entry : b.stop > entry))
-        return is_long ? QStringLiteral("the stop is not below the fill price") : QStringLiteral("the stop is not above the fill price");
+        return is_long ? QStringLiteral("the stop is not below the fill price")
+                       : QStringLiteral("the stop is not above the fill price");
     if (std::isfinite(b.target) && !(is_long ? b.target > entry : b.target < entry))
-        return is_long ? QStringLiteral("the target is not above the fill price") : QStringLiteral("the target is not below the fill price");
+        return is_long ? QStringLiteral("the target is not above the fill price")
+                       : QStringLiteral("the target is not below the fill price");
     return {};
 }
 

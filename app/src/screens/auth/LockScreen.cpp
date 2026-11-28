@@ -2,8 +2,8 @@
 
 #include "auth/AuthManager.h"
 #include "auth/PinManager.h"
-#include "screens/auth/PinRecoveryPanel.h"
 #include "core/logging/Logger.h"
+#include "screens/auth/PinRecoveryPanel.h"
 #include "ui/theme/Theme.h"
 
 #include <QFrame>
@@ -381,8 +381,8 @@ void LockScreen::update_lockout_display() {
         return;
     }
     const int mins = secs / 60;
-    const QString time_str = mins > 0 ? QString("%1m %2s").arg(mins).arg(secs % 60, 2, 10, QChar('0'))
-                                      : QString("%1s").arg(secs);
+    const QString time_str =
+        mins > 0 ? QString("%1m %2s").arg(mins).arg(secs % 60, 2, 10, QChar('0')) : QString("%1s").arg(secs);
     unlock_lockout_label_->setText(
         QString("Too many wrong PINs — try again in %1, or choose \"Forgot PIN?\".").arg(time_str));
     unlock_lockout_label_->show();

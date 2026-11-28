@@ -2,8 +2,8 @@
 
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
-#include "ui/formatting/NumberFormat.h"
 #include "screens/dashboard/widgets/SectorHeatmapStyle.h"
+#include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"
 
 #include <QFrame>
@@ -52,7 +52,7 @@ void SectorHeatmapWidget::apply_styles() {
 void SectorHeatmapWidget::on_theme_changed() {
     apply_styles();
     // Re-populate the grid with current data so cells pick up new token values
-    cell_syms_.clear(); // persistent cells carry the old theme's styles: rebuild
+    cell_syms_.clear();   // persistent cells carry the old theme's styles: rebuild
     rebuild_from_cache(); // now — an unchanged re-poll is not re-delivered by the hub
     if (grid_->count() > 0)
         refresh_data();

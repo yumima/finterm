@@ -24,7 +24,9 @@ inline QString num(double v, int dp) {
 inline QString signed_num(double v, int dp) {
     if (!std::isfinite(v))
         return ui::formatting::placeholder();
-    return (v > 0 ? QStringLiteral("+") : v < 0 ? QStringLiteral("−") : QString()) +
+    return (v > 0   ? QStringLiteral("+")
+            : v < 0 ? QStringLiteral("−")
+                    : QString()) +
            QLocale(QLocale::English).toString(std::abs(v), 'f', dp);
 }
 

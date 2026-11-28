@@ -54,11 +54,11 @@ inline QString heading_words(const QString& heading) {
     static const QRegularExpression kWord(QStringLiteral("\\b[A-Z]{2,}\\b"));
     static const QRegularExpression kVowel(QStringLiteral("[AEIOUY]"));
     static const QSet<QString> kSpokenShort = {
-        QStringLiteral("TECH"), QStringLiteral("OPEC"), QStringLiteral("NATO"), QStringLiteral("OIL"),
-        QStringLiteral("GAS"),  QStringLiteral("WAR"),  QStringLiteral("TAX"),  QStringLiteral("JOBS"),
-        QStringLiteral("GOLD"), QStringLiteral("BANK"), QStringLiteral("DEBT"), QStringLiteral("RATE"),
-        QStringLiteral("RATES"), QStringLiteral("FOOD"), QStringLiteral("AUTO"), QStringLiteral("AND"),
-        QStringLiteral("THE"),  QStringLiteral("OF"),   QStringLiteral("IN"),   QStringLiteral("ON"),
+        QStringLiteral("TECH"),  QStringLiteral("OPEC"),  QStringLiteral("NATO"), QStringLiteral("OIL"),
+        QStringLiteral("GAS"),   QStringLiteral("WAR"),   QStringLiteral("TAX"),  QStringLiteral("JOBS"),
+        QStringLiteral("GOLD"),  QStringLiteral("BANK"),  QStringLiteral("DEBT"), QStringLiteral("RATE"),
+        QStringLiteral("RATES"), QStringLiteral("FOOD"),  QStringLiteral("AUTO"), QStringLiteral("AND"),
+        QStringLiteral("THE"),   QStringLiteral("OF"),    QStringLiteral("IN"),   QStringLiteral("ON"),
         QStringLiteral("CHIPS"), QStringLiteral("TRADE"), QStringLiteral("META"), QStringLiteral("NEWS")};
     QString out;
     qsizetype last = 0;
@@ -167,15 +167,18 @@ inline QString join_initialisms(const QString& text) {
             // The next word decides when it is one that opens sentences and
             // is not a name.
             static const QSet<QString> kOpeners = {
-                QStringLiteral("The"),   QStringLiteral("A"),     QStringLiteral("An"),    QStringLiteral("It"),
-                QStringLiteral("Its"),   QStringLiteral("He"),    QStringLiteral("She"),   QStringLiteral("They"),
-                QStringLiteral("We"),    QStringLiteral("But"),   QStringLiteral("And"),   QStringLiteral("In"),
-                QStringLiteral("On"),    QStringLiteral("This"),  QStringLiteral("That"),  QStringLiteral("These"),
-                QStringLiteral("Those"), QStringLiteral("There"), QStringLiteral("However"), QStringLiteral("Meanwhile"),
-                QStringLiteral("Still"), QStringLiteral("Yet"),   QStringLiteral("If"),    QStringLiteral("When"),
-                QStringLiteral("While"), QStringLiteral("After"), QStringLiteral("Before"), QStringLiteral("As"),
-                QStringLiteral("For"),   QStringLiteral("So"),    QStringLiteral("Analysts"), QStringLiteral("Investors"),
-                QStringLiteral("Shares"), QStringLiteral("Stocks")};
+                QStringLiteral("The"),      QStringLiteral("A"),         QStringLiteral("An"),
+                QStringLiteral("It"),       QStringLiteral("Its"),       QStringLiteral("He"),
+                QStringLiteral("She"),      QStringLiteral("They"),      QStringLiteral("We"),
+                QStringLiteral("But"),      QStringLiteral("And"),       QStringLiteral("In"),
+                QStringLiteral("On"),       QStringLiteral("This"),      QStringLiteral("That"),
+                QStringLiteral("These"),    QStringLiteral("Those"),     QStringLiteral("There"),
+                QStringLiteral("However"),  QStringLiteral("Meanwhile"), QStringLiteral("Still"),
+                QStringLiteral("Yet"),      QStringLiteral("If"),        QStringLiteral("When"),
+                QStringLiteral("While"),    QStringLiteral("After"),     QStringLiteral("Before"),
+                QStringLiteral("As"),       QStringLiteral("For"),       QStringLiteral("So"),
+                QStringLiteral("Analysts"), QStringLiteral("Investors"), QStringLiteral("Shares"),
+                QStringLiteral("Stocks")};
             qsizetype word_end = peek;
             while (word_end < text.size() && text[word_end].isLetter())
                 ++word_end;
@@ -245,7 +248,9 @@ inline QStringList split_for_speech(const QString& raw_text, int first_chunk, in
     // chunk ending on one carries it at its end: the next chunk starts a new
     // heading or bullet, and the pause belongs between them.
     auto sep = [](Break b) {
-        return b == kSectionBreak ? QStringLiteral("\n\n") : b == kParaBreak ? QStringLiteral("\n") : QStringLiteral(" ");
+        return b == kSectionBreak ? QStringLiteral("\n\n")
+               : b == kParaBreak  ? QStringLiteral("\n")
+                                  : QStringLiteral(" ");
     };
     // Chunk 0 carries at most a paragraph break: whether a SECTION follows it
     // is decided by text after it, which a prewarm from the brief's top half

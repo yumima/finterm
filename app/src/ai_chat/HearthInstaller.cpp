@@ -85,8 +85,9 @@ void HearthInstaller::run(const QByteArray& script) {
 #if defined(Q_OS_WIN)
     const QString path = dir_->filePath(QStringLiteral("install.ps1"));
     const QString program = QStandardPaths::findExecutable(QStringLiteral("powershell"));
-    const QStringList args{QStringLiteral("-NoProfile"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
-                           QStringLiteral("-File"), QDir::toNativeSeparators(path), QStringLiteral("--no-open")};
+    const QStringList args{QStringLiteral("-NoProfile"),   QStringLiteral("-ExecutionPolicy"),
+                           QStringLiteral("Bypass"),       QStringLiteral("-File"),
+                           QDir::toNativeSeparators(path), QStringLiteral("--no-open")};
 #else
     const QString path = dir_->filePath(QStringLiteral("install.sh"));
     const QString program = QStringLiteral("/bin/sh");
@@ -123,9 +124,9 @@ void HearthInstaller::run(const QByteArray& script) {
             return end(false, QStringLiteral("Stopped. \"Get hearth\" goes on from where it was."));
         const bool ok = how == QProcess::NormalExit && code == 0;
         const QStringList lines = tail_.trimmed().split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        end(ok, ok ? QStringLiteral("hearth is installed.")
-                   : lines.isEmpty() ? QStringLiteral("The installer ended without saying why.")
-                                     : lines.mid(qMax<qsizetype>(0, lines.size() - 4)).join(QLatin1Char('\n')));
+        end(ok, ok                ? QStringLiteral("hearth is installed.")
+                : lines.isEmpty() ? QStringLiteral("The installer ended without saying why.")
+                                  : lines.mid(qMax<qsizetype>(0, lines.size() - 4)).join(QLatin1Char('\n')));
     });
     LOG_INFO(kTag, "running " + script_.url);
     proc_->start(program, args);
@@ -140,8 +141,9 @@ void HearthInstaller::cancel() {
     else if (proc_ && proc_->processId() > 0) {
         // The script and what it is running (uv, a download).
 #if defined(Q_OS_WIN)
-        QProcess::startDetached(QStringLiteral("taskkill"), {QStringLiteral("/T"), QStringLiteral("/F"), QStringLiteral("/PID"),
-                                                             QString::number(proc_->processId())});
+        QProcess::startDetached(
+            QStringLiteral("taskkill"),
+            {QStringLiteral("/T"), QStringLiteral("/F"), QStringLiteral("/PID"), QString::number(proc_->processId())});
 #else
         ::kill(-static_cast<pid_t>(proc_->processId()), SIGTERM);
 #endif

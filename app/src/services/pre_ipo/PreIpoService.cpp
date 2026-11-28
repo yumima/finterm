@@ -231,7 +231,8 @@ QHash<QString, QPair<QString, QDate>> parse_listings(const QJsonObject& o) {
         const QJsonObject row = it.value().toObject();
         const QString ticker = row.value(QStringLiteral("ticker")).toString();
         if (!ticker.isEmpty())
-            out.insert(it.key(), {ticker, QDate::fromString(row.value(QStringLiteral("listed_on")).toString(), Qt::ISODate)});
+            out.insert(it.key(),
+                       {ticker, QDate::fromString(row.value(QStringLiteral("listed_on")).toString(), Qt::ISODate)});
     }
     return out;
 }
@@ -2144,7 +2145,6 @@ void PreIpoService::market_apply() {
 }
 
 // ── Listings ─────────────────────────────────────────────────────────────────
-
 
 void PreIpoService::apply_listings() {
     const QDate today = QDate::currentDate();

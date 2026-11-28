@@ -3,9 +3,9 @@
 
 #include "core/logging/Logger.h"
 #include "python/PythonRunner.h"
-#include "storage/cache/CacheManager.h"
 #include "screens/pre_ipo/IpoFormat.h"
 #include "screens/pre_ipo/PrivateMarketFormat.h"
+#include "storage/cache/CacheManager.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -114,8 +114,8 @@ void IpoDealsFeed::take(const QJsonObject& root, bool persist) {
     answered_at_ = QDateTime::currentDateTime();
     if (persist)
         CacheManager::instance().put(QString::fromLatin1(kSnapshotKey),
-                                 QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact)),
-                                 kSnapshotSecs, QStringLiteral("ipo"));
+                                     QString::fromUtf8(QJsonDocument(root).toJson(QJsonDocument::Compact)),
+                                     kSnapshotSecs, QStringLiteral("ipo"));
     // A plain fast pass carries no EDGAR stages: taking it as root() over an
     // enriched answer would wipe every stage-based date until the enrich
     // lands. It still becomes latest_root() for the plain row lists.
@@ -168,16 +168,15 @@ void IpoDealsFeed::request(bool enrich, bool chain_enrich) {
         const QJsonObject root = QJsonDocument::fromJson(python::extract_json(r.output).toUtf8()).object();
         const bool ok = r.success && !root.isEmpty() && !root.contains("error");
         const QString why = ok ? QString()
-                               : root.value("error").toString(r.success ? QStringLiteral("unreadable output")
-                                                                        : r.error.isEmpty()
-                                                                              ? QStringLiteral("script failed")
-                                                                              : r.error.left(200));
+                               : root.value("error").toString(r.success           ? QStringLiteral("unreadable output")
+                                                              : r.error.isEmpty() ? QStringLiteral("script failed")
+                                                                                  : r.error.left(200));
         if (ok) {
             self->failed_at_ = QDateTime();
             self->take(root);
         } else {
-            LOG_WARN("IpoDealsFeed", QString("ipo_calendar %1 failed: %2")
-                                         .arg(enrich ? "enrich" : "calendar", why.left(200)));
+            LOG_WARN("IpoDealsFeed",
+                     QString("ipo_calendar %1 failed: %2").arg(enrich ? "enrich" : "calendar", why.left(200)));
             self->failed_at_ = QDateTime::currentDateTime();
         }
         // Start the enrich BEFORE telling anyone, so a listener reading

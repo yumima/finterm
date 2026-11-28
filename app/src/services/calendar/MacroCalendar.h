@@ -29,9 +29,9 @@ namespace finterm::macro_calendar {
 
 struct MacroEvent {
     QString title;
-    QString country;  ///< currency code as the source gives it ("USD", "EUR")
-    QDateTime when;   ///< the event instant (invalid when the source gave none)
-    bool timed = true; ///< false for all-day / tentative items (no clock time)
+    QString country;    ///< currency code as the source gives it ("USD", "EUR")
+    QDateTime when;     ///< the event instant (invalid when the source gave none)
+    bool timed = true;  ///< false for all-day / tentative items (no clock time)
     int importance = 0; ///< 3 high, 2 medium, 1 low, 0 holiday/unknown
     QString forecast, previous, actual;
 };
@@ -61,8 +61,8 @@ inline MacroEvent event_from_ff(const QJsonObject& o) {
     e.when = QDateTime::fromString(date, Qt::ISODate);
     if (!e.when.isValid()) {
         const QDate d = QLocale(QLocale::English).toDate(date, QStringLiteral("MMM d yyyy"));
-        const QTime t = QLocale(QLocale::English).toTime(o.value(QLatin1String("time")).toString().trimmed(),
-                                                         QStringLiteral("h:mmap"));
+        const QTime t = QLocale(QLocale::English)
+                            .toTime(o.value(QLatin1String("time")).toString().trimmed(), QStringLiteral("h:mmap"));
         if (d.isValid()) {
             e.timed = t.isValid();
             // The old feed's times were US Eastern.
@@ -129,8 +129,7 @@ inline QVector<MacroEvent> today_onward(QVector<MacroEvent> events, const QDateT
         if (e.when.isValid() && e.when.toLocalTime().date() >= today)
             out.append(std::move(e));
     }
-    std::stable_sort(out.begin(), out.end(),
-                     [](const MacroEvent& a, const MacroEvent& b) { return a.when < b.when; });
+    std::stable_sort(out.begin(), out.end(), [](const MacroEvent& a, const MacroEvent& b) { return a.when < b.when; });
     return out;
 }
 

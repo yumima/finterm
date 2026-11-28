@@ -171,17 +171,17 @@ void ConditionService::ensure_registered_with_hub() {
                         QString label = m.extras.value(QStringLiteral("yes_sub_title")).toString();
                         if (label.isEmpty())
                             label = m.question;
-                        outcomes.append(QJsonObject{{"label", label}, {"p", num_or_null(p)}, {"ticker", m.key.market_id}});
+                        outcomes.append(
+                            QJsonObject{{"label", label}, {"p", num_or_null(p)}, {"ticker", m.key.market_id}});
                         if (close.isEmpty() || (!m.end_date_iso.isEmpty() && m.end_date_iso < close))
                             close = m.end_date_iso;
                     }
                     if (outcomes.isEmpty())
                         continue;
-                    evs.append({QJsonObject{{"ticker", e.key.event_id},
-                                            {"title", e.title},
-                                            {"close", close},
-                                            {"outcomes", outcomes}},
-                                close});
+                    evs.append(
+                        {QJsonObject{
+                             {"ticker", e.key.event_id}, {"title", e.title}, {"close", close}, {"outcomes", outcomes}},
+                         close});
                 }
                 // Soonest first: the next meeting / print is the one read.
                 std::sort(evs.begin(), evs.end(), [](const Ev& a, const Ev& b) { return a.close < b.close; });
@@ -189,9 +189,8 @@ void ConditionService::ensure_registered_with_hub() {
                 for (const auto& e : evs)
                     arr.append(e.o);
                 if (arr.isEmpty())
-                    datahub::DataHub::instance().publish_error(kalshi_topic(series),
-                                                               QStringLiteral("Kalshi has no open events for %1")
-                                                                   .arg(series));
+                    datahub::DataHub::instance().publish_error(
+                        kalshi_topic(series), QStringLiteral("Kalshi has no open events for %1").arg(series));
                 else
                     publish(kalshi_topic(series), QJsonObject{{"events", arr}});
                 pump_kalshi();
@@ -209,7 +208,7 @@ void ConditionService::ensure_registered_with_hub() {
 }
 
 QStringList ConditionService::topic_patterns() const {
-    return {QStringLiteral("cond:stats:*"), QStringLiteral("cond:fred:*"), kUstTopic,
+    return {QStringLiteral("cond:stats:*"),  QStringLiteral("cond:fred:*"),    kUstTopic,
             QStringLiteral("cond:kalshi:*"), QStringLiteral("cond:shiller:*"), kMstrTopic};
 }
 
@@ -315,58 +314,53 @@ void ConditionService::refresh_stats(const QString& sym) {
     stats_running_.insert(sym);
     QPointer<ConditionService> self = this;
     // The chart dialog's 5Y view reads this exact series (same cache key).
-    MarketDataService::instance().fetch_bars(sym, QStringLiteral("5y"), QStringLiteral("1d"),
-                                             [self, sym](const MarketDataService::BarsReply& r) {
-                                                 if (!self)
-                                                     return;
-                                                 self->stats_running_.remove(sym);
-                                                 const QString topic = stats_topic(sym);
-                                                 const bool limited =
-                                                     !r.ok && (r.error.contains(QLatin1String("429")) ||
-                                                               r.error.contains(QLatin1String("Rate limited"),
-                                                                                Qt::CaseInsensitive));
-                                                 if (limited) {
-                                                     // Back off; this symbol goes to the back of the queue.
-                                                     self->stats_queue_.append(sym);
-                                                     self->pump_stats_later(kRateLimitPauseMs);
-                                                     return;
-                                                 }
-                                                 if (!r.ok || r.bars.isEmpty()) {
-                                                     datahub::DataHub::instance().publish_error(
-                                                         topic, r.ok ? QStringLiteral("no price history")
-                                                                     : r.error);
-                                                 } else {
-                                                     QVector<cnd::Bar> bars;
-                                                     bars.reserve(r.bars.size());
-                                                     for (const auto& p : r.bars)
-                                                         bars.append({p.date(), p.high, p.low, p.close});
-                                                     // A >3x one-day jump: readings are taken from the
-                                                     // break on, never across it. A spliced vendor series
-                                                     // (Yahoo's QO=F) is then left with no history worth
-                                                     // reading; a real crash or buyout keeps its readings
-                                                     // over the history since — and says so.
-                                                     const cnd::Break brk = cnd::find_break(bars);
-                                                     if (brk.found()) {
-                                                         QVector<cnd::Bar> since;
-                                                         for (const auto& b : bars)
-                                                             if (b.date >= brk.date)
-                                                                 since.append(b);
-                                                         bars = since;
-                                                     }
-                                                     const cnd::Stats s = cnd::compute(bars);
-                                                     if (s.valid()) {
-                                                         QJsonObject o = stats_json(s);
-                                                         if (brk.found()) {
-                                                             o["break_date"] = brk.date.toString(Qt::ISODate);
-                                                             o["break_ratio"] = brk.ratio;
-                                                         }
-                                                         self->publish(topic, o);
-                                                     } else
-                                                         datahub::DataHub::instance().publish_error(
-                                                         topic, QStringLiteral("no usable daily bars"));
-                                                 }
-                                                 self->pump_stats_later(kStatsGapMs);
-                                             });
+    MarketDataService::instance().fetch_bars(
+        sym, QStringLiteral("5y"), QStringLiteral("1d"), [self, sym](const MarketDataService::BarsReply& r) {
+            if (!self)
+                return;
+            self->stats_running_.remove(sym);
+            const QString topic = stats_topic(sym);
+            const bool limited = !r.ok && (r.error.contains(QLatin1String("429")) ||
+                                           r.error.contains(QLatin1String("Rate limited"), Qt::CaseInsensitive));
+            if (limited) {
+                // Back off; this symbol goes to the back of the queue.
+                self->stats_queue_.append(sym);
+                self->pump_stats_later(kRateLimitPauseMs);
+                return;
+            }
+            if (!r.ok || r.bars.isEmpty()) {
+                datahub::DataHub::instance().publish_error(topic, r.ok ? QStringLiteral("no price history") : r.error);
+            } else {
+                QVector<cnd::Bar> bars;
+                bars.reserve(r.bars.size());
+                for (const auto& p : r.bars)
+                    bars.append({p.date(), p.high, p.low, p.close});
+                // A >3x one-day jump: readings are taken from the
+                // break on, never across it. A spliced vendor series
+                // (Yahoo's QO=F) is then left with no history worth
+                // reading; a real crash or buyout keeps its readings
+                // over the history since — and says so.
+                const cnd::Break brk = cnd::find_break(bars);
+                if (brk.found()) {
+                    QVector<cnd::Bar> since;
+                    for (const auto& b : bars)
+                        if (b.date >= brk.date)
+                            since.append(b);
+                    bars = since;
+                }
+                const cnd::Stats s = cnd::compute(bars);
+                if (s.valid()) {
+                    QJsonObject o = stats_json(s);
+                    if (brk.found()) {
+                        o["break_date"] = brk.date.toString(Qt::ISODate);
+                        o["break_ratio"] = brk.ratio;
+                    }
+                    self->publish(topic, o);
+                } else
+                    datahub::DataHub::instance().publish_error(topic, QStringLiteral("no usable daily bars"));
+            }
+            self->pump_stats_later(kStatsGapMs);
+        });
 }
 
 // ── FRED ────────────────────────────────────────────────────────────────────
@@ -460,7 +454,8 @@ void ConditionService::refresh_shiller(const QString& name) {
             self->shiller_running_.remove(name);
             const QJsonArray pts = r.data.value("points").toArray();
             if (!r.success || pts.isEmpty()) {
-                datahub::DataHub::instance().publish_error(topic, r.success ? QStringLiteral("no CAPE values") : r.error);
+                datahub::DataHub::instance().publish_error(topic,
+                                                           r.success ? QStringLiteral("no CAPE values") : r.error);
                 return;
             }
             self->publish(topic, QJsonObject{{"points", pts}});
@@ -509,7 +504,8 @@ void ConditionService::pump_kalshi() {
         const QString series = kalshi_current_;
         kalshi_current_.clear();
         ++kalshi_seq_; // a late answer for it is dropped
-        datahub::DataHub::instance().publish_error(kalshi_topic(series), QStringLiteral("Kalshi did not answer in 30 s"));
+        datahub::DataHub::instance().publish_error(kalshi_topic(series),
+                                                   QStringLiteral("Kalshi did not answer in 30 s"));
         pump_kalshi();
     });
 }
@@ -522,18 +518,12 @@ bool ConditionService::is_derived(const QString& key) {
 
 QString ConditionService::derived_label(const QString& key) {
     static const QHash<QString, QString> k = {
-        {"FRED:DFF", "Fed funds (effective)"},
-        {"FRED:DFII10", "10Y real yield (TIPS)"},
-        {"FRED:T10YIE", "10Y breakeven inflation"},
-        {"FRED:CPIAUCSL@YOY", "CPI YoY"},
-        {"FRED:CPILFESL@YOY", "Core CPI YoY"},
-        {"FRED:PCEPILFE@YOY", "Core PCE YoY"},
-        {"FRED:GFDEGDQ188S", "Federal debt / GDP"},
-        {"FRED:NCBEILQ027S/GDP*0.1", "Buffett indicator"},
-        {"FRED:T10Y2Y", "10Y–2Y Treasury spread"},
-        {"FRED:T10Y3M", "10Y–3M Treasury spread"},
-        {"SHILLER:CAPE", "CAPE (Shiller P/E)"},
-        {"FRED:BAMLH0A0HYM2", "High-yield OAS"},
+        {"FRED:DFF", "Fed funds (effective)"},       {"FRED:DFII10", "10Y real yield (TIPS)"},
+        {"FRED:T10YIE", "10Y breakeven inflation"},  {"FRED:CPIAUCSL@YOY", "CPI YoY"},
+        {"FRED:CPILFESL@YOY", "Core CPI YoY"},       {"FRED:PCEPILFE@YOY", "Core PCE YoY"},
+        {"FRED:GFDEGDQ188S", "Federal debt / GDP"},  {"FRED:NCBEILQ027S/GDP*0.1", "Buffett indicator"},
+        {"FRED:T10Y2Y", "10Y–2Y Treasury spread"},   {"FRED:T10Y3M", "10Y–3M Treasury spread"},
+        {"SHILLER:CAPE", "CAPE (Shiller P/E)"},      {"FRED:BAMLH0A0HYM2", "High-yield OAS"},
         {"FRED:BAMLC0A0CM", "Investment-grade OAS"},
     };
     return k.value(key.toUpper());
@@ -592,8 +582,8 @@ void ConditionService::fetch_series(const QString& key, SeriesCallback cb) {
                            [cb, ok, pts = std::move(pts), err] { cb(ok, pts, err); });
     };
     if (cnd::is_series_key(key)) {
-        const QString topic = cnd::is_fred_key(key) ? fred_topic(key.mid(5).toUpper())
-                                                    : shiller_topic(key.mid(8).toUpper());
+        const QString topic =
+            cnd::is_fred_key(key) ? fred_topic(key.mid(5).toUpper()) : shiller_topic(key.mid(8).toUpper());
         // The widget's own answer when it is held: the chart and the row
         // then read the same observations.
         const QJsonObject held = last_known(topic);
@@ -612,11 +602,12 @@ void ConditionService::fetch_series(const QString& key, SeriesCallback cb) {
         if (!held.isEmpty())
             answer_later(true, from_points(held), {});
         if (held.isEmpty() || !datahub::DataHub::instance().peek(topic).isValid())
-            answer_once(topic, [from_points](const QJsonObject& o) { return from_points(o); },
-                        held.isEmpty() ? cb : SeriesCallback([cb](bool ok, auto pts, QString) {
-                            if (ok) // a failed refresh keeps the drawn copy
-                                cb(true, pts, {});
-                        }));
+            answer_once(
+                topic, [from_points](const QJsonObject& o) { return from_points(o); },
+                held.isEmpty() ? cb : SeriesCallback([cb](bool ok, auto pts, QString) {
+                    if (ok) // a failed refresh keeps the drawn copy
+                        cb(true, pts, {});
+                }));
         return;
     }
     if (key.startsWith(QLatin1String("UST:"))) {
@@ -646,9 +637,9 @@ void ConditionService::fetch_series(const QString& key, SeriesCallback cb) {
             answer_later(true, build(held), {});
         if (held.isEmpty() || !datahub::DataHub::instance().peek(kUstTopic).isValid())
             answer_once(kUstTopic, build, held.isEmpty() ? cb : SeriesCallback([cb](bool ok, auto pts, QString) {
-                if (ok)
-                    cb(true, pts, {});
-            }));
+                            if (ok)
+                                cb(true, pts, {});
+                        }));
         return;
     }
     if (key.startsWith(QLatin1String("CORR:"))) {

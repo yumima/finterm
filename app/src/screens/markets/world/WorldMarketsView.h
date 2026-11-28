@@ -17,9 +17,9 @@
 
 #include <QDateTime>
 #include <QHash>
+#include <QPointer>
 #include <QSet>
 #include <QVector>
-#include <QPointer>
 #include <QWidget>
 
 class QLabel;

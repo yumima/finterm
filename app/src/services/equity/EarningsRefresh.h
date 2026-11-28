@@ -39,8 +39,8 @@ enum class EarningsRefreshMode {
 struct EarningsRefreshPlan {
     QDateTime at; ///< when (an instant; compare in UTC)
     EarningsRefreshMode mode = EarningsRefreshMode::Refresh;
-    QDate print;  ///< the print this is about (ET date); invalid when quiet
-    QString why;  ///< for the log and the refresh tooltip
+    QDate print; ///< the print this is about (ET date); invalid when quiet
+    QString why; ///< for the log and the refresh tooltip
 };
 
 /// The print the tab and the schedule are about — ONE definition, shared:
@@ -50,8 +50,8 @@ struct EarningsRefreshPlan {
 /// `next` has already moved on to the following quarter); otherwise the next
 /// scheduled one.
 struct CurrentPrint {
-    QDate date;            // ET; invalid when there is no print to be about
-    qint64 timestamp = 0;  // the announcement instant (midnight ET = date only)
+    QDate date;           // ET; invalid when there is no print to be about
+    qint64 timestamp = 0; // the announcement instant (midnight ET = date only)
     bool from_history = false;
     bool reported = false;      // the actual is in
     bool reaction_done = false; // and its one-session reaction is final
@@ -62,8 +62,8 @@ CurrentPrint current_print(const EarningsAnalysis& a, const QDateTime& now);
 /// when it was read from a cache. `release_seen`: the cheap check has already
 /// found this print's release on EDGAR. Never returns a time before
 /// `fetched_at` + 1 minute or (for WATCH) before `now`.
-EarningsRefreshPlan plan_earnings_refresh(const EarningsAnalysis& a, const QDateTime& fetched_at,
-                                          const QDateTime& now, const QDate& release_seen = QDate());
+EarningsRefreshPlan plan_earnings_refresh(const EarningsAnalysis& a, const QDateTime& fetched_at, const QDateTime& now,
+                                          const QDate& release_seen = QDate());
 
 /// The next weekday 16:15 ET strictly after `t`: by then the session's close
 /// is in, and a refresh sees the day's final numbers.

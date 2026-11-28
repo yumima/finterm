@@ -3,14 +3,16 @@
 #include "screens/ownership/FirmDetailPanel.h"
 #include "screens/ownership/OwnershipUi.h"
 #include "services/ownership/OwnershipService.h"
-#include "ui/components/TooltipText.h"
 #include "ui/VisibleRefresh.h"
+#include "ui/components/TooltipText.h"
 #include "ui/widgets/LoadingOverlay.h"
+#include "ui/widgets/RememberedControls.h"
+#include "ui/widgets/RememberedSplitter.h"
 
-#include <QUrl>
-#include <QDesktopServices>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
+#include <QDesktopServices>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
@@ -21,11 +23,9 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QSplitter>
-#include "ui/widgets/RememberedControls.h"
-#include "ui/widgets/RememberedSplitter.h"
 #include <QTableWidget>
-#include <QDateTime>
 #include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -95,8 +95,7 @@ InsiderBuysPanel::InsiderBuysPanel(QWidget* parent) : QWidget(parent) {
     min_insiders_ = new QSpinBox;
     min_insiders_->setRange(1, 6);
     min_insiders_->setValue(2);
-    min_insiders_->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("Minimum distinct buyers that make a cluster.")));
+    min_insiders_->setToolTip(ui::tooltip_wrap(QStringLiteral("Minimum distinct buyers that make a cluster.")));
     bar->addWidget(min_insiders_);
     bar->addWidget(control_label(QStringLiteral("Min value")));
     min_value_ = new QComboBox;
@@ -108,13 +107,11 @@ InsiderBuysPanel::InsiderBuysPanel(QWidget* parent) : QWidget(parent) {
     bar->addWidget(min_value_);
     exclude_ten_pct_ = new QCheckBox(QStringLiteral("exclude 10% owners"));
     exclude_ten_pct_->setChecked(true);
-    exclude_ten_pct_->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("10% owner, not a company insider")));
+    exclude_ten_pct_->setToolTip(ui::tooltip_wrap(QStringLiteral("10% owner, not a company insider")));
     bar->addWidget(exclude_ten_pct_);
     exclude_plan_ = new QCheckBox(QStringLiteral("exclude 10b5-1 plans"));
     exclude_plan_->setChecked(true);
-    exclude_plan_->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("Plan trade, decided months earlier")));
+    exclude_plan_->setToolTip(ui::tooltip_wrap(QStringLiteral("Plan trade, decided months earlier")));
     bar->addWidget(exclude_plan_);
     bar->addStretch(1);
     root->addLayout(bar);
@@ -211,8 +208,7 @@ void InsiderBuysPanel::render() {
         table_->setItem(i, 6, num_cell(r.avg_price ? fmt::format_money(*r.avg_price) : fmt::placeholder()));
         auto* stake = num_cell(r.stake_increase ? pct_or_dash(r.stake_increase, 0, true) : fmt::placeholder(),
                                r.stake_increase && *r.stake_increase >= 0.25 ? ui::colors::AMBER() : QString());
-        stake->setToolTip(ui::tooltip_wrap(QStringLiteral(
-            "Shares bought ÷ shares held before")));
+        stake->setToolTip(ui::tooltip_wrap(QStringLiteral("Shares bought ÷ shares held before")));
         table_->setItem(i, 7, stake);
         table_->setItem(i, 8,
                         cell(r.first_trade == r.last_trade || !r.first_trade.isValid()
@@ -334,8 +330,7 @@ void ShortRankPanel::render() {
         table_->setItem(i, 1, cell(r.name));
         auto* sirio = num_cell(r.sirio ? QString::number(*r.sirio, 'f', 3) : fmt::placeholder(),
                                r.sirio && top_decile > 0 && *r.sirio >= top_decile ? ui::colors::AMBER() : QString());
-        sirio->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("Shares short ÷ 13F shares · amber = top decile")));
+        sirio->setToolTip(ui::tooltip_wrap(QStringLiteral("Shares short ÷ 13F shares · amber = top decile")));
         table_->setItem(i, 2, sirio);
         table_->setItem(i, 3,
                         num_cell(r.days_to_cover ? QString::number(*r.days_to_cover, 'f', 1) : fmt::placeholder(),
@@ -411,8 +406,9 @@ void MoversPanel::refresh() {
 }
 
 void MoversPanel::render() {
-    if (isVisible() && (!services::OwnershipService::instance().movers().loaded ||
-                        services::OwnershipService::instance().movers_stale()) &&
+    if (isVisible() &&
+        (!services::OwnershipService::instance().movers().loaded ||
+         services::OwnershipService::instance().movers_stale()) &&
         !services::OwnershipService::instance().movers_loading())
         QTimer::singleShot(0, this, [this]() { ensure_current(); }); // not read yet, or cleared while shown
     auto& svc = services::OwnershipService::instance();
@@ -456,8 +452,7 @@ void MoversPanel::render() {
                                            : QString());
         if (r.holders_prior < r.holders / 10)
             d->setToolTip(ui::tooltip_wrap(
-                QStringLiteral("%1 holders a quarter ago — likely a new listing or mapping")
-                    .arg(r.holders_prior)));
+                QStringLiteral("%1 holders a quarter ago — likely a new listing or mapping").arg(r.holders_prior)));
         table_->setItem(i, 3, d);
         table_->setItem(i, 4, num_cell(QLocale().toString(r.new_holders), ui::colors::GREEN()));
         table_->setItem(i, 5, num_cell(QLocale().toString(r.closed), ui::colors::RED()));
@@ -468,10 +463,8 @@ void MoversPanel::render() {
             net = (*r.focused_net_shares >= 0 ? QStringLiteral("+") : QStringLiteral("−")) +
                   fmt::format_compact(std::fabs(*r.focused_net_shares));
         auto* fn = num_cell(net, signed_colour(r.focused_net_shares));
-        fn->setToolTip(ui::tooltip_wrap(
-            QStringLiteral(
-                "Net shares across focused books · %1 holders")
-                .arg(r.focused_holders)));
+        fn->setToolTip(
+            ui::tooltip_wrap(QStringLiteral("Net shares across focused books · %1 holders").arg(r.focused_holders)));
         table_->setItem(i, 8, fn);
         table_->setItem(i, 9,
                         num_cell(pct_or_dash(r.top10_share, 0),
@@ -518,8 +511,8 @@ BigMovesPanel::BigMovesPanel(QWidget* parent) : QWidget(parent) {
     filed_within_->addItem(QStringLiteral("last 7 days"), 7);
     filed_within_->addItem(QStringLiteral("last 30 days"), 30);
     filed_within_->addItem(QStringLiteral("last 90 days"), 90);
-    filed_within_->setToolTip(ui::tooltip_wrap(QStringLiteral(
-        "By the day the 13F reached SEC — how new the news is, not how old the position is")));
+    filed_within_->setToolTip(ui::tooltip_wrap(
+        QStringLiteral("By the day the 13F reached SEC — how new the news is, not how old the position is")));
     bar->addWidget(filed_within_);
     active_only_ = new QCheckBox(QStringLiteral("active books only"));
     active_only_->setChecked(true);
@@ -570,15 +563,15 @@ BigMovesPanel::BigMovesPanel(QWidget* parent) : QWidget(parent) {
 void BigMovesPanel::refresh() {
     tried_ms_ = QDateTime::currentMSecsSinceEpoch(); // any read starts the retry interval
     services::OwnershipService::instance().load_big_moves(side_->currentData().toString(),
-                                                          sort_->currentData().toString(),
-                                                          active_only_->isChecked(),
+                                                          sort_->currentData().toString(), active_only_->isChecked(),
                                                           filed_within_->currentData().toInt());
     render();
 }
 
 void BigMovesPanel::render() {
-    if (isVisible() && (!services::OwnershipService::instance().big_moves().loaded ||
-                        services::OwnershipService::instance().big_moves_stale()) &&
+    if (isVisible() &&
+        (!services::OwnershipService::instance().big_moves().loaded ||
+         services::OwnershipService::instance().big_moves_stale()) &&
         !services::OwnershipService::instance().big_moves_loading())
         QTimer::singleShot(0, this, [this]() { ensure_current(); }); // not read yet, or cleared while shown
     auto& svc = services::OwnershipService::instance();
@@ -628,17 +621,18 @@ void BigMovesPanel::render() {
                              : r.kind == QLatin1String("added")  ? QStringLiteral("ADDED")
                                                                  : QStringLiteral("TRIMMED");
         table_->setItem(i, 3, cell(move, buy ? ui::colors::GREEN() : ui::colors::RED()));
-        table_->setItem(i, 4, num_cell((buy ? QStringLiteral("+$") : QStringLiteral("−$")) +
-                                           fmt::format_compact(std::fabs(r.flow)),
-                                       buy ? ui::colors::GREEN() : ui::colors::RED()));
-        table_->setItem(i, 5, num_cell(r.book_pct ? QStringLiteral("%1%").arg(*r.book_pct, 0, 'f', 1)
-                                                  : fmt::placeholder(),
-                                       r.book_pct && *r.book_pct >= 10.0 ? ui::colors::AMBER() : QString()));
+        table_->setItem(
+            i, 4,
+            num_cell((buy ? QStringLiteral("+$") : QStringLiteral("−$")) + fmt::format_compact(std::fabs(r.flow)),
+                     buy ? ui::colors::GREEN() : ui::colors::RED()));
+        table_->setItem(i, 5,
+                        num_cell(r.book_pct ? QStringLiteral("%1%").arg(*r.book_pct, 0, 'f', 1) : fmt::placeholder(),
+                                 r.book_pct && *r.book_pct >= 10.0 ? ui::colors::AMBER() : QString()));
         table_->setItem(i, 6, num_cell(r.shares > 0 ? fmt::format_compact(r.shares) : fmt::placeholder()));
         auto* before = num_cell(r.prior_shares > 0 ? fmt::format_compact(r.prior_shares) : fmt::placeholder(),
                                 ui::colors::TEXT_SECONDARY());
-        before->setToolTip(ui::tooltip_wrap(QStringLiteral(
-            "Held at the previous filing (%1), restated in today's shares when a split or CUSIP change came between")
+        before->setToolTip(ui::tooltip_wrap(QStringLiteral("Held at the previous filing (%1), restated in today's "
+                                                           "shares when a split or CUSIP change came between")
                                                 .arg(r.prior_quarter.toString(QStringLiteral("d MMM yyyy")))));
         table_->setItem(i, 7, before);
         // A quarter still being filed is a sample of its filers, not all of them.
@@ -659,12 +653,13 @@ void BigMovesPanel::render() {
         if (!r.url.isEmpty())
             filed->setToolTip(ui::tooltip_wrap(QStringLiteral("Open this 13F on SEC EDGAR")));
         table_->setItem(i, 9, filed);
-        table_->setItem(i, 10, num_cell(r.range_low && r.range_high
-                                            ? QStringLiteral("$%1 – $%2")
-                                                  .arg(QLocale().toString(*r.range_low, 'f', *r.range_low < 10 ? 2 : 0),
-                                                       QLocale().toString(*r.range_high, 'f', *r.range_high < 10 ? 2 : 0))
-                                            : fmt::placeholder(),
-                                        ui::colors::TEXT_SECONDARY()));
+        table_->setItem(i, 10,
+                        num_cell(r.range_low && r.range_high
+                                     ? QStringLiteral("$%1 – $%2")
+                                           .arg(QLocale().toString(*r.range_low, 'f', *r.range_low < 10 ? 2 : 0),
+                                                QLocale().toString(*r.range_high, 'f', *r.range_high < 10 ? 2 : 0))
+                                     : fmt::placeholder(),
+                                 ui::colors::TEXT_SECONDARY()));
     }
     table_->setUpdatesEnabled(true);
     table_->resizeColumnsToContents();
@@ -798,8 +793,9 @@ void StakesPanel::render() {
         }
         table_->setItem(i, 5, num_cell(chg, col));
         table_->setItem(i, 6, num_cell(s.shares ? fmt::format_compact(*s.shares) : fmt::placeholder()));
-        table_->setItem(i, 7, num_cell(s.event.isValid() ? s.event.toString(QStringLiteral("d MMM")) : fmt::placeholder(),
-                                       ui::colors::TEXT_SECONDARY()));
+        table_->setItem(i, 7,
+                        num_cell(s.event.isValid() ? s.event.toString(QStringLiteral("d MMM")) : fmt::placeholder(),
+                                 ui::colors::TEXT_SECONDARY()));
         auto* filed = num_cell(s.filed.toString(QStringLiteral("d MMM yy")), ui::colors::CYAN());
         filed->setData(Qt::UserRole, s.url);
         filed->setToolTip(ui::tooltip_wrap(QStringLiteral("Open this filing on SEC EDGAR")));
@@ -869,19 +865,17 @@ LargestFundsPanel::LargestFundsPanel(QWidget* parent) : QWidget(parent) {
                                      "QPushButton:disabled{color:%4;border-color:%4;}")
                                  .arg(ui::colors::AMBER(), ui::colors::BORDER_DIM(), ui::colors::TEXT_PRIMARY(),
                                       ui::colors::TEXT_TERTIARY()));
-    pull_btn_->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("Read the newest filings for the 100 largest filers")));
+    pull_btn_->setToolTip(ui::tooltip_wrap(QStringLiteral("Read the newest filings for the 100 largest filers")));
     connect(pull_btn_, &QPushButton::clicked, this,
             []() { services::OwnershipService::instance().pull_latest_filings(100); });
     bar->addWidget(pull_btn_);
     root->addLayout(bar);
 
-    table_ =
-        make_table({QStringLiteral("#"), QStringLiteral("Manager"), QStringLiteral("Filed for"),
-                    QStringLiteral("13F book"), QStringLiteral("Δ book"), QStringLiteral("Names"),
-                    QStringLiteral("New"), QStringLiteral("Added"), QStringLiteral("Trimmed"), QStringLiteral("Exited"),
-                    QStringLiteral("Est. net flow"), QStringLiteral("Biggest buy (est. $)"),
-                    QStringLiteral("Biggest sell (est. $)")});
+    table_ = make_table({QStringLiteral("#"), QStringLiteral("Manager"), QStringLiteral("Filed for"),
+                         QStringLiteral("13F book"), QStringLiteral("Δ book"), QStringLiteral("Names"),
+                         QStringLiteral("New"), QStringLiteral("Added"), QStringLiteral("Trimmed"),
+                         QStringLiteral("Exited"), QStringLiteral("Est. net flow"),
+                         QStringLiteral("Biggest buy (est. $)"), QStringLiteral("Biggest sell (est. $)")});
     for (int c : {static_cast<int>(kTopBuy), static_cast<int>(kTopSell)})
         table_->horizontalHeaderItem(c)->setToolTip(ui::tooltip_wrap(QStringLiteral(
             "The single largest position change by estimated dollars: shares changed × the price the filing "
@@ -955,10 +949,9 @@ LargestFundsPanel::LargestFundsPanel(QWidget* parent) : QWidget(parent) {
         auto& svc = services::OwnershipService::instance();
         const bool mine = svc.is_my_fund(cik);
         QMenu menu(this);
-        menu.addAction(mine ? QStringLiteral("Remove from my list") : QStringLiteral("Keep in my list"),
-                       this, [cik, manager, mine]() {
-                           services::OwnershipService::instance().set_my_fund(cik, manager, !mine);
-                       });
+        menu.addAction(
+            mine ? QStringLiteral("Remove from my list") : QStringLiteral("Keep in my list"), this,
+            [cik, manager, mine]() { services::OwnershipService::instance().set_my_fund(cik, manager, !mine); });
         menu.addAction(QStringLiteral("Add a fund…"), this, [this]() {
             table_->scrollToBottom();
             begin_add();
@@ -969,11 +962,11 @@ LargestFundsPanel::LargestFundsPanel(QWidget* parent) : QWidget(parent) {
     // Adding a fund: suggestions from the filer search, under the field.
     add_results_ = new QListWidget(this);
     add_results_->setWindowFlags(Qt::ToolTip); // floats over the table, takes no focus
-    add_results_->setStyleSheet(QString("QListWidget{background:%1;border:1px solid %2;color:%3;font-size:12px;}"
-                                        "QListWidget::item{padding:4px 8px;}"
-                                        "QListWidget::item:selected{background:%4;color:%3;}")
-                                    .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY(),
-                                         ui::colors::BG_SURFACE()));
+    add_results_->setStyleSheet(
+        QString("QListWidget{background:%1;border:1px solid %2;color:%3;font-size:12px;}"
+                "QListWidget::item{padding:4px 8px;}"
+                "QListWidget::item:selected{background:%4;color:%3;}")
+            .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_SURFACE()));
     add_results_->hide();
     connect(add_results_, &QListWidget::itemClicked, this,
             [this](QListWidgetItem* it) { pick_result(add_results_->row(it)); });
@@ -998,9 +991,9 @@ LargestFundsPanel::LargestFundsPanel(QWidget* parent) : QWidget(parent) {
         add_results_->clear();
         auto& s = services::OwnershipService::instance();
         for (const auto& m : s.last_firm_results()) {
-            const bool have = s.is_my_fund(m.cik) ||
-                              std::any_of(s.top_firms().firms.begin(), s.top_firms().firms.end(),
-                                          [&](const ownership::TopFirm& f) { return f.cik == m.cik; });
+            const bool have =
+                s.is_my_fund(m.cik) || std::any_of(s.top_firms().firms.begin(), s.top_firms().firms.end(),
+                                                   [&](const ownership::TopFirm& f) { return f.cik == m.cik; });
             auto* it = new QListWidgetItem(QStringLiteral("%1   ·   $%2 · %3 names%4")
                                                .arg(m.name, fmt::format_compact(m.book_value))
                                                .arg(m.position_count)
@@ -1052,9 +1045,11 @@ void LargestFundsPanel::begin_add() {
     if (add_row_ < 0 || add_edit_)
         return;
     add_edit_ = new QLineEdit;
-    add_edit_->setPlaceholderText(QStringLiteral("Type a fund or manager name — Enter adds the first match, Esc cancels"));
-    add_edit_->setStyleSheet(QString("QLineEdit{color:%1;background:%2;border:1px solid %3;padding:2px 8px;font-size:12px;}")
-                                 .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::AMBER()));
+    add_edit_->setPlaceholderText(
+        QStringLiteral("Type a fund or manager name — Enter adds the first match, Esc cancels"));
+    add_edit_->setStyleSheet(
+        QString("QLineEdit{color:%1;background:%2;border:1px solid %3;padding:2px 8px;font-size:12px;}")
+            .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::AMBER()));
     add_edit_->installEventFilter(this);
     connect(add_edit_, &QLineEdit::textEdited, this, [this](const QString&) { add_debounce_->start(); });
     connect(add_edit_, &QLineEdit::returnPressed, this, [this]() {
@@ -1125,8 +1120,9 @@ void LargestFundsPanel::refresh() {
 }
 
 void LargestFundsPanel::render() {
-    if (isVisible() && (!services::OwnershipService::instance().top_firms().loaded ||
-                        services::OwnershipService::instance().top_firms_stale()) &&
+    if (isVisible() &&
+        (!services::OwnershipService::instance().top_firms().loaded ||
+         services::OwnershipService::instance().top_firms_stale()) &&
         !services::OwnershipService::instance().top_firms_loading())
         QTimer::singleShot(0, this, [this]() { ensure_current(); }); // not read yet, or cleared while shown
     auto& svc = services::OwnershipService::instance();
@@ -1155,7 +1151,8 @@ void LargestFundsPanel::render() {
         foot_->setText(t.error);
         return;
     }
-    const int yours = std::count_if(t.firms.begin(), t.firms.end(), [](const ownership::TopFirm& f) { return !f.ranked; });
+    const int yours =
+        std::count_if(t.firms.begin(), t.firms.end(), [](const ownership::TopFirm& f) { return !f.ranked; });
     title_note_->setText(QStringLiteral("top %1 by US-listed stock book%2 · newest filing %3")
                              .arg(t.top)
                              .arg(yours ? QStringLiteral(" + %1 of yours").arg(yours) : QString())
@@ -1193,14 +1190,14 @@ void LargestFundsPanel::render() {
                               : num_cell(QStringLiteral("★"), ui::colors::AMBER());
         if (f.mine) {
             rank->setData(Qt::UserRole, f.cik);
-            rank->setToolTip(ui::tooltip_wrap(QStringLiteral("In your list — click the ★ to remove %1").arg(f.manager)));
+            rank->setToolTip(
+                ui::tooltip_wrap(QStringLiteral("In your list — click the ★ to remove %1").arg(f.manager)));
         }
         table_->setItem(i, kRank, rank);
         auto* name = cell(f.manager, ui::colors::TEXT_PRIMARY());
         name->setData(Qt::UserRole, f.cik);
         name->setData(Qt::UserRole + 1, f.quarter.toString(Qt::ISODate));
-        name->setToolTip(ui::tooltip_wrap(QStringLiteral("CIK %1 — click to show the whole book")
-                                              .arg(f.cik)));
+        name->setToolTip(ui::tooltip_wrap(QStringLiteral("CIK %1 — click to show the whole book").arg(f.cik)));
         table_->setItem(i, kManager, name);
         const bool partial = t.partial_quarters.contains(f.quarter.toString(Qt::ISODate));
         auto* q = cell(quarter_label(f.quarter) + (partial ? QStringLiteral(" ·EDGAR") : QString()),
@@ -1211,14 +1208,12 @@ void LargestFundsPanel::render() {
             const double chg = (f.book_value - *f.prior_book_value) / *f.prior_book_value * 100.0;
             auto* c = num_cell(QStringLiteral("%1%2%").arg(chg >= 0 ? "+" : "").arg(QString::number(chg, 'f', 1)),
                                chg >= 0 ? ui::colors::GREEN() : ui::colors::RED());
-            c->setToolTip(ui::tooltip_wrap(
-                QStringLiteral("Book value against %1")
-                    .arg(quarter_label(*f.prior_quarter))));
+            c->setToolTip(
+                ui::tooltip_wrap(QStringLiteral("Book value against %1").arg(quarter_label(*f.prior_quarter))));
             table_->setItem(i, kBookChange, c);
         } else {
             auto* c = cell(QStringLiteral("first filing"), ui::colors::TEXT_TERTIARY());
-            c->setToolTip(ui::tooltip_wrap(
-                QStringLiteral("No earlier filing under this CIK")));
+            c->setToolTip(ui::tooltip_wrap(QStringLiteral("No earlier filing under this CIK")));
             table_->setItem(i, kBookChange, c);
         }
         table_->setItem(i, kPositions, num_cell(QLocale().toString(f.position_count)));
@@ -1231,9 +1226,9 @@ void LargestFundsPanel::render() {
             auto* nf =
                 num_cell((net >= 0 ? QStringLiteral("+$") : QStringLiteral("−$")) + fmt::format_compact(std::fabs(net)),
                          net >= 0 ? ui::colors::GREEN() : ui::colors::RED());
-            nf->setToolTip(ui::tooltip_wrap(
-                QStringLiteral("Estimated: bought $%1, sold $%2")
-                    .arg(fmt::format_compact(f.bought_value), fmt::format_compact(f.sold_value))));
+            nf->setToolTip(
+                ui::tooltip_wrap(QStringLiteral("Estimated: bought $%1, sold $%2")
+                                     .arg(fmt::format_compact(f.bought_value), fmt::format_compact(f.sold_value))));
             table_->setItem(i, kNetFlow, nf);
             table_->setItem(i, kTopBuy, move_cell(f.top_buy));
             table_->setItem(i, kTopSell, move_cell(f.top_sell));
@@ -1245,10 +1240,11 @@ void LargestFundsPanel::render() {
     // The last row adds a fund: click it and it becomes a search field.
     add_row_ = t.firms.size();
     auto* add = cell(QStringLiteral("＋  Add a fund…"), ui::colors::AMBER());
-    add->setToolTip(ui::tooltip_wrap(QStringLiteral(
-        "Add any 13F filer to this list by name. It stays below the top %1, marked ★, until you click the ★ "
-        "or right-click it to remove it.")
-                                         .arg(t.top)));
+    add->setToolTip(ui::tooltip_wrap(
+        QStringLiteral(
+            "Add any 13F filer to this list by name. It stays below the top %1, marked ★, until you click the ★ "
+            "or right-click it to remove it.")
+            .arg(t.top)));
     table_->setItem(add_row_, 0, add);
     for (int c = 1; c < kFundCols; ++c)
         table_->setItem(add_row_, c, cell(QString(), ui::colors::TEXT_TERTIARY()));
@@ -1296,7 +1292,6 @@ void LargestFundsPanel::render() {
                        "filings; ·EDGAR marks a quarter pulled straight from EDGAR ahead of the bulk index."));
 }
 
-
 // ── keeping each scan current ─────────────────────────────────────────────────
 
 void InsiderBuysPanel::ensure_current() {
@@ -1313,7 +1308,8 @@ void ShortRankPanel::ensure_current() {
     const auto& d = svc.short_rank();
     if (!d.error.isEmpty() && d.loaded && QDateTime::currentMSecsSinceEpoch() - tried_ms_ < 10 * 60'000)
         return; // a failed (or failed-again stale) read is asked again in minutes, not on every render
-    if (!svc.short_rank_loading() && (!d.loaded || !d.error.isEmpty() || !d.fetched.isValid() || d.fetched.secsTo(QDateTime::currentDateTimeUtc()) > 12 * 3600))
+    if (!svc.short_rank_loading() && (!d.loaded || !d.error.isEmpty() || !d.fetched.isValid() ||
+                                      d.fetched.secsTo(QDateTime::currentDateTimeUtc()) > 12 * 3600))
         refresh();
 }
 

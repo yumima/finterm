@@ -112,11 +112,11 @@ class ConditionTableWidget : public BaseWidget {
     QStringList footer_syms_;
     FooterFn footer_fn_;
 
-    QHash<QString, services::QuoteData> quotes_;   ///< by symbol
-    QHash<QString, QJsonObject> cond_;             ///< condition payload by topic
-    QSet<QString> cond_fresh_;                     ///< topics answered this session
-    QHash<QString, QString> cond_error_;           ///< last refresh error by topic
-    QSet<QString> topics_;                         ///< condition topics subscribed now
+    QHash<QString, services::QuoteData> quotes_; ///< by symbol
+    QHash<QString, QJsonObject> cond_;           ///< condition payload by topic
+    QSet<QString> cond_fresh_;                   ///< topics answered this session
+    QHash<QString, QString> cond_error_;         ///< last refresh error by topic
+    QSet<QString> topics_;                       ///< condition topics subscribed now
     bool subscribed_ = false;
     QTimer* stale_timer_ = nullptr;
     ui::RenderCoalescer render_{this, [this]() { render(); }};

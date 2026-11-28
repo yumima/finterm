@@ -12,7 +12,7 @@ ScreenStateStore& ScreenStateStore::instance() {
 }
 
 Result<void> ScreenStateStore::save_screen_state(const QString& key, const QJsonObject& state, int state_version,
-                                                const QString& session_id) {
+                                                 const QString& session_id) {
     auto& cdb = CacheDatabase::instance();
     if (!cdb.is_open())
         return Result<void>::err("Cache database not open");

@@ -1,6 +1,7 @@
 #include "storage/sqlite/Database.h"
 
 #include "core/logging/Logger.h"
+#include "storage/sqlite/migrations/MigrationRunner.h"
 
 #include <QFileInfo>
 #include <QSqlQuery>
@@ -8,7 +9,6 @@
 #include <QUuid>
 
 #include <cstring>
-#include "storage/sqlite/migrations/MigrationRunner.h"
 
 namespace finterm {
 

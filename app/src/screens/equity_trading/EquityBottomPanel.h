@@ -35,7 +35,6 @@ class EquityBottomPanel : public QWidget {
     void set_time_sales(const QVector<trading::BrokerTrade>& trades); // bulk load
     void prepend_trade(const trading::BrokerTrade& trade);            // live append at top
 
-
   signals:
     void cancel_order_requested(const QString& order_id);
     void modify_order_requested(const QString& order_id, double new_qty, double new_price);
@@ -82,7 +81,6 @@ class EquityBottomPanel : public QWidget {
 
     // Stats labels
     QLabel* stat_values_[5] = {};
-
 };
 
 } // namespace finterm::screens::equity

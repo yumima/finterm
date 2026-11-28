@@ -901,8 +901,7 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
     // Shared UV env + peewee build flags (peewee is a transitive dep that fails
     // to build its C extension under the embedded Python on some platforms).
     QStringList env = uv_env_extra();
-    env << "PEEWEE_NO_SQLITE_EXTENSIONS=1"
-        << "PEEWEE_NO_C_EXTENSION=1";
+    env << "PEEWEE_NO_SQLITE_EXTENSIONS=1" << "PEEWEE_NO_C_EXTENSION=1";
 
     // ── Pass 1: try installing everything at once (fast path) ────────────────
     // This succeeds on most machines and is 10-100x faster than one-by-one.
@@ -1267,8 +1266,7 @@ QString PythonSetupManager::compute_requirements_hash(const QString& filename) c
 // Emit progress (thread-safe)
 // ─────────────────────────────────────────────────────────────────────────────
 
-void PythonSetupManager::emit_progress(const QString& step, int pct, const QString& msg, bool err,
-                                       bool partial) {
+void PythonSetupManager::emit_progress(const QString& step, int pct, const QString& msg, bool err, bool partial) {
     SetupProgress p{step, pct, msg, err, partial};
     LOG_INFO("PythonSetup", QString("[%1 %2%] %3").arg(step).arg(pct).arg(msg));
     QMetaObject::invokeMethod(this, [this, p]() { emit progress_changed(p); }, Qt::QueuedConnection);

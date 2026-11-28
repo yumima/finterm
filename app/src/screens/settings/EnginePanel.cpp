@@ -62,10 +62,11 @@ EnginePanel::EnginePanel(Mode mode, QWidget* parent) : QWidget(parent), mode_(mo
     for (QPushButton* b : {primary_, secondary_}) {
         b->setFixedHeight(28);
         b->setCursor(Qt::PointingHandCursor);
-        b->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:3px;padding:0 12px;}"
-                                 "QPushButton:hover{background:%4;}QPushButton:disabled{color:%5;}")
-                             .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(),
-                                  ui::colors::BG_HOVER(), ui::colors::TEXT_DIM()));
+        b->setStyleSheet(
+            QString("QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:3px;padding:0 12px;}"
+                    "QPushButton:hover{background:%4;}QPushButton:disabled{color:%5;}")
+                .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(),
+                     ui::colors::BG_HOVER(), ui::colors::TEXT_DIM()));
         row->addWidget(b);
     }
     row->addStretch();
@@ -121,33 +122,33 @@ void EnginePanel::run_primary() {
     }
     auto& hearth = HearthService::instance();
     switch (current_view().primary) {
-    case Action::Connect:
-        say(hearth.connect_engine(for_chat_->isChecked()), true);
-        break;
-    case Action::StartAndConnect:
-        hearth.start_and_connect(for_chat_->isChecked());
-        refresh();
-        break;
-    case Action::Start:
-        hearth.start();
-        refresh();
-        break;
-    case Action::FinishSetup:
-        if (!hearth.linked()) // it is theirs, and running: what is left is in hearth
+        case Action::Connect:
             say(hearth.connect_engine(for_chat_->isChecked()), true);
-        ui::open_external_link(hearth.engine_base_url() + "/");
-        break;
-    case Action::HowToUpdate:
-        ui::open_external_link(QString::fromLatin1(HearthService::kHomepage));
-        break;
-    case Action::Get:
-        get_hearth();
-        break;
-    case Action::Recheck:
-        hearth.detect();
-        break;
-    case Action::None:
-        break;
+            break;
+        case Action::StartAndConnect:
+            hearth.start_and_connect(for_chat_->isChecked());
+            refresh();
+            break;
+        case Action::Start:
+            hearth.start();
+            refresh();
+            break;
+        case Action::FinishSetup:
+            if (!hearth.linked()) // it is theirs, and running: what is left is in hearth
+                say(hearth.connect_engine(for_chat_->isChecked()), true);
+            ui::open_external_link(hearth.engine_base_url() + "/");
+            break;
+        case Action::HowToUpdate:
+            ui::open_external_link(QString::fromLatin1(HearthService::kHomepage));
+            break;
+        case Action::Get:
+            get_hearth();
+            break;
+        case Action::Recheck:
+            hearth.detect();
+            break;
+        case Action::None:
+            break;
     }
 }
 
@@ -159,9 +160,10 @@ void EnginePanel::get_hearth() {
     }
     const auto answer = QMessageBox::question(
         window(), QStringLiteral("Get hearth"),
-        QStringLiteral("finterm downloads hearth's installer and runs it. hearth goes into a folder of its own, for this "
-                       "user, and can be removed again with \"hearth uninstall\".\n\nIt downloads up to 2 GB now, and the "
-                       "model you choose afterwards. finterm can be used meanwhile."),
+        QStringLiteral(
+            "finterm downloads hearth's installer and runs it. hearth goes into a folder of its own, for this "
+            "user, and can be removed again with \"hearth uninstall\".\n\nIt downloads up to 2 GB now, and the "
+            "model you choose afterwards. finterm can be used meanwhile."),
         QMessageBox::Ok | QMessageBox::Cancel);
     if (answer == QMessageBox::Ok)
         installer.start();
@@ -176,7 +178,9 @@ void EnginePanel::refresh() {
     const bool busy = hearth.starting();
 
     const bool installing = installer.running();
-    headline_->setText(installing ? QStringLiteral("Installing hearth…") : busy ? QStringLiteral("Starting hearth…") : v.headline);
+    headline_->setText(installing ? QStringLiteral("Installing hearth…")
+                       : busy     ? QStringLiteral("Starting hearth…")
+                                  : v.headline);
     headline_->setStyleSheet(css(v.good ? ui::colors::POSITIVE() : ui::colors::TEXT_PRIMARY()) + "font-weight:600;");
     detail_->setText(installing ? installer.last_line() : v.detail);
     detail_->setStyleSheet(css(ui::colors::TEXT_SECONDARY()));
@@ -190,9 +194,10 @@ void EnginePanel::refresh() {
     // Chat with another provider stays there unless the user says otherwise.
     const QString chat = repo.chat_provider();
     const bool elsewhere = !chat.isEmpty() && chat != "hearth" && chat != "ollama";
-    const bool connects =
-        v.primary == Action::Connect || v.primary == Action::StartAndConnect || (v.primary == Action::FinishSetup && !v.can_disconnect);
-    for_chat_->setText(QStringLiteral("Use it for chat too, instead of %1 (memory and read-aloud use it either way)").arg(chat));
+    const bool connects = v.primary == Action::Connect || v.primary == Action::StartAndConnect ||
+                          (v.primary == Action::FinishSetup && !v.can_disconnect);
+    for_chat_->setText(
+        QStringLiteral("Use it for chat too, instead of %1 (memory and read-aloud use it either way)").arg(chat));
     for_chat_->setVisible(full && connects && elsewhere);
     start_with_app_->setVisible(full && v.can_disconnect);
     QSignalBlocker block(start_with_app_);

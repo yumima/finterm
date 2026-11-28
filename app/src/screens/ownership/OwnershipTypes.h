@@ -455,7 +455,7 @@ struct BigMove {
     /// shares changed hands within (13F gives no trade prices). Absent when
     /// there is no ticker or no history.
     std::optional<double> range_low, range_high;
-    QString url;                    // the filing's EDGAR index page
+    QString url; // the filing's EDGAR index page
 };
 
 struct BigMoves {
@@ -527,8 +527,8 @@ struct TopFirm {
     double sold_value = 0.0;
     std::optional<FirmMoveTop> top_buy;
     std::optional<FirmMoveTop> top_sell;
-    bool mine = false;   ///< added to the list by the user
-    bool ranked = true;  ///< among the top `TopFirms::top` by book
+    bool mine = false;  ///< added to the list by the user
+    bool ranked = true; ///< among the top `TopFirms::top` by book
 };
 
 struct TopFirms {

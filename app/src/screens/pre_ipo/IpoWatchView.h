@@ -158,7 +158,7 @@ class IpoWatchView : public QWidget {
         QString deal_size;    // display string ($170M / $1.2B)
         double deal_size_dollars = 0;
         QString bookrunner; // Nasdaq's feed carries none; kept for search
-        QString status; // "upcoming" | "filed" | "priced" | "withdrawn"
+        QString status;     // "upcoming" | "filed" | "priced" | "withdrawn"
         bool spac = false;
         // EDGAR (enrich pass)
         QString cik;
@@ -272,7 +272,7 @@ class IpoWatchView : public QWidget {
     void follow_priced();
     services::LiveQuoteFollower* live_ = nullptr;
     QTimer* live_render_ = nullptr; // ≤ one table render per 500 ms of prints
-    void enrich_with_profiles();      // queues priced tickers for profiles (sector/industry)
+    void enrich_with_profiles();    // queues priced tickers for profiles (sector/industry)
     // Yahoo is asked for IPO tickers in chunks, one at a time (run_pump).
     struct ChunkPump {
         QStringList queue;               // waiting, in order
@@ -296,7 +296,7 @@ class IpoWatchView : public QWidget {
     void render_calendar();
     void render_performance();
     void render_watchlist();
-    void render_lockups();          // Finnhub-sourced — see Lens enum
+    void render_lockups(); // Finnhub-sourced — see Lens enum
     void render_private(); // COMPANIES: private-company list (PreIpoService::companies)
     /// MARKET overview: C50 index + chart, movers, upcoming IPOs, recent
     /// rounds. Rows are links (company:<id> / deal:<deal_id>).
@@ -329,7 +329,7 @@ class IpoWatchView : public QWidget {
     /// Company search over the marketplace's whole list: slugs matching the
     /// query that are not yet loaded, shown as rows that read the page.
     QStringList marketplace_matches(int limit) const;
-    void render_signals();          // cross-universe derived-signal feed (signal_list)
+    void render_signals(); // cross-universe derived-signal feed (signal_list)
     /// Detail-rail render for a private company, keyed by PrivateCompany::id.
     /// Pulled out separately because the per-Entry render_detail() assumes
     /// Nasdaq-calendar columns we don't have for private companies; this
@@ -442,7 +442,7 @@ class IpoWatchView : public QWidget {
     // ── State ───────────────────────────────────────────────────────────────
     QVector<Entry> entries_;
     QVector<Lockup> lockups_;
-    bool enriched_ = false;          // EDGAR stage present in entries_
+    bool enriched_ = false;            // EDGAR stage present in entries_
     bool enriched_from_cache_ = false; // ...from the script's cache: the last enrich's picture
     QDateTime enriched_at_;            // when that EDGAR picture was read
     ChunkPump quote_pump_, profile_pump_;
@@ -553,9 +553,9 @@ class IpoWatchView : public QWidget {
     QComboBox* type_chip_ = nullptr;
     QLineEdit* search_ = nullptr;
     QPushButton* reset_btn_ = nullptr;
-    QLabel* empty_lbl_ = nullptr;      // over the table when the filters leave no rows
-    bool auto_selected_ = false;       // the first deal was opened for the user once
-    bool calendar_loaded_ = false;     // a calendar answer was applied (empty ≠ loading)
+    QLabel* empty_lbl_ = nullptr;  // over the table when the filters leave no rows
+    bool auto_selected_ = false;   // the first deal was opened for the user once
+    bool calendar_loaded_ = false; // a calendar answer was applied (empty ≠ loading)
 
     // Workspace + detail
     QSplitter* splitter_ = nullptr;
@@ -566,7 +566,7 @@ class IpoWatchView : public QWidget {
     QScrollArea* market_scroll_ = nullptr;
     bool market_layout_loaded_ = false; // loaded on the canvas's first real width
     QString market_layout_json_;        // what this view last loaded or saved
-    QList<QWidget*> calendar_chips_;         // filter widgets that only mean something on deal lenses
+    QList<QWidget*> calendar_chips_;    // filter widgets that only mean something on deal lenses
     /// deal_id → entries_ index (the join itself is IpoDealsFeed::deal_for),
     /// rebuilt when entries_version_ moves.
     mutable QHash<QString, int> cal_by_key_;

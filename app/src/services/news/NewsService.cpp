@@ -12,10 +12,10 @@
 #include "services/news/NewsBriefPrompts.h"
 #include "services/news/NewsBriefSelection.h"
 #include "services/news/NewsCategories.h"
-#include "services/news/NewsPromo.h"
-#include "services/news/NewsTickers.h"
 #include "services/news/NewsClusterService.h"
 #include "services/news/NewsFeedMerge.h"
+#include "services/news/NewsPromo.h"
+#include "services/news/NewsTickers.h"
 #include "storage/cache/CacheManager.h"
 #include "storage/repositories/PortfolioRepository.h"
 

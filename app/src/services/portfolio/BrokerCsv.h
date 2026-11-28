@@ -45,8 +45,8 @@ enum class Kind { Positions, Activity };
 struct Table {
     QStringList headers;
     QVector<QStringList> rows;
-    QVector<int> row_lines;    // 1-based file line of each row (blank rows and multi-line cells counted)
-    int header_line = 0;       // 1-based line of the header row in the file
+    QVector<int> row_lines;     // 1-based file line of each row (blank rows and multi-line cells counted)
+    int header_line = 0;        // 1-based line of the header row in the file
     bool decimal_comma = false; // ';'-separated files write "12,50": comma is the decimal mark
 };
 

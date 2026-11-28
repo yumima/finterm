@@ -153,7 +153,7 @@ struct MarketDate {
     enum class Kind { Holiday, EarlyClose, Opex, QuadWitching, MonthEnd, QuarterEnd };
     QDate date;
     Kind kind = Kind::Holiday;
-    QString title;  ///< "Market closed — Thanksgiving Day", "Quad witching"…
+    QString title; ///< "Market closed — Thanksgiving Day", "Quad witching"…
     QString detail;
 };
 
@@ -178,9 +178,9 @@ inline QVector<MarketDate> market_dates(const QDate& from, const QDate& to) {
             for (QDate d = first; d.month() == m; d = d.addDays(1)) {
                 QString why;
                 if (d >= from && d <= to && is_early_close(d, &why))
-                    out.append({d, MarketDate::Kind::EarlyClose, QStringLiteral("Early close 13:00 ET"),
-                                QStringLiteral("NYSE closes at 13:00 ET (%1); eligible options at 13:15 ET.")
-                                    .arg(why)});
+                    out.append(
+                        {d, MarketDate::Kind::EarlyClose, QStringLiteral("Early close 13:00 ET"),
+                         QStringLiteral("NYSE closes at 13:00 ET (%1); eligible options at 13:15 ET.").arg(why)});
             }
             const QDate ox = monthly_opex(y, m);
             const bool quad = m % 3 == 0;

@@ -89,8 +89,7 @@ void OwnershipScreen::build_ui() {
     filer_search_->setClearButtonEnabled(true);
     filer_search_->setMinimumWidth(240);
     filer_search_->setMaximumWidth(300);
-    filer_search_->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("Open one 13F filer's whole equity book")));
+    filer_search_->setToolTip(ui::tooltip_wrap(QStringLiteral("Open one 13F filer's whole equity book")));
     bar->addWidget(filer_search_);
     root->addLayout(bar);
     // The index state gets its own line: on the title bar it ran off the
@@ -140,9 +139,9 @@ void OwnershipScreen::build_ui() {
     largest_funds_ = new LargestFundsPanel;
     big_moves_ = new BigMovesPanel;
     stakes_ = new StakesPanel;
-    for (auto* p : {static_cast<QWidget*>(insider_buys_), static_cast<QWidget*>(short_rank_),
-                    static_cast<QWidget*>(movers_), static_cast<QWidget*>(largest_funds_),
-                    static_cast<QWidget*>(big_moves_), static_cast<QWidget*>(stakes_)})
+    for (auto* p :
+         {static_cast<QWidget*>(insider_buys_), static_cast<QWidget*>(short_rank_), static_cast<QWidget*>(movers_),
+          static_cast<QWidget*>(largest_funds_), static_cast<QWidget*>(big_moves_), static_cast<QWidget*>(stakes_)})
         p->setContentsMargins(0, 8, 0, 0);
     tabs_->addTab(insider_buys_, QStringLiteral("INSIDER BUYS"));
     tabs_->addTab(short_rank_, QStringLiteral("SHORT-CONSTRAINED"));
@@ -237,9 +236,9 @@ void OwnershipScreen::refresh_index_ui(const QString& msg) {
     // takes over when there is nothing else to show.
     stack_->setCurrentIndex(ready ? 0 : 1);
     index_btn_->setText(ready ? QStringLiteral("MAP MORE SYMBOLS") : QStringLiteral("BUILD 13F INDEX"));
-    index_btn_->setToolTip(ui::tooltip_wrap(
-        ready ? QStringLiteral("Map more CUSIPs to tickers via OpenFIGI")
-              : QStringLiteral("Download two quarters of SEC 13F data (about 200 MB, once)")));
+    index_btn_->setToolTip(
+        ui::tooltip_wrap(ready ? QStringLiteral("Map more CUSIPs to tickers via OpenFIGI")
+                               : QStringLiteral("Download two quarters of SEC 13F data (about 200 MB, once)")));
     index_btn_->setEnabled(!svc.index_busy());
     index_btn_->setVisible(ready);
     index_lbl_->setText(msg.isEmpty() ? (ready ? svc.index_status_text() : QString()) : msg);
