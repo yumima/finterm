@@ -2772,6 +2772,20 @@ if(FINTERM_BUILD_INSTALLER)
         set(CPACK_IFW_TARGET_DIRECTORY "@HomeDir@/finterm")
     endif()
 
+    # The Finished page offers "Run finterm now" (checked): without it the
+    # wizard just closed, and people went looking for the program. The
+    # wizard only — a command-line install (CI, UpdateExisting=true) runs
+    # nothing, and the in-app updater doesn't use the installer at all.
+    # Same binaries as the shortcuts installscript.qs creates.
+    if(WIN32)
+        set(CPACK_IFW_PACKAGE_RUN_PROGRAM "@TargetDir@/finterm.exe")
+    elseif(NOT APPLE)
+        set(CPACK_IFW_PACKAGE_RUN_PROGRAM "@TargetDir@/bin/finterm.bin")
+    endif()
+    if(CPACK_IFW_PACKAGE_RUN_PROGRAM)
+        set(CPACK_IFW_PACKAGE_RUN_PROGRAM_DESCRIPTION "Run finterm now")
+    endif()
+
     # Output file naming — arch-aware so the auto-updater manifest can point
     # at predictable, stable URLs. Scheme (matched by release.yml's upload
     # globs and .github/scripts/generate_updates_manifest.py):

@@ -47,9 +47,26 @@ inline QString ytdlp_program() {
 
 /// The arguments for resolving `url` to a direct stream URL (`-g`) with the
 /// format chain `format`. One place for the flags both players depend on:
-/// --js-runtimes node (yt-dlp 2025+ needs a JS runtime for YouTube).
+///   --js-runtimes node: yt-dlp 2025+ needs a JS runtime for YouTube.
+///   player_client=default,mweb,android_vr: since late 2026 yt-dlp's default
+///   clients return a live stream as separate video-only and audio-only HLS
+///   formats (the visionos client) — no format with both, so every `best`
+///   term failed: "Requested format is not available" (Bloomberg live,
+///   2026-11-28, yt-dlp 2026.08.19 and 2026.11.23, with and without a JS
+///   runtime). The players take one URL, so they need a muxed one: mweb and
+///   android_vr still return the muxed live HLS formats 91–96, and need no JS
+///   runtime. `default` first keeps yt-dlp's own clients for everything else.
 inline QStringList ytdlp_resolve_args(const QString& format, const QString& url) {
-    return {"-f", format, "--no-playlist", "--quiet", "--js-runtimes", "node", "-g", url};
+    return {"-f",
+            format,
+            "--no-playlist",
+            "--quiet",
+            "--js-runtimes",
+            "node",
+            "--extractor-args",
+            "youtube:player_client=default,mweb,android_vr",
+            "-g",
+            url};
 }
 
 /// What to add to a failed resolve's message when the yt-dlp in use is
