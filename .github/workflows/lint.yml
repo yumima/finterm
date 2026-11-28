@@ -49,8 +49,8 @@ jobs:
             qt6-charts-dev \
             qt6-multimedia-dev libqt6multimediawidgets6 \
             libqt6svg6-dev \
-            libqt6sql6-dev libqt6websockets6-dev \
-            libqt6concurrent6-dev libqt6printsupport6-dev \
+            `# Sql, Concurrent and PrintSupport come with qt6-base-dev` \
+            libqt6websockets6-dev \
             libgl1-mesa-dev
           sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-18 100
           sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-18 100
