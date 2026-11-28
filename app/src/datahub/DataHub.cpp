@@ -158,20 +158,53 @@ void DataHub::rebuild_pattern_index() {
 // ── Subscription ───────────────────────────────────────────────────────────
 
 void DataHub::on_owner_destroyed(QObject* owner) {
-    // Note: owner is being destroyed, do NOT dereference it as QObject*.
-    // We only use the pointer value as a map key.
+    remove_owner(owner, /*by_address=*/false);
+}
+
+void DataHub::remove_owner(QObject* owner, bool by_address) {
+    // Note: owner may be destroyed: do NOT dereference it as QObject*. We
+    // only use the pointer value as a map key.
+    //
+    // by_address = false is the queued QObject::destroyed handler. By the
+    // time it runs the dead owner's QPointers are null, and its address may
+    // already belong to a new object that subscribed since (the allocator
+    // reuses it — a widget rebuilt in place, a QObject on the stack in a
+    // loop). So it removes only the dead (null) subscriptions and keeps the
+    // index entries a live owner at that address still has. Matching by
+    // address here removed the new owner's subscription: it never got its
+    // refresh (test_datahub primed_iff_initial_value_delivered, macOS CI).
+    // by_address = true is unsubscribe(owner): the owner is alive, and its
+    // subscriptions are the ones with its address.
     QMutexLocker lock(&mutex_);
 
-    auto topics_it = owner_topics_.find(owner);
-    if (topics_it != owner_topics_.end()) {
-        for (const auto& topic : topics_it.value()) {
+    // Sweeps `vec`; true when a live subscription of this address is left.
+    auto sweep = [owner, by_address](auto& vec) {
+        vec.erase(std::remove_if(vec.begin(), vec.end(),
+                                 [owner, by_address](const auto& s) {
+                                     return by_address ? dead_or_owned_by(s, owner) : s.owner.isNull();
+                                 }),
+                  vec.end());
+        return std::any_of(vec.begin(), vec.end(), [owner](const auto& s) { return s.owner.data() == owner; });
+    };
+    // Keeps in an owner's index only the keys it still has a subscription
+    // in; drops the index when none is left.
+    auto prune_index = [owner](auto& index, const QSet<QString>& kept) {
+        if (kept.isEmpty())
+            index.remove(owner);
+        else
+            index[owner] = kept;
+    };
+
+    if (auto topics_it = owner_topics_.find(owner); topics_it != owner_topics_.end()) {
+        QSet<QString> kept;
+        const QSet<QString> topics = topics_it.value();
+        for (const auto& topic : topics) {
             auto sub_it = subscriptions_.find(topic);
             if (sub_it == subscriptions_.end())
                 continue;
             auto& vec = sub_it.value();
-            vec.erase(std::remove_if(vec.begin(), vec.end(),
-                                     [owner](const Subscription& s) { return dead_or_owned_by(s, owner); }),
-                      vec.end());
+            if (sweep(vec))
+                kept.insert(topic);
             if (vec.isEmpty()) {
                 subscriptions_.erase(sub_it);
                 // Topic just went idle — drop cached state if policy opted in.
@@ -182,55 +215,55 @@ void DataHub::on_owner_destroyed(QObject* owner) {
                 emit topic_idle(topic);
             }
         }
-        owner_topics_.erase(topics_it);
+        prune_index(owner_topics_, kept);
     }
 
-    auto pats_it = owner_patterns_.find(owner);
-    if (pats_it != owner_patterns_.end()) {
-        for (const auto& pattern : pats_it.value()) {
+    if (auto pats_it = owner_patterns_.find(owner); pats_it != owner_patterns_.end()) {
+        QSet<QString> kept;
+        const QSet<QString> patterns = pats_it.value();
+        for (const auto& pattern : patterns) {
             auto sub_it = pattern_subscriptions_.find(pattern);
             if (sub_it == pattern_subscriptions_.end())
                 continue;
             auto& vec = sub_it.value();
-            vec.erase(std::remove_if(vec.begin(), vec.end(),
-                                     [owner](const Subscription& s) { return dead_or_owned_by(s, owner); }),
-                      vec.end());
+            if (sweep(vec))
+                kept.insert(pattern);
             if (vec.isEmpty())
                 pattern_subscriptions_.erase(sub_it);
         }
-        owner_patterns_.erase(pats_it);
+        prune_index(owner_patterns_, kept);
     }
 
     // Mirror cleanup for error subscriptions.
-    auto err_topics_it = error_owner_topics_.find(owner);
-    if (err_topics_it != error_owner_topics_.end()) {
-        for (const auto& topic : err_topics_it.value()) {
+    if (auto err_topics_it = error_owner_topics_.find(owner); err_topics_it != error_owner_topics_.end()) {
+        QSet<QString> kept;
+        const QSet<QString> topics = err_topics_it.value();
+        for (const auto& topic : topics) {
             auto sub_it = error_subscriptions_.find(topic);
             if (sub_it == error_subscriptions_.end())
                 continue;
             auto& vec = sub_it.value();
-            vec.erase(std::remove_if(vec.begin(), vec.end(),
-                                     [owner](const ErrorSub& e) { return dead_or_owned_by(e, owner); }),
-                      vec.end());
+            if (sweep(vec))
+                kept.insert(topic);
             if (vec.isEmpty())
                 error_subscriptions_.erase(sub_it);
         }
-        error_owner_topics_.erase(err_topics_it);
+        prune_index(error_owner_topics_, kept);
     }
-    auto err_pats_it = error_owner_patterns_.find(owner);
-    if (err_pats_it != error_owner_patterns_.end()) {
-        for (const auto& pattern : err_pats_it.value()) {
+    if (auto err_pats_it = error_owner_patterns_.find(owner); err_pats_it != error_owner_patterns_.end()) {
+        QSet<QString> kept;
+        const QSet<QString> patterns = err_pats_it.value();
+        for (const auto& pattern : patterns) {
             auto sub_it = error_pattern_subscriptions_.find(pattern);
             if (sub_it == error_pattern_subscriptions_.end())
                 continue;
             auto& vec = sub_it.value();
-            vec.erase(std::remove_if(vec.begin(), vec.end(),
-                                     [owner](const ErrorSub& e) { return dead_or_owned_by(e, owner); }),
-                      vec.end());
+            if (sweep(vec))
+                kept.insert(pattern);
             if (vec.isEmpty())
                 error_pattern_subscriptions_.erase(sub_it);
         }
-        error_owner_patterns_.erase(err_pats_it);
+        prune_index(error_owner_patterns_, kept);
     }
 }
 
@@ -351,7 +384,7 @@ QMetaObject::Connection DataHub::subscribe_pattern(QObject* owner, const QString
 }
 
 void DataHub::unsubscribe(QObject* owner) {
-    on_owner_destroyed(owner);
+    remove_owner(owner, /*by_address=*/true);
 }
 
 void DataHub::unsubscribe(QObject* owner, const QString& topic) {
