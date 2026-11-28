@@ -1,6 +1,7 @@
 // src/services/video/YtDlp.h
 #pragma once
 #include "core/config/AppPaths.h"
+#include "python/PythonSetupManager.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -43,6 +44,19 @@ inline QString ytdlp_program() {
     if (QFileInfo::exists(in_venv))
         return QDir::cleanPath(in_venv);
     return QStandardPaths::findExecutable("yt-dlp");
+}
+
+/// Why there is no yt-dlp, said to the user. While Python setup runs it is on
+/// its way: an update that adds it to requirements-numpy2.txt syncs the
+/// packages in the background for minutes after the app is up (4.2.3: 6½
+/// minutes), and "Install Missing" then sent people to fix what was
+/// already being fixed.
+inline QString ytdlp_missing_message() {
+    if (finterm::python::PythonSetupManager::instance().is_running())
+        return QStringLiteral("yt-dlp is still being installed (Python setup is running) — try again in a few "
+                              "minutes.");
+    return QStringLiteral("yt-dlp is missing: Settings › Python Env › Install Missing adds it (or install yt-dlp on "
+                          "your PATH).");
 }
 
 /// The arguments for resolving `url` to a direct stream URL (`-g`) with the
