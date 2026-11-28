@@ -14,6 +14,7 @@
 #include <QVariant>
 
 #include <atomic>
+#include <new>
 
 using finterm::datahub::DataHub;
 using finterm::datahub::Producer;
@@ -48,6 +49,14 @@ class RecordingProducer : public Producer {
 };
 
 } // namespace
+
+// Subscribers the hub counts for `topic`.
+static int subscribers_of(const QString& topic) {
+    for (const auto& t : finterm::datahub::DataHub::instance().stats())
+        if (t.topic == topic)
+            return t.subscriber_count;
+    return 0;
+}
 
 class TestDataHub : public QObject {
     Q_OBJECT
@@ -240,6 +249,34 @@ class TestDataHub : public QObject {
     // A subscriber is primed exactly when it is handed the value: at the
     // TTL boundary it must never be left primed with nothing delivered (it
     // would then miss an unchanged refresh for good).
+    // An owner's queued destroyed-cleanup must not take a new owner's
+    // subscription when the new one got the same address (the allocator
+    // reuses it). Placement new makes the reuse certain; in the wild it was
+    // a 1-in-300 failure of primed_iff_initial_value_delivered on macOS.
+    void destroyed_cleanup_spares_owner_at_reused_address() {
+        auto& hub = DataHub::instance();
+        const QString topic = "test:reuse:1";
+        alignas(QObject) unsigned char storage[sizeof(QObject)];
+
+        auto* first = new (storage) QObject;
+        hub.subscribe(first, topic, [](const QVariant&) {});
+        first->~QObject(); // queues the hub's cleanup for this address
+
+        auto* second = new (storage) QObject;
+        int got = 0;
+        hub.subscribe(second, topic, [&](const QVariant&) { ++got; });
+        QCoreApplication::processEvents(); // runs the first owner's cleanup
+
+        hub.publish(topic, QVariant(42));
+        QCOMPARE(got, 1);
+        QCOMPARE(subscribers_of(topic), 1);
+
+        hub.unsubscribe(second);
+        QCOMPARE(subscribers_of(topic), 0);
+        second->~QObject();
+        QCoreApplication::processEvents();
+    }
+
     void primed_iff_initial_value_delivered() {
         auto& hub = DataHub::instance();
         const QString topic = "test:boundary:1";

@@ -327,6 +327,9 @@ class DataHub : public QObject {
     /// subscribe cold start): un-prime the topics' subscribers.
     void request_impl(const QStringList& topics, bool force, bool waiting);
     void on_owner_destroyed(QObject* owner);
+    /// Drops `owner`'s subscriptions: by its address (unsubscribe — it's
+    /// alive), or only the dead ones (destroyed — the address may be reused).
+    void remove_owner(QObject* owner, bool by_address);
     Producer* find_producer(const QString& topic) const;
     TopicPolicy resolve_policy(const QString& topic) const;
     TopicState& state_for(const QString& topic);
