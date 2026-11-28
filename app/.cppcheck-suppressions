@@ -5,3 +5,6 @@ unknownMacro
 missingIncludeSystem
 # unusedFunction is noisy in a large Qt project (slots are "unused" from cppcheck's view)
 unusedFunction
+# cppcheck 2.13 (ubuntu-24.04) can't parse C++20 __VA_OPT__ in Logger.h's LOG_*_F
+# macros, so the one header that expands one inline reads as a syntax error.
+syntaxError:src/core/diagnostics/SlowOpTimer.h

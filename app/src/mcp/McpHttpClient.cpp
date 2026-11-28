@@ -23,7 +23,7 @@ constexpr const char* TAG = "McpHttpClient";
 McpHttpClient::McpHttpClient(const McpServerConfig& config, QObject* parent) : McpClientBase(parent), config_(config) {}
 
 McpHttpClient::~McpHttpClient() {
-    stop();
+    McpHttpClient::stop(); // this class's own: no dynamic binding in a destructor
 }
 
 // ─────────────────────────────────────────────────────────────────────

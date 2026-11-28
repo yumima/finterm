@@ -230,7 +230,7 @@ CorrelationWidget::CorrelationWidget(const QString& title, QVector<ConditionRowD
         ConditionService::instance().mark_forced(topics);
         datahub::DataHub::instance().request(topics, true);
     });
-    apply_config(cfg);
+    CorrelationWidget::apply_config(cfg);
 }
 
 QString CorrelationWidget::label_of(const ConditionRowDef& r) const {

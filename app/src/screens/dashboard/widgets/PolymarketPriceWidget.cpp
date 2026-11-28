@@ -22,7 +22,7 @@ PolymarketPriceWidget::PolymarketPriceWidget(const QJsonObject& cfg, QWidget* pa
 
     set_configurable(true);
     apply_styles();
-    apply_config(cfg);
+    PolymarketPriceWidget::apply_config(cfg);
 }
 
 QJsonObject PolymarketPriceWidget::config() const {
