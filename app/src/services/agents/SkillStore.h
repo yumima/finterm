@@ -8,6 +8,9 @@
 #include <QByteArray>
 #include <QString>
 
+class QObject;
+class QProcess;
+
 namespace finterm::services::skill_store {
 
 /// The shipped skills tree, canonical. Empty when there is none.
@@ -28,5 +31,13 @@ QString user_copy(const QString& rel);
 /// Keep `content` as the user's copy. On failure `error` says why and what
 /// was there before is untouched.
 bool save(const QString& rel, const QByteArray& content, QString* error);
+
+/// Start scripts/agents/ci/vendor_skills_diff.py comparing `upstream` with
+/// the shipped skills and the user's copies (--json: exit 0 clean, 1 drift,
+/// 2 a setup error). Returns the process ready to start, owned by `parent`:
+/// the caller connects to it, then calls start() — a failure to start can
+/// be reported from inside start(). nullptr with `error` saying why when the
+/// script or Python isn't there.
+QProcess* vendor_diff_process(const QString& upstream, QObject* parent, QString& error);
 
 } // namespace finterm::services::skill_store

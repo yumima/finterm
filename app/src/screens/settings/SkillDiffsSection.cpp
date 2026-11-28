@@ -1,7 +1,6 @@
 #include "screens/settings/SkillDiffsSection.h"
 
 #include "core/logging/Logger.h"
-#include "python/PythonRunner.h"
 #include "services/agents/SkillStore.h"
 #include "storage/repositories/SettingsRepository.h"
 
@@ -36,13 +35,6 @@ constexpr int kSdColKind = 1;
 constexpr int kSdColLocalSha = 2;
 constexpr int kSdColUpSha = 3;
 constexpr int kSdColCount = 4;
-
-/// The `vendor_skills_diff.py` script of this installation.
-QString resolve_script_path() {
-    const QString p =
-        python::PythonRunner::instance().scripts_dir() + QStringLiteral("/agents/ci/vendor_skills_diff.py");
-    return QFileInfo::exists(p) ? p : QString();
-}
 
 } // anonymous namespace
 
@@ -149,40 +141,27 @@ void SkillDiffsSection::on_run_diff() {
         show_status(QStringLiteral("Not a directory: %1").arg(upstream), true);
         return;
     }
-    const QString script = resolve_script_path();
-    if (script.isEmpty()) {
-        show_status(QStringLiteral("vendor_skills_diff.py not found in scripts/agents/ci/"), true);
+    // Async: the finished signal drives the result handler off the UI
+    // event loop. The synchronous waitForFinished pattern was freezing the
+    // GUI for up to 30s (Mutter started painting the "not responding"
+    // overlay). The skill store runs the script (DataHub D1: no Python
+    // from screens).
+    QString why;
+    diff_proc_ = skill_store::vendor_diff_process(upstream, this, why);
+    if (!diff_proc_) {
+        show_status(why, true);
         return;
     }
-
-    const QString python = python::PythonRunner::instance().python_path();
-    if (python.isEmpty()) {
-        show_status(QStringLiteral("Python isn't set up yet (Settings › Python Env)"), true);
-        return;
-    }
-
     // Persist now so the next launch already has the path.
     save_upstream_path(upstream);
-
-    // Async: spawn QProcess, wire the finished signal to drive the
-    // result handler off the UI event loop.  The synchronous
-    // waitForFinished pattern was freezing the GUI for up to 30s
-    // (Mutter started painting the "not responding" overlay), and
-    // a single processEvents() pre-flush before the wait only
-    // covered the queued repaints, not the long tail.
-    diff_proc_ = new QProcess(this);
-    diff_proc_->setProgram(python);
-    diff_proc_->setWorkingDirectory(python::PythonRunner::work_dir());
-    diff_proc_->setArguments({script, "--upstream", upstream, "--local", skill_store::shipped_root(), "--overlay",
-                              skill_store::user_root(), "--json"});
     connect(diff_proc_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart || !diff_proc_)
             return; // (the rest end in finished())
-        const QString why = diff_proc_->errorString();
+        const QString err = diff_proc_->errorString();
         diff_proc_->deleteLater();
         diff_proc_ = nullptr;
         run_btn_->setEnabled(true);
-        show_status(QStringLiteral("Diff could not start: %1").arg(why), true);
+        show_status(QStringLiteral("Diff could not start: %1").arg(err), true);
     });
     connect(diff_proc_, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
             [this](int code, QProcess::ExitStatus) { on_diff_finished(code); });

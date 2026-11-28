@@ -889,6 +889,7 @@ set(SERVICE_SOURCES
     src/services/markets/LiveQuoteFollower.cpp
     src/services/markets/ExtendedHoursService.cpp
     src/services/markets/MarketDataService.cpp
+    src/services/network/ProxyService.cpp
     src/services/data_health/DataHealth.cpp
     src/services/markets/IndexFutures.cpp
     src/services/markets/ConditionService.cpp
@@ -931,6 +932,7 @@ set(SERVICE_SOURCES
     src/services/agents/ElicitBridge.cpp
     src/services/agents/SkillProposalService.cpp
     src/services/agents/SkillStore.cpp
+    src/services/agents/SkillVendorDiff.cpp
     src/services/file_manager/FileManagerService.cpp
 
     src/services/sectors/SectorResolver.cpp

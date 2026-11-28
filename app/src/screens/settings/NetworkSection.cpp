@@ -2,8 +2,8 @@
 
 #include "core/errors/DataFailure.h"
 #include "core/network/ProxySettings.h"
-#include "python/PythonWorker.h"
 #include "screens/settings/SettingsStyles.h"
+#include "services/network/ProxyService.h"
 #include "ui/theme/Theme.h"
 
 #include <QButtonGroup>
@@ -120,10 +120,8 @@ void NetworkSection::update_state() {
 
 void NetworkSection::on_apply() {
     proxy::Config c{mode_of(mode_->checkedId()), url_->text().trimmed()};
-    proxy::save(c);
-    in_use_->setText(QStringLiteral("In use: ") + proxy::apply(c));
-    // The data service took its proxy at launch: give it the new one.
-    python::PythonWorker::instance().restart();
+    // Saved, applied, and the data service restarted with it.
+    in_use_->setText(QStringLiteral("In use: ") + services::network::switch_proxy(c));
     result_->setText(QStringLiteral("Applied. New data requests use it; scripts already running finish as they "
                                     "started."));
     result_->setStyleSheet(QStringLiteral("color:%1;background:transparent;").arg(ui::colors::POSITIVE()));
