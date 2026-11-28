@@ -1,5 +1,7 @@
 #include "ui/navigation/StatusBar.h"
 
+#include "services/notifications/NotificationService.h"
+#include "ui/alerts/AlertsDialog.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 #include "ui/widgets/DataStatusIndicator.h"
@@ -9,11 +11,8 @@
 #include "ui/widgets/NotifToast.h"
 #include "ui/widgets/PythonSetupIndicator.h"
 #include "ui/widgets/UpdateIndicator.h"
-#include "services/notifications/NotificationService.h"
-#include "ui/alerts/AlertsDialog.h"
 
 #include <QApplication>
-
 #include <QCoreApplication>
 
 namespace finterm::ui {

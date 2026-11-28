@@ -12,8 +12,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QHash>
 #include <QFuture>
+#include <QHash>
 #include <QMetaObject>
 #include <QMutexLocker>
 #include <QProcess>
@@ -24,8 +24,8 @@
 #include <QtConcurrent>
 
 #include <algorithm>
-#include <chrono>
 #include <atomic>
+#include <chrono>
 
 namespace finterm::python {
 
@@ -56,8 +56,8 @@ int command_timeout_ms() {
     const auto deadline = g_setup_deadline.load();
     if (deadline == 0)
         return kCommandMax;
-    const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
-                          SetupClock::duration(deadline) - SetupClock::now().time_since_epoch())
+    const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(SetupClock::duration(deadline) -
+                                                                            SetupClock::now().time_since_epoch())
                           .count();
     return static_cast<int>(std::clamp<long long>(left, 0, kCommandMax));
 }

@@ -11,13 +11,13 @@
 // Estimated setup time: 3-5 minutes.
 #pragma once
 
-#include <atomic>
-
 #include <QMap>
 #include <QMutex>
 #include <QObject>
 #include <QString>
 #include <QStringList>
+
+#include <atomic>
 
 namespace finterm::python {
 
