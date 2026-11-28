@@ -40,7 +40,10 @@ PythonSetupManager& PythonSetupManager::instance() {
     return s;
 }
 
-PythonSetupManager::PythonSetupManager(QObject* parent) : QObject(parent) {}
+PythonSetupManager::PythonSetupManager(QObject* parent) : QObject(parent) {
+    // Every run_setup() path ends in setup_complete (success or fail()).
+    connect(this, &PythonSetupManager::setup_complete, this, [this](bool, const QString&) { running_ = false; });
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Install directory — the data root (AppPaths::root)
@@ -457,6 +460,7 @@ SetupStatus PythonSetupManager::check_status() const {
 
 void PythonSetupManager::run_setup() {
     LOG_INFO("PythonSetup", "=== run_setup START ===");
+    running_ = true;
     QPointer<PythonSetupManager> self = this;
 
     (void)QtConcurrent::run([self]() {

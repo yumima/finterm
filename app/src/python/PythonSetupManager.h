@@ -11,6 +11,8 @@
 // Estimated setup time: 3-5 minutes.
 #pragma once
 
+#include <atomic>
+
 #include <QMap>
 #include <QMutex>
 #include <QObject>
@@ -56,6 +58,11 @@ class PythonSetupManager : public QObject {
     /// Packages the last run_setup() could not install. Setup still succeeds
     /// without them, but runs again at the next start. Thread-safe.
     QStringList failed_packages() const;
+
+    /// True from run_setup() until its setup_complete — while packages are
+    /// still going in (a first run, or an update's package sync) and what
+    /// they provide (yt-dlp, …) may not be there yet. Any thread.
+    bool is_running() const { return running_.load(); }
 
     /// Get the install directory (the data root, AppPaths::root)
     QString install_dir() const;
@@ -123,6 +130,8 @@ class PythonSetupManager : public QObject {
     // to confusion during crash triage (see issue #215).
     static constexpr const char* kPythonVersion = "3.12.7";
     static constexpr const char* kUvVersion = "0.7.12"; // with its hashes: download_uv()
+
+    std::atomic<bool> running_{false};
 
     mutable QMutex failed_mutex_; // both venvs install in parallel
     QStringList failed_packages_;
