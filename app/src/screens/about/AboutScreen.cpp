@@ -160,8 +160,9 @@ AboutScreen::AboutScreen(QWidget* parent) : QWidget(parent) {
         // or the status bar's one-time question). Dev builds never check.
         auto* auto_box = new QCheckBox(QStringLiteral("Auto update"));
         auto_box->setStyleSheet(MUTED());
-        auto_box->setToolTip(QStringLiteral("Checks github.com once a day (sends only the version and platform). A new "
-                                            "version downloads in the background and installs when you restart or quit."));
+        auto_box->setToolTip(
+            QStringLiteral("Checks github.com once a day (sends only the version and platform). A new "
+                           "version downloads in the background and installs when you restart or quit."));
         auto sync_auto_box = [auto_box]() {
             auto& svc = services::UpdateService::instance();
             const QSignalBlocker block(auto_box);

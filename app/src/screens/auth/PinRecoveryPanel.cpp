@@ -10,10 +10,10 @@
 #include <QFrame>
 #include <QIntValidator>
 #include <QKeyEvent>
-#include <QMouseEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPointer>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -278,8 +278,7 @@ void PinRecoveryPanel::on_reset_with_key() {
     }
     if (const QString why = auth::pin_policy::problem(pin); !why.isEmpty())
         return fail(why);
-    const QString why =
-        auth::AuthManager::instance().reset_pin_with_recovery_key(username_, key_input_->text(), pin);
+    const QString why = auth::AuthManager::instance().reset_pin_with_recovery_key(username_, key_input_->text(), pin);
     if (!why.isEmpty())
         return fail(why);
     key_error_->hide();

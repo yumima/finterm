@@ -61,10 +61,17 @@ static QString aiq_failure_message(const python::PythonResult& result) {
 // who is waiting, and must not queue behind a training.
 static bool is_long_job(const QString& module_id, const QString& command) {
     static const QSet<QString> commands = {
-        QStringLiteral("train"),        QStringLiteral("train_model"),        QStringLiteral("retrain"),
-        QStringLiteral("run_backtest"), QStringLiteral("backtest"),           QStringLiteral("optimize_portfolio"),
-        QStringLiteral("execute_task"), QStringLiteral("run_selection"),      QStringLiteral("tune_hyperparameters"),
-        QStringLiteral("create_ensemble"), QStringLiteral("generate_evaluation_report"),
+        QStringLiteral("train"),
+        QStringLiteral("train_model"),
+        QStringLiteral("retrain"),
+        QStringLiteral("run_backtest"),
+        QStringLiteral("backtest"),
+        QStringLiteral("optimize_portfolio"),
+        QStringLiteral("execute_task"),
+        QStringLiteral("run_selection"),
+        QStringLiteral("tune_hyperparameters"),
+        QStringLiteral("create_ensemble"),
+        QStringLiteral("generate_evaluation_report"),
     };
     if (command == QLatin1String("evaluate"))
         return module_id == QLatin1String("rl_trading"); // plays whole episodes
@@ -478,7 +485,8 @@ QJsonObject AIQuantLabService::llm_config(const QString& profile_id) {
     else if (const auto r = LlmProfileRepository::instance().get_profile(profile_id); r.is_ok())
         take(r.value());
     // No profile anywhere: what the chat uses, as other agents do.
-    if (auto& llm = ai_chat::LlmService::instance(); profile_id.isEmpty() && provider.isEmpty() && llm.is_configured()) {
+    if (auto& llm = ai_chat::LlmService::instance();
+        profile_id.isEmpty() && provider.isEmpty() && llm.is_configured()) {
         provider = llm.active_provider(), model = llm.active_model(), key = llm.active_api_key();
         base = llm.active_base_url(), max_tokens = llm.active_max_tokens();
     }
@@ -567,7 +575,8 @@ void AIQuantLabService::rd_agent_resume_task(const QString& task_id, const QJson
 // line says whether it started.
 void AIQuantLabService::start_rd_job(const QString& command, const QString& type, QJsonObject params) {
     if (!rd_jobs_.isEmpty()) { // each wants the machine: LLM, Docker, hours
-        emit error_occurred("deep_agent", QString("%1 is running: one RD-Agent job at a time").arg(rd_jobs_.firstKey()));
+        emit error_occurred("deep_agent",
+                            QString("%1 is running: one RD-Agent job at a time").arg(rd_jobs_.firstKey()));
         return;
     }
     if (params["config"].toObject().isEmpty())
@@ -607,8 +616,9 @@ void AIQuantLabService::start_rd_job(const QString& command, const QString& type
             return;
         self->rd_jobs_.remove(state->key);
         if (!state->answered)
-            emit self->error_occurred("deep_agent", r.error.trimmed().isEmpty() ? QStringLiteral("RD-Agent did not start")
-                                                                                : r.error.trimmed().right(500));
+            emit self->error_occurred("deep_agent", r.error.trimmed().isEmpty()
+                                                        ? QStringLiteral("RD-Agent did not start")
+                                                        : r.error.trimmed().right(500));
         else if (state->started)
             self->rd_agent_list_tasks(); // how it ended
     };

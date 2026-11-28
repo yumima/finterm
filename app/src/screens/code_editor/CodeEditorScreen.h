@@ -5,7 +5,6 @@
 #pragma once
 
 #include "screens/IStatefulScreen.h"
-
 #include "services/notebook/NotebookKernel.h"
 
 #include <QHideEvent>
@@ -15,8 +14,8 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QShowEvent>
 #include <QSet>
+#include <QShowEvent>
 #include <QSplitter>
 #include <QTextBrowser>
 #include <QTextEdit>
@@ -134,8 +133,8 @@ class CellWidget : public QWidget {
     QPushButton* output_toggle_ = nullptr;
     QWidget* output_content_ = nullptr;
     QVBoxLayout* output_content_layout_ = nullptr;
-    QVector<CellOutput> shown_;        // what output_content_ holds…
-    QVector<QTextEdit*> shown_views_;  // …and the view of each (null for an error)
+    QVector<CellOutput> shown_;       // what output_content_ holds…
+    QVector<QTextEdit*> shown_views_; // …and the view of each (null for an error)
 
     // Insert hint
     QWidget* insert_hint_ = nullptr;

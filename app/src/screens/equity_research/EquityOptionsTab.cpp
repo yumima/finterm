@@ -1,11 +1,11 @@
 // src/screens/equity_research/EquityOptionsTab.cpp
-#include "ui/VisibleRefresh.h"
 #include "screens/equity_research/EquityOptionsTab.h"
 
 #include "core/logging/Logger.h"
 #include "screens/surface_analytics/Surface3DWidget.h"
 #include "screens/surface_analytics/SurfaceLineWidget.h"
 #include "services/markets/MarketDataService.h"
+#include "ui/VisibleRefresh.h"
 #include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"
 

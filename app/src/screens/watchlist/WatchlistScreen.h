@@ -1,9 +1,9 @@
 #pragma once
-#include "ui/RenderCoalescer.h"
 #include "core/symbol/IGroupLinked.h"
 #include "screens/IStatefulScreen.h"
 #include "services/markets/MarketDataService.h"
 #include "storage/repositories/WatchlistRepository.h"
+#include "ui/RenderCoalescer.h"
 #include "ui/tables/DataTable.h"
 
 #include <QHash>

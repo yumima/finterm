@@ -77,12 +77,11 @@ void ResizeGrip::leaveEvent(QEvent*) {
 
 WidgetTile::WidgetTile(const QString& instance_id, widgets::BaseWidget* content, QWidget* parent)
     : QWidget(parent), instance_id_(instance_id), content_(content) {
-    connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this,
-            [this](const ui::ThemeTokens&) {
-                update();
-                if (grip_)
-                    grip_->update(); // its colours are the theme's
-            });
+    connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this, [this](const ui::ThemeTokens&) {
+        update();
+        if (grip_)
+            grip_->update(); // its colours are the theme's
+    });
 
     setMouseTracking(true); // track mouse for edge-resize cursor updates
 

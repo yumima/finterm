@@ -81,13 +81,13 @@ class MainWindow : public QMainWindow {
     // View state
     bool focus_mode_ = false;
     bool always_on_top_ = false;
-    bool locked_ = false;           ///< True while lock/PIN screen is active — blocks navigation.
-    bool pin_gate_cleared_ = false; ///< Set once the user has passed the PIN gate this session.
+    bool locked_ = false;             ///< True while lock/PIN screen is active — blocks navigation.
+    bool pin_gate_cleared_ = false;   ///< Set once the user has passed the PIN gate this session.
     bool signed_in_with_pin_ = false; ///< The PIN was just typed on the sign-in screen (it unlocks).
-                                    ///< Prevents subsequent auth_state_changed events (profile
-                                    ///< refresh, subscription fetch, focus refresh) from
-                                    ///< re-locking the terminal. Reset on lock / logout.
-    bool boot_prefetched_ = false;  ///< guard: the boot cache-warm runs once, after unlock.
+                                      ///< Prevents subsequent auth_state_changed events (profile
+                                      ///< refresh, subscription fetch, focus refresh) from
+                                      ///< re-locking the terminal. Reset on lock / logout.
+    bool boot_prefetched_ = false;    ///< guard: the boot cache-warm runs once, after unlock.
     AiChatBubble* chat_bubble_ = nullptr;
 
     // Debounced persistence of dock layout on add/replace/remove via command bar.

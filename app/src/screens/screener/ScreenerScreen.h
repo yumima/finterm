@@ -161,12 +161,12 @@ class ScreenerScreen : public QWidget, public IStatefulScreen {
     QTextBrowser* inline_ = nullptr; // centre page 2: the write-up in place of the list
     bool inline_on_ = false;
     QString inline_shown_, inline_id_;
-    bool details_pending_ = false;   // a click + activation, one request
-    bool relayout_pending_ = false;  // a write-up re-render after a resize, coalesced
-    QString details_id_;             // whose write-up is on screen (keeps the scroll on a refresh)
-    int band_width_ = -1;            // the width the document was last laid out at
-    int band_cap_ = -1;              // the most height it may take (the pane's 75%)
-    bool filling_ = false;           // programmatic selection: not the reader's pick
+    bool details_pending_ = false;  // a click + activation, one request
+    bool relayout_pending_ = false; // a write-up re-render after a resize, coalesced
+    QString details_id_;            // whose write-up is on screen (keeps the scroll on a refresh)
+    int band_width_ = -1;           // the width the document was last laid out at
+    int band_cap_ = -1;             // the most height it may take (the pane's 75%)
+    bool filling_ = false;          // programmatic selection: not the reader's pick
     /// The listed rows' Price and 1D columns follow the tape (the scan is a
     /// snapshot; those two are the live part of it). -1 = not in this view.
     int price_col_ = -1;
@@ -178,8 +178,8 @@ class ScreenerScreen : public QWidget, public IStatefulScreen {
     QHash<QString, QPair<double, double>> live_pending_; ///< symbol → (price, change %), this batch
     bool live_apply_pending_ = false;
     int followed_first_ = -1, followed_last_ = -1; ///< row window currently followed
-    QTimer* follow_timer_ = nullptr; // keyboard browsing -> ER, debounced
-    QString last_research_;          // last symbol sent to ER: a re-sort moving rows is not a pick
+    QTimer* follow_timer_ = nullptr;               // keyboard browsing -> ER, debounced
+    QString last_research_;                        // last symbol sent to ER: a re-sort moving rows is not a pick
 
     screener::ScanResult result_;
     QString current_id_ = QStringLiteral("__overview__");

@@ -17,7 +17,7 @@
 namespace finterm::earnings_calendar {
 
 namespace {
-constexpr qint64 kFreshSec = 30 * 60; // reports land a few days ahead; actuals at the open/close
+constexpr qint64 kFreshSec = 30 * 60;  // reports land a few days ahead; actuals at the open/close
 constexpr int kRunTimeoutMs = 180'000; // cold: one Nasdaq call per weekday, 20 s each at worst
 // whats_on_calendar.py MAX_DAYS: the script reads at most this many weekdays
 // per call. A longer range is split, never silently truncated.

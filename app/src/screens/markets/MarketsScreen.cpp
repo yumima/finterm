@@ -3,9 +3,9 @@
 #include "core/events/EventBus.h"
 #include "screens/dashboard/canvas/LayoutCodec.h"
 #include "screens/dashboard/widgets/ConditionWidgets.h"
-#include "screens/markets/world/WorldMarketsModel.h"
 #include "screens/markets/overview/MarketScreenPage.h"
 #include "screens/markets/overview/MarketTemplates.h"
+#include "screens/markets/world/WorldMarketsModel.h"
 #include "services/futures/FuturesCatalog.h"
 #include "services/markets/MarketDataService.h"
 #include "storage/repositories/SettingsRepository.h"
@@ -14,9 +14,8 @@
 
 #include <QDateTime>
 #include <QFrame>
-#include <QHash>
-#include <QSet>
 #include <QHBoxLayout>
+#include <QHash>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -25,6 +24,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSet>
 #include <QTimeZone>
 #include <QToolButton>
 #include <QUuid>
@@ -68,8 +68,8 @@ QJsonArray read_mine() {
 }
 
 void write_mine(const QJsonArray& arr) {
-    SettingsRepository::instance().set(kScreensKey, QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)),
-                                       "markets");
+    SettingsRepository::instance().set(kScreensKey,
+                                       QString::fromUtf8(QJsonDocument(arr).toJson(QJsonDocument::Compact)), "markets");
 }
 
 /// "JPY=X" is Yahoo's USD/JPY; "USDEUR=X" the inverse of EUR/USD — the same
@@ -106,7 +106,8 @@ void collect_shown(const GridLayout& layout, QSet<QString>& out) {
 
 QJsonObject new_my_view() {
     const auto& t = markets::my_view_template();
-    return QJsonObject{{"id", QUuid::createUuid().toString(QUuid::WithoutBraces)}, {"title", t.title}, {"template", t.id}};
+    return QJsonObject{
+        {"id", QUuid::createUuid().toString(QUuid::WithoutBraces)}, {"title", t.title}, {"template", t.id}};
 }
 } // namespace
 
@@ -276,7 +277,8 @@ void MarketsScreen::fold_into_three_groups() {
         l.rows = std::max(12, max_row(l.items));
         const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
         settings.set(layout_key(id), layout_codec::encode(l), "markets");
-        mine.append(QJsonObject{{"id", id}, {"title", QStringLiteral("MY PANELS")}, {"template", QStringLiteral("blank")}});
+        mine.append(
+            QJsonObject{{"id", id}, {"title", QStringLiteral("MY PANELS")}, {"template", QStringLiteral("blank")}});
     }
     write_mine(mine);
 
@@ -311,8 +313,7 @@ void MarketsScreen::load_pages() {
     migrate_pages();
     for (const auto& v : read_mine()) {
         const QJsonObject o = v.toObject();
-        PageDef d{o.value("id").toString(), o.value("title").toString(), o.value("template").toString(),
-                  PageDef::Mine};
+        PageDef d{o.value("id").toString(), o.value("title").toString(), o.value("template").toString(), PageDef::Mine};
         if (!d.id.isEmpty() && !d.title.isEmpty() && !is_market_page(d.id) &&
             !d.id.startsWith(QLatin1String("futures:")))
             pages_.append(d);
@@ -419,8 +420,8 @@ void MarketsScreen::show_add_menu() {
         if (i == mine_count() || (i > mine_count() && pages_[i].kind != pages_[i - 1].kind))
             copy->addSeparator();
         const QString id = pages_[i].id;
-        const QString text = pages_[i].kind == PageDef::Futures ? QStringLiteral("FUTURES ▸ ") + pages_[i].title
-                                                                 : pages_[i].title;
+        const QString text =
+            pages_[i].kind == PageDef::Futures ? QStringLiteral("FUTURES ▸ ") + pages_[i].title : pages_[i].title;
         connect(copy->addAction(QString(text).replace(QLatin1Char('&'), QStringLiteral("&&"))), &QAction::triggered,
                 this, [this, id]() { duplicate_screen(index_of(id)); });
     }
@@ -434,7 +435,8 @@ void MarketsScreen::show_mine_menu(int index, const QPoint& global) {
     if (index < 0 || index >= pages_.size() || pages_[index].kind != PageDef::Mine)
         return;
     QMenu menu(this);
-    connect(menu.addAction(QStringLiteral("Rename…")), &QAction::triggered, this, [this, index]() { rename_screen(index); });
+    connect(menu.addAction(QStringLiteral("Rename…")), &QAction::triggered, this,
+            [this, index]() { rename_screen(index); });
     connect(menu.addAction(QStringLiteral("Duplicate")), &QAction::triggered, this,
             [this, index]() { duplicate_screen(index); });
     auto* left = menu.addAction(QStringLiteral("Move left"));
@@ -444,7 +446,8 @@ void MarketsScreen::show_mine_menu(int index, const QPoint& global) {
     right->setEnabled(index + 1 < mine_count());
     connect(right, &QAction::triggered, this, [this, index]() { move_screen(index, +1); });
     menu.addSeparator();
-    connect(menu.addAction(QStringLiteral("Delete")), &QAction::triggered, this, [this, index]() { delete_screen(index); });
+    connect(menu.addAction(QStringLiteral("Delete")), &QAction::triggered, this,
+            [this, index]() { delete_screen(index); });
     menu.exec(global);
 }
 
@@ -469,8 +472,9 @@ void MarketsScreen::duplicate_screen(int index) {
         it.instance_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const auto& src = pages_[index];
     const QString title = src.kind == PageDef::Mine ? src.title + QStringLiteral(" 2")
-                          : src.kind == PageDef::Futures ? QStringLiteral("MY ") + src.title + QStringLiteral(" FUTURES")
-                                                         : QStringLiteral("MY ") + src.title;
+                          : src.kind == PageDef::Futures
+                              ? QStringLiteral("MY ") + src.title + QStringLiteral(" FUTURES")
+                              : QStringLiteral("MY ") + src.title;
     // A copy of a market / FUTURES page resets to that page's default.
     add_mine(title, src.tmpl, &layout);
 }
@@ -708,8 +712,9 @@ QWidget* MarketsScreen::build_header_bar() {
     connect(reset_btn_, &QPushButton::clicked, this, [this]() {
         if (current_ < 0)
             return;
-        if (QMessageBox::question(this, QStringLiteral("Reset page"),
-                                  QStringLiteral("Reset “%1” to its default arrangement?").arg(pages_[current_].title)) ==
+        if (QMessageBox::question(
+                this, QStringLiteral("Reset page"),
+                QStringLiteral("Reset “%1” to its default arrangement?").arg(pages_[current_].title)) ==
             QMessageBox::Yes)
             ensure_page(current_)->reset_layout();
     });

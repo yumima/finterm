@@ -18,7 +18,7 @@ namespace finterm::services::futures {
 namespace {
 /// A curve not asked for this long has nothing on screen: stop its tape.
 constexpr qint64 kActiveMs = 5 * 60'000;
-}
+} // namespace
 
 FuturesHub& FuturesHub::instance() {
     static FuturesHub h;
@@ -255,15 +255,16 @@ void FuturesHub::refresh_spread(const QString& near_sym, const QString& far_sym)
         return;
     running_.insert(key);
     QPointer<FuturesHub> self = this;
-    fetch_spread_history(near_sym, far_sym, this, [self, near_sym, far_sym, key](bool ok, SpreadHistory h, QString err) {
-        if (!self)
-            return;
-        self->running_.remove(key);
-        if (!ok)
-            datahub::DataHub::instance().publish_error(spread_topic(near_sym, far_sym), err);
-        else
-            datahub::DataHub::instance().publish(spread_topic(near_sym, far_sym), QVariant::fromValue(h));
-    });
+    fetch_spread_history(
+        near_sym, far_sym, this, [self, near_sym, far_sym, key](bool ok, SpreadHistory h, QString err) {
+            if (!self)
+                return;
+            self->running_.remove(key);
+            if (!ok)
+                datahub::DataHub::instance().publish_error(spread_topic(near_sym, far_sym), err);
+            else
+                datahub::DataHub::instance().publish(spread_topic(near_sym, far_sym), QVariant::fromValue(h));
+        });
 }
 
 } // namespace finterm::services::futures

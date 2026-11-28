@@ -17,7 +17,6 @@ class RelationshipPanel : public QWidget {
   private:
     void build_ui();
     QWidget* build_node_card(const finterm::services::geo::RelationshipNode& node, QWidget* parent);
-
 };
 
 } // namespace finterm::screens

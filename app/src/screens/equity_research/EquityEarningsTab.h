@@ -91,12 +91,12 @@ class EquityEarningsTab : public QWidget {
     QLabel* next_yoy_ = nullptr;
     QLabel* next_analysts_ = nullptr;
     QLabel* headline_ = nullptr;
-    EarningsCallAudio* audio_ = nullptr; // ▶ LISTEN, after the title
-    QLabel* next_links_ = nullptr;             // CALL · 17 NOV ↗ · RELEASE · 17 NOV ↗
-    QPushButton* refresh_btn_ = nullptr;       // ↻ update now
+    EarningsCallAudio* audio_ = nullptr;         // ▶ LISTEN, after the title
+    QLabel* next_links_ = nullptr;               // CALL · 17 NOV ↗ · RELEASE · 17 NOV ↗
+    QPushButton* refresh_btn_ = nullptr;         // ↻ update now
     EarningsCallWebPanel* call_panel_ = nullptr; // the host's player, under the header
-    QDate links_target_;           // the print the links are about
-    QString links_key_;            // its QueryStore key, to drop when the print changes
+    QDate links_target_;                         // the print the links are about
+    QString links_key_;                          // its QueryStore key, to drop when the print changes
 
     // 1 · Will they beat?
     QLabel* beat_value_ = nullptr;

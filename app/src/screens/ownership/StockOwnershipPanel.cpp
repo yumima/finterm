@@ -1,4 +1,3 @@
-#include "ui/VisibleRefresh.h"
 #include "screens/ownership/StockOwnershipPanel.h"
 
 #include "screens/ownership/FirmDetailPanel.h"
@@ -8,8 +7,9 @@
 #include "screens/ownership/OwnershipUi.h"
 #include "screens/ownership/ShortInterestPanel.h"
 #include "services/ownership/OwnershipService.h"
+#include "ui/VisibleRefresh.h"
+#include "ui/widgets/RememberedSplitter.h"
 
-#include <QTimer>
 #include <QAbstractScrollArea>
 #include <QCoreApplication>
 #include <QHBoxLayout>
@@ -18,8 +18,8 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSplitter>
-#include "ui/widgets/RememberedSplitter.h"
 #include <QStackedWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 

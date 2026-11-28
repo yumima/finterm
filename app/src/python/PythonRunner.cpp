@@ -2,15 +2,14 @@
 
 #include "core/config/AppIdentity.h"
 #include "core/config/AppPaths.h"
-#include "core/util/AppLifecycle.h"
 #include "core/keys/CredentialCatalogue.h"
 #include "core/logging/Logger.h"
+#include "core/util/AppLifecycle.h"
 #include "python/PythonSetupManager.h"
 #include "storage/secure/SecureStorage.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QSettings>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -21,6 +20,7 @@
 #include <QLatin1String>
 #include <QPointer>
 #include <QProcessEnvironment>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QStringList>
 #include <QTemporaryFile>
@@ -661,72 +661,73 @@ void PythonRunner::start_next() {
         auto done = std::make_shared<bool>(false);
         const QString script_name = req.script;
 
-        connect(
-            proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
-            [this, proc, shared_cb, done, script_name, is_code, temp_file, slots_held](int exit_code, QProcess::ExitStatus status) {
-                if (*done)
-                    return; // it never started: errorOccurred answered
-                *done = true;
-                const int timed_out_s = proc->property("timed_out_s").toInt();
+        connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+                [this, proc, shared_cb, done, script_name, is_code, temp_file,
+                 slots_held](int exit_code, QProcess::ExitStatus status) {
+                    if (*done)
+                        return; // it never started: errorOccurred answered
+                    *done = true;
+                    const int timed_out_s = proc->property("timed_out_s").toInt();
 
-                // Collect any remaining buffered data
-                auto& bufs = proc_buffers_[proc];
-                bufs.stdout_buf.append(proc->readAllStandardOutput());
-                bufs.stderr_buf.append(proc->readAllStandardError());
+                    // Collect any remaining buffered data
+                    auto& bufs = proc_buffers_[proc];
+                    bufs.stdout_buf.append(proc->readAllStandardOutput());
+                    bufs.stderr_buf.append(proc->readAllStandardError());
 
-                const qint64 duration_ms = bufs.start_ms > 0 ? QDateTime::currentMSecsSinceEpoch() - bufs.start_ms : 0;
+                    const qint64 duration_ms =
+                        bufs.start_ms > 0 ? QDateTime::currentMSecsSinceEpoch() - bufs.start_ms : 0;
 
-                // Stop the hard-timeout timer — process finished normally (or was killed).
-                if (bufs.timeout_timer) {
-                    bufs.timeout_timer->stop();
-                    bufs.timeout_timer->deleteLater();
-                }
+                    // Stop the hard-timeout timer — process finished normally (or was killed).
+                    if (bufs.timeout_timer) {
+                        bufs.timeout_timer->stop();
+                        bufs.timeout_timer->deleteLater();
+                    }
 
-                QString stdout_str = QString::fromUtf8(bufs.stdout_buf);
-                QString stderr_str = QString::fromUtf8(bufs.stderr_buf);
+                    QString stdout_str = QString::fromUtf8(bufs.stdout_buf);
+                    QString stderr_str = QString::fromUtf8(bufs.stderr_buf);
 
-                proc_buffers_.remove(proc);
-                proc->deleteLater();
+                    proc_buffers_.remove(proc);
+                    proc->deleteLater();
 
-                if (is_code && !temp_file.isEmpty())
-                    QFile::remove(temp_file);
+                    if (is_code && !temp_file.isEmpty())
+                        QFile::remove(temp_file);
 
-                PythonResult result;
-                result.exit_code = exit_code;
+                    PythonResult result;
+                    result.exit_code = exit_code;
 
-                if (is_code) {
-                    result.success = (exit_code == 0 && status == QProcess::NormalExit);
-                    result.output = std::move(stdout_str);
-                    result.error = std::move(stderr_str);
-                } else {
-                    QString json_out = extract_json(stdout_str);
-                    result.success = (exit_code == 0 && status == QProcess::NormalExit && !json_out.isEmpty());
-                    result.output = json_out.isEmpty() ? std::move(stdout_str) : std::move(json_out);
-                    result.error = std::move(stderr_str);
-                }
+                    if (is_code) {
+                        result.success = (exit_code == 0 && status == QProcess::NormalExit);
+                        result.output = std::move(stdout_str);
+                        result.error = std::move(stderr_str);
+                    } else {
+                        QString json_out = extract_json(stdout_str);
+                        result.success = (exit_code == 0 && status == QProcess::NormalExit && !json_out.isEmpty());
+                        result.output = json_out.isEmpty() ? std::move(stdout_str) : std::move(json_out);
+                        result.error = std::move(stderr_str);
+                    }
 
-                // What ended it goes first; what it had printed is still there.
-                const QString ended_by = timed_out_s > 0 ? QString("No answer after %1 s").arg(timed_out_s)
-                                         : status != QProcess::NormalExit
-                                             ? QStringLiteral("Process error: %1").arg(proc->errorString())
-                                             : QString();
-                if (!ended_by.isEmpty())
-                    result.error = result.error.isEmpty() ? ended_by : ended_by + '\n' + result.error;
+                    // What ended it goes first; what it had printed is still there.
+                    const QString ended_by = timed_out_s > 0 ? QString("No answer after %1 s").arg(timed_out_s)
+                                             : status != QProcess::NormalExit
+                                                 ? QStringLiteral("Process error: %1").arg(proc->errorString())
+                                                 : QString();
+                    if (!ended_by.isEmpty())
+                        result.error = result.error.isEmpty() ? ended_by : ended_by + '\n' + result.error;
 
-                if (!result.success && !is_code) {
-                    LOG_ERROR("Python", QString("Script %1 failed in %2ms (exit=%3): %4")
-                                            .arg(script_name)
-                                            .arg(duration_ms)
-                                            .arg(exit_code)
-                                            .arg(result.error.left(200)));
-                } else if (!is_code) {
-                    LOG_DEBUG("Python", QString("Script %1 finished in %2ms").arg(script_name).arg(duration_ms));
-                }
+                    if (!result.success && !is_code) {
+                        LOG_ERROR("Python", QString("Script %1 failed in %2ms (exit=%3): %4")
+                                                .arg(script_name)
+                                                .arg(duration_ms)
+                                                .arg(exit_code)
+                                                .arg(result.error.left(200)));
+                    } else if (!is_code) {
+                        LOG_DEBUG("Python", QString("Script %1 finished in %2ms").arg(script_name).arg(duration_ms));
+                    }
 
-                (*shared_cb)(std::move(result));
-                --*slots_held;
-                start_next();
-            });
+                    (*shared_cb)(std::move(result));
+                    --*slots_held;
+                    start_next();
+                });
 
         connect(proc, &QProcess::errorOccurred, this,
                 [this, proc, shared_cb, done, is_code, temp_file, slots_held](QProcess::ProcessError error) {
@@ -756,8 +757,15 @@ void PythonRunner::start_next() {
         const bool in_lane = slots_held == &interactive_active_;
         LOG_INFO("Python", QString("Running (%1/%2 active, %3 queued%4): %5 %6")
                                .arg(*slots_held)
-                               .arg(in_job ? kJobLanes : in_code ? kCodeLanes : in_lane ? kInteractiveLanes : max_concurrent_)
-                               .arg((in_job ? job_queue_ : in_code ? code_queue_ : in_lane ? interactive_queue_ : queue_).size())
+                               .arg(in_job    ? kJobLanes
+                                    : in_code ? kCodeLanes
+                                    : in_lane ? kInteractiveLanes
+                                              : max_concurrent_)
+                               .arg((in_job    ? job_queue_
+                                     : in_code ? code_queue_
+                                     : in_lane ? interactive_queue_
+                                               : queue_)
+                                        .size())
                                .arg(in_job    ? QStringLiteral(", job lane")
                                     : in_code ? QStringLiteral(", user code")
                                     : in_lane ? QStringLiteral(", interactive lane")

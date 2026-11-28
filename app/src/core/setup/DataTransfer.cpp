@@ -232,8 +232,9 @@ QString unpack(const Where& w, const QString& file, const QString& into, bool ma
     const qsizetype manifest_at = names.indexOf(QStringLiteral("manifest.json"));
     if (manifest_at < 0)
         return QStringLiteral("not a finterm data file (no manifest)");
-    if (std::none_of(names.begin(), names.end(),
-                     [](const QString& n) { return n == QLatin1String("user") || n.startsWith(QLatin1String("user/")); }))
+    if (std::none_of(names.begin(), names.end(), [](const QString& n) {
+            return n == QLatin1String("user") || n.startsWith(QLatin1String("user/"));
+        }))
         return QStringLiteral("the file holds no data");
     QStringList xargs{QStringLiteral("-xzf"), file, QStringLiteral("-C"), into};
     if (manifest_only)
@@ -318,8 +319,8 @@ Result export_to(const Where& w, const QString& file) {
             return r;
         }
     if (QFileInfo(user).isDir())
-        if (const QString err = stage_tree(user, QDir(staging).filePath(QStringLiteral("user")), QStringLiteral("user/"),
-                                           dbs, QStringLiteral("data"));
+        if (const QString err = stage_tree(user, QDir(staging).filePath(QStringLiteral("user")),
+                                           QStringLiteral("user/"), dbs, QStringLiteral("data"));
             !err.isEmpty()) {
             r.error = err;
             return r;
@@ -354,8 +355,8 @@ Result export_to(const Where& w, const QString& file) {
     // Written beside its place first: a failed export leaves no half file.
     const QString part = file + QStringLiteral(".part");
     QFile::remove(part);
-    if (const QString err = tar({QStringLiteral("-czf"), part, QStringLiteral("-C"), staging, QStringLiteral("manifest.json"),
-                                 QStringLiteral("user")});
+    if (const QString err = tar({QStringLiteral("-czf"), part, QStringLiteral("-C"), staging,
+                                 QStringLiteral("manifest.json"), QStringLiteral("user")});
         !err.isEmpty()) {
         QFile::remove(part);
         r.error = err;
@@ -388,8 +389,9 @@ QString schedule_import(const Where& w, const QString& file) {
     // (The caller has checked the file — check_archive, off the GUI thread;
     // the import checks it again when it runs.)
     QDir().mkpath(w.profile_root);
-    if (!write_json(marker_path(w), QJsonObject{{QStringLiteral("file"), QFileInfo(file).absoluteFilePath()},
-                                                {QStringLiteral("at"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}}))
+    if (!write_json(marker_path(w),
+                    QJsonObject{{QStringLiteral("file"), QFileInfo(file).absoluteFilePath()},
+                                {QStringLiteral("at"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}}))
         return QStringLiteral("could not write %1").arg(QDir::toNativeSeparators(marker_path(w)));
     return {};
 }
@@ -408,28 +410,30 @@ Result import_now(const Where& w, const QString& file) {
         return r;
     }
     // The current personal data goes aside, as Start fresh moves it.
-    r.backup_dir = unique_dir(QDir(w.backup_root)
-                       .filePath(QStringLiteral("pre-import-%1%2")
-                                     .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")),
-                                          w.profile == QLatin1String("default") ? QString()
-                                                                                : QStringLiteral("-") + w.profile)));
+    r.backup_dir = unique_dir(
+        QDir(w.backup_root)
+            .filePath(QStringLiteral("pre-import-%1%2")
+                          .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")),
+                               w.profile == QLatin1String("default") ? QString() : QStringLiteral("-") + w.profile)));
     QStringList moved;
     const auto put_back = [&]() {
         for (const QString& sub : moved)
             QFile::rename(QDir(r.backup_dir).filePath(sub), QDir(w.profile_root).filePath(sub));
     };
-    for (const QString& sub : {QStringLiteral("user"), QStringLiteral("data"), QStringLiteral("files"),
-                               QStringLiteral("workspaces")}) {
+    for (const QString& sub :
+         {QStringLiteral("user"), QStringLiteral("data"), QStringLiteral("files"), QStringLiteral("workspaces")}) {
         const QString from = QDir(w.profile_root).filePath(sub);
         if (!QFileInfo(from).isDir())
             continue;
         if (moved.isEmpty() && !make_private_dir(w.backup_root, r.backup_dir)) {
-            r.error = QStringLiteral("could not create the backup folder %1").arg(QDir::toNativeSeparators(r.backup_dir));
+            r.error =
+                QStringLiteral("could not create the backup folder %1").arg(QDir::toNativeSeparators(r.backup_dir));
             return r;
         }
         if (!QFile::rename(from, QDir(r.backup_dir).filePath(sub))) {
             put_back();
-            r.error = QStringLiteral("could not move %1 aside (is another finterm running?)").arg(QDir::toNativeSeparators(from));
+            r.error = QStringLiteral("could not move %1 aside (is another finterm running?)")
+                          .arg(QDir::toNativeSeparators(from));
             return r;
         }
         moved << sub;
@@ -439,7 +443,8 @@ Result import_now(const Where& w, const QString& file) {
     const QString stamp = QDir(w.profile_root).filePath(QStringLiteral("data-version.json"));
     if (QFileInfo::exists(stamp)) {
         if (moved.isEmpty() && !make_private_dir(w.backup_root, r.backup_dir)) {
-            r.error = QStringLiteral("could not create the backup folder %1").arg(QDir::toNativeSeparators(r.backup_dir));
+            r.error =
+                QStringLiteral("could not create the backup folder %1").arg(QDir::toNativeSeparators(r.backup_dir));
             return r;
         }
         if (!QFile::rename(stamp, QDir(r.backup_dir).filePath(QStringLiteral("data-version.json")))) {
@@ -460,7 +465,8 @@ Result import_now(const Where& w, const QString& file) {
     QFile::setPermissions(QDir(w.profile_root).filePath(QStringLiteral("user")),
                           QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
 #endif
-    r.databases = read_json(tmp.filePath(QStringLiteral("manifest.json"))).value(QStringLiteral("databases")).toArray().size();
+    r.databases =
+        read_json(tmp.filePath(QStringLiteral("manifest.json"))).value(QStringLiteral("databases")).toArray().size();
     r.ok = true;
     r.file = file;
     LOG_INFO("DataTransfer", QString("Imported %1 account(s) from %2; the data it replaced is in %3")

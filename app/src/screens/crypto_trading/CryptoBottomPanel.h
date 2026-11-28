@@ -82,7 +82,6 @@ class CryptoBottomPanel : public QWidget {
     // New widgets
     CryptoTimeSales* time_sales_ = nullptr;
     CryptoDepthChart* depth_chart_ = nullptr;
-
 };
 
 } // namespace finterm::screens::crypto

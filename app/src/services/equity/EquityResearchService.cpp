@@ -61,8 +61,6 @@ double num(const QJsonObject& o, const char* key) {
     return o.value(QLatin1String(key)).toDouble(std::numeric_limits<double>::quiet_NaN());
 }
 
-
-
 } // namespace
 
 // ── Singleton ─────────────────────────────────────────────────────────────────
@@ -344,13 +342,13 @@ void EquityResearchService::subscribe_financials(QObject* owner, const QString& 
         return;
     const QString key = "equity:financials:" + symbol;
     auto fetcher = [this, symbol](query::QueryStore::Resolver resolve, query::QueryStore::Rejecter reject) {
-        read_financials(symbol, [resolve, reject](bool ok, const FinancialsData& d, const QString& err,
-                                                  const QDateTime& as_of) {
-            if (ok)
-                resolve(QVariant::fromValue(d), as_of);
-            else
-                reject(err);
-        });
+        read_financials(
+            symbol, [resolve, reject](bool ok, const FinancialsData& d, const QString& err, const QDateTime& as_of) {
+                if (ok)
+                    resolve(QVariant::fromValue(d), as_of);
+                else
+                    reject(err);
+            });
     };
     query::QueryStore::instance().subscribe(owner, key, kFinancialsTtlSec, kFinancialsTtlSec * 4, std::move(cb),
                                             std::move(fetcher));
@@ -361,13 +359,14 @@ void EquityResearchService::subscribe_news(QObject* owner, const QString& symbol
         return;
     const QString key = "equity:news:" + symbol;
     auto fetcher = [this, symbol](query::QueryStore::Resolver resolve, query::QueryStore::Rejecter reject) {
-        read_news(symbol, 20, [resolve, reject](bool ok, const QVector<NewsArticle>& articles, const QString& err,
-                                                const QDateTime& as_of) {
-            if (ok)
-                resolve(QVariant::fromValue(articles), as_of);
-            else
-                reject(err);
-        });
+        read_news(symbol, 20,
+                  [resolve, reject](bool ok, const QVector<NewsArticle>& articles, const QString& err,
+                                    const QDateTime& as_of) {
+                      if (ok)
+                          resolve(QVariant::fromValue(articles), as_of);
+                      else
+                          reject(err);
+                  });
     };
     query::QueryStore::instance().subscribe(owner, key, kNewsTtlSec, kNewsTtlSec * 5, std::move(cb),
                                             std::move(fetcher));
@@ -499,8 +498,7 @@ void EquityResearchService::prefetch_historical(const QString& symbol, const QSt
 }
 
 void EquityResearchService::read_info(
-    const QString& symbol,
-    std::function<void(const StockInfo&, const services::MarketDataService::InfoReply&)> done) {
+    const QString& symbol, std::function<void(const StockInfo&, const services::MarketDataService::InfoReply&)> done) {
     // The app's one company-info read (MarketDataService::fetch_info_raw:
     // one cache, coalesced, one retry on a daemon timeout).
     QPointer<EquityResearchService> self = this;
@@ -1564,8 +1562,8 @@ void EquityResearchService::subscribe_earnings_analysis(QObject* owner, const QS
                     kEarningsAnalysisTtlSec, "equity");
                 const auto a = parse_earnings_analysis(result);
                 // EVENT-STAMP: the daemon's upstream fetch instant.
-                const QDateTime upstream = a.as_of > 0 ? QDateTime::fromSecsSinceEpoch(a.as_of)
-                                                       : QDateTime::currentDateTimeUtc();
+                const QDateTime upstream =
+                    a.as_of > 0 ? QDateTime::fromSecsSinceEpoch(a.as_of) : QDateTime::currentDateTimeUtc();
                 note_earnings(symbol, a, upstream);
                 resolve(QVariant::fromValue(a));
             },
@@ -1677,7 +1675,9 @@ void EquityResearchService::on_earnings_due(const QString& symbol) {
                 return;
             if (ok && !r.contains("error")) {
                 if (r.value("filed").toBool()) {
-                    LOG_INFO("Earnings", QString("%1: %2 release is on EDGAR — refreshing").arg(symbol, print.toString(Qt::ISODate)));
+                    LOG_INFO(
+                        "Earnings",
+                        QString("%1: %2 release is on EDGAR — refreshing").arg(symbol, print.toString(Qt::ISODate)));
                     jt->release_seen = print;
                     refresh_earnings(symbol);
                     return;
@@ -1815,8 +1815,8 @@ void EquityResearchService::subscribe_earnings_links(QObject* owner, const QStri
             },
             60'000);
     };
-    query::QueryStore::instance().subscribe(owner, key, kEarningsLinksTtlSec, kEarningsLinksTtlSec * 2,
-                                            std::move(cb), std::move(fetcher));
+    query::QueryStore::instance().subscribe(owner, key, kEarningsLinksTtlSec, kEarningsLinksTtlSec * 2, std::move(cb),
+                                            std::move(fetcher));
 }
 
 } // namespace finterm::services::equity

@@ -168,8 +168,7 @@ void touch(const QString& path) {
 
 QString resolve_root() {
     const QString cur = current_root();
-    if (QFileInfo::exists(cur + kMovedMarker) ||
-        (is_data_root(cur) && !QFileInfo::exists(cur + kMovePending)))
+    if (QFileInfo::exists(cur + kMovedMarker) || (is_data_root(cur) && !QFileInfo::exists(cur + kMovePending)))
         return cur;
     const QString old = legacy_root();
     return QFileInfo(old).isDir() ? old : cur;

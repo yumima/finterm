@@ -2,7 +2,6 @@
 
 #include "screens/social/BuildProgress.h"
 #include "screens/social/UserSymbols.h"
-
 #include "services/social/SocialBackend.h"
 #include "ui/theme/Theme.h"
 
@@ -35,13 +34,16 @@ struct Opt {
     const char* tip;
 };
 const Opt kTopics[] = {
-    {"summary", "At a glance", "The market stance with its record since 1990, the past week and the week ahead in a line each"},
-    {"macro", "Markets and economy", "Rates, dollar, oil, GDP, inflation and jobs with their trend; the week's US releases ahead"},
+    {"summary", "At a glance",
+     "The market stance with its record since 1990, the past week and the week ahead in a line each"},
+    {"macro", "Markets and economy",
+     "Rates, dollar, oil, GDP, inflation and jobs with their trend; the week's US releases ahead"},
     {"insider", "Insider buying", "Companies where two or more insiders bought on the open market (SEC Form 4)"},
     {"funds", "Fund moves", "What institutions added and trimmed, net by stock (SEC 13F)"},
     {"screens", "Screen leaders", "The first names of each of finterm's screens, with each screen's own record"},
     {"earnings", "Earnings ahead", "Large companies expected to report in the next 7 days, confirmed by SEC filings"},
-    {"ipo_priced", "IPOs priced this week", "Each IPO of the past 7 days: date, price, size, first-day return, return since"},
+    {"ipo_priced", "IPOs priced this week",
+     "Each IPO of the past 7 days: date, price, size, first-day return, return since"},
     {"ipo_ahead", "IPOs next week", "IPOs expected to price in the next 7 days: date, price range, shares, size"},
     {"lockups", "Lock-ups ending", "Lock-ups ending in the next 7 days, confirmed by the final prospectus"},
     {"mine", "Your holdings (private)",
@@ -55,7 +57,8 @@ const Opt kPlatforms[] = {
 
 QString cap(const QString& s) {
     return QStringLiteral("color:%1;font-weight:700;letter-spacing:1px;font-size:11px;padding-top:8px;")
-        .arg(ui::colors::TEXT_SECONDARY()) + s;
+               .arg(ui::colors::TEXT_SECONDARY()) +
+           s;
 }
 
 QLabel* caption(const QString& text) {
@@ -94,8 +97,9 @@ WeeklyBriefPanel::WeeklyBriefPanel(QWidget* parent) : QWidget(parent) {
     connect(generate_btn_, &QPushButton::clicked, this, [this]() { generate(false); });
     review_btn_ = new QPushButton(QStringLiteral("Review"));
     review_btn_->setToolTip(QStringLiteral("Read, correct, schedule or publish the brief"));
-    connect(review_btn_, &QPushButton::clicked, this,
-            [this]() { emit open_beside(QStringLiteral("social"), {{QStringLiteral("tab"), QStringLiteral("briefs")}}); });
+    connect(review_btn_, &QPushButton::clicked, this, [this]() {
+        emit open_beside(QStringLiteral("social"), {{QStringLiteral("tab"), QStringLiteral("briefs")}});
+    });
     post_btn_ = new QPushButton(QStringLiteral("Post"));
     post_btn_->setToolTip(QStringLiteral("Post to the platforms ticked below; a draft is published first"));
     connect(post_btn_, &QPushButton::clicked, this, &WeeklyBriefPanel::post);
@@ -151,8 +155,9 @@ WeeklyBriefPanel::WeeklyBriefPanel(QWidget* parent) : QWidget(parent) {
     auto* connect_btn = new QPushButton(QStringLiteral("Connect accounts ▸"));
     connect_btn->setToolTip(QStringLiteral("Sign a platform in (X's PIN, a Bluesky app password, Mastodon's code) — "
                                            "beside this drawer"));
-    connect(connect_btn, &QPushButton::clicked, this,
-            [this]() { emit open_beside(QStringLiteral("social"), {{QStringLiteral("tab"), QStringLiteral("channels")}}); });
+    connect(connect_btn, &QPushButton::clicked, this, [this]() {
+        emit open_beside(QStringLiteral("social"), {{QStringLiteral("tab"), QStringLiteral("channels")}});
+    });
     v->addWidget(connect_btn, 0, Qt::AlignLeft);
 
     v->addWidget(caption(QStringLiteral("EVERY SUNDAY 09:00")));
@@ -225,16 +230,17 @@ void WeeklyBriefPanel::refresh() {
         return;
     refresh_inflight_ = true;
     QPointer<WeeklyBriefPanel> self = this;
-    call_backend(this, QStringLiteral("drafts"), {}, kTickMs, [self](const QJsonObject& o, const QString& err, Outcome) {
-        if (!self)
-            return;
-        self->refresh_inflight_ = false;
-        if (err.isEmpty()) {
-            self->drafts_ = o;
-            self->follow_build();
-        }
-        self->render();
-    });
+    call_backend(this, QStringLiteral("drafts"), {}, kTickMs,
+                 [self](const QJsonObject& o, const QString& err, Outcome) {
+                     if (!self)
+                         return;
+                     self->refresh_inflight_ = false;
+                     if (err.isEmpty()) {
+                         self->drafts_ = o;
+                         self->follow_build();
+                     }
+                     self->render();
+                 });
 }
 
 QJsonObject WeeklyBriefPanel::current_weekly() const {
@@ -296,16 +302,16 @@ void WeeklyBriefPanel::render() {
         lines << QStringLiteral("No brief yet this week.");
     } else {
         const QString key = d.value("key").toString(d.value("title").toString());
-        QString state = st == QLatin1String("building")    ? QStringLiteral("being built…")
-                        : st == QLatin1String("published") ? QStringLiteral("<span style='color:%1'>published</span>")
-                                                                 .arg(ui::colors::POSITIVE())
-                        : st == QLatin1String("failed")    ? QStringLiteral("<span style='color:%1'>build failed</span>")
-                                                              .arg(ui::colors::NEGATIVE())
+        QString state = st == QLatin1String("building") ? QStringLiteral("being built…")
+                        : st == QLatin1String("published")
+                            ? QStringLiteral("<span style='color:%1'>published</span>").arg(ui::colors::POSITIVE())
+                        : st == QLatin1String("failed")
+                            ? QStringLiteral("<span style='color:%1'>build failed</span>").arg(ui::colors::NEGATIVE())
                         : !d.value("schedule_at").toString().isEmpty()
-                            ? QStringLiteral("scheduled %1").arg(QDateTime::fromString(d.value("schedule_at").toString(),
-                                                                                       Qt::ISODate)
-                                                                     .toLocalTime()
-                                                                     .toString(QStringLiteral("ddd d MMM HH:mm")))
+                            ? QStringLiteral("scheduled %1")
+                                  .arg(QDateTime::fromString(d.value("schedule_at").toString(), Qt::ISODate)
+                                           .toLocalTime()
+                                           .toString(QStringLiteral("ddd d MMM HH:mm")))
                             : QStringLiteral("draft ready for review");
         lines << QStringLiteral("<b>%1</b> · %2").arg(key.toHtmlEscaped(), state);
         if (!d.value("published_at").toString().isEmpty() && !d.value("url").toString().isEmpty())
@@ -327,7 +333,8 @@ void WeeklyBriefPanel::render() {
             else if (d.value("post_to").toArray().contains(k))
                 where << QStringLiteral("%1 (when live)").arg(QString::fromUtf8(p.label));
         }
-        lines << (where.isEmpty() ? QStringLiteral("Not posted anywhere.") : QStringLiteral("Posted: ") + where.join(" · "));
+        lines << (where.isEmpty() ? QStringLiteral("Not posted anywhere.")
+                                  : QStringLiteral("Posted: ") + where.join(" · "));
         if (!d.value("note").toString().isEmpty())
             lines << QStringLiteral("<span style='color:%1'>%2</span>")
                          .arg(ui::colors::WARNING(), d.value("note").toString().toHtmlEscaped());
@@ -379,8 +386,8 @@ void WeeklyBriefPanel::save_settings() {
                      if (!self)
                          return;
                      if (!err.isEmpty()) {
-                         self->status_->setText(
-                             QStringLiteral("<span style='color:%1'>%2</span>").arg(ui::colors::NEGATIVE(), err.toHtmlEscaped()));
+                         self->status_->setText(QStringLiteral("<span style='color:%1'>%2</span>")
+                                                    .arg(ui::colors::NEGATIVE(), err.toHtmlEscaped()));
                          self->render(); // back to what is stored
                          return;
                      }
@@ -423,8 +430,9 @@ void WeeklyBriefPanel::cancel_build() {
 }
 
 void WeeklyBriefPanel::say(const QString& text, const QString& colour) {
-    status_->setText(colour.isEmpty() ? text.toHtmlEscaped()
-                                      : QStringLiteral("<span style='color:%1'>%2</span>").arg(colour, text.toHtmlEscaped()));
+    status_->setText(colour.isEmpty()
+                         ? text.toHtmlEscaped()
+                         : QStringLiteral("<span style='color:%1'>%2</span>").arg(colour, text.toHtmlEscaped()));
 }
 
 bool WeeklyBriefPanel::ask(const QString& title, const QString& question) {
@@ -435,7 +443,8 @@ void WeeklyBriefPanel::generate(bool force) {
     if (!start(QString()))
         return;
     QPointer<WeeklyBriefPanel> self = this;
-    call_backend(this, QStringLiteral("draft_build_weekly"), {{QStringLiteral("force"), force}, {QStringLiteral("symbols"), user_symbols()}}, kQuickMs,
+    call_backend(this, QStringLiteral("draft_build_weekly"),
+                 {{QStringLiteral("force"), force}, {QStringLiteral("symbols"), user_symbols()}}, kQuickMs,
                  [self](const QJsonObject& o, const QString& err, Outcome) {
                      if (!self)
                          return;
@@ -462,9 +471,8 @@ void WeeklyBriefPanel::generate(bool force) {
 
 void WeeklyBriefPanel::follow_build() {
     const QJsonObject d = current_weekly();
-    BuildWatch::instance().watch(d.value("state").toString() == QLatin1String("building")
-                                     ? d.value("progress_path").toString()
-                                     : QString());
+    BuildWatch::instance().watch(
+        d.value("state").toString() == QLatin1String("building") ? d.value("progress_path").toString() : QString());
 }
 
 void WeeklyBriefPanel::adopt(const QJsonObject& draft) {
@@ -517,11 +525,13 @@ void WeeklyBriefPanel::post() {
                           : QStringLiteral("Publish %1 and post it to %2?").arg(key, where);
     if (again)
         q = published ? QStringLiteral("%1 is already on %2. Post again?").arg(key, where)
-                      : QStringLiteral("Publish the new edition of %1 and post it to %2 again? (Waits for the page.)").arg(key, where);
+                      : QStringLiteral("Publish the new edition of %1 and post it to %2 again? (Waits for the page.)")
+                            .arg(key, where);
     if (incomplete)
         q += QStringLiteral("\n\nSome days of filings could not be read.");
     QPointer<WeeklyBriefPanel> self = this;
-    if (!ask(QStringLiteral("Post"), q) || !self || !start(published ? QStringLiteral("Posting…") : QStringLiteral("Publishing…")))
+    if (!ask(QStringLiteral("Post"), q) || !self ||
+        !start(published ? QStringLiteral("Posting…") : QStringLiteral("Publishing…")))
         return;
     call_backend(this, QStringLiteral("draft_post_now"),
                  {{QStringLiteral("id"), d.value("id").toString()},
@@ -546,7 +556,8 @@ void WeeklyBriefPanel::post() {
                      else if (bad.isEmpty())
                          self->say(QStringLiteral("Posted."));
                      else
-                         self->say(QStringLiteral("Not posted to ") + bad.join(QStringLiteral("; ")), ui::colors::NEGATIVE());
+                         self->say(QStringLiteral("Not posted to ") + bad.join(QStringLiteral("; ")),
+                                   ui::colors::NEGATIVE());
                      self->refresh();
                  });
 }

@@ -28,7 +28,6 @@ class RelationshipGraphScene : public QGraphicsScene {
     void center_card_clicked(const QString& ticker);
 
   private:
-
     QMap<QString, QPointF> node_positions_;
     QVector<RelNode*> nodes_;
     QTimer* sim_timer_ = nullptr;

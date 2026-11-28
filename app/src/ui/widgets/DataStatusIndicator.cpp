@@ -138,13 +138,13 @@ void DataStatusIndicator::fill_panel() {
         vl->addWidget(ds_text(title, colors::WARNING(), 12, true));
         vl->addWidget(ds_text(f.reason, colors::TEXT_PRIMARY(), 12));
         vl->addWidget(ds_text(QStringLiteral("What to do: ") + f.action, colors::TEXT_SECONDARY(), 11));
-        vl->addWidget(ds_text(QStringLiteral("Affected — ") + p.items.join(QStringLiteral(" · ")),
-                           colors::TEXT_SECONDARY(), 11));
+        vl->addWidget(
+            ds_text(QStringLiteral("Affected — ") + p.items.join(QStringLiteral(" · ")), colors::TEXT_SECONDARY(), 11));
         vl->addWidget(ds_text(QStringLiteral("Last at %1 · %2 failure%3")
-                               .arg(p.last.toString(QStringLiteral("HH:mm:ss")))
-                               .arg(p.count)
-                               .arg(p.count == 1 ? QString() : QStringLiteral("s")),
-                           colors::TEXT_TERTIARY(), 10));
+                                  .arg(p.last.toString(QStringLiteral("HH:mm:ss")))
+                                  .arg(p.count)
+                                  .arg(p.count == 1 ? QString() : QStringLiteral("s")),
+                              colors::TEXT_TERTIARY(), 10));
         if (!p.keys.isEmpty()) {
             auto* row = new QHBoxLayout;
             auto* retry = ds_link(QStringLiteral("Retry now"));
@@ -160,8 +160,7 @@ void DataStatusIndicator::fill_panel() {
         }
         panel_list_->addWidget(card);
         report << QStringLiteral("%1\n  %2\n  affected: %3\n  last: %4 (%5 failures)\n  reported: %6")
-                      .arg(title, f.reason, p.items.join(QStringLiteral("; ")),
-                           p.last.toString(Qt::ISODate))
+                      .arg(title, f.reason, p.items.join(QStringLiteral("; ")), p.last.toString(Qt::ISODate))
                       .arg(p.count)
                       .arg(f.raw.left(400));
     }
@@ -174,9 +173,9 @@ void DataStatusIndicator::fill_panel() {
         auto* copy = ds_link(QStringLiteral("Copy details"));
         copy->setToolTip(QStringLiteral("Copy what failed and the exact errors — to paste into a support request."));
         connect(copy, &QPushButton::clicked, this, [report, copy]() {
-            QApplication::clipboard()->setText(QStringLiteral("finterm %1 — data status\n\n")
-                                                   .arg(QCoreApplication::applicationVersion()) +
-                                               report.join(QStringLiteral("\n\n")));
+            QApplication::clipboard()->setText(
+                QStringLiteral("finterm %1 — data status\n\n").arg(QCoreApplication::applicationVersion()) +
+                report.join(QStringLiteral("\n\n")));
             copy->setText(QStringLiteral("Copied"));
         });
         row->addWidget(copy);

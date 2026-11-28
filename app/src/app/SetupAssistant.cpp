@@ -7,30 +7,30 @@
 #include "core/setup/DataTransfer.h"
 #include "core/setup/Install.h"
 #include "core/setup/SetupPaths.h"
-#include "services/updater/UpdateInstaller.h"
 #include "screens/settings/DataTransferDialog.h"
+#include "services/updater/UpdateInstaller.h"
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QEventLoop>
-#include <QFutureWatcher>
-#include <QProgressDialog>
-#include <QtConcurrent/QtConcurrentRun>
-#include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileDialog>
-#include <QSignalBlocker>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QMessageBox>
 #include <QProcess>
+#include <QProgressDialog>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <cstdio>
 
@@ -78,8 +78,7 @@ void log_install(const install::Result& r) {
         return;
     const QString when = QDateTime::currentDateTime().toString(Qt::ISODate);
     f.write(QStringLiteral("%1 %2 %3%4\n")
-                .arg(when, r.ok ? QStringLiteral("ok") : QStringLiteral("FAILED"),
-                     r.done.join(QStringLiteral("; ")),
+                .arg(when, r.ok ? QStringLiteral("ok") : QStringLiteral("FAILED"), r.done.join(QStringLiteral("; ")),
                      (r.error.isEmpty() ? QString() : QStringLiteral(" — ") + r.error) +
                          (r.warning.isEmpty() ? QString() : QStringLiteral(" — warning: ") + r.warning))
                 .toUtf8());
@@ -105,8 +104,9 @@ void eject_disk_image_later(const QString& package) {
     if (!package.startsWith(QLatin1String("/Volumes/")))
         return;
     const QString volume = package.section(QLatin1Char('/'), 0, 2);
-    QProcess::startDetached(QStringLiteral("/bin/sh"),
-                            {QStringLiteral("-c"), QStringLiteral("sleep 4; /usr/bin/hdiutil detach \"$0\" -quiet"), volume});
+    QProcess::startDetached(
+        QStringLiteral("/bin/sh"),
+        {QStringLiteral("-c"), QStringLiteral("sleep 4; /usr/bin/hdiutil detach \"$0\" -quiet"), volume});
 #else
     Q_UNUSED(package);
 #endif
@@ -135,39 +135,40 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
     const QString where = QDir::toNativeSeparators(st.path);
     QString title, text, primary;
     switch (st.found) {
-    case Found::Nothing:
-        title = QStringLiteral("Install finterm %1").arg(env.version);
-        text = QStringLiteral("finterm is not installed yet. Installing puts it in %1 and adds it to your "
-                              "applications.")
-                   .arg(where);
-        primary = QStringLiteral("Install");
-        break;
-    case Found::Unknown:
-        title = QStringLiteral("Replace the installed finterm?");
-        text = QStringLiteral("finterm is installed in %1, but its version can't be told (it was not installed by "
-                              "this installer). If it is newer than %2, replacing it means going back to an older "
-                              "version.")
-                   .arg(where, env.version);
-        primary = QStringLiteral("Replace It");
-        break;
-    case Found::Older:
-        title = QStringLiteral("Update finterm to %1").arg(env.version);
-        text = QStringLiteral("finterm %1 is installed in %2. Updating replaces it and keeps the version it replaces "
-                              "beside it.")
-                   .arg(st.version, where);
-        primary = QStringLiteral("Update");
-        break;
-    case Found::Same:
-        title = QStringLiteral("finterm %1 is installed").arg(env.version);
-        text = QStringLiteral("This version is already installed in %1.").arg(where);
-        primary = QStringLiteral("Open Installed");
-        break;
-    case Found::Newer:
-        title = QStringLiteral("A newer finterm is installed");
-        text = QStringLiteral("finterm %1 is installed in %2; this download is %3, which is older.")
-                   .arg(st.version, where, env.version);
-        primary = QStringLiteral("Open finterm %1").arg(st.version);
-        break;
+        case Found::Nothing:
+            title = QStringLiteral("Install finterm %1").arg(env.version);
+            text = QStringLiteral("finterm is not installed yet. Installing puts it in %1 and adds it to your "
+                                  "applications.")
+                       .arg(where);
+            primary = QStringLiteral("Install");
+            break;
+        case Found::Unknown:
+            title = QStringLiteral("Replace the installed finterm?");
+            text = QStringLiteral("finterm is installed in %1, but its version can't be told (it was not installed by "
+                                  "this installer). If it is newer than %2, replacing it means going back to an older "
+                                  "version.")
+                       .arg(where, env.version);
+            primary = QStringLiteral("Replace It");
+            break;
+        case Found::Older:
+            title = QStringLiteral("Update finterm to %1").arg(env.version);
+            text =
+                QStringLiteral("finterm %1 is installed in %2. Updating replaces it and keeps the version it replaces "
+                               "beside it.")
+                    .arg(st.version, where);
+            primary = QStringLiteral("Update");
+            break;
+        case Found::Same:
+            title = QStringLiteral("finterm %1 is installed").arg(env.version);
+            text = QStringLiteral("This version is already installed in %1.").arg(where);
+            primary = QStringLiteral("Open Installed");
+            break;
+        case Found::Newer:
+            title = QStringLiteral("A newer finterm is installed");
+            text = QStringLiteral("finterm %1 is installed in %2; this download is %3, which is older.")
+                       .arg(st.version, where, env.version);
+            primary = QStringLiteral("Open finterm %1").arg(st.version);
+            break;
     }
     if (running_now)
         text += QStringLiteral("\n\nfinterm is running now: quit it to use the installed version.");
@@ -340,43 +341,43 @@ bool offer(bool another_running) {
             QMessageBox::warning(nullptr, QStringLiteral("finterm"),
                                  QStringLiteral("Could not import %1: %2.").arg(a.import_file, err));
     switch (a.choice) {
-    case Choice::Quit:
-        return false;
-    case Choice::RunThis:
-        return true;
-    case Choice::OpenInstalled:
-        break;
-    case Choice::Install: {
-        install::Options opt;
-        opt.favourite = a.favourite;
-        opt.favourite_offered = a.favourite_offered;
-        opt.replace_unknown = true; // the user saw it can't be told, and chose Replace
-        // Copying a few hundred MB: off the GUI thread, behind a note.
-        QProgressDialog note(QStringLiteral("Installing finterm…"), QString(), 0, 0);
-        note.setWindowTitle(QStringLiteral("finterm"));
-        note.setCancelButton(nullptr);
-        note.setMinimumDuration(0);
-        note.show();
-        QFutureWatcher<install::Result> watcher;
-        QEventLoop loop;
-        QObject::connect(&watcher, &QFutureWatcher<install::Result>::finished, &loop, &QEventLoop::quit);
-        watcher.setFuture(QtConcurrent::run([env, opt] { return install::install(env, opt); }));
-        if (!watcher.isFinished())
-            loop.exec(QEventLoop::ExcludeUserInputEvents);
-        note.close();
-        const install::Result r = watcher.result();
-        log_install(r);
-        if (!r.ok) {
-            QMessageBox::warning(nullptr, QStringLiteral("finterm"),
-                                 QStringLiteral("finterm could not be installed: %1.\n\nThis copy runs instead.")
-                                     .arg(r.error));
+        case Choice::Quit:
+            return false;
+        case Choice::RunThis:
             return true;
+        case Choice::OpenInstalled:
+            break;
+        case Choice::Install: {
+            install::Options opt;
+            opt.favourite = a.favourite;
+            opt.favourite_offered = a.favourite_offered;
+            opt.replace_unknown = true; // the user saw it can't be told, and chose Replace
+            // Copying a few hundred MB: off the GUI thread, behind a note.
+            QProgressDialog note(QStringLiteral("Installing finterm…"), QString(), 0, 0);
+            note.setWindowTitle(QStringLiteral("finterm"));
+            note.setCancelButton(nullptr);
+            note.setMinimumDuration(0);
+            note.show();
+            QFutureWatcher<install::Result> watcher;
+            QEventLoop loop;
+            QObject::connect(&watcher, &QFutureWatcher<install::Result>::finished, &loop, &QEventLoop::quit);
+            watcher.setFuture(QtConcurrent::run([env, opt] { return install::install(env, opt); }));
+            if (!watcher.isFinished())
+                loop.exec(QEventLoop::ExcludeUserInputEvents);
+            note.close();
+            const install::Result r = watcher.result();
+            log_install(r);
+            if (!r.ok) {
+                QMessageBox::warning(
+                    nullptr, QStringLiteral("finterm"),
+                    QStringLiteral("finterm could not be installed: %1.\n\nThis copy runs instead.").arg(r.error));
+                return true;
+            }
+            if (!r.warning.isEmpty())
+                QMessageBox::warning(nullptr, QStringLiteral("finterm"),
+                                     QStringLiteral("finterm is installed, but: %1.").arg(r.warning));
+            break;
         }
-        if (!r.warning.isEmpty())
-            QMessageBox::warning(nullptr, QStringLiteral("finterm"),
-                                 QStringLiteral("finterm is installed, but: %1.").arg(r.warning));
-        break;
-    }
     }
     if (!install::launch_installed(st.path, profile_args())) {
         QMessageBox::warning(nullptr, QStringLiteral("finterm"),

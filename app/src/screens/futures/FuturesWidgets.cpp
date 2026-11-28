@@ -79,9 +79,8 @@ FuturesWidgetBase::FuturesWidgetBase(const QString& title, const QJsonObject& cf
     : BaseWidget(title, parent, ui::colors::AMBER()), base_title_(title) {
     FuturesHub::instance().ensure_registered_with_hub();
     setStyleSheet(stylesheet());
-    connect(this, &BaseWidget::refresh_requested, this, [this]() {
-        datahub::DataHub::instance().request(FuturesHub::curve_topic(root_), true);
-    });
+    connect(this, &BaseWidget::refresh_requested, this,
+            [this]() { datahub::DataHub::instance().request(FuturesHub::curve_topic(root_), true); });
     const QString r = cfg.value(QLatin1String("root")).toString();
     if (find_contract(r))
         root_ = r;
@@ -113,7 +112,8 @@ int FuturesWidgetBase::price_dp() const {
 
 void FuturesWidgetBase::retitle() {
     const auto* s = spec();
-    set_title(QStringLiteral("%1 · %2").arg(base_title_, s ? s->root + QStringLiteral(" ") + s->name.toUpper() : root_));
+    set_title(
+        QStringLiteral("%1 · %2").arg(base_title_, s ? s->root + QStringLiteral(" ") + s->name.toUpper() : root_));
 }
 
 void FuturesWidgetBase::set_root(const QString& root) {
@@ -136,8 +136,9 @@ void FuturesWidgetBase::set_root(const QString& root) {
 
 void FuturesWidgetBase::pick_contract(const QString& contract_symbol) {
     const int i = curve_.index_of(contract_symbol);
-    const QString label = i >= 0 ? QStringLiteral("%1 · %2").arg(curve_.contracts[i].code(), curve_.contracts[i].month_label())
-                                 : contract_symbol;
+    const QString label =
+        i >= 0 ? QStringLiteral("%1 · %2").arg(curve_.contracts[i].code(), curve_.contracts[i].month_label())
+               : contract_symbol;
     if (link_)
         link_->select(contract_symbol, label); // every widget here, this one included, follows
     else {
@@ -274,9 +275,9 @@ void FuturesCurveWidget::root_changed() {
 
 void FuturesCurveWidget::curve_changed() {
     if (curve_.contracts.isEmpty()) {
-        chart_->set_message(curve_error_.isEmpty() ? QStringLiteral("Loading the %1 curve…").arg(root_)
-                                                   : QStringLiteral("The %1 curve did not load: %2 — retrying")
-                                                         .arg(root_, curve_error_));
+        chart_->set_message(curve_error_.isEmpty()
+                                ? QStringLiteral("Loading the %1 curve…").arg(root_)
+                                : QStringLiteral("The %1 curve did not load: %2 — retrying").arg(root_, curve_error_));
     } else {
         const auto* s = spec();
         chart_->set_curve(curve_, past_, s && s->rate_quoted, price_dp());
@@ -315,7 +316,7 @@ void FuturesCurveWidget::render_strip() {
                 facts << QStringLiteral("<span style='color:%1'><b>%2</b></span> · %3 %4 vs front")
                              .arg(sum.shape == services::futures::Shape::Backwardation ? ui::colors::POSITIVE()
                                   : sum.shape == services::futures::Shape::Contango    ? ui::colors::NEGATIVE()
-                                                                    : ui::colors::TEXT_SECONDARY(),
+                                                                                       : ui::colors::TEXT_SECONDARY(),
                                   shape_label(sum.shape), curve_.contracts[sum.far_month].month_label(),
                                   fmt::format_percent(sum.far_carry.spread_pct, 2, true));
             if (std::isfinite(sum.roll_yield_pct))
@@ -402,12 +403,13 @@ void FuturesMonthsWidget::curve_changed() {
         put(table_, r, MLast, num(c.price, dp), c.stale ? dim : primary);
         // An old print's change is against an old close: not today's move.
         put(table_, r, MChg, c.stale ? fmt::placeholder() : signed_num(c.change, dp), c.stale ? dim : tone(c.change));
-        put(table_, r, MPct, !c.stale && std::isfinite(c.pct) ? fmt::format_percent(c.pct, 2, true) : fmt::placeholder(),
+        put(table_, r, MPct,
+            !c.stale && std::isfinite(c.pct) ? fmt::format_percent(c.pct, 2, true) : fmt::placeholder(),
             c.stale ? dim : tone(c.pct));
         // A spread between a live price and an old print is not a spread.
         put(table_, r, MSpread, is_front || c.stale ? fmt::placeholder() : signed_num(carry.spread, dp), secondary);
         put(table_, r, MCarry,
-            as_rate ? num(implied_rate(c.price), 3) + QStringLiteral("%")
+            as_rate                                           ? num(implied_rate(c.price), 3) + QStringLiteral("%")
             : !c.stale && std::isfinite(carry.annualized_pct) ? fmt::format_percent(carry.annualized_pct, 1, true)
                                                               : fmt::placeholder(),
             c.stale ? dim : secondary);
@@ -417,9 +419,10 @@ void FuturesMonthsWidget::curve_changed() {
             secondary);
         put(table_, r, MDays, c.expiry.isValid() ? QString::number(today.daysTo(c.expiry)) : fmt::placeholder(),
             secondary);
-        cell(table_, r, MLast)->setToolTip(c.stale ? QStringLiteral("No print for more than a day and a half — an old "
-                                                                    "trade, not where the month is worth now")
-                                                   : QString());
+        cell(table_, r, MLast)
+            ->setToolTip(c.stale ? QStringLiteral("No print for more than a day and a half — an old "
+                                                  "trade, not where the month is worth now")
+                                 : QString());
         if (c.symbol == selected && table_->currentRow() != r)
             table_->selectRow(r);
     }
@@ -677,10 +680,11 @@ void FuturesDetailWidget::render_spread(const SpreadHistory& history) {
     const int dp = price_dp();
     spread_chart_->set_history(history, dp);
     const SpreadStats st = spread_stats(history);
-    QString text = spread_title_ + QStringLiteral("<br>Now <b>%1</b> (%2 over %3 sessions) · range %4 to %5 · average %6")
-                                       .arg(signed_num(st.last, dp), signed_num(st.change, dp))
-                                       .arg(st.sessions)
-                                       .arg(signed_num(st.low, dp), signed_num(st.high, dp), signed_num(st.mean, dp));
+    QString text =
+        spread_title_ + QStringLiteral("<br>Now <b>%1</b> (%2 over %3 sessions) · range %4 to %5 · average %6")
+                            .arg(signed_num(st.last, dp), signed_num(st.change, dp))
+                            .arg(st.sessions)
+                            .arg(signed_num(st.low, dp), signed_num(st.high, dp), signed_num(st.mean, dp));
     if (std::isfinite(st.range_pct))
         text += QStringLiteral(" · at <b>%1%</b> of that range").arg(QString::number(st.range_pct, 'f', 0));
     if (s && std::isfinite(st.last))
@@ -728,7 +732,9 @@ void FuturesDetailWidget::render_cot(const CotReport& report) {
         return QStringLiteral("net %1 <b>%2</b>")
             .arg(v >= 0 ? QStringLiteral("long") : QStringLiteral("short"), whole(std::abs(v)));
     };
-    auto wow = [](double v) { return std::isfinite(v) ? QStringLiteral(" (%1 w/w)").arg(signed_num(v, 0)) : QString(); };
+    auto wow = [](double v) {
+        return std::isfinite(v) ? QStringLiteral(" (%1 w/w)").arg(signed_num(v, 0)) : QString();
+    };
     QStringList parts;
     parts << QStringLiteral("<b>%1</b> · positions held %2")
                  .arg(report.market.toHtmlEscaped(), s.date.toString(QStringLiteral("ddd d MMM yyyy")));
@@ -873,8 +879,9 @@ void FuturesDetailWidget::place_order() {
     // position is stored in units of the quoted price: contracts × point value.
     const double units = contracts * s->point_value;
     try {
-        const auto order = trading::pt_place_order(pid, symbol, is_long ? QStringLiteral("buy") : QStringLiteral("sell"),
-                                                   QStringLiteral("market"), units, fill);
+        const auto order =
+            trading::pt_place_order(pid, symbol, is_long ? QStringLiteral("buy") : QStringLiteral("sell"),
+                                    QStringLiteral("market"), units, fill);
         trading::pt_fill_order(order.id, fill);
     } catch (const std::exception& e) {
         ticket_status_->setText(QStringLiteral("Order refused: %1").arg(QString::fromUtf8(e.what())));
@@ -894,8 +901,9 @@ void FuturesDetailWidget::place_order() {
         const bool same_side = pos && (pos->side == QLatin1String("long")) == is_long;
         // Levels typed with an order that only reduced, closed or reversed a
         // position were sized for a trade that did not open: they are not kept.
-        const QString problem = !same_side ? QStringLiteral("the order did not open or add to a position on its own side")
-                                           : bracket_problem(is_long, fill, typed);
+        const QString problem = !same_side
+                                    ? QStringLiteral("the order did not open or add to a position on its own side")
+                                    : bracket_problem(is_long, fill, typed);
         if (problem.isEmpty()) {
             Bracket b = typed;
             b.opened_at = pos->opened_at;
@@ -1003,7 +1011,8 @@ void FuturesDetailWidget::check_brackets() {
     QStringList said;
     for (const Hit& h : std::as_const(hits)) {
         const auto* s = find_contract(root_of_contract(h.symbol));
-        const QString what = h.which == BracketHit::Stop ? QStringLiteral("Stop reached") : QStringLiteral("Target reached");
+        const QString what =
+            h.which == BracketHit::Stop ? QStringLiteral("Stop reached") : QStringLiteral("Target reached");
         const QString code = h.symbol.section(QLatin1Char('.'), 0, 0);
         said << (close_position(h.symbol, /*report=*/false)
                      ? QStringLiteral("%1: %2 closed at %3").arg(what, code, num(h.px, s ? price_decimals(s->tick) : 2))
@@ -1130,8 +1139,8 @@ void FuturesDetailWidget::render_positions() {
             btn->setProperty("symbol", p.symbol);
             const QString sym = p.symbol;
             // Queued: closing rebuilds this table, which deletes the button.
-            connect(btn, &QPushButton::clicked, this, [this, sym]() { close_position(sym, true); },
-                    Qt::QueuedConnection);
+            connect(
+                btn, &QPushButton::clicked, this, [this, sym]() { close_position(sym, true); }, Qt::QueuedConnection);
             positions_->setCellWidget(r, PClose, btn);
         }
         btn->setEnabled(last > 0);
@@ -1205,8 +1214,8 @@ FuturesBoardWidget::FuturesBoardWidget(const QJsonObject& cfg, QWidget* parent)
     bl->addStretch(1);
     content_layout()->addWidget(bar);
     bar_ = bar;
-    table_ = make_table({QStringLiteral("ROOT"), QStringLiteral("MARKET"), QStringLiteral("LAST"), QStringLiteral("CHG"),
-                         QStringLiteral("%"), QStringLiteral("VOLUME")},
+    table_ = make_table({QStringLiteral("ROOT"), QStringLiteral("MARKET"), QStringLiteral("LAST"),
+                         QStringLiteral("CHG"), QStringLiteral("%"), QStringLiteral("VOLUME")},
                         this);
     table_->horizontalHeader()->setSectionResizeMode(BName, QHeaderView::Stretch);
     table_->horizontalHeaderItem(BRoot)->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);

@@ -36,8 +36,8 @@ struct ContractSpec {
     QString group;
     double tick = 0.0;
     double point_value = 0.0;
-    QString unit;  ///< how the price is quoted
-    QString size;  ///< what one contract is
+    QString unit; ///< how the price is quoted
+    QString size; ///< what one contract is
     QString cftc;
     /// Price is 100 minus an interest rate (Fed Funds, SOFR).
     bool rate_quoted = false;
@@ -121,14 +121,14 @@ inline const QString& majors_group() {
 }
 
 inline const QStringList& major_roots() {
-    static const QStringList k = {"ES", "NQ", "RTY", "ZN", "ZB", "SR3", "CL", "NG", "GC", "SI",
-                                  "HG", "ZC", "ZS", "KC", "LE", "6E", "6J", "BTC"};
+    static const QStringList k = {"ES", "NQ", "RTY", "ZN", "ZB", "SR3", "CL", "NG", "GC",
+                                  "SI", "HG", "ZC",  "ZS", "KC", "LE",  "6E", "6J", "BTC"};
     return k;
 }
 
 inline const QStringList& groups() {
-    static const QStringList k = {majors_group(), "INDEX", "RATES", "ENERGY", "METALS", "GRAINS",
-                                  "SOFTS",        "LIVESTOCK", "FX", "CRYPTO"};
+    static const QStringList k = {majors_group(), "INDEX", "RATES",     "ENERGY", "METALS",
+                                  "GRAINS",       "SOFTS", "LIVESTOCK", "FX",     "CRYPTO"};
     return k;
 }
 

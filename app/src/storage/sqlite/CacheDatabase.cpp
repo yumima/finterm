@@ -6,7 +6,6 @@
 
 #include <cstring>
 
-
 namespace finterm {
 
 CacheDatabase& CacheDatabase::instance() {

@@ -4,27 +4,27 @@
 #include "ai_chat/LlmService.h"
 #include "core/logging/Logger.h"
 #include "core/util/BarTime.h"
-#include "storage/repositories/AiPredictionRepository.h"
 #include "screens/equity_research/EquityPeersTab.h"
 #include "services/equity/EquityResearchService.h"
 #include "services/equity/ReportService.h"
 #include "services/file_manager/FileManagerService.h"
 #include "services/ownership/OwnershipService.h"
+#include "storage/repositories/AiPredictionRepository.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
-#include <QPainter>
-#include <QPixmap>
-#include <QIcon>
-#include <QPrintDialog>
-#include <QPrinter>
 #include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
+#include <QPainter>
+#include <QPixmap>
 #include <QPointer>
+#include <QPrintDialog>
+#include <QPrinter>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollBar>
@@ -138,8 +138,8 @@ void EquityReportTab::build_ui() {
     };
     write_btn_ = button(QStringLiteral("REWRITE NARRATIVE"),
                         QStringLiteral("Ask the model to write the summary and business sections again"));
-    print_btn_ = button(QStringLiteral("PRINT"),
-                        QStringLiteral("Print the report, or save it as a PDF from the print dialog"));
+    print_btn_ =
+        button(QStringLiteral("PRINT"), QStringLiteral("Print the report, or save it as a PDF from the print dialog"));
     // The system's printer icon where the desktop theme has one, a drawn one
     // where it has not; the word stays either way.
     print_btn_->setIcon(QIcon::fromTheme(QStringLiteral("document-print"), printer_icon()));
@@ -214,8 +214,8 @@ void EquityReportTab::set_symbol(const QString& symbol) {
         return;
     // Coming back to the same company keeps its report — unless part of it
     // failed, in which case returning to the tab is the retry.
-    const bool failed = std::any_of(parts_.begin(), parts_.end(),
-                                    [](const Source& p) { return p.state == Source::State::Failed; });
+    const bool failed =
+        std::any_of(parts_.begin(), parts_.end(), [](const Source& p) { return p.state == Source::State::Failed; });
     // …and not on every activation: a rebuild clears the page and re-runs a
     // dozen fetches, so a failure is given two minutes before it is tried
     // again. (A source that will never exist — a fund has no SEC filings — is
@@ -243,8 +243,9 @@ void EquityReportTab::set_symbol(const QString& symbol) {
                 // settled as empty, or the report would wait on it for ever.
                 if (take(s.data))
                     mark(part, Source::State::Ready,
-                         s.fetched_at.isValid() ? QStringLiteral("as of %1").arg(s.fetched_at.toLocalTime().toString(as_of_fmt))
-                                                : QString());
+                         s.fetched_at.isValid()
+                             ? QStringLiteral("as of %1").arg(s.fetched_at.toLocalTime().toString(as_of_fmt))
+                             : QString());
                 else if (parts_[part].state == Source::State::Pending)
                     mark(part, part == Info ? Source::State::Failed : Source::State::None,
                          QStringLiteral("the vendor returned nothing for this symbol"));
@@ -258,45 +259,52 @@ void EquityReportTab::set_symbol(const QString& symbol) {
     };
 
     svc.subscribe_info(this, sym, bind(Info, [this, sym](const QVariant& v) {
-        doc_.info = v.value<eq::StockInfo>();
-        doc_.has_info = doc_.info.valid;
-        // Subscribing from inside a delivery is fine (unsubscribing is not);
-        // queued anyway so the info callback returns first.
-        if (doc_.has_info && link_defs_.isEmpty())
-            QMetaObject::invokeMethod(this, [this, sym]() { if (sym == symbol_) follow_links(sym); }, Qt::QueuedConnection);
-        return doc_.has_info;
-    }));
+                           doc_.info = v.value<eq::StockInfo>();
+                           doc_.has_info = doc_.info.valid;
+                           // Subscribing from inside a delivery is fine (unsubscribing is not);
+                           // queued anyway so the info callback returns first.
+                           if (doc_.has_info && link_defs_.isEmpty())
+                               QMetaObject::invokeMethod(
+                                   this,
+                                   [this, sym]() {
+                                       if (sym == symbol_)
+                                           follow_links(sym);
+                                   },
+                                   Qt::QueuedConnection);
+                           return doc_.has_info;
+                       }));
     svc.subscribe_financials(this, sym, bind(Financials, [this](const QVariant& v) {
-        doc_.financials = v.value<eq::FinancialsData>();
-        doc_.has_financials = true;
-        return true;
-    }));
+                                 doc_.financials = v.value<eq::FinancialsData>();
+                                 doc_.has_financials = true;
+                                 return true;
+                             }));
     svc.subscribe_earnings_analysis(this, sym, bind(Earnings, [this](const QVariant& v) {
-        doc_.earnings = v.value<eq::EarningsAnalysis>();
-        doc_.has_earnings = true;
-        return true;
-    }));
+                                        doc_.earnings = v.value<eq::EarningsAnalysis>();
+                                        doc_.has_earnings = true;
+                                        return true;
+                                    }));
     svc.subscribe_news(this, sym, bind(News, [this](const QVariant& v) {
-        doc_.news = v.value<QVector<eq::NewsArticle>>();
-        return true;
-    }));
-    svc.subscribe_technicals(this, sym, QStringLiteral("1y"), QStringLiteral("1d"), bind(Technicals, [this](const QVariant& v) {
-        doc_.technicals = v.value<eq::TechnicalsData>();
-        doc_.has_technicals = true;
-        return true;
-    }));
+                           doc_.news = v.value<QVector<eq::NewsArticle>>();
+                           return true;
+                       }));
+    svc.subscribe_technicals(this, sym, QStringLiteral("1y"), QStringLiteral("1d"),
+                             bind(Technicals, [this](const QVariant& v) {
+                                 doc_.technicals = v.value<eq::TechnicalsData>();
+                                 doc_.has_technicals = true;
+                                 return true;
+                             }));
     svc.subscribe_historical(this, sym, QStringLiteral("1y"), bind(Prices, [this](const QVariant& v) {
-        doc_.candles = v.value<QVector<eq::Candle>>();
-        return !doc_.candles.isEmpty();
-    }));
+                                 doc_.candles = v.value<QVector<eq::Candle>>();
+                                 return !doc_.candles.isEmpty();
+                             }));
     svc.subscribe_historical(this, kBenchmark, QStringLiteral("1y"), bind(Benchmark, [this](const QVariant& v) {
-        doc_.bench = v.value<QVector<eq::Candle>>();
-        return !doc_.bench.isEmpty();
-    }));
+                                 doc_.bench = v.value<QVector<eq::Candle>>();
+                                 return !doc_.bench.isEmpty();
+                             }));
     svc.subscribe_historical(this, sym, QStringLiteral("5y"), bind(History, [this](const QVariant& v) {
-        doc_.candles_5y = v.value<QVector<eq::Candle>>();
-        return !doc_.candles_5y.isEmpty();
-    }));
+                                 doc_.candles_5y = v.value<QVector<eq::Candle>>();
+                                 return !doc_.candles_5y.isEmpty();
+                             }));
 
     // A basket of index funds is the "no basket" answer, not a peer group.
     const QStringList peers = EquityPeersTab::default_peers(sym);
@@ -307,17 +315,19 @@ void EquityReportTab::set_symbol(const QString& symbol) {
     if (peers == QStringList{QStringLiteral("SPY"), QStringLiteral("QQQ"), QStringLiteral("DIA")}) {
         // Nobody picked peers for this ticker: its neighbours by size in its
         // own industry stand in, and the report says that is what they are.
-        eq::fetch_industry_peers(sym, this, [this, epoch, sym, bind, take_peers](bool ok, QStringList found, QString text) {
-            if (epoch != epoch_)
-                return;
-            if (!ok) {
-                mark(Peers, Source::State::None, text.isEmpty() ? QStringLiteral("no industry peers found") : text);
-                return;
-            }
-            doc_.peers_basis =
-                QStringLiteral("Peers are the companies nearest it in size in its Yahoo industry (%1), not a hand-picked group.").arg(text);
-            eq::EquityResearchService::instance().subscribe_peers(this, sym, found, bind(Peers, take_peers));
-        });
+        eq::fetch_industry_peers(
+            sym, this, [this, epoch, sym, bind, take_peers](bool ok, QStringList found, QString text) {
+                if (epoch != epoch_)
+                    return;
+                if (!ok) {
+                    mark(Peers, Source::State::None, text.isEmpty() ? QStringLiteral("no industry peers found") : text);
+                    return;
+                }
+                doc_.peers_basis = QStringLiteral("Peers are the companies nearest it in size in its Yahoo industry "
+                                                  "(%1), not a hand-picked group.")
+                                       .arg(text);
+                eq::EquityResearchService::instance().subscribe_peers(this, sym, found, bind(Peers, take_peers));
+            });
     } else {
         svc.subscribe_peers(this, sym, peers, bind(Peers, take_peers));
     }
@@ -389,12 +399,13 @@ void EquityReportTab::follow_links(const QString& symbol) {
     const quint64 epoch = epoch_;
     for (const auto& def : std::as_const(link_defs_)) {
         const QString fut = def.first;
-        eq::EquityResearchService::instance().subscribe_historical(this, fut, QStringLiteral("1y"), [this, epoch, fut, symbol](const QState& s) {
-            if (epoch != epoch_ || symbol != symbol_ || !s.data.isValid() || s.data.isNull())
-                return;
-            link_candles_.insert(fut, s.data.value<QVector<eq::Candle>>());
-            schedule_render();
-        });
+        eq::EquityResearchService::instance().subscribe_historical(
+            this, fut, QStringLiteral("1y"), [this, epoch, fut, symbol](const QState& s) {
+                if (epoch != epoch_ || symbol != symbol_ || !s.data.isValid() || s.data.isNull())
+                    return;
+                link_candles_.insert(fut, s.data.value<QVector<eq::Candle>>());
+                schedule_render();
+            });
     }
 }
 
@@ -478,7 +489,8 @@ void EquityReportTab::run_model(const QString& prompt, int max_tokens,
             if (!self)
                 return;
             if (!resp.success || resp.content.trimmed().isEmpty()) {
-                done(false, resp.error.isEmpty() ? QStringLiteral("the model returned nothing") : resp.error, QString());
+                done(false, resp.error.isEmpty() ? QStringLiteral("the model returned nothing") : resp.error,
+                     QString());
                 return;
             }
             self->figures_removed_ += resp.figures_removed.size();
@@ -506,9 +518,10 @@ void EquityReportTab::record_direction(const QString& model) {
             if (kept.source != QLatin1String("report") || !kept.created_at.startsWith(today))
                 continue;
             if (kept.direction != dir) {
-                doc_.summary.rationale = QStringLiteral("Today's first reading (%1) is the one on record and stands; a rewrite "
-                                                        "read %2: %3")
-                                             .arg(kept.direction, dir, doc_.summary.rationale);
+                doc_.summary.rationale =
+                    QStringLiteral("Today's first reading (%1) is the one on record and stands; a rewrite "
+                                   "read %2: %3")
+                        .arg(kept.direction, dir, doc_.summary.rationale);
                 doc_.summary.direction = kept.direction;
             }
             break;
@@ -541,8 +554,9 @@ void EquityReportTab::maybe_write_narrative(bool force) {
     narrative_started_ = true;
     narrative_problem_.clear();
     if (!finterm::ai_chat::LlmService::instance().is_configured()) {
-        narrative_problem_ = QStringLiteral("The written sections need a language model: Settings → AI Config. The charts and "
-                                            "the rule-based findings below do not.");
+        narrative_problem_ =
+            QStringLiteral("The written sections need a language model: Settings → AI Config. The charts and "
+                           "the rule-based findings below do not.");
         schedule_render();
         return;
     }
@@ -574,11 +588,12 @@ void EquityReportTab::maybe_write_narrative(bool force) {
                                         ? doc_.financials.income_statement.first().first
                                         : QString(),
                                     loaded);
-    const QString sig = QString::fromLatin1(QCryptographicHash::hash(inputs.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
+    const QString sig =
+        QString::fromLatin1(QCryptographicHash::hash(inputs.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
     QVector<Section> sections;
     sections.append({QStringLiteral("summary@") + sig, QStringLiteral("the summary"),
-                     summary_prompt(symbol_, name, figures_block(doc_), derive_findings(make_inputs(doc_)), heads), 3200,
-                     [this](const QString& reply) {
+                     summary_prompt(symbol_, name, figures_block(doc_), derive_findings(make_inputs(doc_)), heads),
+                     3200, [this](const QString& reply) {
                          const SummaryNarrative n = parse_summary(reply);
                          if (n.valid)
                              doc_.summary = n;
@@ -665,11 +680,15 @@ void EquityReportTab::update_status() {
     }
     QString text;
     if (pending > 0)
-        text = QStringLiteral("%1 — loading %2 of %3 sources…").arg(symbol_).arg(parts_.size() - pending).arg(parts_.size());
+        text = QStringLiteral("%1 — loading %2 of %3 sources…")
+                   .arg(symbol_)
+                   .arg(parts_.size() - pending)
+                   .arg(parts_.size());
     else if (narrative_pending_ > 0)
         text = QStringLiteral("%1 — figures loaded; the model is writing the narrative…").arg(symbol_);
     else
-        text = QStringLiteral("%1 — report built %2").arg(symbol_, doc_.generated.toString(QStringLiteral("d MMM yyyy HH:mm")));
+        text = QStringLiteral("%1 — report built %2")
+                   .arg(symbol_, doc_.generated.toString(QStringLiteral("d MMM yyyy HH:mm")));
     if (failed > 0)
         text += QStringLiteral(" · %1 source%2 unavailable (see Sources)").arg(failed).arg(failed == 1 ? "" : "s");
     status_->setText(text);
@@ -693,22 +712,24 @@ void EquityReportTab::render() {
         if (link_candles_.contains(def.first))
             doc_.links.append(return_link(def.second, doc_.candles, link_candles_.value(def.first)));
     if (narrative_pending_ > 0)
-        doc_.narrative_note = QStringLiteral("The model is writing this section — a local model takes a minute or two…");
+        doc_.narrative_note =
+            QStringLiteral("The model is writing this section — a local model takes a minute or two…");
     else if (!narrative_problem_.isEmpty())
         doc_.narrative_note = narrative_problem_;
     else if (doc_.summary.valid || doc_.business.valid)
         doc_.narrative_note =
             QStringLiteral("Written sections by %1%2, from the filings and the figures as they stood then.")
                 .arg(narrative_model_.isEmpty() ? QStringLiteral("the configured language model") : narrative_model_,
-                     narrative_written_at_.isValid()
-                         ? QStringLiteral(" at %1").arg(narrative_written_at_.toString(QStringLiteral("HH:mm 'on' d MMM")))
-                         : QString()) +
-            (figures_removed_ > 0 ? QStringLiteral(" %1 figure%2 the model wrote could not be found in that material and "
-                                                   "%3 removed.")
-                                        .arg(figures_removed_)
-                                        .arg(figures_removed_ == 1 ? QString() : QStringLiteral("s"),
-                                             figures_removed_ == 1 ? QStringLiteral("was") : QStringLiteral("were"))
-                                  : QString());
+                     narrative_written_at_.isValid() ? QStringLiteral(" at %1").arg(narrative_written_at_.toString(
+                                                           QStringLiteral("HH:mm 'on' d MMM")))
+                                                     : QString()) +
+            (figures_removed_ > 0
+                 ? QStringLiteral(" %1 figure%2 the model wrote could not be found in that material and "
+                                  "%3 removed.")
+                       .arg(figures_removed_)
+                       .arg(figures_removed_ == 1 ? QString() : QStringLiteral("s"),
+                            figures_removed_ == 1 ? QStringLiteral("was") : QStringLiteral("were"))
+                 : QString());
     else
         doc_.narrative_note = QStringLiteral("The written sections appear once the figures have loaded.");
     update_status();
@@ -717,7 +738,9 @@ void EquityReportTab::render() {
         view_->setHtml(QStringLiteral("<p style='color:%1;font-size:%2px;margin:30px;'>%3</p>")
                            .arg(ui::colors::TEXT_TERTIARY())
                            .arg(ui::fonts::font_px(0))
-                           .arg(failed ? QStringLiteral("The report for %1 could not be built: %2").arg(symbol_, parts_[Info].detail).toHtmlEscaped()
+                           .arg(failed ? QStringLiteral("The report for %1 could not be built: %2")
+                                             .arg(symbol_, parts_[Info].detail)
+                                             .toHtmlEscaped()
                                        : QStringLiteral("Building the report for %1…").arg(symbol_)));
         return;
     }
@@ -763,13 +786,13 @@ QIcon EquityReportTab::printer_icon() {
     const QColor ink(ui::colors::TEXT_PRIMARY());
     p.setPen(QPen(ink, 2.4));
     p.setBrush(Qt::NoBrush);
-    p.drawRect(QRectF(9, 3, 14, 9));          // paper going in
+    p.drawRect(QRectF(9, 3, 14, 9));                    // paper going in
     p.drawRoundedRect(QRectF(3, 11, 26, 12), 2.5, 2.5); // body
     p.setBrush(ink);
-    p.drawRect(QRectF(9, 20, 14, 9));         // printed sheet
+    p.drawRect(QRectF(9, 20, 14, 9)); // printed sheet
     p.setPen(Qt::NoPen);
     p.setBrush(QColor(ui::colors::BG_BASE()));
-    p.drawRect(QRectF(11, 23, 10, 1.6));      // lines on the sheet
+    p.drawRect(QRectF(11, 23, 10, 1.6)); // lines on the sheet
     p.drawRect(QRectF(11, 26, 7, 1.6));
     return QIcon(pm);
 }

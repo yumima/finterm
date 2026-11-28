@@ -10,18 +10,17 @@
 #include "ai_chat/HearthService.h"
 #include "ai_chat/LlmUrl.h"
 #include "ai_chat/ModelCatalog.h"
+#include "ai_chat/NumberGrounding.h"
+#include "ai_chat/ThinkTrace.h"
 #include "core/logging/Logger.h"
 #include "datahub/DataHub.h"
 #include "datahub/TopicPolicy.h"
-#include "ai_chat/NumberGrounding.h"
-#include "ai_chat/ThinkTrace.h"
-
-#include <QDate>
 #include "mcp/McpService.h"
 #include "services/app_context/AppContextService.h"
 #include "storage/repositories/LlmConfigRepository.h"
 #include "storage/repositories/SettingsRepository.h"
 
+#include <QDate>
 #include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -1285,11 +1284,12 @@ LlmService::HttpResult LlmService::eventloop_request(const QString& method, cons
             reply->abort();
             reply->deleteLater();
             result.timed_out = true;
-            result.error = is_loopback_url(url)
-                               ? QStringLiteral("The engine on this computer did not answer in %1 minutes — it may be busy "
-                                                "with another program's request")
-                                     .arg(timeout_ms / 60000)
-                               : QStringLiteral("Request timed out");
+            result.error =
+                is_loopback_url(url)
+                    ? QStringLiteral("The engine on this computer did not answer in %1 minutes — it may be busy "
+                                     "with another program's request")
+                          .arg(timeout_ms / 60000)
+                    : QStringLiteral("Request timed out");
             return result;
         }
 
@@ -2534,12 +2534,12 @@ void LlmService::ground_reply(LlmResponse& resp, const QString& user_message,
         std::vector<ConversationMessage> h2 = history;
         h2.push_back({QStringLiteral("user"), user_message});
         h2.push_back({QStringLiteral("assistant"), visible});
-        const QString fix = QStringLiteral(
-                                "These figures in your answer are not in the material you were given: %1. "
-                                "Give the same answer again in the same format, using only figures from that "
-                                "material. Where a figure is not available, say so in words or leave it out — "
-                                "do not replace it with another number.")
-                                .arg(checked.removed.join(QStringLiteral(", ")));
+        const QString fix =
+            QStringLiteral("These figures in your answer are not in the material you were given: %1. "
+                           "Give the same answer again in the same format, using only figures from that "
+                           "material. Where a figure is not available, say so in words or leave it out — "
+                           "do not replace it with another number.")
+                .arg(checked.removed.join(QStringLiteral(", ")));
         LlmResponse again = do_request(fix, h2, /*use_tools=*/false, target);
         if (again.success && !again.content.isEmpty()) {
             const QString visible2 = strip_think_traces(again.content);

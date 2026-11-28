@@ -1,7 +1,6 @@
 #include "screens/dashboard/widgets/WatchlistWidget.h"
 
 #include "core/errors/DataFailure.h"
-
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
 #include "screens/markets/MarketChartDialog.h"
@@ -155,8 +154,8 @@ void WatchlistWidget::hub_resubscribe() {
                 table_->clear_data();
                 row_index_.clear();
                 spark_widgets_.clear();
-                table_->add_row({QStringLiteral("No quotes"), data_failure::kind_label(f.kind), QString{}, QString{},
-                                 QString{}});
+                table_->add_row(
+                    {QStringLiteral("No quotes"), data_failure::kind_label(f.kind), QString{}, QString{}, QString{}});
                 const QString tip = f.reason + QStringLiteral("\nWhat to do: ") + f.action;
                 for (int c = 0; c < table_->columnCount(); ++c)
                     if (auto* item = table_->item(0, c))

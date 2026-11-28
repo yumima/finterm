@@ -204,7 +204,7 @@ class LargestFundsPanel : public QWidget {
     void begin_add();
     void end_add();
     void pick_result(int row);
-    QString selected_cik_;                  // re-selected after a reload re-fills the table
+    QString selected_cik_; // re-selected after a reload re-fills the table
     // True when the open fund came from the search rather than a row: it may
     // not be in the ranking at all, so a reload must not close it for that.
     bool selected_from_search_ = false;

@@ -160,8 +160,10 @@ std::vector<ToolDef> get_settings_tools() {
         t.description = "Set the active LLM provider.";
         t.category = "settings";
         t.input_schema.properties = QJsonObject{
-            {"provider", QJsonObject{{"type", "string"},
-                                     {"description", "A provider set up in Settings › AI Config (hearth, anthropic, openai, gemini, groq, …)"}}}};
+            {"provider",
+             QJsonObject{{"type", "string"},
+                         {"description",
+                          "A provider set up in Settings › AI Config (hearth, anthropic, openai, gemini, groq, …)"}}}};
         t.input_schema.required = {"provider"};
         t.handler = [](const QJsonObject& args) -> ToolResult {
             QString provider = args["provider"].toString();

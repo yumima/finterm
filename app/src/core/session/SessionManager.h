@@ -2,9 +2,9 @@
 #include "core/config/AppIdentity.h"
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QList>
 #include <QObject>
-#include <QHash>
 #include <QSettings>
 #include <QString>
 #include <QVariantMap>

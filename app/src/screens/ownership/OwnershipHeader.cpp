@@ -151,8 +151,8 @@ void OwnershipHeader::set_snapshot(const OwnershipSnapshot& s, bool loading) {
                                "books and filers below the 13F threshold do not appear.");
         }
         institutions_.note->setText(n);
-        institutions_.note->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("13F institutional shares ÷ the vendor's share count")));
+        institutions_.note->setToolTip(
+            ui::tooltip_wrap(QStringLiteral("13F institutional shares ÷ the vendor's share count")));
     }
 
     // ── Insiders ────────────────────────────────────────────────────────────
@@ -182,8 +182,8 @@ void OwnershipHeader::set_snapshot(const OwnershipSnapshot& s, bool loading) {
             n = dim(QStringLiteral("reading Form 4 filings from EDGAR…"));
         }
         insiders_.note->setText(n);
-        insiders_.note->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("Open-market trades only; plan and 10% owner buys excluded")));
+        insiders_.note->setToolTip(
+            ui::tooltip_wrap(QStringLiteral("Open-market trades only; plan and 10% owner buys excluded")));
     }
 
     // ── Top 10 ──────────────────────────────────────────────────────────────
@@ -197,8 +197,7 @@ void OwnershipHeader::set_snapshot(const OwnershipSnapshot& s, bool loading) {
         top10_.note->setText(h.broad_share ? QStringLiteral("index and broad books hold %1 of institutional value")
                                                  .arg(pct_or_dash(h.broad_share, 0))
                                            : QString());
-        top10_.note->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("Concentration across every filer")));
+        top10_.note->setToolTip(ui::tooltip_wrap(QStringLiteral("Concentration across every filer")));
     }
 
     // ── Quarter change ──────────────────────────────────────────────────────
@@ -216,8 +215,7 @@ void OwnershipHeader::set_snapshot(const OwnershipSnapshot& s, bool loading) {
         change_.value->setText(s.holders_ok ? dim(QStringLiteral("one quarter indexed — no comparison")) : wait);
         change_.note->clear();
     }
-    change_.note->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("Counts of filers, not shares")));
+    change_.note->setToolTip(ui::tooltip_wrap(QStringLiteral("Counts of filers, not shares")));
 
     // ── Short ───────────────────────────────────────────────────────────────
     {
@@ -251,8 +249,7 @@ void OwnershipHeader::set_snapshot(const OwnershipSnapshot& s, bool loading) {
             n = QStringLiteral("FINRA: ") + esc(s.short_history.error.left(120));
         }
         shorts_.note->setText(n);
-        shorts_.note->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("Settled short interest (FINRA, twice a month)")));
+        shorts_.note->setToolTip(ui::tooltip_wrap(QStringLiteral("Settled short interest (FINRA, twice a month)")));
     }
 
     // ── 5% stakes ───────────────────────────────────────────────────────────
@@ -278,8 +275,7 @@ void OwnershipHeader::set_snapshot(const OwnershipSnapshot& s, bool loading) {
                                         .arg(passive == 1 ? QString() : QStringLiteral("s"))
                                         .arg(s.window_months)
                                   : QString());
-        stakes_.note->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("13D = activist intent · 13G = passive")));
+        stakes_.note->setToolTip(ui::tooltip_wrap(QStringLiteral("13D = activist intent · 13G = passive")));
     }
 
     // ── Flags ───────────────────────────────────────────────────────────────

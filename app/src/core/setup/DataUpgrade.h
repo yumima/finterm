@@ -67,11 +67,11 @@ struct Plan {
 bool needs_upgrade(const Plan& plan);
 
 struct Outcome {
-    bool ran = false;        ///< a migration was pending
-    bool ok = true;          ///< every database is at known_version and checked
-    QString backup_dir;      ///< the pre-upgrade copy ("" when none was made)
-    QStringList migrated;    ///< databases brought up to date
-    QStringList problems;    ///< for the user: what failed, and that it was put back
+    bool ran = false;     ///< a migration was pending
+    bool ok = true;       ///< every database is at known_version and checked
+    QString backup_dir;   ///< the pre-upgrade copy ("" when none was made)
+    QStringList migrated; ///< databases brought up to date
+    QStringList problems; ///< for the user: what failed, and that it was put back
 };
 
 /// Back up, migrate and check every pending user database of the profile.

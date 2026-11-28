@@ -1,7 +1,7 @@
 #include "services/agents/ElicitBridge.h"
-#include "core/util/SecureRandom.h"
 
 #include "core/logging/Logger.h"
+#include "core/util/SecureRandom.h"
 
 #include <QMetaType>
 

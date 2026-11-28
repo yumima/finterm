@@ -50,7 +50,8 @@ const ContractSpec* spec_arg(const QJsonObject& args, ToolResult* failure) {
     const QString root = args.value("root").toString().trimmed().toUpper().remove(QStringLiteral("=F"));
     const ContractSpec* c = find_contract(root);
     if (!c)
-        *failure = ToolResult::fail(QStringLiteral("unknown futures root '%1' — list_futures_contracts gives the ones carried").arg(root));
+        *failure = ToolResult::fail(
+            QStringLiteral("unknown futures root '%1' — list_futures_contracts gives the ones carried").arg(root));
     return c;
 }
 
@@ -65,7 +66,10 @@ std::vector<ToolDef> get_futures_tools() {
         t.description = "The futures the terminal carries: root, name, asset class, how the price is quoted, contract "
                         "size, tick and its dollar value. Margin is not included (there is no feed for it).";
         t.category = "futures";
-        t.input_schema = ToolSchemaBuilder().string("asset_class", "Optional: INDEX, RATES, ENERGY, METALS, GRAINS, SOFTS, LIVESTOCK, FX or CRYPTO").build();
+        t.input_schema =
+            ToolSchemaBuilder()
+                .string("asset_class", "Optional: INDEX, RATES, ENERGY, METALS, GRAINS, SOFTS, LIVESTOCK, FX or CRYPTO")
+                .build();
         t.handler = [](const QJsonObject& args) -> ToolResult {
             const QString group = args.value("asset_class").toString().trimmed().toUpper();
             QJsonArray rows;
@@ -83,7 +87,8 @@ std::vector<ToolDef> get_futures_tools() {
         t.description =
             "Forward curve of one futures root (e.g. CL, ES, GC): every listed delivery month with last price, change, "
             "volume, open interest and last trading day, plus the curve's shape (contango / backwardation) and the "
-            "annualised roll yield from the front month into the next. Prices are Yahoo's, ~10 minutes delayed. A month "
+            "annualised roll yield from the front month into the next. Prices are Yahoo's, ~10 minutes delayed. A "
+            "month "
             "marked stale has not traded since the session before the newest print: its price is an old trade. null = "
             "not supplied.";
         t.category = "futures";
@@ -120,8 +125,9 @@ std::vector<ToolDef> get_futures_tools() {
                                         {"carry_pct_per_year", num_or_null(carry.annualized_pct)},
                                         {"volume", num_or_null(c.volume)},
                                         {"open_interest", num_or_null(c.oi)},
-                                        {"last_trading_day", c.expiry.isValid() ? QJsonValue(c.expiry.toString(Qt::ISODate))
-                                                                                : QJsonValue(QJsonValue::Null)}};
+                                        {"last_trading_day", c.expiry.isValid()
+                                                                 ? QJsonValue(c.expiry.toString(Qt::ISODate))
+                                                                 : QJsonValue(QJsonValue::Null)}};
                         if (spec->rate_quoted)
                             row.insert("implied_rate_pct", num_or_null(implied_rate(c.price)));
                         months.append(row);
@@ -129,7 +135,8 @@ std::vector<ToolDef> get_futures_tools() {
                     resolve(ToolResult::ok_data(QJsonObject{
                         {"contract", spec_json(*spec)},
                         {"front", curve.front},
-                        {"shape", sum.shape == Shape::Unknown ? QJsonValue(QJsonValue::Null) : QJsonValue(shape_label(sum.shape).toLower())},
+                        {"shape", sum.shape == Shape::Unknown ? QJsonValue(QJsonValue::Null)
+                                                              : QJsonValue(shape_label(sum.shape).toLower())},
                         {"roll_yield_pct_per_year", num_or_null(sum.roll_yield_pct)},
                         {"months", months},
                         {"source", "Yahoo Finance, about 10 minutes delayed"},
@@ -161,7 +168,8 @@ std::vector<ToolDef> get_futures_tools() {
                     return;
                 }
                 if (spec->cftc.isEmpty()) {
-                    resolve(ToolResult::fail(QStringLiteral("no Commitments of Traders report is paired with %1").arg(spec->root)));
+                    resolve(ToolResult::fail(
+                        QStringLiteral("no Commitments of Traders report is paired with %1").arg(spec->root)));
                     return;
                 }
                 fetch_cot(spec->cftc, qApp, [spec, resolve](bool ok, CotReport report, QString err) {

@@ -148,7 +148,7 @@ struct MarketQuote {
     /// Last-round valuation as the marketplace's list rows state it — used only
     /// until the company page (with its rounds) has been read.
     double list_last_round_valuation = std::numeric_limits<double>::quiet_NaN();
-    bool c50 = false;     // member of the Clarity Liquidity Index
+    bool c50 = false;      // member of the Clarity Liquidity Index
     bool detailed = false; // the company page was read (rounds, history)
     bool stale = false;    // the marketplace did not answer; last copy shown
     bool has_price() const { return std::isfinite(price) && price > 0; }
@@ -210,7 +210,7 @@ struct Analytics {
     /// over available terms made it exactly 100. Both are noise dressed as a
     /// ranking. Absent is the honest answer.
     bool ipo_readiness_available = false;
-    int days_to_price_est = 0; // 0 if no S-1
+    int days_to_price_est = 0;        // 0 if no S-1
     int smart_money_index = 0;        // count of crossover funds holding name
     double composite_picks_score = 0; // ranks Picks tab
 };

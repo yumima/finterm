@@ -268,9 +268,11 @@ QVector<PmTableWidget::Row> PmUpcomingIposWidget::rows() const {
     QVector<Row> out;
     for (const auto* e : up) {
         Row r;
-        r.cells = {(e->firm() ? QString() : QStringLiteral("~")) + e->when.toString("MMM d"), e->company,
+        r.cells = {(e->firm() ? QString() : QStringLiteral("~")) + e->when.toString("MMM d"),
+                   e->company,
                    e->ticker.isEmpty() ? QStringLiteral("—") : e->ticker,
-                   e->price_range.isEmpty() ? QStringLiteral("—") : e->price_range, money_usd(e->deal_size_usd),
+                   e->price_range.isEmpty() ? QStringLiteral("—") : e->price_range,
+                   money_usd(e->deal_size_usd),
                    e->firm() ? (e->kind == "scheduled" ? QStringLiteral("scheduled") : QStringLiteral("on EDGAR"))
                              : QStringLiteral("estimate")};
         r.colors = {{0, e->firm() ? ui::colors::TEXT_PRIMARY() : ui::colors::TEXT_SECONDARY()},
@@ -285,8 +287,7 @@ QVector<PmTableWidget::Row> PmUpcomingIposWidget::rows() const {
 // ── Movers ───────────────────────────────────────────────────────────────────
 
 PmMoversWidget::PmMoversWidget(bool gainers, QWidget* parent)
-    : PmTableWidget(gainers ? "TOP GAINERS · 6M" : "TOP LOSERS · 6M", {"COMPANY", "PRICE", "6M", "VS ROUND"},
-                    parent),
+    : PmTableWidget(gainers ? "TOP GAINERS · 6M" : "TOP LOSERS · 6M", {"COMPANY", "PRICE", "6M", "VS ROUND"}, parent),
       gainers_(gainers) {}
 
 QString PmMoversWidget::empty_text() const {
@@ -363,8 +364,7 @@ QVector<PmTableWidget::Row> PmMostValuableWidget::rows() const {
 // ── Recent rounds ────────────────────────────────────────────────────────────
 
 PmRecentRoundsWidget::PmRecentRoundsWidget(QWidget* parent)
-    : PmTableWidget("RECENT ROUNDS & TENDERS",
-                    {"MONTH", "COMPANY", "ROUND", "RAISED", "POST-MONEY", "$/SH"}, parent) {}
+    : PmTableWidget("RECENT ROUNDS & TENDERS", {"MONTH", "COMPANY", "ROUND", "RAISED", "POST-MONEY", "$/SH"}, parent) {}
 
 QString PmRecentRoundsWidget::empty_text() const {
     return QStringLiteral("Funding histories load as each company page is read (one a second, in the background).");
@@ -392,9 +392,12 @@ QVector<PmTableWidget::Row> PmRecentRoundsWidget::rows() const {
     for (int i = 0; i < std::min<int>(40, xs.size()); ++i) {
         const auto& x = xs.at(i);
         Row r;
-        r.cells = {x.r->month.toString("MMM yyyy"), x.c->name,
-                   x.r->series.isEmpty() ? QStringLiteral("—") : x.r->series, money_usd(x.r->raised_usd),
-                   money_usd(x.r->post_money_usd), pps_text(x.r->pps)};
+        r.cells = {x.r->month.toString("MMM yyyy"),
+                   x.c->name,
+                   x.r->series.isEmpty() ? QStringLiteral("—") : x.r->series,
+                   money_usd(x.r->raised_usd),
+                   money_usd(x.r->post_money_usd),
+                   pps_text(x.r->pps)};
         r.colors = {{1, ui::colors::CYAN()}};
         if (x.r->tender)
             r.colors.append({2, ui::colors::AMBER()});
@@ -443,20 +446,19 @@ void PmC50Widget::rebuild() {
                 .arg(p >= 0 ? ui::colors::POSITIVE() : ui::colors::NEGATIVE(), pct_text(p));
         };
         const QString k = ui::colors::TEXT_SECONDARY();
-        head_->setText(QString("<span style='font-size:16px;font-weight:bold;'>%1</span>&nbsp;&nbsp;"
-                               "<span style='color:%7;'>3M</span> %2 &nbsp;<span style='color:%7;'>6M</span> %3 "
-                               "&nbsp;<span style='color:%7;'>1Y</span> %4 &nbsp;<span style='color:%7;'>ALL</span> "
-                               "%5 &nbsp;<span style='color:%7;'>%6</span>")
-                           .arg(QString::number(idx.level, 'f', 2), pct(idx.chg_3m_pct), pct(idx.chg_6m_pct),
-                                pct(idx.chg_1y_pct), pct(idx.chg_max_pct),
-                                idx.updated.isValid() ? QStringLiteral("as of ") + idx.updated.toString("MMM d")
-                                                      : QString(),
-                                k));
+        head_->setText(
+            QString("<span style='font-size:16px;font-weight:bold;'>%1</span>&nbsp;&nbsp;"
+                    "<span style='color:%7;'>3M</span> %2 &nbsp;<span style='color:%7;'>6M</span> %3 "
+                    "&nbsp;<span style='color:%7;'>1Y</span> %4 &nbsp;<span style='color:%7;'>ALL</span> "
+                    "%5 &nbsp;<span style='color:%7;'>%6</span>")
+                .arg(QString::number(idx.level, 'f', 2), pct(idx.chg_3m_pct), pct(idx.chg_6m_pct), pct(idx.chg_1y_pct),
+                     pct(idx.chg_max_pct),
+                     idx.updated.isValid() ? QStringLiteral("as of ") + idx.updated.toString("MMM d") : QString(), k));
     } else {
         head_->setText(QString("<span style='color:%1;'>%2</span>")
-                           .arg(ui::colors::TEXT_SECONDARY(),
-                                cl.errors().isEmpty() ? QStringLiteral("Loading the marketplace index…")
-                                                      : cl.errors().join(" · ").toHtmlEscaped()));
+                           .arg(ui::colors::TEXT_SECONDARY(), cl.errors().isEmpty()
+                                                                  ? QStringLiteral("Loading the marketplace index…")
+                                                                  : cl.errors().join(" · ").toHtmlEscaped()));
     }
     if (idx.points.size() == chart_points_ && (idx.points.isEmpty() || idx.points.last().day == chart_last_))
         return;

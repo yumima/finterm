@@ -1,6 +1,5 @@
 // src/screens/equity_research/EquityResearchScreen.cpp
 #include "screens/equity_research/EquityResearchScreen.h"
-#include "ui/alerts/AlertsDialog.h"
 
 #include "core/events/EventBus.h"
 #include "core/session/ScreenStateManager.h"
@@ -28,6 +27,7 @@
 #include "services/markets/MarketDataService.h"
 #include "services/query/QueryStore.h"
 #include "ui/SearchFailedText.h"
+#include "ui/alerts/AlertsDialog.h"
 #include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"
 

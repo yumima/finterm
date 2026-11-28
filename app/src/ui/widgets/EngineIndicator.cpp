@@ -23,8 +23,9 @@ EngineIndicator::EngineIndicator(QWidget* parent) : QWidget(parent) {
     hl->setSpacing(0);
     question_ = new QLabel(QStringLiteral("USE HEARTH FOR LOCAL AI?"));
     question_->setObjectName("sbEngineQuestion");
-    question_->setToolTip(QStringLiteral("hearth, which runs AI models on this computer, was found. finterm uses it only "
-                                         "if you connect it.\nChange it later in Settings › AI Config."));
+    question_->setToolTip(
+        QStringLiteral("hearth, which runs AI models on this computer, was found. finterm uses it only "
+                       "if you connect it.\nChange it later in Settings › AI Config."));
     yes_ = new QPushButton(QStringLiteral("CONNECT…"));
     yes_->setObjectName("sbEnginePrimary");
     no_ = new QPushButton(QStringLiteral("NO THANKS"));
@@ -50,7 +51,8 @@ EngineIndicator::EngineIndicator(QWidget* parent) : QWidget(parent) {
     connect(&hearth, &HearthService::link_changed, this, &EngineIndicator::refresh);
     // Another user's answer is another answer.
     connect(&auth::AuthManager::instance(), &auth::AuthManager::auth_state_changed, this, &EngineIndicator::refresh);
-    connect(&ThemeManager::instance(), &ThemeManager::theme_changed, this, [this](const ThemeTokens&) { refresh_theme(); });
+    connect(&ThemeManager::instance(), &ThemeManager::theme_changed, this,
+            [this](const ThemeTokens&) { refresh_theme(); });
     refresh_theme();
     refresh();
 }

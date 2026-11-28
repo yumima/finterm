@@ -10,18 +10,18 @@
 #include <QApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileInfo>
+#include <QFutureWatcher>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QEventLoop>
-#include <QFutureWatcher>
 #include <QLabel>
 #include <QLockFile>
-#include <QtConcurrent/QtConcurrentRun>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QJsonArray>
 #include <QVBoxLayout>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <cstdio>
 
@@ -40,7 +40,8 @@ data_upgrade::Plan plan() {
 /// Data a newer finterm wrote: say so; it is never opened.
 void newer_data(const data_upgrade::Plan& p) {
     const QString writer = data_upgrade::read_stamp(p.profile_root).value(QStringLiteral("version")).toString();
-    LOG_WARN("DataGate", QString("Data in %1 is newer than this build (%2): not opened").arg(p.profile_root, p.app_version));
+    LOG_WARN("DataGate",
+             QString("Data in %1 is newer than this build (%2): not opened").arg(p.profile_root, p.app_version));
     QMessageBox::warning(
         nullptr, QStringLiteral("finterm"),
         QStringLiteral("Your data was last used by a newer finterm%1.\n\nThis is finterm %2. It does not open that "
@@ -80,21 +81,24 @@ void import_if_scheduled() {
     // of this profile can't be starting: this is past SingleApplication's
     // check; another build starting in the same instant is not guarded.)
     if (AppPaths::data_dir_in_use(w.data_dir)) {
-        QMessageBox::warning(nullptr, QStringLiteral("finterm"),
-                             QStringLiteral("Your data could not be imported yet: another finterm is still using it.\n\n"
-                                            "Close every finterm window; the import is done at the next start."));
+        QMessageBox::warning(
+            nullptr, QStringLiteral("finterm"),
+            QStringLiteral("Your data could not be imported yet: another finterm is still using it.\n\n"
+                           "Close every finterm window; the import is done at the next start."));
         return;
     }
     const auto out = data_transfer::run_if_scheduled(w);
     if (!out.ran)
         return;
     if (!out.result.ok) {
-        QMessageBox::warning(nullptr, QStringLiteral("finterm"),
-                             QStringLiteral("Your data could not be imported: %1.\n\nNothing was changed.")
-                                 .arg(out.result.error));
+        QMessageBox::warning(
+            nullptr, QStringLiteral("finterm"),
+            QStringLiteral("Your data could not be imported: %1.\n\nNothing was changed.").arg(out.result.error));
         return;
     }
-    QString text = QStringLiteral("Your data was imported (%1 account%2).").arg(out.result.databases).arg(out.result.databases == 1 ? "" : "s");
+    QString text = QStringLiteral("Your data was imported (%1 account%2).")
+                       .arg(out.result.databases)
+                       .arg(out.result.databases == 1 ? "" : "s");
     if (!out.result.backup_dir.isEmpty())
         text += QStringLiteral("\n\nThe data it replaced was moved, not deleted, to:\n%1")
                     .arg(QDir::toNativeSeparators(out.result.backup_dir));
@@ -197,7 +201,8 @@ bool run(bool interactive, bool sole) {
     QWidget note(nullptr, Qt::SplashScreen | Qt::WindowStaysOnTopHint);
     auto* lay = new QVBoxLayout(&note);
     lay->setContentsMargins(28, 22, 28, 22);
-    auto* label = new QLabel(QStringLiteral("finterm %1\nUpgrading your data — a copy is kept first…").arg(p.app_version));
+    auto* label =
+        new QLabel(QStringLiteral("finterm %1\nUpgrading your data — a copy is kept first…").arg(p.app_version));
     lay->addWidget(label);
     if (interactive) {
         note.show();

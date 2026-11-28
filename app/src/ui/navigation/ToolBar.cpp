@@ -1,13 +1,8 @@
 #include "ui/navigation/ToolBar.h"
 
-#include "services/calendar/MarketClock.h"
-
-#include <QFontMetrics>
-#include <algorithm>
-#include <cstdlib>
-
-#include "ui/navigation/Perspectives.h"
 #include "auth/AuthManager.h"
+#include "services/calendar/MarketClock.h"
+#include "ui/navigation/Perspectives.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -20,6 +15,9 @@
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScreen>
+
+#include <algorithm>
+#include <cstdlib>
 
 namespace {
 /// A clock label: it asks for the width of the longest text it can show (so
@@ -292,16 +290,16 @@ void ToolBar::update_clock() {
     }
     QString state;
     switch (m.session) {
-    case market_clock::Session::Open:
-        state = word(QStringLiteral("OPEN"), colors::POSITIVE()) +
-                tag(m.early_close ? QStringLiteral(" · EARLY CLOSE IN ") : QStringLiteral(" · CLOSES IN "));
-        break;
-    case market_clock::Session::PreOpen:
-        state = word(QStringLiteral("PRE-OPEN"), colors::AMBER()) + tag(QStringLiteral(" · OPENS IN "));
-        break;
-    case market_clock::Session::Closed:
-        state = word(QStringLiteral("CLOSED"), colors::NEGATIVE()) + tag(QStringLiteral(" · OPENS IN "));
-        break;
+        case market_clock::Session::Open:
+            state = word(QStringLiteral("OPEN"), colors::POSITIVE()) +
+                    tag(m.early_close ? QStringLiteral(" · EARLY CLOSE IN ") : QStringLiteral(" · CLOSES IN "));
+            break;
+        case market_clock::Session::PreOpen:
+            state = word(QStringLiteral("PRE-OPEN"), colors::AMBER()) + tag(QStringLiteral(" · OPENS IN "));
+            break;
+        case market_clock::Session::Closed:
+            state = word(QStringLiteral("CLOSED"), colors::NEGATIVE()) + tag(QStringLiteral(" · OPENS IN "));
+            break;
     }
     if (m.valid)
         market_label_->setText(tag(QStringLiteral("NYSE·NASDAQ ")) + m.et.toString(QStringLiteral("HH:mm:ss")) +

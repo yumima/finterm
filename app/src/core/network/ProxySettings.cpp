@@ -97,7 +97,7 @@ QList<QNetworkProxy> system_proxy_for(const QNetworkProxyQuery& query) {
             return {QNetworkProxy(QNetworkProxy::NoProxy)};
     }
     QString url = query.url().scheme() == QLatin1String("http") ? get("HTTP_PROXY", "http_proxy")
-                                                                 : get("HTTPS_PROXY", "https_proxy");
+                                                                : get("HTTPS_PROXY", "https_proxy");
     if (url.isEmpty())
         url = get("ALL_PROXY", "all_proxy");
     if (url.isEmpty())

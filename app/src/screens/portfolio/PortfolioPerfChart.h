@@ -184,7 +184,7 @@ class PortfolioPerfChart : public QWidget {
     // is non-empty.
     QVector<qint64> intraday_ts_ms_;
     QVector<double> intraday_values_;
-    QString intraday_for_symbol_;     // empty = portfolio aggregate
+    QString intraday_for_symbol_; // empty = portfolio aggregate
     // True once the fetch callback has fired for the current request. Lets
     // render_intraday distinguish "still loading" from "loaded but empty"
     // (e.g. weekend, holiday, pre-open) — the latter should show a terminal

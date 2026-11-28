@@ -291,14 +291,14 @@ class EquityOverviewTab : public QWidget {
         QLabel* price = nullptr;
         QLabel* last = nullptr;
         QLabel* range = nullptr;
-        QLabel* volume = nullptr;    ///< "3.47M (7.2%)": the session's volume and its share of an average day
+        QLabel* volume = nullptr;  ///< "3.47M (7.2%)": the session's volume and its share of an average day
         QWidget* bar_rows[2] = {}; ///< range / volume rows: hidden when the bars have none
     };
     ExtBlock ext_blocks_[3];
     QLabel* ext_on_note_ = nullptr; ///< why there is no Overnight block
-    QLabel* ext_note_ = nullptr; ///< shown instead of the blocks when there is no session to show
+    QLabel* ext_note_ = nullptr;    ///< shown instead of the blocks when there is no session to show
     services::equity::ExtSessions ext_sessions_;
-    bool ext_answered_ = false; ///< the current symbol's sessions have arrived
+    bool ext_answered_ = false;                 ///< the current symbol's sessions have arrived
     ui::LoadingOverlay* ext_loading_ = nullptr; ///< the same waving bars as the other panels
     QTimer* ext_timer_ = nullptr;
     // Bid/ask: the quote topic carries none (its download has no book), so a
@@ -317,8 +317,8 @@ class EquityOverviewTab : public QWidget {
     void fetch_extended_sessions();
     void watch_extended_hours();
     void render_extended_sessions();
-    void render_ext_block(ExtBlock& b, const services::equity::ExtSession& s,
-                          screens::widgets::exthours::ExtSide side, bool latest);
+    void render_ext_block(ExtBlock& b, const services::equity::ExtSession& s, screens::widgets::exthours::ExtSide side,
+                          bool latest);
 
     // Valuation panel
     QLabel* mktcap_val_ = nullptr;

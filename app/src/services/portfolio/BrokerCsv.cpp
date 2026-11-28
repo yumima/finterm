@@ -227,7 +227,8 @@ std::optional<QString> classify_action(const QString& action) {
     if (a.contains(QLatin1String("dividend")) || a.contains(QLatin1String("div ")) || a == QLatin1String("cdiv") ||
         a.contains(QLatin1String("qual div")))
         return QStringLiteral("DIVIDEND");
-    if (a.contains(QLatin1String("buy")) || a.contains(QLatin1String("bought")) || a.contains(QLatin1String("purchase")))
+    if (a.contains(QLatin1String("buy")) || a.contains(QLatin1String("bought")) ||
+        a.contains(QLatin1String("purchase")))
         return QStringLiteral("BUY");
     if (a.contains(QLatin1String("sell")) || a.contains(QLatin1String("sold")) || a.contains(QLatin1String("sale")))
         return QStringLiteral("SELL");
@@ -399,7 +400,9 @@ ParseResult to_transactions(const Table& table, const QHash<int, Field>& mapping
             continue;
         const QString why = non_security_reason(raw_symbol);
         if (!why.isEmpty()) {
-            out.skipped << QStringLiteral("line %1: %2 — %3").arg(line).arg(raw_symbol.isEmpty() ? row.join(' ').left(40) : raw_symbol, why);
+            out.skipped << QStringLiteral("line %1: %2 — %3")
+                               .arg(line)
+                               .arg(raw_symbol.isEmpty() ? row.join(' ').left(40) : raw_symbol, why);
             continue;
         }
         const QString symbol = clean_symbol(raw_symbol);
@@ -424,7 +427,7 @@ ParseResult to_transactions(const Table& table, const QHash<int, Field>& mapping
                 continue;
             }
             out.transactions.append({as_of.toString(Qt::ISODate), symbol, QStringLiteral("BUY"), *qty, cost,
-                                      QStringLiteral("Imported holding (as of %1)").arg(as_of.toString(Qt::ISODate))});
+                                     QStringLiteral("Imported holding (as of %1)").arg(as_of.toString(Qt::ISODate))});
             continue;
         }
 
@@ -440,12 +443,15 @@ ParseResult to_transactions(const Table& table, const QHash<int, Field>& mapping
         }
         const auto date = parse_date(at(row, Field::Date));
         if (!date) {
-            out.skipped << QStringLiteral("line %1: %2 — no readable date (\"%3\")").arg(line).arg(symbol, at(row, Field::Date));
+            out.skipped << QStringLiteral("line %1: %2 — no readable date (\"%3\")")
+                               .arg(line)
+                               .arg(symbol, at(row, Field::Date));
             continue;
         }
         const auto amount = num(row, Field::Amount);
         const auto price = num(row, Field::Price);
-        ParsedTxn t{date->toString(Qt::ISODate), symbol, *type, 0, 0, QStringLiteral("Imported: %1").arg(action.left(60))};
+        ParsedTxn t{
+            date->toString(Qt::ISODate), symbol, *type, 0, 0, QStringLiteral("Imported: %1").arg(action.left(60))};
         if (*type == QLatin1String("DIVIDEND")) {
             // The ledger books income as quantity × price; a broker row gives
             // the cash total, so record it as 1 × amount.

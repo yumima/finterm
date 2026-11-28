@@ -12,8 +12,6 @@
 
 namespace finterm::pre_ipo::pmfmt {
 
-
-
 inline bool finite(double x) {
     return std::isfinite(x);
 }
@@ -102,6 +100,5 @@ inline QString strip_digits_cik(const QString& cik) {
 inline QString name_key(const QString& name) {
     return pm::slugify(pm::strip_legal_form(name));
 }
-
 
 } // namespace finterm::pre_ipo::pmfmt

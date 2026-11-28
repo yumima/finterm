@@ -2,11 +2,9 @@
 #include "screens/equity_research/EquityEarningsTab.h"
 
 #include "core/errors/DataFailure.h"
-
+#include "core/util/BarTime.h"
 #include "screens/equity_research/EarningsCallAudio.h"
 #include "screens/equity_research/EarningsCallWebPanel.h"
-
-#include "core/util/BarTime.h"
 #include "services/equity/EarningsRefresh.h"
 #include "services/equity/EquityResearchService.h"
 #include "storage/repositories/EarningsSignalRepository.h"
@@ -20,9 +18,9 @@
 #include <QHash>
 #include <QHeaderView>
 #include <QScrollArea>
+#include <QTimeZone>
 #include <QTimer>
 #include <QUrl>
-#include <QTimeZone>
 
 #include <algorithm>
 #include <cmath>
@@ -333,8 +331,7 @@ void EquityEarningsTab::follow_links_target(const EarningsAnalysis& a) {
     // pending, else the next one). A pending print must keep its links:
     // `next` has already moved to the following quarter by then, and
     // switching would hide the release that just landed and stop the call.
-    const QDate target =
-        services::equity::current_print(a, QDateTime::currentDateTimeUtc()).date;
+    const QDate target = services::equity::current_print(a, QDateTime::currentDateTimeUtc()).date;
     if (!target.isValid()) {
         // No print to be about: drop the subscription too, or a later
         // revalidate would re-show links under a header with no date.
@@ -577,9 +574,10 @@ QWidget* EquityEarningsTab::build_next_report() {
     refresh_btn_ = new QPushButton(QStringLiteral("↻"));
     refresh_btn_->setFlat(true);
     refresh_btn_->setCursor(Qt::PointingHandCursor);
-    refresh_btn_->setStyleSheet(QString("QPushButton { color:%1; font-size:14px; font-weight:700; background:transparent; "
-                                        "border:0; padding:0 4px; } QPushButton:hover { color:%2; }")
-                                    .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+    refresh_btn_->setStyleSheet(
+        QString("QPushButton { color:%1; font-size:14px; font-weight:700; background:transparent; "
+                "border:0; padding:0 4px; } QPushButton:hover { color:%2; }")
+            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
     refresh_btn_->setToolTip(QStringLiteral("Update the earnings data now"));
     connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
         if (!current_symbol_.isEmpty())
@@ -602,9 +600,9 @@ QWidget* EquityEarningsTab::build_next_report() {
             return;
         }
         audio_->stop(); // never the stream and the page at once
-        call_panel_->open(url, QStringLiteral("%1 · %2 EARNINGS CALL — %3")
-                                   .arg(current_symbol_, links_target_.toString("d MMM yyyy").toUpper(),
-                                        QUrl(url).host()));
+        call_panel_->open(url,
+                          QStringLiteral("%1 · %2 EARNINGS CALL — %3")
+                              .arg(current_symbol_, links_target_.toString("d MMM yyyy").toUpper(), QUrl(url).host()));
     });
     // The panel's open state is the one source; the button only follows it.
     connect(call_panel_, &EarningsCallWebPanel::open_changed, audio_, &EarningsCallAudio::set_page_open);
@@ -838,12 +836,10 @@ void EquityEarningsTab::fill_correlations(const EarningsAnalysis& a) {
         if (!btn)
             continue;
         btn->setText(c.label);
-        btn->setToolTip(
-            c.r.has_value()
-                ? QString("r %1%2 with the next-session move, %3 quarters")
-                      .arg(*c.r >= 0 ? "+" : "", QString::number(*c.r, 'f', 2))
-                      .arg(c.n)
-                : QStringLiteral("Not enough quarters"));
+        btn->setToolTip(c.r.has_value() ? QString("r %1%2 with the next-session move, %3 quarters")
+                                              .arg(*c.r >= 0 ? "+" : "", QString::number(*c.r, 'f', 2))
+                                              .arg(c.n)
+                                        : QStringLiteral("Not enough quarters"));
     }
 }
 

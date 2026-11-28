@@ -1,15 +1,14 @@
 // src/auth/AuthService.cpp
 #include "auth/AuthService.h"
-#include "core/util/SecureRandom.h"
-#include "storage/sqlite/migrations/MigrationRunner.h"
 
 #include "auth/PinPolicy.h"
-
 #include "core/config/AppPaths.h"
 #include "core/config/StartFresh.h"
 #include "core/diagnostics/SlowOpTimer.h"
 #include "core/logging/Logger.h"
+#include "core/util/SecureRandom.h"
 #include "storage/sqlite/Database.h"
+#include "storage/sqlite/migrations/MigrationRunner.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -417,7 +416,9 @@ void AuthService::delete_local_user(const QString& username, Callback cb, const 
         if (!QFile::rename(p, p + ".deleted")) {
             LOG_ERROR("AuthService", "delete_local_user: cannot move " + p);
             restore();
-            cb({false, {}, "Could not remove the user's database file (" + p + "). Close anything using it and try again.",
+            cb({false,
+                {},
+                "Could not remove the user's database file (" + p + "). Close anything using it and try again.",
                 500});
             return;
         }

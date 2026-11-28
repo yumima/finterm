@@ -17,10 +17,10 @@
 #include <QLocale>
 #include <QPointer>
 #include <QScrollArea>
-#include <QShowEvent>
-#include <QUrl>
 #include <QSet>
+#include <QShowEvent>
 #include <QSplitter>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -143,10 +143,10 @@ static const QString kStyle =
 // ── Trading symbols ─────────────────────────────────────────────────────────
 
 static const QStringList CRYPTO_SYMBOLS = {
-    "BTC/USD",  "ETH/USD",   "SOL/USD",  "XRP/USD", "DOGE/USD", "ADA/USD", "AVAX/USD", "DOT/USD",
-    "LINK/USD", "POL/USD", "ATOM/USD", "UNI/USD", "LTC/USD",  "BCH/USD", "APT/USD",  "ARB/USD",
-    "OP/USD",   "FIL/USD",   "NEAR/USD", "INJ/USD", "SUI/USD",  "SEI/USD", "TIA/USD",  "RENDER/USD",
-    "FET/USD",  "AAVE/USD",  "SKY/USD",  "CRV/USD", "PEPE/USD", "WIF/USD",
+    "BTC/USD",  "ETH/USD",  "SOL/USD",  "XRP/USD", "DOGE/USD", "ADA/USD", "AVAX/USD", "DOT/USD",
+    "LINK/USD", "POL/USD",  "ATOM/USD", "UNI/USD", "LTC/USD",  "BCH/USD", "APT/USD",  "ARB/USD",
+    "OP/USD",   "FIL/USD",  "NEAR/USD", "INJ/USD", "SUI/USD",  "SEI/USD", "TIA/USD",  "RENDER/USD",
+    "FET/USD",  "AAVE/USD", "SKY/USD",  "CRV/USD", "PEPE/USD", "WIF/USD",
 };
 
 static const QStringList EXCHANGES = {"kraken", "coinbase"}; // scripts/alpha_arena/market.py
@@ -714,7 +714,8 @@ void AlphaArenaScreen::run_action(const QString& action, const QJsonObject& para
         payload["connections"] = connections();
     QPointer<AlphaArenaScreen> self = this;
     services::alpha_arena::AlphaArenaService::instance().run_action(
-        payload, [self, done = std::move(done), failed = std::move(failed)](const services::alpha_arena::ActionResult& r) {
+        payload,
+        [self, done = std::move(done), failed = std::move(failed)](const services::alpha_arena::ActionResult& r) {
             if (!self)
                 return;
             if (r.success) {
@@ -747,16 +748,18 @@ void AlphaArenaScreen::on_create_competition() {
         if (row < 0 || row >= model_entries_.size())
             continue;
         const auto& e = model_entries_[row];
-        models.append(QJsonObject{
-            {"key", e.key}, {"name", e.display_name}, {"provider", e.provider}, {"model_id", e.model_id}});
+        models.append(
+            QJsonObject{{"key", e.key}, {"name", e.display_name}, {"provider", e.provider}, {"model_id", e.model_id}});
     }
     if (models.size() < 2) {
         say("Select at least 2 competitors", true);
         return;
     }
 
-    QJsonObject params{{"competition_name", comp_name_->text()}, {"mode", comp_mode_->currentText()},
-                       {"initial_capital", comp_capital_->value()}, {"cycle_interval_seconds", comp_interval_->value()},
+    QJsonObject params{{"competition_name", comp_name_->text()},
+                       {"mode", comp_mode_->currentText()},
+                       {"initial_capital", comp_capital_->value()},
+                       {"cycle_interval_seconds", comp_interval_->value()},
                        {"models", models}};
     if (comp_type_->currentIndex() == 0) {
         params["competition_type"] = "crypto";
@@ -775,18 +778,19 @@ void AlphaArenaScreen::on_create_competition() {
     set_busy(true);
     say("Creating the competition…");
     const QString open_then = competition_id_;
-    run_action("create_competition", params,
-               [this, open_then](const QJsonObject& state) {
-                   set_busy(false);
-                   LOG_INFO("AlphaArena", "Competition created: " + state["competition_id"].toString());
-                   if (competition_id_ != open_then) { // the reader has opened another meanwhile
-                       say("The new competition is in HISTORY");
-                       return;
-                   }
-                   say("Created: run a cycle");
-                   show_competition(state);
-               },
-               [this](const QString&) { set_busy(false); });
+    run_action(
+        "create_competition", params,
+        [this, open_then](const QJsonObject& state) {
+            set_busy(false);
+            LOG_INFO("AlphaArena", "Competition created: " + state["competition_id"].toString());
+            if (competition_id_ != open_then) { // the reader has opened another meanwhile
+                say("The new competition is in HISTORY");
+                return;
+            }
+            say("Created: run a cycle");
+            show_competition(state);
+        },
+        [this](const QString&) { set_busy(false); });
 }
 
 void AlphaArenaScreen::on_run_cycle() {
@@ -796,24 +800,24 @@ void AlphaArenaScreen::on_run_cycle() {
     set_badge("RUNNING", colors::POSITIVE());
     say("Asking the models…");
     const QString id = competition_id_;
-    run_action("run_cycle", {{"competition_id", id}},
-               [this, id](const QJsonObject& state) {
-                   set_busy(false);
-                   if (id != competition_id_)
-                       return; // the reader has moved to another competition
-                   show_competition(state);
-                   QStringList notes;
-                   for (const auto& n : state["notes"].toArray())
-                       notes << n.toString();
-                   say(notes.isEmpty() ? QString("Cycle %1 complete").arg(state["cycle_number"].toInt())
-                                       : notes.join("\n"),
-                       !notes.isEmpty());
-               },
-               [this, id](const QString&) {
-                   set_busy(false);
-                   if (id == competition_id_)
-                       set_badge("CYCLE FAILED", colors::NEGATIVE());
-               });
+    run_action(
+        "run_cycle", {{"competition_id", id}},
+        [this, id](const QJsonObject& state) {
+            set_busy(false);
+            if (id != competition_id_)
+                return; // the reader has moved to another competition
+            show_competition(state);
+            QStringList notes;
+            for (const auto& n : state["notes"].toArray())
+                notes << n.toString();
+            say(notes.isEmpty() ? QString("Cycle %1 complete").arg(state["cycle_number"].toInt()) : notes.join("\n"),
+                !notes.isEmpty());
+        },
+        [this, id](const QString&) {
+            set_busy(false);
+            if (id == competition_id_)
+                set_badge("CYCLE FAILED", colors::NEGATIVE());
+        });
 }
 
 void AlphaArenaScreen::set_auto_running(bool on) {
@@ -888,16 +892,17 @@ void AlphaArenaScreen::on_past_competitions_toggle() {
 void AlphaArenaScreen::open_competition(const QString& id) {
     competition_id_ = id; // an answer for another one is not shown
     set_busy(busy_);
-    run_action("get_state", {{"competition_id", id}},
-               [this, id](const QJsonObject& state) {
-                   if (id == competition_id_)
-                       show_competition(state);
-               },
-               [this, id](const QString& error) {
-                   // Deleted: forgotten. Anything else may pass: it stays the open one.
-                   if (id == competition_id_ && error.startsWith("There is no competition"))
-                       on_reset();
-               });
+    run_action(
+        "get_state", {{"competition_id", id}},
+        [this, id](const QJsonObject& state) {
+            if (id == competition_id_)
+                show_competition(state);
+        },
+        [this, id](const QString& error) {
+            // Deleted: forgotten. Anything else may pass: it stays the open one.
+            if (id == competition_id_ && error.startsWith("There is no competition"))
+                on_reset();
+        });
 }
 
 void AlphaArenaScreen::load_past_competitions() {
@@ -947,15 +952,16 @@ void AlphaArenaScreen::load_news() {
         return;
     }
     news_summary_->setText("Loading headlines about " + symbol + "…");
-    run_action("get_news", {{"symbol", symbol}},
-               [this, symbol](const QJsonObject& answer) {
-                   if (symbol == current_symbol())
-                       show_news(answer["news"].toObject());
-               },
-               [this, symbol](const QString&) {
-                   if (symbol == current_symbol())
-                       news_summary_->setText("Headlines could not be loaded (see the status bar).");
-               });
+    run_action(
+        "get_news", {{"symbol", symbol}},
+        [this, symbol](const QJsonObject& answer) {
+            if (symbol == current_symbol())
+                show_news(answer["news"].toObject());
+        },
+        [this, symbol](const QString&) {
+            if (symbol == current_symbol())
+                news_summary_->setText("Headlines could not be loaded (see the status bar).");
+        });
 }
 
 void AlphaArenaScreen::load_quotes() {
@@ -966,44 +972,50 @@ void AlphaArenaScreen::load_quotes() {
         return;
     }
     quotes_summary_->setText("Asking the exchanges for " + symbol + "…");
-    run_action("get_quotes", {{"symbol", symbol}},
-               [this, symbol](const QJsonObject& answer) {
-                   if (symbol != current_symbol())
-                       return;
-                   const auto rows = answer["quotes"].toArray();
-                   quotes_table_->setRowCount(int(rows.size()));
-                   for (int i = 0; i < rows.size(); ++i) {
-                       const QJsonObject q = rows[i].toObject();
-                       const QString exchange = q["exchange"].toString();
-                       quotes_table_->setItem(i, 0, cell(exchange, exchange == competition_exchange_ ? colors::AMBER() : QString(), Qt::AlignLeft));
-                       if (q.contains("error")) {
-                           quotes_table_->setItem(i, 1, cell(q["error"].toString(), colors::NEGATIVE(), Qt::AlignLeft));
-                           quotes_table_->setSpan(i, 1, 1, 5);
-                           continue;
-                       }
-                       const double bid = q["bid"].toDouble(), ask = q["ask"].toDouble();
-                       quotes_table_->setSpan(i, 1, 1, 1);
-                       quotes_table_->setItem(i, 1, cell(price_text(q["price"].toDouble()), colors::CYAN()));
-                       quotes_table_->setItem(i, 2, cell(price_text(bid)));
-                       quotes_table_->setItem(i, 3, cell(price_text(ask)));
-                       quotes_table_->setItem(i, 4, cell(QString("%1 bp").arg((ask - bid) / ((ask + bid) / 2) * 1e4, 0, 'f', 2)));
-                       quotes_table_->setItem(i, 5, cell(q["volume_24h"].isDouble()
-                                                             ? QLocale::c().toString(q["volume_24h"].toDouble(), 'f', 0)
-                                                             : QStringLiteral("—")));
-                   }
-                   quotes_table_->resizeColumnsToContents();
-                   quotes_summary_->setText(
-                       QString("%1 at %2. %3")
-                           .arg(symbol, QTime::currentTime().toString("HH:mm:ss"),
-                                competition_exchange_.isEmpty()
-                                    ? QStringLiteral("PRICES FROM sets whose a new competition trades at.")
-                                    : QString("This competition trades at %1's: buys at the ask, sells at the bid, "
-                                              "0.1% a trade.").arg(competition_exchange_)));
-               },
-               [this, symbol](const QString&) {
-                   if (symbol == current_symbol())
-                       quotes_summary_->setText("The quotes could not be loaded (see the status bar).");
-               });
+    run_action(
+        "get_quotes", {{"symbol", symbol}},
+        [this, symbol](const QJsonObject& answer) {
+            if (symbol != current_symbol())
+                return;
+            const auto rows = answer["quotes"].toArray();
+            quotes_table_->setRowCount(int(rows.size()));
+            for (int i = 0; i < rows.size(); ++i) {
+                const QJsonObject q = rows[i].toObject();
+                const QString exchange = q["exchange"].toString();
+                quotes_table_->setItem(
+                    i, 0,
+                    cell(exchange, exchange == competition_exchange_ ? colors::AMBER() : QString(), Qt::AlignLeft));
+                if (q.contains("error")) {
+                    quotes_table_->setItem(i, 1, cell(q["error"].toString(), colors::NEGATIVE(), Qt::AlignLeft));
+                    quotes_table_->setSpan(i, 1, 1, 5);
+                    continue;
+                }
+                const double bid = q["bid"].toDouble(), ask = q["ask"].toDouble();
+                quotes_table_->setSpan(i, 1, 1, 1);
+                quotes_table_->setItem(i, 1, cell(price_text(q["price"].toDouble()), colors::CYAN()));
+                quotes_table_->setItem(i, 2, cell(price_text(bid)));
+                quotes_table_->setItem(i, 3, cell(price_text(ask)));
+                quotes_table_->setItem(i, 4,
+                                       cell(QString("%1 bp").arg((ask - bid) / ((ask + bid) / 2) * 1e4, 0, 'f', 2)));
+                quotes_table_->setItem(i, 5,
+                                       cell(q["volume_24h"].isDouble()
+                                                ? QLocale::c().toString(q["volume_24h"].toDouble(), 'f', 0)
+                                                : QStringLiteral("—")));
+            }
+            quotes_table_->resizeColumnsToContents();
+            quotes_summary_->setText(
+                QString("%1 at %2. %3")
+                    .arg(symbol, QTime::currentTime().toString("HH:mm:ss"),
+                         competition_exchange_.isEmpty()
+                             ? QStringLiteral("PRICES FROM sets whose a new competition trades at.")
+                             : QString("This competition trades at %1's: buys at the ask, sells at the bid, "
+                                       "0.1% a trade.")
+                                   .arg(competition_exchange_)));
+        },
+        [this, symbol](const QString&) {
+            if (symbol == current_symbol())
+                quotes_summary_->setText("The quotes could not be loaded (see the status bar).");
+        });
 }
 
 void AlphaArenaScreen::load_markets() {
@@ -1078,16 +1090,22 @@ void AlphaArenaScreen::show_leaderboard(const QJsonArray& rows) {
         const int rank = e["rank"].toInt(i + 1);
         const QString pnl_color = e["total_pnl"].toDouble() >= 0 ? colors::POSITIVE() : colors::NEGATIVE();
         const QString medal = rank == 1 ? "#FFD700" : rank == 2 ? "#C0C0C0" : rank == 3 ? "#CD7F32" : QString();
-        t->setItem(i, 0, cell(rank == 1 ? "1st" : rank == 2 ? "2nd" : rank == 3 ? "3rd" : QString::number(rank), medal,
-                              Qt::AlignHCenter));
-        t->setItem(i, 1, cell(e["model_name"].toString(),
-                              i < MODEL_COLORS.size() ? MODEL_COLORS[i] : colors::TEXT_SECONDARY(), Qt::AlignLeft));
+        t->setItem(i, 0,
+                   cell(rank == 1   ? "1st"
+                        : rank == 2 ? "2nd"
+                        : rank == 3 ? "3rd"
+                                    : QString::number(rank),
+                        medal, Qt::AlignHCenter));
+        t->setItem(i, 1,
+                   cell(e["model_name"].toString(),
+                        i < MODEL_COLORS.size() ? MODEL_COLORS[i] : colors::TEXT_SECONDARY(), Qt::AlignLeft));
         t->setItem(i, 2, cell(money_text(e["portfolio_value"]), colors::CYAN()));
         t->setItem(i, 3, cell((e["total_pnl"].toDouble() >= 0 ? "+" : "") + money_text(e["total_pnl"]), pnl_color));
         t->setItem(i, 4, cell(percent_text(e["return_pct"]), pnl_color));
         t->setItem(i, 5, cell(QString::number(e["trades_count"].toInt())));
-        t->setItem(i, 6, cell(e["win_rate"].isDouble() ? QString("%1%").arg(e["win_rate"].toDouble() * 100, 0, 'f', 1)
-                                                       : QStringLiteral("—")));
+        t->setItem(i, 6,
+                   cell(e["win_rate"].isDouble() ? QString("%1%").arg(e["win_rate"].toDouble() * 100, 0, 'f', 1)
+                                                 : QStringLiteral("—")));
     }
     t->resizeColumnsToContents();
 }
@@ -1106,9 +1124,12 @@ void AlphaArenaScreen::show_decisions(const QJsonArray& rows) {
         } else {
             head += action;
             if (status == "executed") {
-                head += QString(" %1 %2 at %3").arg(QString::number(d["quantity"].toDouble(), 'g', 6),
-                                                    d["label"].toString(), price_text(d["price"].toDouble()));
-                color = action == "BUY" ? colors::POSITIVE() : action == "SELL" ? colors::NEGATIVE() : QString("#9D4EDD");
+                head += QString(" %1 %2 at %3")
+                            .arg(QString::number(d["quantity"].toDouble(), 'g', 6), d["label"].toString(),
+                                 price_text(d["price"].toDouble()));
+                color = action == "BUY"    ? colors::POSITIVE()
+                        : action == "SELL" ? colors::NEGATIVE()
+                                           : QString("#9D4EDD");
                 if (d["pnl"].isDouble())
                     head += " | realized " + money_text(d["pnl"]);
             } else if (status == "rejected") {
@@ -1149,7 +1170,8 @@ void AlphaArenaScreen::show_metrics(const QJsonArray& rows) {
     const QList<Row> lines = {
         {"return_pct", "Return", "Portfolio value against the initial capital", signed_percent},
         {"max_drawdown_pct", "Max drawdown", "Largest fall from a peak, cycle to cycle", unsigned_percent},
-        {"volatility_pct", "Volatility", "Standard deviation of the return per cycle; not annualized", unsigned_percent},
+        {"volatility_pct", "Volatility", "Standard deviation of the return per cycle; not annualized",
+         unsigned_percent},
         {"best_cycle_pct", "Best cycle", "", signed_percent},
         {"worst_cycle_pct", "Worst cycle", "", signed_percent},
         {"trades", "Trades", "", count},

@@ -34,11 +34,11 @@ enum class Kind {
 
 struct Failure {
     Kind kind = Kind::Unknown;
-    QString source;  ///< "Yahoo Finance", "SEC EDGAR", … ("" when unknown)
+    QString source; ///< "Yahoo Finance", "SEC EDGAR", … ("" when unknown)
     int http_status = 0;
-    QString reason;  ///< what happened, one sentence
-    QString action;  ///< what to do about it, one or two sentences
-    QString raw;     ///< the original text (for "Details")
+    QString reason; ///< what happened, one sentence
+    QString action; ///< what to do about it, one or two sentences
+    QString raw;    ///< the original text (for "Details")
     /// Worth retrying on its own (network, rate limit, the source's outage)
     /// as opposed to something the user has to change (symbol, key).
     bool transient = false;

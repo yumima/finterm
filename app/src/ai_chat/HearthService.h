@@ -3,8 +3,8 @@
 #include "ai_chat/EngineState.h"
 
 #include <QMutex>
-#include <QSet>
 #include <QObject>
+#include <QSet>
 #include <QString>
 
 #include <optional>
@@ -49,11 +49,11 @@ class HearthService : public QObject {
 
     struct Status {
         engine::State state = engine::State::Unknown;
-        QString version;  // engine build (when hearth)
-        QString contract; // consumer contract (when hearth)
-        QString base_url; // the base that was probed
-        QString program;  // hearth's program on this computer, "" if not found
-        QString model;    // what primary_chat is bound to
+        QString version;     // engine build (when hearth)
+        QString contract;    // consumer contract (when hearth)
+        QString base_url;    // the base that was probed
+        QString program;     // hearth's program on this computer, "" if not found
+        QString model;       // what primary_chat is bound to
         bool remote = false; // …and it is a cloud model: prompts leave the computer
     };
     /// Kick off a non-blocking look. Emits detected() on the GUI thread when
@@ -113,8 +113,8 @@ class HearthService : public QObject {
     QProcess* starting_ = nullptr;
     std::optional<bool> connect_after_; ///< for_chat, while a start is to be followed by connecting
     int connect_tries_ = 0;
-    QString connect_for_;               ///< whose database that was asked in
-    QSet<QString> start_offered_;       ///< databases start_if_wanted() has been run for
+    QString connect_for_;         ///< whose database that was asked in
+    QSet<QString> start_offered_; ///< databases start_if_wanted() has been run for
 };
 
 } // namespace finterm

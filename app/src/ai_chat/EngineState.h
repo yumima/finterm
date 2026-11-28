@@ -34,7 +34,7 @@ inline Link link_from(const QString& stored) {
 }
 
 inline QString to_stored(Link link) {
-    return link == Link::Connected ? QStringLiteral("connected")
+    return link == Link::Connected  ? QStringLiteral("connected")
            : link == Link::Declined ? QStringLiteral("declined")
                                     : QString();
 }

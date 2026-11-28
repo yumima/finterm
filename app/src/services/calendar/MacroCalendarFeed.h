@@ -18,10 +18,10 @@
 namespace finterm::macro_calendar {
 
 struct FeedResult {
-    bool ok = false;      ///< rows are usable (fresh or last-good)
-    bool stale = false;   ///< served from the last good copy after a refusal
+    bool ok = false;    ///< rows are usable (fresh or last-good)
+    bool stale = false; ///< served from the last good copy after a refusal
     QJsonArray rows;
-    QString error;        ///< why the live fetch failed (empty when it did not)
+    QString error; ///< why the live fetch failed (empty when it did not)
 };
 
 /// Delivers the week's rows to `cb` (on the GUI thread). `ctx` scopes the

@@ -105,7 +105,7 @@ class IpoDealsFeed : public QObject {
     IpoDealIndex index_;
     QDateTime enriched_at_; // when EDGAR was actually read (the answer's own stamp)
     QDateTime answered_at_; // the last answer of any kind
-    QDateTime failed_at_; // a failed read is retried after a cool-off, not on every show
+    QDateTime failed_at_;   // a failed read is retried after a cool-off, not on every show
     bool fast_inflight_ = false;
     bool enrich_inflight_ = false;
 };

@@ -557,11 +557,9 @@ void SurfaceControlPanel::set_capability(ChartType type) {
     // Be honest about what the button does per tier. On EQUITIES charts a
     // fetch returns daily bars into the inspector table; nothing computes the
     // surface from them, so the picture does not change.
-    fetch_btn_->setToolTip(!can_fetch
-                               ? QStringLiteral("No Databento source for this surface")
+    fetch_btn_->setToolTip(!can_fetch ? QStringLiteral("No Databento source for this surface")
                            : cap.tier == SurfaceTier::EQUITIES
-                               ? QStringLiteral("Fetch daily bars from %1")
-                                     .arg(QString::fromUtf8(cap.dataset))
+                               ? QStringLiteral("Fetch daily bars from %1").arg(QString::fromUtf8(cap.dataset))
                                : QStringLiteral("Fetch this surface from %1 (%2).")
                                      .arg(QString::fromUtf8(cap.dataset), QString::fromUtf8(cap.schema)));
     fetch_btn_->setStyleSheet(fetch_btn_qss(can_fetch));

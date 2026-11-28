@@ -27,7 +27,8 @@ Result<void> put(const char* key, const QString& value) {
 }
 
 /// All of it or none: half a switch is a chat with no provider.
-template <typename F> Result<void> in_transaction(F f) {
+template <typename F>
+Result<void> in_transaction(F f) {
     auto& db = Database::instance();
     if (auto b = db.begin_transaction(); b.is_err())
         return b;
@@ -49,7 +50,8 @@ engine::Link EngineLinkRepository::link() const {
 }
 
 QString EngineLinkRepository::chat_provider() const {
-    auto r = Database::instance().execute("SELECT provider FROM llm_configs WHERE is_active = 1 ORDER BY provider LIMIT 1");
+    auto r =
+        Database::instance().execute("SELECT provider FROM llm_configs WHERE is_active = 1 ORDER BY provider LIMIT 1");
     const QString p = r.is_ok() && r.value().next() ? r.value().value(0).toString().toLower() : QString();
     return (p == "hearth" || p == "ollama") && !linked() ? QString() : p; // not used, whatever its row says
 }
@@ -94,8 +96,9 @@ Result<void> EngineLinkRepository::disconnect() {
             return Result<void>::ok(); // the chat is with another: it stays
         if (auto r = run("UPDATE llm_configs SET is_active = 0"); r.is_err())
             return r;
-        return run(QString("UPDATE llm_configs SET is_active = 1 WHERE lower(provider) = ? AND NOT (%1)").arg(kIsHearth),
-                   {previous});
+        return run(
+            QString("UPDATE llm_configs SET is_active = 1 WHERE lower(provider) = ? AND NOT (%1)").arg(kIsHearth),
+            {previous});
     });
 }
 

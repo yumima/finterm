@@ -38,7 +38,7 @@ bool relaunch();
 struct Outcome {
     bool ran = false; ///< a fresh start was scheduled and attempted
     bool ok = false;
-    QString backup_dir;  ///< where the previous data went
+    QString backup_dir;   ///< where the previous data went
     QStringList problems; ///< what could not be done (shown to the user)
 };
 

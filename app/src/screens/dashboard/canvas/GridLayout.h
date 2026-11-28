@@ -288,8 +288,7 @@ inline QVector<GridItem> refit_to_cols(QVector<GridItem> items, int cols) {
 /// rather than adding a row — re-fitting the rows to taller content shrank
 /// every tile on the page. nullopt when that cannot be done (the growing tile
 /// itself, or a tile pushed too far): the resize stops at the last fit.
-inline std::optional<QVector<GridItem>> keep_within_rows(QVector<GridItem> items, const QString& growing_id,
-                                                         int rows) {
+inline std::optional<QVector<GridItem>> keep_within_rows(QVector<GridItem> items, const QString& growing_id, int rows) {
     if (rows <= 0)
         return items;
     for (auto& it : items) {

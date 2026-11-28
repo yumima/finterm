@@ -4,10 +4,10 @@
 #include "services/markets/IndexFutures.h"
 
 #include <QDialog>
-#include <QWidget>
 #include <QHash>
 #include <QJsonObject>
 #include <QPointer>
+#include <QWidget>
 
 #include <optional>
 
@@ -95,7 +95,7 @@ class MarketChartView : public QWidget {
     QString cond_topic_;
     QJsonObject cond_data_;
     QString cond_quote_topic_;
-    QString cond_error_; ///< the reading's last refresh error, shown while there is no reading
+    QString cond_error_;   ///< the reading's last refresh error, shown while there is no reading
     double cond_live_ = 0; ///< live price for the condition strip; NaN = none (set in sync_conditions)
     QTimer* fut_timer_ = nullptr;
     int fut_seq_ = 0;
@@ -104,7 +104,6 @@ class MarketChartView : public QWidget {
     QHash<int, QPushButton*> style_btns_;
     QHash<QString, QPushButton*> toggle_btns_;
 };
-
 
 /// The chart as a window: opened by clicking a market data point wherever
 /// quotes are listed (Markets, the dashboard, the ticker bar …). Centred over

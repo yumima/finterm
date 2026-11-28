@@ -16,7 +16,7 @@
 namespace finterm::screens {
 class MarketChartView;
 class SelectionLink;
-}
+} // namespace finterm::screens
 
 namespace finterm::screens::widgets {
 

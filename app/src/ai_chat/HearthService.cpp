@@ -33,8 +33,8 @@ namespace finterm {
 namespace {
 
 constexpr const char* kHearthTag = "HearthService";
-constexpr int kProbeTimeoutMs = 2500; // a port nobody listens on refuses at once; a busy hearth takes its time
-constexpr int kConnectTries = 8;      // looks after a start, a second apart
+constexpr int kProbeTimeoutMs = 2500;  // a port nobody listens on refuses at once; a busy hearth takes its time
+constexpr int kConnectTries = 8;       // looks after a start, a second apart
 constexpr int kAnswerTimeoutMs = 5000; // it is hearth, and may be busy
 constexpr int kStartTimeoutMs = 90000; // the command itself gives up after 45 s
 constexpr int kAwaitMs = 1000, kAwaitTries = 45; // an older one, which we look for ourselves
@@ -169,24 +169,25 @@ void HearthService::connect_now_started(engine::State state) {
         return;
     }
     switch (state) {
-    case engine::State::Ready:
-    case engine::State::NoModel: {
-        const bool for_chat = *connect_after_;
-        connect_after_.reset();
-        if (const QString e = connect_engine(for_chat); !e.isEmpty())
-            emit started(false, e);
-        return;
-    }
-    case engine::State::Unsupported:
-        return give_up(QStringLiteral("hearth is running, and does not match this finterm: it was not connected"));
-    default:
-        // A look from before it was up, or one it was too busy to answer, or
-        // not in full (which reads as another program).
-        if (--connect_tries_ <= 0)
-            return give_up(state == engine::State::Foreign
-                               ? QStringLiteral("another program answers where hearth should: it was not connected")
-                               : QStringLiteral("hearth was started, and does not answer yet: connect it when it does"));
-        QTimer::singleShot(kAwaitMs, this, [this]() { detect(); });
+        case engine::State::Ready:
+        case engine::State::NoModel: {
+            const bool for_chat = *connect_after_;
+            connect_after_.reset();
+            if (const QString e = connect_engine(for_chat); !e.isEmpty())
+                emit started(false, e);
+            return;
+        }
+        case engine::State::Unsupported:
+            return give_up(QStringLiteral("hearth is running, and does not match this finterm: it was not connected"));
+        default:
+            // A look from before it was up, or one it was too busy to answer, or
+            // not in full (which reads as another program).
+            if (--connect_tries_ <= 0)
+                return give_up(
+                    state == engine::State::Foreign
+                        ? QStringLiteral("another program answers where hearth should: it was not connected")
+                        : QStringLiteral("hearth was started, and does not answer yet: connect it when it does"));
+            QTimer::singleShot(kAwaitMs, this, [this]() { detect(); });
     }
 }
 
@@ -320,7 +321,8 @@ void HearthService::start() {
         if (proc != starting_)
             return;
         const QString said = QString::fromUtf8(proc->readAll()).trimmed();
-        if (how == QProcess::NormalExit && code == 2 && said.contains(QLatin1String("unrecognized arguments: --background"))) {
+        if (how == QProcess::NormalExit && code == 2 &&
+            said.contains(QLatin1String("unrecognized arguments: --background"))) {
             // A hearth from before `start --background`: it serves from its own process.
             QProcess detached;
             detached.setProgram(bin);
@@ -336,7 +338,9 @@ void HearthService::start() {
             return;
         }
         const bool ok = how == QProcess::NormalExit && code == 0;
-        finish_start(ok, ok ? QStringLiteral("hearth is running") : said.isEmpty() ? QStringLiteral("hearth did not start") : said);
+        finish_start(ok, ok               ? QStringLiteral("hearth is running")
+                         : said.isEmpty() ? QStringLiteral("hearth did not start")
+                                          : said);
     });
     QTimer::singleShot(kStartTimeoutMs, proc, [this, proc]() {
         if (proc != starting_)
@@ -349,22 +353,23 @@ void HearthService::start() {
 
 void HearthService::await_serving(int tries_left) {
     // detect() is asynchronous: each look is followed by the next, until it serves.
-    connect(this, &HearthService::detected, this,
-            [this, tries_left]() {
-                if (!starting_)
-                    return;
-                const auto st = status().state;
-                if (st == engine::State::Ready || st == engine::State::NoModel || st == engine::State::Unsupported)
-                    finish_start(true, QStringLiteral("hearth is running"));
-                else if (tries_left <= 0)
-                    finish_start(false, QStringLiteral("hearth did not answer"));
-                else
-                    QTimer::singleShot(kAwaitMs, this, [this, tries_left]() {
-                        if (starting_)
-                            await_serving(tries_left - 1);
-                    });
-            },
-            Qt::SingleShotConnection);
+    connect(
+        this, &HearthService::detected, this,
+        [this, tries_left]() {
+            if (!starting_)
+                return;
+            const auto st = status().state;
+            if (st == engine::State::Ready || st == engine::State::NoModel || st == engine::State::Unsupported)
+                finish_start(true, QStringLiteral("hearth is running"));
+            else if (tries_left <= 0)
+                finish_start(false, QStringLiteral("hearth did not answer"));
+            else
+                QTimer::singleShot(kAwaitMs, this, [this, tries_left]() {
+                    if (starting_)
+                        await_serving(tries_left - 1);
+                });
+        },
+        Qt::SingleShotConnection);
     detect();
 }
 
@@ -388,12 +393,13 @@ void HearthService::start_if_wanted() {
     start_offered_.insert(whose);
     // Found running, it is left alone; the command would say so as well, but
     // this way a connected user's engine is not run through a process for it.
-    connect(this, &HearthService::detected, this,
-            [this]() {
-                if (status().state == engine::State::Stopped)
-                    start();
-            },
-            Qt::SingleShotConnection);
+    connect(
+        this, &HearthService::detected, this,
+        [this]() {
+            if (status().state == engine::State::Stopped)
+                start();
+        },
+        Qt::SingleShotConnection);
     detect();
 }
 

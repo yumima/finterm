@@ -1,4 +1,3 @@
-#include "ui/VisibleRefresh.h"
 #include "screens/pre_ipo/IpoWatchView.h"
 
 #include "core/events/EventBus.h"
@@ -18,6 +17,7 @@
 #include "services/pre_ipo/IpoDealsFeed.h"
 #include "services/pre_ipo/PreIpoService.h"
 #include "storage/repositories/SettingsRepository.h"
+#include "ui/VisibleRefresh.h"
 #include "ui/charts/ChartFactory.h"
 #include "ui/theme/Theme.h"
 
@@ -241,7 +241,8 @@ IpoWatchView::IpoWatchView(QWidget* parent) : QWidget(parent) {
     // Private Market widgets (here on the MARKET canvas, or on the Dashboard)
     // open a company or deal through the bus.
     setProperty("privateMarketHost", true);
-    open_sub_ = EventBus::instance().subscribe("private_market.open", [this](const QVariantMap& m) { on_market_open(m); });
+    open_sub_ =
+        EventBus::instance().subscribe("private_market.open", [this](const QVariantMap& m) { on_market_open(m); });
     select_sub_ = EventBus::instance().subscribe("ipo_watch.select", [this](const QVariantMap& m) {
         select_deal(m.value("deal_id").toString(), m.value("key").toString());
     });
@@ -389,7 +390,6 @@ void IpoWatchView::build_title_bar(QVBoxLayout* root) {
 
     status_lbl_ = new QLabel("Loading…");
     h->addWidget(status_lbl_);
-
 
     refresh_btn_ = new QPushButton(QStringLiteral("↻"));
     refresh_btn_->setFixedSize(28, 24);
@@ -1276,9 +1276,8 @@ void IpoWatchView::apply_calendar(const QJsonObject& root, bool enriched) {
             x.perf_fetched = it->perf_fetched && x.status == "priced";
             x.last_price = it->last_price;
             // recomputed: the split factor may be new since the quote came
-            x.pop_pct = (x.final_price > 0 && x.last_price > 0)
-                            ? (x.last_price - x.ipo_basis()) / x.ipo_basis() * 100.0
-                            : std::numeric_limits<double>::quiet_NaN();
+            x.pop_pct = (x.final_price > 0 && x.last_price > 0) ? (x.last_price - x.ipo_basis()) / x.ipo_basis() * 100.0
+                                                                : std::numeric_limits<double>::quiet_NaN();
             x.profile_fetched = it->profile_fetched;
             x.sector = it->sector;
             x.industry = it->industry;
@@ -1332,8 +1331,8 @@ QString IpoWatchView::status_text() const {
     QString s = QString("%1 scheduled · %2 on file · %3 priced").arg(scheduled).arg(filed).arg(priced);
     if (enriched_ && enriched_from_cache_) {
         // The cached picture, not a fresh read — also when the refresh failed.
-        s += QStringLiteral(" · EDGAR as of %1").arg(enriched_at_.isValid() ? enriched_at_.toString("MMM d HH:mm")
-                                                                            : QStringLiteral("?"));
+        s += QStringLiteral(" · EDGAR as of %1")
+                 .arg(enriched_at_.isValid() ? enriched_at_.toString("MMM d HH:mm") : QStringLiteral("?"));
         if (services::IpoDealsFeed::instance().inflight(true))
             s += QStringLiteral(", refreshing…");
     } else if (enriched_)
@@ -2273,8 +2272,7 @@ QTableWidgetItem* IpoWatchView::make_status_item(const Entry& e) const {
     auto* st = new QTableWidgetItem(status_label(e));
     st->setForeground(QBrush(QColor(status_color(e))));
     if (e.priced_from_edgar)
-        st->setToolTip(
-            QStringLiteral("Final prospectus (424B) filed — not yet marked priced"));
+        st->setToolTip(QStringLiteral("Final prospectus (424B) filed — not yet marked priced"));
     else if (e.withdrawn_from_edgar)
         st->setToolTip(QStringLiteral("Withdrawal (RW) filed on EDGAR"));
     else if (e.status == "filed")
@@ -2429,8 +2427,8 @@ void IpoWatchView::update_empty_state() {
         empty_lbl_->setWordWrap(true);
         empty_lbl_->setTextFormat(Qt::RichText);
         empty_lbl_->setAttribute(Qt::WA_TransparentForMouseEvents);
-        empty_lbl_->setStyleSheet(QString("color:%1;background:transparent;padding:24px;")
-                                      .arg(ui::colors::TEXT_SECONDARY()));
+        empty_lbl_->setStyleSheet(
+            QString("color:%1;background:transparent;padding:24px;").arg(ui::colors::TEXT_SECONDARY()));
         // The viewport's own Resize: the table's arrives before the scroll
         // area lays the viewport out, so the label trailed one size behind.
         table_->viewport()->installEventFilter(this);
@@ -2669,20 +2667,19 @@ void IpoWatchView::render_kpis() {
                                                    : QString("%1%2%")
                                                          .arg(pop_sum / n_priced_with_pop >= 0 ? "+" : "")
                                                          .arg(pop_sum / n_priced_with_pop, 0, 'f', 1);
-        const QString color =
-            (n_priced_with_pop == 0) ? QString(TEXT_SECONDARY()) : (pop_sum >= 0 ? QString(POSITIVE()) : QString(NEGATIVE()));
+        const QString color = (n_priced_with_pop == 0) ? QString(TEXT_SECONDARY())
+                                                       : (pop_sum >= 0 ? QString(POSITIVE()) : QString(NEGATIVE()));
         // The sample is small (a handful of deals a month) and the mean of
         // three is not a market reading — show how many it rests on, and how
         // many priced deals are still waiting for a quote.
         const QString n_txt =
-            n_priced_with_pop == 0 ? QString()
-                                   : QString(" <span style='color:%1;'>· %2 deal%3%4</span>")
-                                         .arg(TEXT_SECONDARY())
-                                         .arg(n_priced_with_pop)
-                                         .arg(n_priced_with_pop == 1 ? "" : "s")
-                                         .arg(n_priced_30 > n_priced_with_pop
-                                                  ? QString(" of %1").arg(n_priced_30)
-                                                  : QString());
+            n_priced_with_pop == 0
+                ? QString()
+                : QString(" <span style='color:%1;'>· %2 deal%3%4</span>")
+                      .arg(TEXT_SECONDARY())
+                      .arg(n_priced_with_pop)
+                      .arg(n_priced_with_pop == 1 ? "" : "s")
+                      .arg(n_priced_30 > n_priced_with_pop ? QString(" of %1").arg(n_priced_30) : QString());
         kpi_pop_->setText(
             QString("<b>30D AVG SINCE IPO</b><br><span style='color:%1;'>%2</span>%3").arg(color, s, n_txt));
         kpi_pop_->setToolTip(QStringLiteral("Mean return from the IPO price (split-adjusted), operating companies "
@@ -2739,8 +2736,7 @@ void IpoWatchView::render_calendar() {
     table_->setColumnCount(headers.size());
     table_->setHorizontalHeaderLabels(headers);
     table_->horizontalHeaderItem(C_Expected)
-        ->setToolTip(QStringLiteral(
-            "Projected pricing date · bold = firm · ~ = estimate"));
+        ->setToolTip(QStringLiteral("Projected pricing date · bold = firm · ~ = estimate"));
     table_->horizontalHeaderItem(C_Stage)->setToolTip(
         QStringLiteral("Furthest EDGAR step: S-1 → 8-A → CERT → EFFECT → 424B"));
 
@@ -3051,8 +3047,9 @@ void IpoWatchView::render_watchlist() {
         if (pm::usable(hv) && what != "reported") {
             deal_str = QStringLiteral("val. ") + money_usd(hv);
             deal_key = hv;
-            deal_tip = what == "implied" ? QStringLiteral("Valuation implied by the marketplace model price (not a deal size)")
-                                         : QStringLiteral("Newest stated post-money (not a deal size)");
+            deal_tip = what == "implied"
+                           ? QStringLiteral("Valuation implied by the marketplace model price (not a deal size)")
+                           : QStringLiteral("Newest stated post-money (not a deal size)");
         } else if (c.last_valuation_usd > 0) {
             deal_str = QStringLiteral("val. ") + fmt_valuation(c.last_valuation_usd);
             deal_key = c.last_valuation_usd;
@@ -3179,11 +3176,8 @@ void IpoWatchView::render_lockups() {
             new NumSortItem(l.final_price > 0 ? QString("$%1").arg(l.final_price, 0, 'f', 2) : "—", l.final_price));
         auto* basis =
             new QTableWidgetItem(l.assumed ? QStringLiteral("assumed 180d") : QStringLiteral("prospectus term"));
-        basis->setToolTip(
-            l.assumed
-                ? QStringLiteral("No lock-up term on file; 180 days is the convention")
-                : QStringLiteral(
-                      "Lock-up term from the prospectus"));
+        basis->setToolTip(l.assumed ? QStringLiteral("No lock-up term on file; 180 days is the convention")
+                                    : QStringLiteral("Lock-up term from the prospectus"));
         if (l.assumed)
             basis->setForeground(QBrush(QColor(TEXT_SECONDARY())));
         table_->setItem(r, 8, basis);
@@ -3215,7 +3209,7 @@ void IpoWatchView::render_private() {
     // projection / S-1 / listing) and the SEC fund marks. Sector last — it is
     // the column to lose when the pane is narrow.
     enum Col { C_Star, C_Company, C_Price, C_1Y, C_Val, C_Round, C_VsRound, C_Mark, C_Ipo, C_Sector, C_Count };
-    const QStringList headers{"★",         "COMPANY",  "PRICE",     "1Y",  "VALUATION",
+    const QStringList headers{"★",          "COMPANY",  "PRICE",     "1Y",  "VALUATION",
                               "LAST ROUND", "VS ROUND", "FUND MARK", "IPO", "SECTOR"};
     table_->setSortingEnabled(false);
     table_->clear();
@@ -3296,7 +3290,8 @@ void IpoWatchView::render_private() {
         return it;
     };
     auto pct_item = [&](double p) {
-        return num_item(pct_text(p), p, finite(p) ? QString(p >= 0 ? POSITIVE() : NEGATIVE()) : QString(TEXT_SECONDARY()));
+        return num_item(pct_text(p), p,
+                        finite(p) ? QString(p >= 0 ? POSITIVE() : NEGATIVE()) : QString(TEXT_SECONDARY()));
     };
 
     table_->setRowCount(rows.size() + extra.size());
@@ -3331,7 +3326,8 @@ void IpoWatchView::render_private() {
 
         table_->setItem(r, C_Sector, new QTableWidgetItem(c.sector.isEmpty() ? "—" : c.sector));
 
-        auto* px = num_item(pps_text(q.price), q.has_price() ? q.price : pm::kNaN, q.has_price() ? QString(CYAN()) : QString());
+        auto* px = num_item(pps_text(q.price), q.has_price() ? q.price : pm::kNaN,
+                            q.has_price() ? QString(CYAN()) : QString());
         if (q.has_price() && q.as_of.isValid())
             px->setToolTip(QStringLiteral("Clarity model price · %1%2")
                                .arg(q.as_of.toString("MMM d, yyyy"), q.stale ? " · last copy" : ""));
@@ -3368,7 +3364,8 @@ void IpoWatchView::render_private() {
         table_->setItem(r, C_VsRound, pct_item(lp ? pm::premium_pct(q.price, lp->pps) : pm::kNaN));
 
         const double mark = pm::usable(same_basis_mark(c)) ? same_basis_mark(c) : c.analytics.consensus_mark_pps;
-        auto* mi = num_item(pm::usable(mark) ? pps_text(mark) : QStringLiteral("—"), pm::usable(mark) ? mark : pm::kNaN);
+        auto* mi =
+            num_item(pm::usable(mark) ? pps_text(mark) : QStringLiteral("—"), pm::usable(mark) ? mark : pm::kNaN);
         if (pm::usable(c.analytics.consensus_mark_pps))
             mi->setToolTip(QString("N-PORT consensus · %1 fund%2%3")
                                .arg(c.analytics.smart_money_index)
@@ -3429,7 +3426,8 @@ void IpoWatchView::render_private() {
     table_->horizontalHeader()->setSectionResizeMode(C_Sector, QHeaderView::Stretch);
     if (!detail_symbol_.isEmpty() && detail_deal_id_.isEmpty())
         for (int r = 0; r < table_->rowCount(); ++r)
-            if (const auto* it = table_->item(r, C_Star); it && it->data(Qt::UserRole + 1).toString() == detail_symbol_) {
+            if (const auto* it = table_->item(r, C_Star);
+                it && it->data(Qt::UserRole + 1).toString() == detail_symbol_) {
                 const QSignalBlocker b(table_);
                 table_->setCurrentCell(r, C_Company);
                 table_->selectRow(r);
@@ -3697,14 +3695,16 @@ void IpoWatchView::render_detail_private(const QString& company_id) {
             };
             r2("Deal", esc(e->company) + (e->ticker.isEmpty() ? QString() : QStringLiteral(" · ") + esc(e->ticker)) +
                            (e->exchange.isEmpty() ? QString() : QStringLiteral(" · ") + esc(e->exchange)));
-            r2("Status", esc(status_label(*e)) + (e->stage.isEmpty() ? QString() : QStringLiteral(" · ") + esc(stage_label(*e))));
+            r2("Status",
+               esc(status_label(*e)) + (e->stage.isEmpty() ? QString() : QStringLiteral(" · ") + esc(stage_label(*e))));
             if (e->pending() && e->when().isValid())
                 r2(e->proj.firm() ? "Prices" : "Projected",
-                   QString("<b>%1</b>%2").arg(e->when().toString("ddd MMM d, yyyy"),
-                                              e->proj.lo.isValid() && e->proj.hi.isValid() && !e->proj.firm()
-                                                  ? QString(" <span class='k'>(window %1 – %2)</span>")
-                                                        .arg(e->proj.lo.toString("MMM d"), e->proj.hi.toString("MMM d"))
-                                                  : QString()));
+                   QString("<b>%1</b>%2")
+                       .arg(e->when().toString("ddd MMM d, yyyy"),
+                            e->proj.lo.isValid() && e->proj.hi.isValid() && !e->proj.firm()
+                                ? QString(" <span class='k'>(window %1 – %2)</span>")
+                                      .arg(e->proj.lo.toString("MMM d"), e->proj.hi.toString("MMM d"))
+                                : QString()));
             if (!e->proj.basis.isEmpty())
                 r2("Basis", QString("<span class='k'>%1</span>").arg(esc(e->proj.basis)));
             if (!e->price_range.isEmpty())
@@ -3716,9 +3716,9 @@ void IpoWatchView::render_detail_private(const QString& company_id) {
             h += "</table><p class='muted'>From the IPO CALENDAR lens (Nasdaq calendar + EDGAR registration "
                  "stage).</p>";
         }
-        const bool market_valued = pm::usable(headline_valuation(c, nullptr)) &&
-                                   (pm::last_valued_round(c.financing) || c.market.has_price() ||
-                                    pm::usable(c.market.list_last_round_valuation));
+        const bool market_valued =
+            pm::usable(headline_valuation(c, nullptr)) && (pm::last_valued_round(c.financing) || c.market.has_price() ||
+                                                           pm::usable(c.market.list_last_round_valuation));
         if (market_valued) {
             // The marketplace's dated, sourced rounds stand in for the
             // curated figure; show the curated one only as a footnote.
@@ -4289,7 +4289,8 @@ void IpoWatchView::render_detail_private(const QString& company_id) {
         if (c.market.has_price())
             row("Model price", pps_text(c.market.price));
         if (const auto* lp = pm::last_priced_round(c.financing)) {
-            row("Last round", pps_text(lp->pps) + QStringLiteral(" <span class='k'>") + esc(round_label(*lp)) + "</span>");
+            row("Last round",
+                pps_text(lp->pps) + QStringLiteral(" <span class='k'>") + esc(round_label(*lp)) + "</span>");
             row("vs round", pct_html(pm::premium_pct(c.market.price, lp->pps)));
         }
         row("1Y", c.market.has_price() ? pct_html(c.market.chg_1y_pct) : QString());
@@ -4347,7 +4348,8 @@ void IpoWatchView::render_detail_private(const QString& company_id) {
             }
         if (const Entry* e = calendar_entry_for(c)) {
             if (e->pending() && e->when().isValid())
-                evs.push_back({e->when(), (e->proj.firm() ? QStringLiteral("IPO prices") : QStringLiteral("IPO (projected)"))});
+                evs.push_back(
+                    {e->when(), (e->proj.firm() ? QStringLiteral("IPO prices") : QStringLiteral("IPO (projected)"))});
             if (e->priced_date.isValid())
                 evs.push_back({e->priced_date, QStringLiteral("IPO priced ") + e->final_price_raw});
         }
@@ -5857,8 +5859,9 @@ bool IpoWatchView::rebuild_fundmark_chart(const pre_ipo::PrivateCompany& c) {
     }
     const pre_ipo::PrivateCompany snap = c;
     const int initial = c.market.points.size() >= 2 ? 730 : 0;
-    host_layout->addWidget(new RangeChart(
-        [snap](int days, QString* note) { return pm_charts::price_history(snap, days, note); }, initial), 1);
+    host_layout->addWidget(
+        new RangeChart([snap](int days, QString* note) { return pm_charts::price_history(snap, days, note); }, initial),
+        1);
     return true;
 }
 
@@ -5889,8 +5892,7 @@ QString IpoWatchView::build_sector_comps_html(const Entry& e) const {
     }
     // Most recent first: the list shows eight, and they were the first eight
     // in feed order — often the oldest.
-    std::stable_sort(comps.begin(), comps.end(),
-                     [](const Entry* a, const Entry* b) { return a->date > b->date; });
+    std::stable_sort(comps.begin(), comps.end(), [](const Entry* a, const Entry* b) { return a->date > b->date; });
     const int comp_count = comps.size();
     QVector<double> pops;
     for (const auto* c : comps)
@@ -5906,8 +5908,8 @@ QString IpoWatchView::build_sector_comps_html(const Entry& e) const {
     const QVector<const Entry*> comp_top = comps.mid(0, 8);
 
     const QString pop_name = e.spac ? QStringLiteral("SPACs") : QStringLiteral("operating cos");
-    const QString basis = (!e.sector.isEmpty() ? QStringLiteral("same sector") : QStringLiteral("same exchange")) +
-                          " · " + pop_name;
+    const QString basis =
+        (!e.sector.isEmpty() ? QStringLiteral("same sector") : QStringLiteral("same exchange")) + " · " + pop_name;
 
     QString h;
     // Without a sector (every unlisted deal) this is the exchange's tape, not
@@ -5956,9 +5958,8 @@ QString IpoWatchView::build_sector_comps_html(const Entry& e) const {
             } else {
                 pop = "<span class='muted'>…</span>";
             }
-            h += "<tr><td>" + c->company.toHtmlEscaped() + " <span class='muted'>(" + c->ticker.toHtmlEscaped() +
-                 ") " + (c->date.isValid() ? c->date.toString("MMM d") : QString()) + "</span></td><td>" + pop +
-                 "</td></tr>";
+            h += "<tr><td>" + c->company.toHtmlEscaped() + " <span class='muted'>(" + c->ticker.toHtmlEscaped() + ") " +
+                 (c->date.isValid() ? c->date.toString("MMM d") : QString()) + "</span></td><td>" + pop + "</td></tr>";
         }
         h += "</table>";
     }
@@ -6019,12 +6020,10 @@ double IpoWatchView::parse_price_mid(const QString& price_range, bool* ok_out) {
     return fmt::price_mid(price_range, ok_out);
 }
 
-
 // ══ PRIVATE MARKET ═══════════════════════════════════════════════════════════
 // The marketplace layer: MARKET overview, the COMPANIES list's price columns,
 // the dossier's MARKET / FINANCING sections, and the join from a private
 // company to its IPO-calendar deal.
-
 
 // ── Calendar join ────────────────────────────────────────────────────────────
 
@@ -6180,8 +6179,12 @@ bool layout_from_json(const QJsonObject& o, GridLayout* out) {
         it.instance_id = j.value("iid").toString();
         if (it.instance_id.isEmpty())
             it.instance_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        it.cell = {j.value("x").toInt(), j.value("y").toInt(), std::max(1, j.value("w").toInt(4)),
-                   std::max(1, j.value("h").toInt(4)), 2, 1};
+        it.cell = {j.value("x").toInt(),
+                   j.value("y").toInt(),
+                   std::max(1, j.value("w").toInt(4)),
+                   std::max(1, j.value("h").toInt(4)),
+                   2,
+                   1};
         it.config = j.value("config").toObject();
         l.items.append(it);
     }
@@ -6202,7 +6205,8 @@ void IpoWatchView::build_market_page() {
     auto* h = new QHBoxLayout(bar);
     h->setContentsMargins(8, 2, 8, 2);
     h->setSpacing(6);
-    auto* hint = new QLabel(QStringLiteral("Drag a tile by its title · resize from its corner · click a row to open it"));
+    auto* hint =
+        new QLabel(QStringLiteral("Drag a tile by its title · resize from its corner · click a row to open it"));
     hint->setStyleSheet(QString("color:%1;font-size:11px;background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     h->addWidget(hint);
     h->addStretch();
@@ -6218,7 +6222,7 @@ void IpoWatchView::build_market_page() {
         return b;
     };
     auto* add_btn = mk(QStringLiteral("+ WIDGET"), QStringLiteral("Add a widget — any dashboard widget, or a Private "
-                                                                   "Market one you closed"));
+                                                                  "Market one you closed"));
     auto* reset_btn = mk(QStringLiteral("RESET"), QStringLiteral("Back to the default arrangement"));
     v->addWidget(bar);
 
@@ -6249,7 +6253,8 @@ void IpoWatchView::build_market_page() {
             QJsonDocument(layout_to_json(market_canvas_->current_layout())).toJson(QJsonDocument::Compact));
         SettingsRepository::instance().set(kMarketLayoutKey, market_layout_json_, "pre_ipo");
     });
-    connect(market_canvas_, &DashboardCanvas::layout_changed, this, [save_timer](const GridLayout&) { save_timer->start(); });
+    connect(market_canvas_, &DashboardCanvas::layout_changed, this,
+            [save_timer](const GridLayout&) { save_timer->start(); });
     connect(add_btn, &QPushButton::clicked, this, [this]() {
         auto* dlg = new AddWidgetDialog(this);
         dlg->setAttribute(Qt::WA_DeleteOnClose);
@@ -6347,14 +6352,15 @@ QString IpoWatchView::build_private_market_html(const pre_ipo::PrivateCompany& c
         return h;
     }
     const QString src_url = QStringLiteral("https://www.clarity.com/browse-companies/%1-stock").arg(q.slug);
-    h += QString("<p class='sec'>MARKET · %1%2</p>").arg(esc(q.source.isEmpty() ? "Clarity" : q.source),
-                                                         q.c50 ? QStringLiteral(" · C50 MEMBER") : QString());
+    h += QString("<p class='sec'>MARKET · %1%2</p>")
+             .arg(esc(q.source.isEmpty() ? "Clarity" : q.source), q.c50 ? QStringLiteral(" · C50 MEMBER") : QString());
     if (q.has_price()) {
         const QString asof = q.as_of.isValid() ? QStringLiteral("as of ") + q.as_of.toString("MMM d, yyyy") : QString();
-        h += QString("<p><span class='big' style='color:#06b6d4;'>%1</span> <span class='k'>/ share · model price</span>"
-                     " &nbsp; 1Y %2 &nbsp; <span class='muted'>%3%4</span></p>")
-                 .arg(pps_text(q.price), pct_html(q.chg_1y_pct), esc(asof),
-                      q.stale ? QStringLiteral(" · last copy, Clarity did not answer") : QString());
+        h +=
+            QString("<p><span class='big' style='color:#06b6d4;'>%1</span> <span class='k'>/ share · model price</span>"
+                    " &nbsp; 1Y %2 &nbsp; <span class='muted'>%3%4</span></p>")
+                .arg(pps_text(q.price), pct_html(q.chg_1y_pct), esc(asof),
+                     q.stale ? QStringLiteral(" · last copy, Clarity did not answer") : QString());
         h += QString("<p class='k'>3M %1 &nbsp; 6M %2 &nbsp; 1Y %3 &nbsp; ALL %4</p>")
                  .arg(pct_html(q.chg_3m_pct), pct_html(q.chg_6m_pct), pct_html(q.chg_1y_pct), pct_html(q.chg_max_pct));
     } else if (q.detailed) {
@@ -6422,12 +6428,12 @@ QString IpoWatchView::build_financing_html(const pre_ipo::PrivateCompany& c) con
         QString inv = r.investors.mid(0, 3).join(", ");
         if (r.investors.size() > 3)
             inv += QString(" +%1").arg(r.investors.size() - 3);
-        h += QString("<tr><td>%1</td><td>%2%3</td><td>%4</td><td>%5</td><td>%6</td><td class='k'>%7</td></tr>")
-                 .arg(r.month.isValid() ? r.month.toString("MMM yyyy") : QStringLiteral("—"),
-                      esc(r.series.isEmpty() ? "—" : r.series),
-                      r.tender ? QStringLiteral(" <span class='tag'>TENDER</span>") : QString(),
-                      money_usd(r.raised_usd), pps_text(r.pps), money_usd(r.post_money_usd),
-                      esc(inv.isEmpty() ? "—" : inv));
+        h +=
+            QString("<tr><td>%1</td><td>%2%3</td><td>%4</td><td>%5</td><td>%6</td><td class='k'>%7</td></tr>")
+                .arg(r.month.isValid() ? r.month.toString("MMM yyyy") : QStringLiteral("—"),
+                     esc(r.series.isEmpty() ? "—" : r.series),
+                     r.tender ? QStringLiteral(" <span class='tag'>TENDER</span>") : QString(), money_usd(r.raised_usd),
+                     pps_text(r.pps), money_usd(r.post_money_usd), esc(inv.isEmpty() ? "—" : inv));
     }
     h += "</table><p class='muted'>Dated to the month. A tender offer is a company-run secondary sale: its "
          "price is what existing holders were paid, not new money in.</p>";

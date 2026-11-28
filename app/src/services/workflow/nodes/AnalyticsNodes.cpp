@@ -4,8 +4,8 @@
 #include "services/portfolio/PortfolioAnalyticsService.h"
 #include "services/workflow/NodeRegistry.h"
 
-#include <QJsonArray>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QRandomGenerator>
 
@@ -172,7 +172,8 @@ void register_analytics_nodes(NodeRegistry& registry) {
                 bool all_valued = true;
                 for (const auto& v : rows) {
                     const QJsonObject o = v.toObject();
-                    const QString sym = (v.isString() ? v.toString() : o.value("symbol").toString()).trimmed().toUpper();
+                    const QString sym =
+                        (v.isString() ? v.toString() : o.value("symbol").toString()).trimmed().toUpper();
                     if (sym.isEmpty())
                         continue;
                     if (o.value("side").toString().compare("short", Qt::CaseInsensitive) == 0) {
@@ -214,7 +215,8 @@ void register_analytics_nodes(NodeRegistry& registry) {
                 QString migrated_from;
                 if (method == "mean_variance" || method == "min_variance") {
                     migrated_from = method;
-                    method = method == "mean_variance" ? QStringLiteral("max_sharpe") : QStringLiteral("min_volatility");
+                    method =
+                        method == "mean_variance" ? QStringLiteral("max_sharpe") : QStringLiteral("min_volatility");
                 }
 
                 QJsonObject args;

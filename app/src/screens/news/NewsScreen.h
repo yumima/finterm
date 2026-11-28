@@ -115,7 +115,7 @@ class NewsScreen : public QWidget, public IStatefulScreen, public IGroupLinked {
     // Panels
     NewsCommandBar* command_bar_ = nullptr;
     NewsSidePanel* side_panel_ = nullptr;
-    WhatsOnPanel* whats_on_ = nullptr; ///< top of the drawer; owned by side_panel_
+    WhatsOnPanel* whats_on_ = nullptr;         ///< top of the drawer; owned by side_panel_
     WeeklyBriefPanel* weekly_brief_ = nullptr; ///< WHAT'S ON's second tab
     QAbstractButton* weekly_tab_ = nullptr;
     QWidget* build_whats_on_tabs();

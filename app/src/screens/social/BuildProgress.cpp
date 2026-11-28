@@ -57,8 +57,8 @@ double BuildProgress::fraction() const {
     double sum = 0;
     for (const auto& s : steps)
         sum += s.state == QLatin1String("done") || s.state == QLatin1String("warn") ? 1.0
-               : s.state == QLatin1String("run")                                     ? 0.95 * s.part
-                                                                                     : 0.0;
+               : s.state == QLatin1String("run")                                    ? 0.95 * s.part
+                                                                                    : 0.0;
     return sum / double(steps.size());
 }
 

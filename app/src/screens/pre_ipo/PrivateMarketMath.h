@@ -92,12 +92,15 @@ inline QString slugify(const QString& s) {
 /// "Anthropic PBC" → "Anthropic"). Only legal forms: "Technologies" or
 /// "Labs" are part of names ("Ripple Labs") and stay.
 inline QString strip_legal_form(const QString& name) {
-    static const QSet<QString> legal{QStringLiteral("inc"),     QStringLiteral("incorporated"), QStringLiteral("corp"),
-                                     QStringLiteral("corporation"), QStringLiteral("co"),       QStringLiteral("company"),
-                                     QStringLiteral("llc"),     QStringLiteral("ltd"),          QStringLiteral("limited"),
-                                     QStringLiteral("plc"),     QStringLiteral("pbc"),          QStringLiteral("lp"),
-                                     QStringLiteral("sa"),      QStringLiteral("ag"),           QStringLiteral("gmbh"),
-                                     QStringLiteral("bv"),      QStringLiteral("nv")};
+    static const QSet<QString> legal{QStringLiteral("inc"),     QStringLiteral("incorporated"),
+                                     QStringLiteral("corp"),    QStringLiteral("corporation"),
+                                     QStringLiteral("co"),      QStringLiteral("company"),
+                                     QStringLiteral("llc"),     QStringLiteral("ltd"),
+                                     QStringLiteral("limited"), QStringLiteral("plc"),
+                                     QStringLiteral("pbc"),     QStringLiteral("lp"),
+                                     QStringLiteral("sa"),      QStringLiteral("ag"),
+                                     QStringLiteral("gmbh"),    QStringLiteral("bv"),
+                                     QStringLiteral("nv")};
     static const QRegularExpression sep(QStringLiteral("[^A-Za-z0-9&]+"));
     QStringList words = name.split(sep, Qt::SkipEmptyParts);
     while (words.size() > 1 && legal.contains(words.last().toLower()))

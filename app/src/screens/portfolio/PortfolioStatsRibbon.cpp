@@ -371,13 +371,11 @@ void PortfolioStatsRibbon::set_metrics(const portfolio::ComputedMetrics& m) {
     apply_chip_styles(max_drawdown_, ui::colors::NEGATIVE);
 
     var95_.value->setText(m.var_95.has_value() ? QString::number(*m.var_95, 'f', 2) : ui::formatting::placeholder());
-    var95_.container->setToolTip(m.var_95.has_value()
-                                     ? tr("Largest expected one-day loss, 95% of the time\n") + window
-                                 : m.return_days < portfolio::kMinVarSample
-                                     ? tr("Needs %2 daily returns; has %1")
-                                           .arg(m.return_days)
-                                           .arg(portfolio::kMinVarSample)
-                                     : tr("A holding has no price or FX rate"));
+    var95_.container->setToolTip(
+        m.var_95.has_value() ? tr("Largest expected one-day loss, 95% of the time\n") + window
+        : m.return_days < portfolio::kMinVarSample
+            ? tr("Needs %2 daily returns; has %1").arg(m.return_days).arg(portfolio::kMinVarSample)
+            : tr("A holding has no price or FX rate"));
     apply_chip_styles(var95_, ui::colors::NEGATIVE);
 
     if (m.risk_score.has_value()) {

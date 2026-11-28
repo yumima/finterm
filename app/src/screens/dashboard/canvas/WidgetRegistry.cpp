@@ -13,10 +13,9 @@
 #include "screens/dashboard/widgets/IpoCalendarWidget.h"
 #include "screens/dashboard/widgets/MarginUsageWidget.h"
 #include "screens/dashboard/widgets/MarketChartWidget.h"
-#include "screens/dashboard/widgets/MarketsWidgets.h"
-#include "screens/futures/FuturesWidgets.h"
 #include "screens/dashboard/widgets/MarketQuoteStripWidget.h"
 #include "screens/dashboard/widgets/MarketSentimentWidget.h"
+#include "screens/dashboard/widgets/MarketsWidgets.h"
 #include "screens/dashboard/widgets/NewsCategoryWidget.h"
 #include "screens/dashboard/widgets/NewsWidget.h"
 #include "screens/dashboard/widgets/OpenPositionsWidget.h"
@@ -38,6 +37,7 @@
 #include "screens/dashboard/widgets/VideoPlayerWidget.h"
 #include "screens/dashboard/widgets/WatchlistWidget.h"
 #include "screens/dashboard/widgets/WebScraperWidget.h"
+#include "screens/futures/FuturesWidgets.h"
 #include "screens/markets/world/WorldMarketsModel.h"
 #include "screens/markets/world/WorldMarketsView.h"
 #include "screens/pre_ipo/PrivateMarketWidgets.h"
@@ -84,7 +84,8 @@ WidgetRegistry::WidgetRegistry() {
     register_widget({"quote_list", "Quote List", "Markets",
                      "Your own list of symbols — live quotes, columns you choose (incl. 200-day, percentile, trend); "
                      "+ ADD / − in place",
-                     3, 4, 2, 1, [](const QJsonObject& cfg) { return widgets::create_condition_widget("quote_list", cfg); }});
+                     3, 4, 2, 1,
+                     [](const QJsonObject& cfg) { return widgets::create_condition_widget("quote_list", cfg); }});
     register_widget({"market_chart", "Chart (linked)", "Markets",
                      "A price chart that follows the rows you click on the same canvas — periods, MAs, condition strip",
                      6, 8, 3, 2, [](const QJsonObject& cfg) { return new widgets::MarketChartWidget(cfg); }});
@@ -102,16 +103,17 @@ WidgetRegistry::WidgetRegistry() {
                      "Global markets on one board — sessions, regions, US futures, rates, FX, commodities, crypto, vol",
                      12, 12, 6, 4, [](const QJsonObject&) { return new widgets::WorldBoardWidget; }});
     // The board's parts, each a tile (the WORLD screen is built of them).
-    register_widget({"world_sessions", "World Sessions", "Markets",
-                     "Exchange clocks (open / closed, time to the next bell) and the overnight line", 12, 2, 4, 1,
-                     [](const QJsonObject&) { return new widgets::WorldBoardWidget(world::WorldMarketsView::kSessionsPart); }});
+    register_widget(
+        {"world_sessions", "World Sessions", "Markets",
+         "Exchange clocks (open / closed, time to the next bell) and the overnight line", 12, 2, 4, 1,
+         [](const QJsonObject&) { return new widgets::WorldBoardWidget(world::WorldMarketsView::kSessionsPart); }});
     for (const auto& sec : world::world_sections()) {
         const QString title = sec.title;
         QString id = QStringLiteral("world_") + title.toLower();
         id.replace(QLatin1Char(' '), QLatin1Char('_')).replace(QLatin1Char('-'), QLatin1Char('_'));
         register_widget({id, QStringLiteral("World · ") + title, "Markets",
-                         sec.note.isEmpty() ? QStringLiteral("The WORLD board's %1 section").arg(title) : sec.note, 4, 4,
-                         2, 1, [title](const QJsonObject&) { return new widgets::WorldBoardWidget(title); }});
+                         sec.note.isEmpty() ? QStringLiteral("The WORLD board's %1 section").arg(title) : sec.note, 4,
+                         4, 2, 1, [title](const QJsonObject&) { return new widgets::WorldBoardWidget(title); }});
     }
 
     // ── Futures (the MARKETS FUTURES pages) ─────────────────────────────────
@@ -119,8 +121,8 @@ WidgetRegistry::WidgetRegistry() {
                      "Every root of a futures group, live front month — click one: the page follows", 3, 12, 2, 2,
                      [](const QJsonObject& cfg) { return new widgets::FuturesBoardWidget(cfg); }});
     register_widget({"fut_curve", "Forward Curve", "Futures",
-                     "A futures market's strip and its curve now vs 1W / 1M ago (follows the page's clicks)", 4, 6, 3, 2,
-                     [](const QJsonObject& cfg) { return new widgets::FuturesCurveWidget(cfg); }});
+                     "A futures market's strip and its curve now vs 1W / 1M ago (follows the page's clicks)", 4, 6, 3,
+                     2, [](const QJsonObject& cfg) { return new widgets::FuturesCurveWidget(cfg); }});
     register_widget({"fut_months", "Contract Months", "Futures",
                      "Every listed month: last, change, spread to the front, carry, volume, OI, last day", 5, 6, 3, 2,
                      [](const QJsonObject& cfg) { return new widgets::FuturesMonthsWidget(cfg); }});

@@ -1,9 +1,8 @@
 // src/screens/equity_research/EarningsCallAudio.cpp
 #include "screens/equity_research/EarningsCallAudio.h"
 
-#include "screens/equity_research/EarningsCallWebPanel.h"
-
 #include "core/logging/Logger.h"
+#include "screens/equity_research/EarningsCallWebPanel.h"
 #include "services/video/LiveHlsProxy.h"
 #include "services/video/YtDlp.h"
 #include "ui/theme/Theme.h"
@@ -22,7 +21,7 @@ namespace finterm::screens {
 
 namespace {
 constexpr int kStallTickMs = 5000;
-constexpr int kStallTicks = 4;     // 20 s without the position moving = dead
+constexpr int kStallTicks = 4; // 20 s without the position moving = dead
 constexpr int kMaxRetries = 3;
 constexpr int kResolveTimeoutMs = 30000;
 } // namespace
@@ -297,10 +296,10 @@ void EarningsCallAudio::paint_state() {
     }
     setText(text);
     setToolTip(tip);
-    const QString color = !available                 ? ui::colors::TEXT_TERTIARY()
-                          : !error_.isEmpty()        ? ui::colors::NEGATIVE()
-                          : (active_ || page_open_)  ? ui::colors::AMBER()
-                                                     : ui::colors::CYAN();
+    const QString color = !available                ? ui::colors::TEXT_TERTIARY()
+                          : !error_.isEmpty()       ? ui::colors::NEGATIVE()
+                          : (active_ || page_open_) ? ui::colors::AMBER()
+                                                    : ui::colors::CYAN();
     // Restyle only when the colour changes: this runs on every position
     // tick, and setStyleSheet re-polishes the widget each time.
     if (color != painted_color_) {

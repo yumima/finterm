@@ -6,14 +6,14 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFile>
-#include <memory>
-#include <optional>
-
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QPointer>
 #include <QString>
 #include <QTimer>
+
+#include <memory>
+#include <optional>
 
 class QNetworkReply;
 class QWidget;
@@ -178,22 +178,22 @@ class UpdateService : public QObject {
     QNetworkAccessManager net_;
     QString manifest_url_ = DEFAULT_MANIFEST_URL;
     update_policy::Offer offer_;
-    QString pending_local_path_; ///< where the verified download goes (staged / temp)
+    QString pending_local_path_;      ///< where the verified download goes (staged / temp)
     update_policy::Release download_; ///< the release being downloaded
     QString handed_id_;               ///< the release whose installer was handed over this session
     QString pending_expected_sha256_;
     update_policy::Release ready_; ///< staged, verified, waiting to be applied in place
-    QString ready_sha256_;  ///< of the staged bytes
-    QString failed_sha256_; ///< a background download that failed, and its back-off
+    QString ready_sha256_;         ///< of the staged bytes
+    QString failed_sha256_;        ///< a background download that failed, and its back-off
     QDateTime retry_at_;
     int failed_tries_ = 0;
     bool download_quiet_ = false;
     bool download_in_place_ = false;
-    bool hold_apply_ = false; ///< a profile switch: this quit must not start the helper
-    bool applied_ = false; ///< the helper has been started (no second one at quit)
+    bool hold_apply_ = false;                        ///< a profile switch: this quit must not start the helper
+    bool applied_ = false;                           ///< the helper has been started (no second one at quit)
     std::optional<update_install::Target> target_;   ///< what this build can replace
     std::optional<update_install::Target> in_place_; ///< … and the offer has the package for
-    std::unique_ptr<QFile> part_; ///< the download being written (<path>.part)
+    std::unique_ptr<QFile> part_;                    ///< the download being written (<path>.part)
     std::unique_ptr<QCryptographicHash> hasher_;
     QString last_result_;
     bool last_result_ok_ = false;

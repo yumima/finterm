@@ -59,7 +59,9 @@ using services::social_backend::call_backend;
 using services::social_backend::Done;
 using services::social_backend::Outcome;
 
-QString esc(const QString& s) { return s.toHtmlEscaped(); }
+QString esc(const QString& s) {
+    return s.toHtmlEscaped();
+}
 
 QString link_html(const QString& url, const QString& text) {
     // Double-quoted: toHtmlEscaped() escapes " but not '.
@@ -173,34 +175,36 @@ void SocialScreen::show_accounts(bool on) {
 }
 
 void SocialScreen::apply_styles() {
-    setStyleSheet(ou::table_stylesheet() +
-                  QStringLiteral("#socialScreen QSplitter::handle { background:%3; width:1px; }"
-                                 "#socialScreen QLabel { background:transparent; font-size:12px; }"
-                                 "#socialScreen QLabel#socialDim { color:%2; }"
-                                 "#socialScreen QLabel#socialTitle { color:%4; font-weight:700; font-size:13px; }"
-                                 "#socialScreen QLabel#socialError { color:%5; }"
-                                 "#socialScreen QLabel#socialChip { border:1px solid %3; padding:1px 6px; }"
-                                 "#socialScreen QWidget#socialRow { border-bottom:1px solid %3; }"
-                                 "#socialScreen QPushButton#socialBtn { color:%2; background:transparent; "
-                                 "  border:1px solid %3; padding:2px 8px; font-size:12px; }"
-                                 "#socialScreen QPushButton#socialBtn:hover { color:%1; border-color:%2; }"
-                                 "#socialScreen QPushButton#socialBtn:checked { color:%4; border-color:%4; }"
-                                 "#socialScreen QPushButton#socialBtn:disabled { color:%6; border-color:%3; }"
-                                 "#socialScreen QPushButton#socialPublish { color:%4; background:transparent; "
-                                 "  border:1px solid %4; padding:4px 10px; font-weight:700; }"
-                                 "#socialScreen QPushButton#socialPublish:hover { background:%7; }"
-                                 "#socialScreen QPushButton#socialPublish:disabled { color:%6; border-color:%3; }"
-                                 "#socialScreen QPlainTextEdit { background:%8; color:%1; border:1px solid %3; "
-                                 "  font-size:13px; }"
-                                 "#socialScreen QLineEdit#socialLine { background:%8; color:%1; border:1px solid %3; "
-                                 "  padding:2px 4px; font-size:13px; }"
-                                 "#socialScreen QScrollArea#socialScroll, #socialScreen QScrollArea#socialScroll > QWidget > QWidget "
-                                 "  { background:transparent; }"
-                                 "#socialScreen QListWidget { background:%8; border:1px solid %3; }"
-                                 "#socialScreen QListWidget::item:selected { background:%7; color:%4; }")
-                      .arg(ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(),
-                           ui::colors::AMBER(), ui::colors::NEGATIVE(), ui::colors::TEXT_TERTIARY(),
-                           ui::colors::BG_HOVER(), ui::colors::BG_SURFACE()));
+    setStyleSheet(
+        ou::table_stylesheet() +
+        QStringLiteral(
+            "#socialScreen QSplitter::handle { background:%3; width:1px; }"
+            "#socialScreen QLabel { background:transparent; font-size:12px; }"
+            "#socialScreen QLabel#socialDim { color:%2; }"
+            "#socialScreen QLabel#socialTitle { color:%4; font-weight:700; font-size:13px; }"
+            "#socialScreen QLabel#socialError { color:%5; }"
+            "#socialScreen QLabel#socialChip { border:1px solid %3; padding:1px 6px; }"
+            "#socialScreen QWidget#socialRow { border-bottom:1px solid %3; }"
+            "#socialScreen QPushButton#socialBtn { color:%2; background:transparent; "
+            "  border:1px solid %3; padding:2px 8px; font-size:12px; }"
+            "#socialScreen QPushButton#socialBtn:hover { color:%1; border-color:%2; }"
+            "#socialScreen QPushButton#socialBtn:checked { color:%4; border-color:%4; }"
+            "#socialScreen QPushButton#socialBtn:disabled { color:%6; border-color:%3; }"
+            "#socialScreen QPushButton#socialPublish { color:%4; background:transparent; "
+            "  border:1px solid %4; padding:4px 10px; font-weight:700; }"
+            "#socialScreen QPushButton#socialPublish:hover { background:%7; }"
+            "#socialScreen QPushButton#socialPublish:disabled { color:%6; border-color:%3; }"
+            "#socialScreen QPlainTextEdit { background:%8; color:%1; border:1px solid %3; "
+            "  font-size:13px; }"
+            "#socialScreen QLineEdit#socialLine { background:%8; color:%1; border:1px solid %3; "
+            "  padding:2px 4px; font-size:13px; }"
+            "#socialScreen QScrollArea#socialScroll, #socialScreen QScrollArea#socialScroll > QWidget > QWidget "
+            "  { background:transparent; }"
+            "#socialScreen QListWidget { background:%8; border:1px solid %3; }"
+            "#socialScreen QListWidget::item:selected { background:%7; color:%4; }")
+            .arg(ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(),
+                 ui::colors::AMBER(), ui::colors::NEGATIVE(), ui::colors::TEXT_TERTIARY(), ui::colors::BG_HOVER(),
+                 ui::colors::BG_SURFACE()));
 }
 
 // ── Panes ───────────────────────────────────────────────────────────────────
@@ -283,9 +287,8 @@ QWidget* SocialScreen::build_issue_pane() {
     history_table_->setMouseTracking(true);
     connect(history_table_, &QTableWidget::cellEntered, this, [this](int row, int col) {
         const auto* it = history_table_->item(row, col);
-        history_table_->viewport()->setCursor(it && !it->data(Qt::UserRole).toString().isEmpty()
-                                                  ? Qt::PointingHandCursor
-                                                  : Qt::ArrowCursor);
+        history_table_->viewport()->setCursor(
+            it && !it->data(Qt::UserRole).toString().isEmpty() ? Qt::PointingHandCursor : Qt::ArrowCursor);
     });
     connect(history_table_, &QTableWidget::cellClicked, this, [this](int row, int col) {
         if (auto* it = history_table_->item(row, col)) {
@@ -721,10 +724,11 @@ void SocialScreen::render_channels() {
         rv->addLayout(h);
         const bool live = c.enabled && c.configured && !c.manual && c.error.isEmpty();
         auto* dot = new QLabel(QStringLiteral("●"));
-        dot->setStyleSheet(QStringLiteral("color:%1;").arg(!c.enabled           ? ui::colors::TEXT_TERTIARY()
-                                                           : !c.error.isEmpty() ? ui::colors::AMBER()
-                                                           : live               ? ui::colors::POSITIVE()
-                                                                                : ui::colors::TEXT_TERTIARY()));
+        dot->setStyleSheet(QStringLiteral("color:%1;")
+                               .arg(!c.enabled           ? ui::colors::TEXT_TERTIARY()
+                                    : !c.error.isEmpty() ? ui::colors::AMBER()
+                                    : live               ? ui::colors::POSITIVE()
+                                                         : ui::colors::TEXT_TERTIARY()));
         h->addWidget(dot);
         auto* name = new QLabel(so::network_label(c.network));
         h->addWidget(name);
@@ -763,7 +767,7 @@ void SocialScreen::render_channels() {
             sub->setText(c.error.isEmpty() ? QStringLiteral("not connected") : QStringLiteral("keyring unavailable"));
             auto* btn = small_button(QStringLiteral("connect"));
             const QString net = c.network;
-            btn->setToolTip(net == QLatin1String("x")         ? QStringLiteral("Sign in to X as the posting account (PIN)")
+            btn->setToolTip(net == QLatin1String("x") ? QStringLiteral("Sign in to X as the posting account (PIN)")
                             : net == QLatin1String("bluesky") ? QStringLiteral("Handle + an app password")
                                                               : QStringLiteral("Sign in on your Mastodon server"));
             connect(btn, &QPushButton::clicked, this, [this, net]() {
@@ -812,12 +816,13 @@ void SocialScreen::render_brief() {
         chip_week_->setText(QStringLiteral("current week %1").arg(mark(brief_.current_week)));
         const QString ref = brief_.posted.value(QStringLiteral("x"));
         if (ref.isEmpty()) {
-            chip_posted_->setText(QStringLiteral("<span style='color:%1;'>X: not yet</span>")
-                                      .arg(ui::colors::TEXT_SECONDARY()));
+            chip_posted_->setText(
+                QStringLiteral("<span style='color:%1;'>X: not yet</span>").arg(ui::colors::TEXT_SECONDARY()));
         } else {
             const QString link = so::ref_link(QStringLiteral("x"), ref);
-            chip_posted_->setText(QStringLiteral("posted to X %1 %2")
-                                      .arg(mark(true), link.isEmpty() ? esc(ref) : link_html(link, QStringLiteral("view"))));
+            chip_posted_->setText(
+                QStringLiteral("posted to X %1 %2")
+                    .arg(mark(true), link.isEmpty() ? esc(ref) : link_html(link, QStringLiteral("view"))));
         }
     }
 
@@ -839,9 +844,9 @@ void SocialScreen::render_brief() {
         rows_table_->setItem(i, 2, n);
         // An absent value is unknown, not zero.
         const double value = r.value(QLatin1String("value")).toDouble(NAN);
-        rows_table_->setItem(i, 3,
-                             ou::num_cell(std::isfinite(value) ? fmt::format_compact(value) : fmt::placeholder(),
-                                          ui::colors::GREEN()));
+        rows_table_->setItem(
+            i, 3,
+            ou::num_cell(std::isfinite(value) ? fmt::format_compact(value) : fmt::placeholder(), ui::colors::GREEN()));
         rows_table_->setItem(i, 4,
                              ou::cell(so::trade_span(r.value(QLatin1String("first_trade")).toString(),
                                                      r.value(QLatin1String("last_trade")).toString())));
@@ -879,9 +884,10 @@ void SocialScreen::render_history() {
     for (int i = 0; i < history_.size(); ++i) {
         const auto& h = history_[i];
         history_table_->setItem(i, 0, ou::cell(h.issue));
-        history_table_->setItem(i, 1, ou::cell(h.community.isEmpty() ? so::network_label(h.network)
-                                                                     : so::network_label(h.network) +
-                                                                           QStringLiteral(" · ") + h.community));
+        history_table_->setItem(i, 1,
+                                ou::cell(h.community.isEmpty()
+                                             ? so::network_label(h.network)
+                                             : so::network_label(h.network) + QStringLiteral(" · ") + h.community));
         auto* post = ou::cell(h.link.isEmpty() ? h.ref : h.link, h.link.isEmpty() ? QString() : ui::colors::CYAN());
         if (!h.link.isEmpty()) {
             post->setData(Qt::UserRole, h.link);
@@ -913,8 +919,8 @@ void SocialScreen::render_composer() {
         // Until the channels answer, only the current choice stays clickable.
         it.value()->setEnabled(enabled || (!channels_loaded_ && it.key() == network_));
         it.value()->setToolTip(!enabled && channels_loaded_ ? QStringLiteral("Coming soon")
-                               : posted ? QStringLiteral("Already posted for %1").arg(brief_.issue)
-                                        : QString());
+                               : posted                     ? QStringLiteral("Already posted for %1").arg(brief_.issue)
+                                                            : QString());
     }
     if (so::is_manual_network(network_)) {
         composer_stack_->setCurrentIndex(1);
@@ -938,9 +944,9 @@ void SocialScreen::render_composer() {
         counter_->setText(QStringLiteral("%1 / %2").arg(len).arg(ch->limit));
         counter_->setStyleSheet(QStringLiteral("color:%1;font-weight:700;")
                                     .arg(len > ch->limit ? ui::colors::NEGATIVE() : ui::colors::TEXT_SECONDARY()));
-        counter_->setToolTip(ch->url_cost >= 0
-                                 ? QStringLiteral("Every link counts as %1 characters on %2").arg(ch->url_cost).arg(label)
-                                 : QStringLiteral("Links count at their full length on %1").arg(label));
+        counter_->setToolTip(
+            ch->url_cost >= 0 ? QStringLiteral("Every link counts as %1 characters on %2").arg(ch->url_cost).arg(label)
+                              : QStringLiteral("Links count at their full length on %1").arg(label));
     } else {
         counter_->setText(QStringLiteral("%1 chars").arg(so::post_length(so::text_to_post(text), -1)));
         counter_->setStyleSheet(QStringLiteral("color:%1;").arg(ui::colors::TEXT_SECONDARY()));
@@ -955,16 +961,16 @@ void SocialScreen::render_composer() {
             continue;
         }
         const auto& c = pf.checks[i];
-        l->setText(QStringLiteral("%1 %2%3")
-                       .arg(mark(c.ok), esc(c.label),
-                            c.detail.isEmpty() ? QString()
-                                               : QStringLiteral(" <span style='color:%1;'>— %2</span>")
-                                                     .arg(ui::colors::TEXT_SECONDARY(), esc(c.detail))));
+        l->setText(QStringLiteral("%1 %2%3").arg(mark(c.ok), esc(c.label),
+                                                 c.detail.isEmpty()
+                                                     ? QString()
+                                                     : QStringLiteral(" <span style='color:%1;'>— %2</span>")
+                                                           .arg(ui::colors::TEXT_SECONDARY(), esc(c.detail))));
     }
     publish_btn_->setText(publish_busy_ ? QStringLiteral("Publishing to %1…").arg(label)
                                         : QStringLiteral("Publish to %1…").arg(label));
     publish_btn_->setEnabled(pf.all_ok() && !publish_busy_ && !brief_busy_);
-    publish_btn_->setToolTip(brief_busy_ ? QStringLiteral("Waiting for the published issue to load")
+    publish_btn_->setToolTip(brief_busy_   ? QStringLiteral("Waiting for the published issue to load")
                              : pf.all_ok() ? QStringLiteral("Shows the exact post and asks before posting")
                                            : QStringLiteral("Every pre-flight check must pass"));
 }
@@ -1051,16 +1057,18 @@ void SocialScreen::render_launch() {
     }
     launch_combo_->blockSignals(false);
 
-    const QList<QWidget*> needs_target = {launch_combo_,   launch_title_,   launch_url_,       launch_body_,
-                                          launch_comment_, copy_title_btn_, copy_body_btn_,    copy_comment_btn_,
+    const QList<QWidget*> needs_target = {launch_combo_,    launch_title_,    launch_url_,      launch_body_,
+                                          launch_comment_,  copy_title_btn_,  copy_body_btn_,   copy_comment_btn_,
                                           open_submit_btn_, mark_posted_btn_, launch_reset_btn_};
     for (auto* w : needs_target)
         w->setEnabled(t != nullptr);
     if (!t) {
-        launch_info_->setText(esc(launch_error_.isEmpty() ? QStringLiteral("Reading the launch drafts…")
-                                                          : QStringLiteral("Launch drafts unavailable: ") + launch_error_));
-        launch_info_->setStyleSheet(QStringLiteral("color:%1;").arg(launch_error_.isEmpty() ? ui::colors::TEXT_SECONDARY()
-                                                                                             : ui::colors::NEGATIVE()));
+        launch_info_->setText(esc(launch_error_.isEmpty()
+                                      ? QStringLiteral("Reading the launch drafts…")
+                                      : QStringLiteral("Launch drafts unavailable: ") + launch_error_));
+        launch_info_->setStyleSheet(
+            QStringLiteral("color:%1;")
+                .arg(launch_error_.isEmpty() ? ui::colors::TEXT_SECONDARY() : ui::colors::NEGATIVE()));
         open_submit_btn_->setText(QStringLiteral("Open submit page"));
         launch_rules_->clear();
         launch_title_count_->clear();
@@ -1217,9 +1225,10 @@ void SocialScreen::open_mark_posted() {
     intro->setTextFormat(Qt::RichText);
     v->addWidget(intro);
     auto* url = new QLineEdit;
-    url->setPlaceholderText(target.network == QLatin1String("hackernews")
-                                ? QStringLiteral("https://news.ycombinator.com/item?id=…")
-                                : QStringLiteral("https://www.reddit.com/r/%1/comments/…").arg(so::reddit_sub(community)));
+    url->setPlaceholderText(
+        target.network == QLatin1String("hackernews")
+            ? QStringLiteral("https://news.ycombinator.com/item?id=…")
+            : QStringLiteral("https://www.reddit.com/r/%1/comments/…").arg(so::reddit_sub(community)));
     v->addWidget(url);
     auto* why = new QLabel;
     why->setWordWrap(true);
@@ -1258,18 +1267,19 @@ void SocialScreen::open_mark_posted() {
         self->mark_busy_ = true;
         self->render_busy();
         self->render_composer();
-        call_backend(self, QStringLiteral("launch_mark"),
-                     {{QStringLiteral("target"), id}, {QStringLiteral("url"), link}, {QStringLiteral("replace"), replace}},
-                     kConnectTimeoutMs, [self, community](const QJsonObject&, const QString& err, Outcome) {
-                         self->mark_busy_ = false;
-                         if (err.isEmpty())
-                             self->set_status(QStringLiteral("Recorded the %1 launch post.").arg(esc(community)), false);
-                         else
-                             self->set_status(QStringLiteral("Not recorded — %1").arg(esc(err)), true);
-                         self->render_busy();
-                         self->load_launch();
-                         self->load_history();
-                     });
+        call_backend(
+            self, QStringLiteral("launch_mark"),
+            {{QStringLiteral("target"), id}, {QStringLiteral("url"), link}, {QStringLiteral("replace"), replace}},
+            kConnectTimeoutMs, [self, community](const QJsonObject&, const QString& err, Outcome) {
+                self->mark_busy_ = false;
+                if (err.isEmpty())
+                    self->set_status(QStringLiteral("Recorded the %1 launch post.").arg(esc(community)), false);
+                else
+                    self->set_status(QStringLiteral("Not recorded — %1").arg(esc(err)), true);
+                self->render_busy();
+                self->load_launch();
+                self->load_history();
+            });
     });
     dlg->open();
     url->setFocus();
@@ -1280,19 +1290,20 @@ void SocialScreen::open_mark_posted() {
 void SocialScreen::confirm_disconnect(const QString& network) {
     const so::Channel* ch = so::find_channel(channels_, network);
     const QString label = so::network_label(network);
-    const QString who = ch && !ch->account.isEmpty() ? so::account_label(ch->account)
-                                                     : QStringLiteral("the connected account");
+    const QString who =
+        ch && !ch->account.isEmpty() ? so::account_label(ch->account) : QStringLiteral("the connected account");
     const QString what = network == QLatin1String("x")
                              ? QStringLiteral("The X app's own keys stay; Connect signs an account in again.")
                          : network == QLatin1String("mastodon")
                              ? QStringLiteral("finterm also asks the server to revoke its token.")
                              : QStringLiteral("The app password stays valid at Bluesky until you delete it there.");
-    auto* box = new QMessageBox(QMessageBox::Warning, QStringLiteral("Disconnect %1").arg(label),
-                                QStringLiteral("Disconnect %1 from %2?\n\nThis removes its sign-in from this computer's "
-                                               "keyring; nothing more is posted there, by this screen or the weekly "
-                                               "timer, until it is connected again. %3")
-                                    .arg(who, label, what),
-                                QMessageBox::NoButton, this);
+    auto* box =
+        new QMessageBox(QMessageBox::Warning, QStringLiteral("Disconnect %1").arg(label),
+                        QStringLiteral("Disconnect %1 from %2?\n\nThis removes its sign-in from this computer's "
+                                       "keyring; nothing more is posted there, by this screen or the weekly "
+                                       "timer, until it is connected again. %3")
+                            .arg(who, label, what),
+                        QMessageBox::NoButton, this);
     box->setAttribute(Qt::WA_DeleteOnClose);
     auto* go = box->addButton(QStringLiteral("Disconnect"), QMessageBox::DestructiveRole);
     auto* cancel = box->addButton(QMessageBox::Cancel);
@@ -1306,7 +1317,8 @@ void SocialScreen::confirm_disconnect(const QString& network) {
         call_backend(self, QStringLiteral("disconnect"), {{QStringLiteral("network"), network}}, kConnectTimeoutMs,
                      [self, label](const QJsonObject& o, const QString& err, Outcome) {
                          if (!err.isEmpty())
-                             self->set_status(QStringLiteral("%1: not disconnected — %2").arg(esc(label), esc(err)), true);
+                             self->set_status(QStringLiteral("%1: not disconnected — %2").arg(esc(label), esc(err)),
+                                              true);
                          else
                              self->set_status(QStringLiteral("%1 disconnected. %2")
                                                   .arg(esc(label), esc(o.value(QLatin1String("note")).toString())),
@@ -1362,26 +1374,27 @@ void SocialScreen::open_bsky_connect() {
         go->setEnabled(false);
         status->setStyleSheet(QStringLiteral("color:%1;").arg(ui::colors::TEXT_SECONDARY()));
         status->setText(QStringLiteral("Checking with Bluesky…"));
-        call_backend(this, QStringLiteral("bsky_connect"),
-                     {{QStringLiteral("handle"), handle->text().trimmed()}, {QStringLiteral("app_password"), pw->text()}},
-                     kConnectTimeoutMs, [this, dlg_guard, go, status](const QJsonObject& o, const QString& err, Outcome) {
-                         if (!err.isEmpty()) {
-                             if (dlg_guard) {
-                                 go->setEnabled(true);
-                                 status->setStyleSheet(QStringLiteral("color:%1;").arg(ui::colors::NEGATIVE()));
-                                 status->setText(err);
-                             } else {
-                                 set_status(QStringLiteral("Bluesky not connected: ") + esc(err), true);
-                             }
-                             return;
-                         }
-                         set_status(QStringLiteral("Bluesky connected as %1.")
-                                        .arg(esc(so::account_label(o.value(QLatin1String("account")).toString()))),
-                                    false);
-                         load_channels();
-                         if (dlg_guard)
-                             dlg_guard->accept();
-                     });
+        call_backend(
+            this, QStringLiteral("bsky_connect"),
+            {{QStringLiteral("handle"), handle->text().trimmed()}, {QStringLiteral("app_password"), pw->text()}},
+            kConnectTimeoutMs, [this, dlg_guard, go, status](const QJsonObject& o, const QString& err, Outcome) {
+                if (!err.isEmpty()) {
+                    if (dlg_guard) {
+                        go->setEnabled(true);
+                        status->setStyleSheet(QStringLiteral("color:%1;").arg(ui::colors::NEGATIVE()));
+                        status->setText(err);
+                    } else {
+                        set_status(QStringLiteral("Bluesky not connected: ") + esc(err), true);
+                    }
+                    return;
+                }
+                set_status(QStringLiteral("Bluesky connected as %1.")
+                               .arg(esc(so::account_label(o.value(QLatin1String("account")).toString()))),
+                           false);
+                load_channels();
+                if (dlg_guard)
+                    dlg_guard->accept();
+            });
     };
     connect(go, &QPushButton::clicked, dlg, submit);
     connect(pw, &QLineEdit::returnPressed, dlg, submit);
@@ -1435,27 +1448,29 @@ void SocialScreen::open_mastodon_connect() {
     };
     connect(instance, &QLineEdit::textChanged, dlg,
             [open_btn, instance]() { open_btn->setEnabled(!instance->text().trimmed().isEmpty()); });
-    connect(code, &QLineEdit::textChanged, dlg, [finish, code]() { finish->setEnabled(!code->text().trimmed().isEmpty()); });
+    connect(code, &QLineEdit::textChanged, dlg,
+            [finish, code]() { finish->setEnabled(!code->text().trimmed().isEmpty()); });
 
     connect(open_btn, &QPushButton::clicked, dlg, [dlg, open_btn, instance, say]() {
         open_btn->setEnabled(false);
         say(QStringLiteral("Registering finterm on the server…"), false);
-        call_backend(dlg, QStringLiteral("mastodon_connect_start"), {{QStringLiteral("instance"), instance->text().trimmed()}},
-                     kConnectTimeoutMs, [open_btn, say](const QJsonObject& o, const QString& err, Outcome) {
-                         open_btn->setEnabled(true);
-                         // A new start replaces the pending sign-in: an older code no longer works.
-                         open_btn->setText(QStringLiteral("Start over"));
-                         const QUrl url(o.value(QLatin1String("url")).toString());
-                         if (!err.isEmpty() || url.scheme() != QLatin1String("https")) {
-                             say(esc(err.isEmpty() ? QStringLiteral("The server's answer had no sign-in link") : err), true);
-                             return;
-                         }
-                         QDesktopServices::openUrl(url);
-                         say(QStringLiteral("Opened in your browser — if it did not open, use %1. Use the code from "
-                                            "this page; starting over makes it invalid.")
-                                 .arg(link_html(url.toString(), QStringLiteral("this link"))),
-                             false);
-                     });
+        call_backend(
+            dlg, QStringLiteral("mastodon_connect_start"), {{QStringLiteral("instance"), instance->text().trimmed()}},
+            kConnectTimeoutMs, [open_btn, say](const QJsonObject& o, const QString& err, Outcome) {
+                open_btn->setEnabled(true);
+                // A new start replaces the pending sign-in: an older code no longer works.
+                open_btn->setText(QStringLiteral("Start over"));
+                const QUrl url(o.value(QLatin1String("url")).toString());
+                if (!err.isEmpty() || url.scheme() != QLatin1String("https")) {
+                    say(esc(err.isEmpty() ? QStringLiteral("The server's answer had no sign-in link") : err), true);
+                    return;
+                }
+                QDesktopServices::openUrl(url);
+                say(QStringLiteral("Opened in your browser — if it did not open, use %1. Use the code from "
+                                   "this page; starting over makes it invalid.")
+                        .arg(link_html(url.toString(), QStringLiteral("this link"))),
+                    false);
+            });
     });
 
     QPointer<QDialog> dlg_guard = dlg;
@@ -1610,8 +1625,8 @@ void SocialScreen::confirm_publish() {
         return;
     const QString issue = brief_.issue;
     const QString label = so::network_label(network);
-    const QString who = ch->account.isEmpty() ? QStringLiteral("the configured %1 account").arg(label)
-                                              : so::account_label(ch->account);
+    const QString who =
+        ch->account.isEmpty() ? QStringLiteral("the configured %1 account").arg(label) : so::account_label(ch->account);
 
     auto* dlg = new QDialog(this);
     dlg->setAttribute(Qt::WA_DeleteOnClose);
@@ -1620,8 +1635,8 @@ void SocialScreen::confirm_publish() {
     auto* v = new QVBoxLayout(dlg);
     v->setContentsMargins(14, 14, 14, 14);
     v->setSpacing(8);
-    auto* head = new QLabel(QStringLiteral("Post to <b>%1</b> as <b>%2</b> — weekly brief %3:")
-                                .arg(esc(label), esc(who), esc(issue)));
+    auto* head = new QLabel(
+        QStringLiteral("Post to <b>%1</b> as <b>%2</b> — weekly brief %3:").arg(esc(label), esc(who), esc(issue)));
     head->setTextFormat(Qt::RichText);
     head->setWordWrap(true);
     v->addWidget(head);
@@ -1682,9 +1697,8 @@ void SocialScreen::publish(const QString& network, const QString& issue, const Q
                                           "out — check the %2 account before trying again.")
                                .arg(esc(err), esc(label)),
                            true);
-                ui::ToastService::instance().post(Sev::Warning,
-                                                  QStringLiteral("%1: publish outcome unknown").arg(label),
-                                                  QStringLiteral("social"));
+                ui::ToastService::instance().post(
+                    Sev::Warning, QStringLiteral("%1: publish outcome unknown").arg(label), QStringLiteral("social"));
             } else if (!err.isEmpty()) {
                 const QString hint = so::publish_error_hint(network, err);
                 set_status(QStringLiteral("%1: not posted — %2%3")
@@ -1696,13 +1710,13 @@ void SocialScreen::publish(const QString& network, const QString& issue, const Q
             } else {
                 const QString ref = o.value(QLatin1String("ref")).toString();
                 const QString link = so::ref_link(network, ref);
-                set_status(QStringLiteral("Posted to %1%2.")
-                               .arg(esc(label), link.isEmpty() ? (ref.isEmpty() ? QString() : QStringLiteral(" (") +
-                                                                                                    esc(ref) +
-                                                                                                    QStringLiteral(")"))
-                                                               : QStringLiteral(" — ") +
-                                                                     link_html(link, QStringLiteral("view post"))),
-                           false);
+                set_status(
+                    QStringLiteral("Posted to %1%2.")
+                        .arg(esc(label),
+                             link.isEmpty()
+                                 ? (ref.isEmpty() ? QString() : QStringLiteral(" (") + esc(ref) + QStringLiteral(")"))
+                                 : QStringLiteral(" — ") + link_html(link, QStringLiteral("view post"))),
+                    false);
                 ui::ToastService::instance().post(Sev::Success, QStringLiteral("Posted to %1").arg(label),
                                                   QStringLiteral("social"));
             }

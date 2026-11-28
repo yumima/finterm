@@ -280,8 +280,8 @@ void ShortInterestPanel::set_snapshot(const OwnershipSnapshot& s, bool loading) 
                                        sv.as_of.toString(QStringLiteral("d MMM")))));
     }
     figures_->setText(lines.join(QStringLiteral("<br>")));
-    figures_->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("Days to cover and SI ÷ institutional shares are the stronger measures")));
+    figures_->setToolTip(
+        ui::tooltip_wrap(QStringLiteral("Days to cover and SI ÷ institutional shares are the stronger measures")));
     foot_->setText(QStringLiteral("Firms report two business days after settlement; FINRA publishes about eight "
                                   "business days after that, so a reading is two to four weeks old on screen."));
 }

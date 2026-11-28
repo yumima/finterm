@@ -1,14 +1,13 @@
-#include "services/markets/MarketDataService.h"
 #include "services/workflow/nodes/MarketDataNodes.h"
 
 #include "screens/economics/panels/EconomicsPresets.h"
 #include "services/economics/EconomicsService.h"
 #include "services/equity/EquityResearchService.h"
+#include "services/markets/MarketDataService.h"
 #include "services/news/NewsService.h"
 #include "services/ownership/OwnershipService.h"
 #include "services/workflow/NodeRegistry.h"
 
-#include <memory>
 #include <QDate>
 #include <QDateTime>
 #include <QJsonArray>
@@ -17,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <optional>
 
 namespace finterm::workflow {
@@ -66,13 +66,13 @@ QJsonObject insider_row_json(const ownership::InsiderTransaction& t) {
 // The info dict through the app's one company-info read (shared cache and
 // retry with Equity Research, the portfolio and the market screens).
 void emit_info(const QString& symbol, const std::function<void(bool, QJsonValue, QString)>& cb) {
-    services::MarketDataService::instance().fetch_info_raw(
-        symbol, [cb](const services::MarketDataService::InfoReply& r) {
-            if (!r.ok)
-                cb(false, {}, r.error);
-            else
-                cb(true, r.info, {});
-        });
+    services::MarketDataService::instance().fetch_info_raw(symbol,
+                                                           [cb](const services::MarketDataService::InfoReply& r) {
+                                                               if (!r.ok)
+                                                                   cb(false, {}, r.error);
+                                                               else
+                                                                   cb(true, r.info, {});
+                                                           });
 }
 
 } // anonymous namespace
@@ -181,8 +181,8 @@ void register_market_data_nodes(NodeRegistry& registry) {
                     auto pos = [](double v) { return v > 0 ? QJsonValue(v) : QJsonValue(); };
                     const QJsonValue last = st->quotes.isEmpty() ? QJsonValue() : pos(st->quotes.first().price);
                     if (!st->book_ok && last.isNull()) {
-                        cb(false, {}, st->error.isEmpty() ? QStringLiteral("no market data for %1").arg(symbol)
-                                                          : st->error);
+                        cb(false, {},
+                           st->error.isEmpty() ? QStringLiteral("no market data for %1").arg(symbol) : st->error);
                         return;
                     }
                     QJsonObject out;
@@ -422,8 +422,8 @@ void register_market_data_nodes(NodeRegistry& registry) {
                                 cb(false, {}, err);
                                 return;
                             }
-                            const QJsonArray articles = services::equity::EquityResearchService::news_json(
-                                all.mid(0, limit));
+                            const QJsonArray articles =
+                                services::equity::EquityResearchService::news_json(all.mid(0, limit));
                             cb(true,
                                QJsonObject{{"symbol", symbol},
                                            {"source", "yahoo"},
@@ -454,10 +454,9 @@ void register_market_data_nodes(NodeRegistry& registry) {
                                 {"publisher", a.source},
                                 // EVENT-STAMP: a publication instant, in UTC
                                 {"published_date",
-                                 a.sort_ts > 0
-                                     ? QJsonValue(QDateTime::fromSecsSinceEpoch(a.sort_ts, QTimeZone::UTC)
-                                                      .toString(Qt::ISODate))
-                                     : QJsonValue()},
+                                 a.sort_ts > 0 ? QJsonValue(QDateTime::fromSecsSinceEpoch(a.sort_ts, QTimeZone::UTC)
+                                                                .toString(Qt::ISODate))
+                                               : QJsonValue()},
                                 {"tickers", QJsonArray::fromStringList(a.tickers)},
                             });
                         }
@@ -687,7 +686,8 @@ void register_market_data_nodes(NodeRegistry& registry) {
                 const QDate since = QDate::currentDate().addDays(-days_back);
                 // The Ownership screen's register: one EDGAR read and cache.
                 services::OwnershipService::instance().read_edgar(
-                    symbol, [cb, symbol, tx_type, since, days_back, min_value](const ownership::OwnershipSnapshot& snap) {
+                    symbol,
+                    [cb, symbol, tx_type, since, days_back, min_value](const ownership::OwnershipSnapshot& snap) {
                         if (!snap.edgar_ok) {
                             cb(false, {},
                                QString("Insider trades for %1: %2")

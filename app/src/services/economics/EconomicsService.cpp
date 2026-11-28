@@ -214,8 +214,10 @@ void EconomicsService::execute(const QString& source_id, const QString& script, 
                 QJsonArray args_arr;
                 for (const auto& a : rec.args)
                     args_arr.append(a);
-                const QJsonObject root{{"source_id", rec.source_id}, {"script", rec.script},
-                                       {"command", rec.command},     {"args", args_arr},
+                const QJsonObject root{{"source_id", rec.source_id},
+                                       {"script", rec.script},
+                                       {"command", rec.command},
+                                       {"args", args_arr},
                                        {"request_id", rec.request_id}};
                 finterm::CacheManager::instance().put(
                     QString::fromLatin1(kDispatchPrefix) + topic,

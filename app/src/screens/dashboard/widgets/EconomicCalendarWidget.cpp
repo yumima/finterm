@@ -1,11 +1,10 @@
-#include "ui/VisibleRefresh.h"
 #include "screens/dashboard/widgets/EconomicCalendarWidget.h"
 
 #include "core/errors/DataFailure.h"
-#include "services/data_health/DataHealth.h"
-
 #include "services/calendar/MacroCalendar.h"
 #include "services/calendar/MacroCalendarFeed.h"
+#include "services/data_health/DataHealth.h"
+#include "ui/VisibleRefresh.h"
 #include "ui/theme/Theme.h"
 
 #include <QDate>
@@ -105,29 +104,32 @@ void EconomicCalendarWidget::refresh_data(bool force) {
     ui::mark_refreshed(this);
     set_loading(true);
     // Shared with News › WHAT'S ON; cached, coalesced, last-good on refusal.
-    finterm::macro_calendar::fetch_week(this, [this](const finterm::macro_calendar::FeedResult& r) {
-        if (!r.ok) {
-            // A failed fetch is not an empty calendar: say so, keep last_events_
-            // so a theme change still re-renders previously loaded rows.
-            set_loading(false);
-            // Rows already on screen stay: a failed background refresh must
-            // not take a loaded calendar away.
-            if (!last_events_.isEmpty())
+    finterm::macro_calendar::fetch_week(
+        this,
+        [this](const finterm::macro_calendar::FeedResult& r) {
+            if (!r.ok) {
+                // A failed fetch is not an empty calendar: say so, keep last_events_
+                // so a theme change still re-renders previously loaded rows.
+                set_loading(false);
+                // Rows already on screen stay: a failed background refresh must
+                // not take a loaded calendar away.
+                if (!last_events_.isEmpty())
+                    return;
+                scroll_area_->setVisible(false);
+                const auto f = data_failure::classify(r.error, QStringLiteral("ForexFactory"));
+                status_label_->setText(data_failure::one_line(QStringLiteral("the economic calendar"), f));
+                status_label_->setToolTip(QStringLiteral("What to do: %1\n\n%2").arg(f.action, f.raw));
+                status_label_->setVisible(true);
+                services::DataHealth::instance().report_failure(QStringLiteral("dashboard:economic_calendar"),
+                                                                QStringLiteral("Economic calendar"), r.error,
+                                                                QStringLiteral("ForexFactory"));
                 return;
-            scroll_area_->setVisible(false);
-            const auto f = data_failure::classify(r.error, QStringLiteral("ForexFactory"));
-            status_label_->setText(data_failure::one_line(QStringLiteral("the economic calendar"), f));
-            status_label_->setToolTip(QStringLiteral("What to do: %1\n\n%2").arg(f.action, f.raw));
-            status_label_->setVisible(true);
-            services::DataHealth::instance().report_failure(QStringLiteral("dashboard:economic_calendar"),
-                                                            QStringLiteral("Economic calendar"), r.error,
-                                                            QStringLiteral("ForexFactory"));
-            return;
-        }
-        status_label_->setToolTip(QString());
-        services::DataHealth::instance().report_success(QStringLiteral("dashboard:economic_calendar"));
-        on_fetch_done(r.rows, r.stale);
-    }, force);
+            }
+            status_label_->setToolTip(QString());
+            services::DataHealth::instance().report_success(QStringLiteral("dashboard:economic_calendar"));
+            on_fetch_done(r.rows, r.stale);
+        },
+        force);
 }
 
 void EconomicCalendarWidget::on_fetch_done(const QJsonArray& week_events, bool stale) {
@@ -155,8 +157,7 @@ void EconomicCalendarWidget::on_fetch_done(const QJsonArray& week_events, bool s
 
     set_loading(false);
     populate(out);
-    setToolTip(stale ? QStringLiteral("Refresh refused — showing the last copy")
-                     : QString());
+    setToolTip(stale ? QStringLiteral("Refresh refused — showing the last copy") : QString());
 }
 
 void EconomicCalendarWidget::populate(const QJsonArray& events) {

@@ -3,8 +3,8 @@
 #include <QCoreApplication>
 #include <QHash>
 #include <QMutexLocker>
-#include <QSqlError>
 #include <QSet>
+#include <QSqlError>
 #include <QThread>
 #include <QThreadStorage>
 

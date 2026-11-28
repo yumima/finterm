@@ -101,9 +101,9 @@ Failure classify(const QString& error, const QString& source_hint) {
     // Most specific first: a proxy or TLS failure also mentions "connection".
     // A refused connection to this computer itself is the local proxy (a VPN
     // client's): no data source lives on loopback.
-    static const QRegularExpression loopback_refused(
-        QStringLiteral(R"((?:failed to connect|could not connect|connection refused)[^\n]*(?:127\.0\.0\.1|localhost|\[::1\]))"
-                       R"(|(?:127\.0\.0\.1|localhost)[^\n]*(?:connection refused|could not connect))"));
+    static const QRegularExpression loopback_refused(QStringLiteral(
+        R"((?:failed to connect|could not connect|connection refused)[^\n]*(?:127\.0\.0\.1|localhost|\[::1\]))"
+        R"(|(?:127\.0\.0\.1|localhost)[^\n]*(?:connection refused|could not connect))"));
     // urllib3 gives up on repeated 429s with "Max retries exceeded … too many
     // 429 error responses": a rate limit, though it reads like a lost
     // connection.
@@ -115,38 +115,40 @@ Failure classify(const QString& error, const QString& source_hint) {
                        "proxy authentication", "proxy requires authentication"})) {
         f.kind = Kind::Proxy;
         f.reason = QStringLiteral("The proxy between this computer and %1 failed or refused the connection.").arg(src);
-        f.action = QStringLiteral("Check the proxy in Settings › Data Sources › Network, and that the proxy (or the VPN "
-                                  "providing it) is running.");
+        f.action =
+            QStringLiteral("Check the proxy in Settings › Data Sources › Network, and that the proxy (or the VPN "
+                           "providing it) is running.");
         f.transient = true;
     } else if (df_has(lower, {"sslerror", "ssl error", "ssl_error", "ssl_connect", "ssl handshake", "sslv3",
-                              "certificate", "tls handshake", "tls error", "handshake failed",
-                              "wrong version number", "curl: (35)", "curl: (60)"})) {
+                              "certificate", "tls handshake", "tls error", "handshake failed", "wrong version number",
+                              "curl: (35)", "curl: (60)"})) {
         f.kind = Kind::Tls;
         f.reason = QStringLiteral("A secure connection to %1 could not be set up.").arg(src);
         f.action = QStringLiteral("A proxy, firewall or antivirus that inspects secure traffic can cause this, and so "
                                   "can a wrong system clock. Check the date and time, then the proxy or VPN.");
         f.transient = true;
     } else if (df_has(lower, {"could not resolve", "couldn't resolve", "name or service not known",
-                           "temporary failure in name resolution", "getaddrinfo", "nodename nor servname",
-                           "nameresolutionerror", "failed to resolve", "no address associated", "curl: (6)",
-                           "host not found"}) ||
+                              "temporary failure in name resolution", "getaddrinfo", "nodename nor servname",
+                              "nameresolutionerror", "failed to resolve", "no address associated", "curl: (6)",
+                              "host not found"}) ||
                QRegularExpression(QStringLiteral(R"(\bhost\b.*\bnot found\b)")).match(lower).hasMatch()) {
         f.kind = Kind::Unresolved;
         f.reason = QStringLiteral("%1 could not be found — its address did not resolve (DNS).").arg(src);
         f.action = kNetworkAdvice.arg(src);
         f.transient = true;
-    } else if (df_has(lower, {"timed out", "timeout", "time-out", "curl: (28)", "refresh_timeout", "deadline exceeded"}) &&
+    } else if (df_has(lower,
+                      {"timed out", "timeout", "time-out", "curl: (28)", "refresh_timeout", "deadline exceeded"}) &&
                f.http_status != 504) {
         f.kind = Kind::Timeout;
         f.reason = QStringLiteral("%1 did not answer in time.").arg(src);
         f.action = QStringLiteral("The connection is slow or unstable — finterm tries again by itself. If it keeps "
                                   "happening, check your network or VPN.");
         f.transient = true;
-    } else if (df_has(lower, {"connection refused", "connection reset", "connection aborted", "network is unreachable",
-                           "no route to host", "failed to connect", "couldn't connect", "remotedisconnected",
-                           "remote end closed", "connectionerror", "max retries exceeded", "curl: (7)",
-                           "curl: (56)", "recv failure", "network unreachable", "network access is disabled",
-                           "connection closed"}) &&
+    } else if (df_has(lower,
+                      {"connection refused", "connection reset", "connection aborted", "network is unreachable",
+                       "no route to host", "failed to connect", "couldn't connect", "remotedisconnected",
+                       "remote end closed", "connectionerror", "max retries exceeded", "curl: (7)", "curl: (56)",
+                       "recv failure", "network unreachable", "network access is disabled", "connection closed"}) &&
                !rate_named) {
         f.kind = Kind::Unreachable;
         f.reason = QStringLiteral("finterm could not connect to %1.").arg(src);
@@ -163,7 +165,7 @@ Failure classify(const QString& error, const QString& source_hint) {
         f.transient = true;
     } else if (f.http_status == 401 || f.http_status == 403 ||
                df_has(lower, {"unauthorized", "forbidden", "invalid crumb", "invalid cookie", "access denied",
-                           "accessdenied"})) {
+                              "accessdenied"})) {
         if (df_has(lower, {"api key", "apikey", "api_key", "token"})) {
             f.kind = Kind::NeedsKey;
             f.reason = QStringLiteral("%1 did not accept the API key%2.").arg(src, status);
@@ -185,7 +187,7 @@ Failure classify(const QString& error, const QString& source_hint) {
         f.transient = true;
     } else if (f.http_status == 404 ||
                df_has(lower, {"possibly delisted", "symbol may be delisted", "no such ticker", "unknown to yahoo",
-                           "not found", "no timezone found", "quote not found", "invalid symbol"})) {
+                              "not found", "no timezone found", "quote not found", "invalid symbol"})) {
         f.kind = Kind::NotFound;
         f.reason = QStringLiteral("%1 has nothing under this name or symbol.").arg(src);
         f.action = QStringLiteral("Check the symbol. Listings outside the US need the exchange suffix — 0700.HK, "
@@ -202,15 +204,15 @@ Failure classify(const QString& error, const QString& source_hint) {
                        .arg(f.source.isEmpty() ? QStringLiteral("the source") : f.source);
         f.transient = true;
     } else if (df_has(lower, {"no data", "no priced bar", "returned nothing", "empty", "no recent", "no quote returned",
-                           "no rows"})) {
+                              "no rows"})) {
         f.kind = Kind::NoData;
         f.reason = QStringLiteral("%1 answered, but had nothing for this request.").arg(src);
         f.action = QStringLiteral("It may have no data for this symbol or period yet — or it held this one back. "
                                   "Refresh in a while.");
         f.transient = true;
-    } else if (df_has(lower, {"modulenotfounderror", "no module named", "importerror", "traceback", "python",
-                           "data service", "daemon", "worker", "script failed", "not running", "exited",
-                           "crashed"})) {
+    } else if (df_has(lower,
+                      {"modulenotfounderror", "no module named", "importerror", "traceback", "python", "data service",
+                       "daemon", "worker", "script failed", "not running", "exited", "crashed"})) {
         f.kind = Kind::LocalService;
         f.reason = QStringLiteral("finterm's data service (its Python part) failed.");
         f.action = QStringLiteral("Restart finterm. If it keeps failing, Settings › Python Env can repair the "

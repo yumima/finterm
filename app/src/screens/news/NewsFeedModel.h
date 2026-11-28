@@ -69,7 +69,7 @@ class NewsFeedModel : public QAbstractListModel {
     QHash<QString, int> article_id_to_row_;         // O(1) index lookup for WIRE mode
     QHash<QString, int> cluster_id_to_row_;         // O(1) index lookup for CLUSTERS mode
     QHash<QString, QString> article_monitor_color_; // O(1) vs QMap's O(log n)
-    int unseen_count_ = 0; // incremental counter, avoids O(n) scan
+    int unseen_count_ = 0;                          // incremental counter, avoids O(n) scan
 
     // Per-row pre-formatted display strings — avoids string allocations in paint()
     struct FormattedRow {

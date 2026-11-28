@@ -64,10 +64,10 @@ class LlmConfigSection : public QWidget {
     QPushButton* save_btn_ = nullptr;
     QPushButton* test_btn_ = nullptr;
     QCheckBox* tools_check_ = nullptr;
-    QCheckBox* web_search_check_ = nullptr;    // ai_chat::kWebSearchSetting
+    QCheckBox* web_search_check_ = nullptr; // ai_chat::kWebSearchSetting
     QLabel* status_lbl_ = nullptr;
-    QFormLayout* form_ = nullptr;         // provider detail form (rows toggled per provider)
-    QLabel* default_badge_ = nullptr;     // "DEFAULT" marker for the selected provider
+    QFormLayout* form_ = nullptr;     // provider detail form (rows toggled per provider)
+    QLabel* default_badge_ = nullptr; // "DEFAULT" marker for the selected provider
     QPushButton* set_default_btn_ = nullptr;
     /// Set on save; checked when the provider's catalogue arrives. A model the
     /// provider does not serve is otherwise accepted silently and only fails
@@ -111,8 +111,8 @@ class LlmConfigSection : public QWidget {
 
     // ── Provider tab helpers ──────────────────────────────────────────────────
     void load_providers();
-    QString fill_provider_list();    // the active provider
-    void refresh_provider_labels();  // the list and badge only, not the form
+    QString fill_provider_list();   // the active provider
+    void refresh_provider_labels(); // the list and badge only, not the form
     static QString active_provider();
     void show_default_badge(const QString& provider, const QString& active);
     void populate_form(const QString& provider);

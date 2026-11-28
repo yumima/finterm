@@ -169,8 +169,8 @@ class AIQuantLabService : public QObject {
         QJsonObject answer; // what it said when it was ready
         bool stopping = false;
     };
-    QMap<QString, quint64> rd_jobs_;    // task id -> its process
-    QHash<QString, Service> services_;  // by the command that starts it
+    QMap<QString, quint64> rd_jobs_;   // task id -> its process
+    QHash<QString, Service> services_; // by the command that starts it
 
     // Module ID → script mapping
     QHash<QString, QString> script_map_;

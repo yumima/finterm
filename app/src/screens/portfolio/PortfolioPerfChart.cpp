@@ -496,9 +496,8 @@ void PortfolioPerfChart::set_period(const QString& period) {
         if (indexed_btn_) {
             const bool indexed_ok = current_period_ != QStringLiteral("1D");
             indexed_btn_->setEnabled(indexed_ok);
-            indexed_btn_->setToolTip(indexed_ok
-                                         ? QStringLiteral("Rebase to 100 at the start of the period")
-                                         : QStringLiteral("Not available in 1D"));
+            indexed_btn_->setToolTip(indexed_ok ? QStringLiteral("Rebase to 100 at the start of the period")
+                                                : QStringLiteral("Not available in 1D"));
         }
         emit intraday_requested(focus_symbol_, period_for_yfinance(), intraday_interval());
         update_chart();
@@ -1012,10 +1011,9 @@ bool PortfolioPerfChart::render_intraday(bool is_aggregate) {
                                       .arg(current_period_, base_note)
                                       .arg(pnl_pct >= 0 ? "+" : "")
                                       .arg(QString::number(pnl_pct, 'f', 2)));
-    period_change_label_->setToolTip(
-        multi_day            ? tr("Change over the window")
-        : base_is_prev_close ? tr("Change since the previous close")
-                             : tr("Change since the session's first bar"));
+    period_change_label_->setToolTip(multi_day            ? tr("Change over the window")
+                                     : base_is_prev_close ? tr("Change since the previous close")
+                                                          : tr("Change since the session's first bar"));
     period_change_label_->setStyleSheet(QString("color:%1; font-size:12px; font-weight:600;").arg(pcol));
 
     if (is_aggregate) {
@@ -1679,10 +1677,8 @@ void PortfolioPerfChart::update_chart() {
         period_change_label_->setText(QString("%1  —").arg(current_period_));
         period_change_label_->setStyleSheet(
             QString("color:%1; font-size:12px; font-weight:600;").arg(ui::colors::TEXT_SECONDARY()));
-        period_change_label_->setToolTip(
-            period_ret.fx_unknown
-                ? QStringLiteral("A trade in this period has no FX rate")
-                : QStringLiteral("Not enough history yet"));
+        period_change_label_->setToolTip(period_ret.fx_unknown ? QStringLiteral("A trade in this period has no FX rate")
+                                                               : QStringLiteral("Not enough history yet"));
     } else {
         const char* pnl_color = period_pnl_pct >= 0 ? ui::colors::POSITIVE : ui::colors::NEGATIVE;
         // A degraded window (zero/dust-valued segments were skipped) is an

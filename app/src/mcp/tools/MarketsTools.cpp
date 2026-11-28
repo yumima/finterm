@@ -58,37 +58,39 @@ std::vector<ToolDef> get_markets_tools() {
             }
             auto* svc = &services::MarketDataService::instance();
             AsyncDispatch::callback_to_promise(svc, std::move(ctx), promise, [svc, symbols](auto resolve) {
-                svc->fetch_quotes(symbols, [resolve, symbols](bool ok, QVector<services::QuoteData> qs, const QString& err) {
-                    if (!ok) {
-                        resolve(ToolResult::fail("Quote fetch failed for " + symbols.join(", ") + " — " +
-                                                 (err.isEmpty() ? QStringLiteral("data unavailable right now.") : err)));
-                        return;
-                    }
-                    const QString fetched_at = markets_now_utc_iso();
-                    QJsonArray quotes;
-                    QStringList found;
-                    for (const auto& q : qs) {
-                        if (q.symbol.isEmpty() || !(q.price > 0))
-                            continue; // price 0 = vendor returned nothing usable
-                        QJsonObject o = services::MarketDataService::quote_json(q);
-                        o["fetched_at"] = fetched_at;
-                        quotes.append(o);
-                        found.append(q.symbol.toUpper());
-                    }
-                    QStringList missing;
-                    for (const auto& s : symbols)
-                        if (!found.contains(s))
-                            missing.append(s);
-                    if (quotes.isEmpty()) {
-                        resolve(ToolResult::fail("No quote data returned for " + symbols.join(", ") +
-                                                 " (unknown symbol or data source unavailable)."));
-                        return;
-                    }
-                    QJsonObject out{{"quotes", quotes}, {"fetched_at", fetched_at}};
-                    if (!missing.isEmpty())
-                        out["unavailable"] = QJsonArray::fromStringList(missing);
-                    resolve(ToolResult::ok_data(out));
-                });
+                svc->fetch_quotes(symbols,
+                                  [resolve, symbols](bool ok, QVector<services::QuoteData> qs, const QString& err) {
+                                      if (!ok) {
+                                          resolve(ToolResult::fail(
+                                              "Quote fetch failed for " + symbols.join(", ") + " — " +
+                                              (err.isEmpty() ? QStringLiteral("data unavailable right now.") : err)));
+                                          return;
+                                      }
+                                      const QString fetched_at = markets_now_utc_iso();
+                                      QJsonArray quotes;
+                                      QStringList found;
+                                      for (const auto& q : qs) {
+                                          if (q.symbol.isEmpty() || !(q.price > 0))
+                                              continue; // price 0 = vendor returned nothing usable
+                                          QJsonObject o = services::MarketDataService::quote_json(q);
+                                          o["fetched_at"] = fetched_at;
+                                          quotes.append(o);
+                                          found.append(q.symbol.toUpper());
+                                      }
+                                      QStringList missing;
+                                      for (const auto& s : symbols)
+                                          if (!found.contains(s))
+                                              missing.append(s);
+                                      if (quotes.isEmpty()) {
+                                          resolve(ToolResult::fail("No quote data returned for " + symbols.join(", ") +
+                                                                   " (unknown symbol or data source unavailable)."));
+                                          return;
+                                      }
+                                      QJsonObject out{{"quotes", quotes}, {"fetched_at", fetched_at}};
+                                      if (!missing.isEmpty())
+                                          out["unavailable"] = QJsonArray::fromStringList(missing);
+                                      resolve(ToolResult::ok_data(out));
+                                  });
             });
         };
         tools.push_back(std::move(t));

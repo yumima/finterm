@@ -58,8 +58,7 @@ void fetch_report_extras(const QString& symbol, QObject* ctx, ReportJsonCallback
         python::PythonWorker::kComputeActionTimeoutMs);
 }
 
-void fetch_industry_peers(const QString& symbol, QObject* ctx,
-                          std::function<void(bool, QStringList, QString)> cb) {
+void fetch_industry_peers(const QString& symbol, QObject* ctx, std::function<void(bool, QStringList, QString)> cb) {
     QPointer<QObject> guard(ctx);
     python::PythonWorker::instance().submit(
         QStringLiteral("industry_peers"), QJsonObject{{"symbol", symbol}},
@@ -137,16 +136,19 @@ void fetch_report_filings(const QString& symbol, QObject* ctx, ReportJsonCallbac
             if (o.isEmpty() || o.contains(QStringLiteral("error"))) {
                 // Not kept: a refusal or a missing contact is not "no filings".
                 if (guard)
-                    cb(false, {}, o.value(QStringLiteral("error")).toString(QStringLiteral("unreadable reply")).left(200));
+                    cb(false, {},
+                       o.value(QStringLiteral("error")).toString(QStringLiteral("unreadable reply")).left(200));
                 return;
             }
             // Something that should have been there is missing: the annual
             // report, its XBRL figures, or — for a domestic filer — the
             // quarterly one. A foreign issuer (20-F, 40-F) files no 10-Q, so
             // its missing quarter is the whole answer, not a gap.
-            const QString annual_form = o.value(QStringLiteral("annual")).toObject().value(QStringLiteral("form")).toString();
-            const bool partial = o.contains(QStringLiteral("annual_error")) || o.contains(QStringLiteral("breakdown_error")) ||
-                                 (o.contains(QStringLiteral("quarterly_error")) && annual_form == QLatin1String("10-K"));
+            const QString annual_form =
+                o.value(QStringLiteral("annual")).toObject().value(QStringLiteral("form")).toString();
+            const bool partial =
+                o.contains(QStringLiteral("annual_error")) || o.contains(QStringLiteral("breakdown_error")) ||
+                (o.contains(QStringLiteral("quarterly_error")) && annual_form == QLatin1String("10-K"));
             CacheManager::instance().put(key, json, partial ? kPartialFilingsTtlSec : kFilingsTtlSec,
                                          QStringLiteral("equity"));
             if (guard)
@@ -169,9 +171,8 @@ KeptNarrative kept_narrative(const QString& section, const QString& symbol) {
 void keep_narrative(const QString& section, const QString& symbol, const QString& reply, const QString& model) {
     if (reply.trimmed().isEmpty())
         return;
-    const QJsonObject o{{"reply", reply},
-                        {"model", model},
-                        {"written_at", QDateTime::currentDateTime().toString(Qt::ISODate)}};
+    const QJsonObject o{
+        {"reply", reply}, {"model", model}, {"written_at", QDateTime::currentDateTime().toString(Qt::ISODate)}};
     CacheManager::instance().put(narrative_key(section, symbol),
                                  QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)), kNarrativeTtlSec,
                                  QStringLiteral("equity"));
@@ -186,8 +187,8 @@ void remember_report(const QString& symbol, const QDate& date, const QJsonObject
     if (symbol.isEmpty() || !date.isValid())
         return;
     CacheManager::instance().put(kSnapshotKey + symbol + QLatin1Char(':') + date.toString(Qt::ISODate),
-                                 QString::fromUtf8(QJsonDocument(snapshot).toJson(QJsonDocument::Compact)), kSnapshotTtlSec,
-                                 QStringLiteral("report_archive"));
+                                 QString::fromUtf8(QJsonDocument(snapshot).toJson(QJsonDocument::Compact)),
+                                 kSnapshotTtlSec, QStringLiteral("report_archive"));
 }
 
 QVector<QJsonObject> remembered_reports(const QString& symbol) {

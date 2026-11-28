@@ -31,7 +31,6 @@ namespace finterm::screens::widgets {
 // QSettings key remembering which portfolio the dashboard widget last showed.
 static constexpr auto kSelectedPortfolioKey = "dashboard/portfolio_id";
 
-
 namespace {
 
 /// The holdings table's columns, in order, as ONE definition shared by the
@@ -137,8 +136,7 @@ PortfolioSummaryWidget::PortfolioSummaryWidget(QWidget* parent)
         header_labels_.append(l);
         hl->addWidget(l, col.stretch);
     }
-    header_labels_.at(kColPnl)->setToolTip(
-        QStringLiteral("Return on cost: price vs average cost"));
+    header_labels_.at(kColPnl)->setToolTip(QStringLiteral("Return on cost: price vs average cost"));
     aft_header_ = header_labels_.at(kColAft);
     update_aft_header();
     vl->addWidget(header_row_);

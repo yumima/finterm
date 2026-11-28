@@ -40,7 +40,7 @@ RelationshipMapService& RelationshipMapService::instance() {
 // replayed into the cache at launch with a FULL fresh TTL.)
 RelationshipMapService::RelationshipMapService() = default;
 
-static constexpr int kRelMapTtlSec = 10 * 60;           // fresh
+static constexpr int kRelMapTtlSec = 10 * 60;             // fresh
 static constexpr int kRelMapLastKnownSec = 7 * 24 * 3600; // last known, for an instant first paint
 
 void RelationshipMapService::fetch(const QString& ticker) {
@@ -62,8 +62,8 @@ void RelationshipMapService::fetch(const QString& ticker) {
     }
     // Not fresh: show the last known map at once, then fetch a fresh one.
     if (const auto last = finterm::CacheManager::instance().try_get_aged("relmap_last:" + current_ticker_)) {
-        emit progress_changed(5, QStringLiteral("Showing the map from %1 — refreshing…")
-                                     .arg(last->written_at.toString("MMM d HH:mm")));
+        emit progress_changed(
+            5, QStringLiteral("Showing the map from %1 — refreshing…").arg(last->written_at.toString("MMM d HH:mm")));
         parse_result(last->value);
     }
 

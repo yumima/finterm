@@ -1,10 +1,10 @@
 // src/services/agents/AgentService.cpp
 #include "services/agents/AgentService.h"
-#include "core/util/SecureRandom.h"
 
 #include "ai_chat/LlmService.h"
 #include "auth/AuthManager.h"
 #include "core/logging/Logger.h"
+#include "core/util/SecureRandom.h"
 #include "datahub/DataHub.h"
 #include "datahub/TopicPolicy.h"
 #include "mcp/McpManager.h"

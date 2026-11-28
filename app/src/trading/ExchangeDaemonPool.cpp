@@ -1,7 +1,7 @@
 #include "trading/ExchangeDaemonPool.h"
 
-#include "core/util/AppLifecycle.h"
 #include "core/logging/Logger.h"
+#include "core/util/AppLifecycle.h"
 #include "python/PythonRunner.h"
 
 #include <QCoreApplication>

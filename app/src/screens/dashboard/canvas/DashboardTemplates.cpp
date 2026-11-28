@@ -38,8 +38,7 @@ QVector<DashboardTemplate> all_dashboard_templates() {
          {
              gi("indices", 0, 0, 3, 2, 3, 1),
              gi("video_player", 3, 0, 6, 6, 3, 1),
-             gi("earnings_calendar", 9, 0, 3, 3, 2, 1,
-                QJsonObject{{"mode", "portfolio"}, {"all_portfolios", true}}),
+             gi("earnings_calendar", 9, 0, 3, 3, 2, 1, QJsonObject{{"mode", "portfolio"}, {"all_portfolios", true}}),
              gi("portfolio_summary", 0, 2, 3, 3, 2, 1),
              gi("top_movers", 9, 3, 3, 2, 3, 1),
              gi("sentiment", 0, 5, 3, 2, 2, 1),

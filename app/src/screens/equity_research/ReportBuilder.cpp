@@ -38,8 +38,10 @@ QString pct(double v, int dp = 1) { // v already a percent
 QString spct(double v, int dp = 1) {
     if (!ok(v))
         return fmt::placeholder();
-    return (v > 0 ? QStringLiteral("+") : v < 0 ? QStringLiteral("−") : QString()) + en().toString(std::abs(v), 'f', dp) +
-           QLatin1Char('%');
+    return (v > 0   ? QStringLiteral("+")
+            : v < 0 ? QStringLiteral("−")
+                    : QString()) +
+           en().toString(std::abs(v), 'f', dp) + QLatin1Char('%');
 }
 
 /// A Yahoo fraction (0.153) as a percent value (15.3); NaN stays NaN.
@@ -106,7 +108,8 @@ struct Html {
                    .arg(text.toHtmlEscaped());
     }
 
-    QString bullets_html(const QStringList& items, const QColor& mark, const QString& glyph = QStringLiteral("■")) const {
+    QString bullets_html(const QStringList& items, const QColor& mark,
+                         const QString& glyph = QStringLiteral("■")) const {
         QString s = QStringLiteral("<table cellspacing='0' cellpadding='3'>");
         for (const QString& it : items)
             s += QStringLiteral("<tr><td valign='top' style='color:%1;font-size:%2px;'>%3</td>"
@@ -127,13 +130,18 @@ struct Html {
     /// One chart, full width or as a cell of a row.
     QString img(const QString& id, const QImage& image) const {
         const QSize logical = image.size() / image.devicePixelRatio();
-        return QStringLiteral("<img src='%1' width='%2' height='%3'>").arg(sink(id, image)).arg(logical.width()).arg(logical.height());
+        return QStringLiteral("<img src='%1' width='%2' height='%3'>")
+            .arg(sink(id, image))
+            .arg(logical.width())
+            .arg(logical.height());
     }
 
     void row(const QStringList& cells) {
         out += QStringLiteral("<table cellspacing='0' cellpadding='0' style='margin-top:8px;'><tr>");
         for (int i = 0; i < cells.size(); ++i)
-            out += QStringLiteral("<td valign='top' style='padding-right:%1px;'>%2</td>").arg(i + 1 < cells.size() ? 10 : 0).arg(cells[i]);
+            out += QStringLiteral("<td valign='top' style='padding-right:%1px;'>%2</td>")
+                       .arg(i + 1 < cells.size() ? 10 : 0)
+                       .arg(cells[i]);
         out += QStringLiteral("</tr></table>");
     }
 
@@ -146,7 +154,8 @@ struct Html {
             return;
         out += QStringLiteral("<table cellspacing='0' cellpadding='5' style='margin-top:6px;'><tr>");
         for (int i = 0; i < head.size(); ++i)
-            out += QStringLiteral("<td align='%1' style='color:%2;font-size:%3px;font-weight:700;border-bottom:1px solid %4;'>%5</td>")
+            out += QStringLiteral("<td align='%1' style='color:%2;font-size:%3px;font-weight:700;border-bottom:1px "
+                                  "solid %4;'>%5</td>")
                        .arg(i < text_columns ? QStringLiteral("left") : QStringLiteral("right"), c(pal.text_dim))
                        .arg(px - 1)
                        .arg(c(pal.border), head[i].toHtmlEscaped());
@@ -154,7 +163,8 @@ struct Html {
         for (int r = 0; r < rows.size(); ++r) {
             out += QStringLiteral("<tr>");
             for (int i = 0; i < rows[r].size(); ++i) {
-                const QColor col = r < colors.size() && i < colors[r].size() && colors[r][i].isValid() ? colors[r][i] : pal.text;
+                const QColor col =
+                    r < colors.size() && i < colors[r].size() && colors[r][i].isValid() ? colors[r][i] : pal.text;
                 out += QStringLiteral("<td align='%1' style='color:%2;font-size:%3px;padding-right:14px;'>%4</td>")
                            .arg(i < text_columns ? QStringLiteral("left") : QStringLiteral("right"), c(col))
                            .arg(px)
@@ -290,7 +300,8 @@ QString figures_block(const ReportDoc& d) {
     if (ok(d.info.market_cap))
         add(QStringLiteral("Market capitalisation"), cp + compact(d.info.market_cap));
     if (ok(d.info.week52_low) && ok(d.info.week52_high))
-        add(QStringLiteral("52-week range"), QStringLiteral("%1%2 to %1%3").arg(cp, num(d.info.week52_low, 2), num(d.info.week52_high, 2)));
+        add(QStringLiteral("52-week range"),
+            QStringLiteral("%1%2 to %1%3").arg(cp, num(d.info.week52_low, 2), num(d.info.week52_high, 2)));
 
     const auto years = d.has_financials ? fiscal_years(d.financials) : QVector<FiscalYear>{};
     for (int i = 0; i < years.size(); ++i) {
@@ -349,7 +360,9 @@ QString figures_block(const ReportDoc& d) {
     if (d.has_earnings) {
         const BeatRecord br = beat_record(d.earnings);
         if (br.quarters > 0)
-            L << QStringLiteral("Beat consensus EPS in %1 of the last %2 reported quarters").arg(br.beats).arg(br.quarters);
+            L << QStringLiteral("Beat consensus EPS in %1 of the last %2 reported quarters")
+                     .arg(br.beats)
+                     .arg(br.quarters);
         for (const char* per : {"0q", "0y", "+1y"}) {
             if (const auto* e = estimate(d, QLatin1String(per))) {
                 QStringList parts;
@@ -362,7 +375,8 @@ QString figures_block(const ReportDoc& d) {
                 if (e->rev_growth)
                     parts << QStringLiteral("revenue growth %1").arg(spct(*e->rev_growth * 100.0));
                 if (!parts.isEmpty())
-                    L << QStringLiteral("Consensus for %1: %2").arg(e->label.isEmpty() ? e->period : e->label, parts.join(QStringLiteral(", ")));
+                    L << QStringLiteral("Consensus for %1: %2")
+                             .arg(e->label.isEmpty() ? e->period : e->label, parts.join(QStringLiteral(", ")));
             }
         }
         if (d.earnings.next.timestamp)
@@ -377,7 +391,8 @@ QString figures_block(const ReportDoc& d) {
         L << cuts;
     const RiskProfile risk = risk_profile(d.candles, d.bench);
     if (risk.sessions >= 60) {
-        L << QStringLiteral("Share price over the last %1 sessions: %2, annualised volatility %3, deepest fall from a high %4")
+        L << QStringLiteral(
+                 "Share price over the last %1 sessions: %2, annualised volatility %3, deepest fall from a high %4")
                  .arg(risk.sessions)
                  .arg(spct(risk.return_pct), pct(risk.volatility_pct), pct(std::abs(risk.max_drawdown_pct)));
         if (ok(risk.beta))
@@ -441,12 +456,16 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         QString sub;
         if (ok(d.info.week52_low) && ok(d.info.week52_high) && d.info.week52_high > d.info.week52_low)
             sub = QStringLiteral("%1 of its 52-week range")
-                      .arg(pct((d.info.current_price - d.info.week52_low) / (d.info.week52_high - d.info.week52_low) * 100.0, 0));
+                      .arg(pct((d.info.current_price - d.info.week52_low) / (d.info.week52_high - d.info.week52_low) *
+                                   100.0,
+                               0));
         tiles.append({QStringLiteral("SHARE PRICE"), cp + num(d.info.current_price, 2), sub, pal.text_dim});
     }
     if (ok(d.info.market_cap))
         tiles.append({QStringLiteral("MARKET CAP"), cp + compact(d.info.market_cap),
-                      ok(d.info.enterprise_value) ? QStringLiteral("enterprise value %1%2").arg(cp, compact(d.info.enterprise_value)) : QString(),
+                      ok(d.info.enterprise_value)
+                          ? QStringLiteral("enterprise value %1%2").arg(cp, compact(d.info.enterprise_value))
+                          : QString(),
                       pal.text_dim});
     if (!years.isEmpty() && ok(years.last().revenue)) {
         const double g = years.size() >= 2 ? growth_pct(years.last().revenue, years[years.size() - 2].revenue) : kNaN;
@@ -454,14 +473,16 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
                       ok(g) ? spct(g) + QStringLiteral(" on the year before") : QString(), tone(pal, g)});
     }
     if (!years.isEmpty() && ok(years.last().operating_margin())) {
-        const double delta = years.size() >= 2 ? years.last().operating_margin() - years[years.size() - 2].operating_margin() : kNaN;
+        const double delta =
+            years.size() >= 2 ? years.last().operating_margin() - years[years.size() - 2].operating_margin() : kNaN;
         tiles.append({QStringLiteral("OPERATING MARGIN"), pct(years.last().operating_margin()),
                       ok(delta) ? pts(delta) + QStringLiteral(" on the year before") : QString(), tone(pal, delta)});
     }
     if (!years.isEmpty() && ok(years.last().fcf))
-        tiles.append({QStringLiteral("FREE CASH FLOW %1").arg(years.last().label()), sp + compact(years.last().fcf),
-                      ok(years.last().fcf_margin()) ? pct(years.last().fcf_margin()) + QStringLiteral(" of revenue") : QString(),
-                      pal.text_dim});
+        tiles.append(
+            {QStringLiteral("FREE CASH FLOW %1").arg(years.last().label()), sp + compact(years.last().fcf),
+             ok(years.last().fcf_margin()) ? pct(years.last().fcf_margin()) + QStringLiteral(" of revenue") : QString(),
+             pal.text_dim});
     if (ok(d.info.forward_pe)) {
         const double prem = inputs.peer_forward_pe.premium_pct();
         tiles.append({QStringLiteral("FORWARD P/E"), num(d.info.forward_pe, 1),
@@ -472,25 +493,29 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
     if (!tiles.isEmpty()) {
         h.raw(QStringLiteral("<table width='100%' cellspacing='6' cellpadding='10' style='margin-top:10px;'><tr>"));
         for (const auto& t : tiles)
-            h.raw(QStringLiteral("<td bgcolor='%1' width='%2'><span style='color:%3;font-size:%4px;font-weight:700;'>%5</span><br>"
-                                 "<span style='color:%6;font-size:%7px;font-weight:700;'>%8</span><br>"
-                                 "<span style='color:%9;font-size:%4px;'>%10</span></td>")
+            h.raw(QStringLiteral(
+                      "<td bgcolor='%1' width='%2'><span style='color:%3;font-size:%4px;font-weight:700;'>%5</span><br>"
+                      "<span style='color:%6;font-size:%7px;font-weight:700;'>%8</span><br>"
+                      "<span style='color:%9;font-size:%4px;'>%10</span></td>")
                       .arg(h.c(pal.panel))
                       .arg((width - 6 * (tiles.size() + 1)) / tiles.size() - 20) // less spacing and padding
                       .arg(h.c(pal.text_dim))
                       .arg(px - 1)
                       .arg(t.label.toHtmlEscaped(), h.c(pal.text))
                       .arg(px + 8)
-                      .arg(t.value.toHtmlEscaped(), h.c(t.sub_color), t.sub.isEmpty() ? QStringLiteral("&nbsp;") : t.sub.toHtmlEscaped()));
+                      .arg(t.value.toHtmlEscaped(), h.c(t.sub_color),
+                           t.sub.isEmpty() ? QStringLiteral("&nbsp;") : t.sub.toHtmlEscaped()));
         h.raw(QStringLiteral("</tr></table>"));
     }
     if (!d.info.quote_type.isEmpty() && d.info.quote_type.compare(QLatin1String("EQUITY"), Qt::CaseInsensitive) != 0)
-        h.note(QStringLiteral("%1 is listed as %2, not an operating company: it files no annual report and has no earnings or "
-                              "statements of its own, so most of this report's sections have nothing to show.")
+        h.note(QStringLiteral(
+                   "%1 is listed as %2, not an operating company: it files no annual report and has no earnings or "
+                   "statements of its own, so most of this report's sections have nothing to show.")
                    .arg(d.symbol, d.info.quote_type.toLower()));
     if (mixed_currency(d))
-        h.note(QStringLiteral("The shares are quoted in %1; the company reports in %2. Statement figures below are in %2 and are "
-                              "not converted.")
+        h.note(QStringLiteral(
+                   "The shares are quoted in %1; the company reports in %2. Statement figures below are in %2 and are "
+                   "not converted.")
                    .arg(d.info.currency, d.extras.financial_currency));
 
     // ── 1. At a glance ─────────────────────────────────────────────────────
@@ -508,22 +533,29 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
     if (d.previous.valid()) {
         const QStringList changed = changes_since(d.previous, make_snapshot(d));
         if (!changed.isEmpty()) {
-            h.sub(QStringLiteral("SINCE THE REPORT OF %1").arg(d.previous.date.toString(QStringLiteral("d MMMM yyyy")).toUpper()));
+            h.sub(QStringLiteral("SINCE THE REPORT OF %1")
+                      .arg(d.previous.date.toString(QStringLiteral("d MMMM yyyy")).toUpper()));
             h.bullets(changed.mid(0, 10), pal.accent);
         }
     }
     if (!findings.isEmpty()) {
         auto column = [&](const QString& title, const QStringList& items, const QColor& col, const QString& glyph) {
-            return QStringLiteral("<p style='margin:6px 0 2px 0;color:%1;font-size:%2px;font-weight:700;'>%3 (%4)</p>%5")
+            return QStringLiteral(
+                       "<p style='margin:6px 0 2px 0;color:%1;font-size:%2px;font-weight:700;'>%3 (%4)</p>%5")
                 .arg(h.c(col))
                 .arg(px)
                 .arg(title)
                 .arg(items.size())
-                .arg(items.isEmpty() ? QStringLiteral("<p style='color:%1;font-size:%2px;'>None of the rules fired.</p>").arg(h.c(pal.text_dim)).arg(px)
-                                     : h.bullets_html(items, col, glyph));
+                .arg(items.isEmpty()
+                         ? QStringLiteral("<p style='color:%1;font-size:%2px;'>None of the rules fired.</p>")
+                               .arg(h.c(pal.text_dim))
+                               .arg(px)
+                         : h.bullets_html(items, col, glyph));
         };
-        h.raw(QStringLiteral("<table width='100%' cellspacing='0' cellpadding='0'><tr><td width='50%' valign='top' style='padding-right:14px;'>") +
-              column(QStringLiteral("WHAT THE NUMBERS SHOW IN ITS FAVOUR"), strengths, pal.positive, QStringLiteral("▲")) +
+        h.raw(QStringLiteral("<table width='100%' cellspacing='0' cellpadding='0'><tr><td width='50%' valign='top' "
+                             "style='padding-right:14px;'>") +
+              column(QStringLiteral("WHAT THE NUMBERS SHOW IN ITS FAVOUR"), strengths, pal.positive,
+                     QStringLiteral("▲")) +
               QStringLiteral("</td><td width='50%' valign='top'>") +
               column(QStringLiteral("WHAT THE NUMBERS SHOW AGAINST IT"), risks, pal.negative, QStringLiteral("▼")) +
               QStringLiteral("</td></tr></table>"));
@@ -536,9 +568,12 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
     }
 
     if (d.summary.valid) {
-        h.raw(QStringLiteral("<table width='100%' cellspacing='0' cellpadding='0'><tr><td width='50%' valign='top' style='padding-right:14px;'>"
-                             "<p style='margin:10px 0 2px 0;color:%1;font-size:%2px;font-weight:700;'>THE CASE FOR</p>%3</td>"
-                             "<td width='50%' valign='top'><p style='margin:10px 0 2px 0;color:%4;font-size:%2px;font-weight:700;'>THE CASE AGAINST</p>%5</td></tr></table>")
+        h.raw(QStringLiteral(
+                  "<table width='100%' cellspacing='0' cellpadding='0'><tr><td width='50%' valign='top' "
+                  "style='padding-right:14px;'>"
+                  "<p style='margin:10px 0 2px 0;color:%1;font-size:%2px;font-weight:700;'>THE CASE FOR</p>%3</td>"
+                  "<td width='50%' valign='top'><p style='margin:10px 0 2px "
+                  "0;color:%4;font-size:%2px;font-weight:700;'>THE CASE AGAINST</p>%5</td></tr></table>")
                   .arg(h.c(pal.positive))
                   .arg(px)
                   .arg(h.bullets_html(d.summary.bull_case, pal.positive, QStringLiteral("▲")), h.c(pal.negative),
@@ -548,33 +583,40 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             h.bullets(d.summary.watch, pal.accent);
         }
         if (!d.summary.direction.isEmpty()) {
-            const QColor col = d.summary.direction == QLatin1String("up") ? pal.positive
+            const QColor col = d.summary.direction == QLatin1String("up")     ? pal.positive
                                : d.summary.direction == QLatin1String("down") ? pal.negative
-                                                                               : pal.text;
-            h.raw(QStringLiteral("<table cellspacing='0' cellpadding='10' style='margin-top:12px;'><tr><td bgcolor='%1'>"
-                                 "<span style='color:%2;font-size:%3px;font-weight:700;'>THE MODEL'S READING, NEXT THREE MONTHS</span><br>"
-                                 "<span style='color:%4;font-size:%5px;font-weight:700;'>%6</span>"
-                                 "<span style='color:%7;font-size:%8px;'>&nbsp;&nbsp;%9</span></td></tr></table>")
-                      .arg(h.c(pal.panel), h.c(pal.text_dim))
-                      .arg(px - 1)
-                      .arg(h.c(col))
-                      .arg(px + 8)
-                      .arg(d.summary.direction.toUpper(), h.c(pal.text))
-                      .arg(px + 1)
-                      .arg(d.summary.rationale.toHtmlEscaped()));
+                                                                              : pal.text;
+            h.raw(
+                QStringLiteral("<table cellspacing='0' cellpadding='10' style='margin-top:12px;'><tr><td bgcolor='%1'>"
+                               "<span style='color:%2;font-size:%3px;font-weight:700;'>THE MODEL'S READING, NEXT THREE "
+                               "MONTHS</span><br>"
+                               "<span style='color:%4;font-size:%5px;font-weight:700;'>%6</span>"
+                               "<span style='color:%7;font-size:%8px;'>&nbsp;&nbsp;%9</span></td></tr></table>")
+                    .arg(h.c(pal.panel), h.c(pal.text_dim))
+                    .arg(px - 1)
+                    .arg(h.c(col))
+                    .arg(px + 8)
+                    .arg(d.summary.direction.toUpper(), h.c(pal.text))
+                    .arg(px + 1)
+                    .arg(d.summary.rationale.toHtmlEscaped()));
             // The reading's own record, beside it: an opinion is worth what it has been worth.
             const auto& rec = d.outlook_record;
             QString record;
             if (rec.graded > 0)
-                record = QStringLiteral(" Its record on %1: %2 of %3 past readings turned out right.").arg(d.symbol).arg(rec.right).arg(rec.graded);
+                record = QStringLiteral(" Its record on %1: %2 of %3 past readings turned out right.")
+                             .arg(d.symbol)
+                             .arg(rec.right)
+                             .arg(rec.graded);
             else if (rec.pending > 0 && rec.next_due.isValid())
                 record = QStringLiteral(" None of its readings on %1 has come due yet; the first is graded on %2.")
                              .arg(d.symbol, rec.next_due.toString(QStringLiteral("d MMM yyyy")));
             else
                 record = QStringLiteral(" It has no record on %1 yet.").arg(d.symbol);
-            h.note(QStringLiteral("A language model's reading of the figures in this report — a direction (\"flat\" is within "
-                                  "5%), deliberately without a target or a probability. It is graded against the real price "
-                                  "when its three months are up.") + record);
+            h.note(QStringLiteral(
+                       "A language model's reading of the figures in this report — a direction (\"flat\" is within "
+                       "5%), deliberately without a target or a probability. It is graded against the real price "
+                       "when its three months are up.") +
+                   record);
         }
     }
 
@@ -610,7 +652,8 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         const double perf = own.values.isEmpty() ? kNaN : own.values.last() - 100.0;
         const double bperf = has_bench ? idx.values.last() - 100.0 : kNaN;
         spec.note = QStringLiteral("Both start at 100. %1 %2%3 · daily closes")
-                        .arg(d.symbol, spct(perf), ok(bperf) ? QStringLiteral(", %1 %2").arg(d.bench_symbol, spct(bperf)) : QString());
+                        .arg(d.symbol, spct(perf),
+                             ok(bperf) ? QStringLiteral(", %1 %2").arg(d.bench_symbol, spct(bperf)) : QString());
         spec.fmt = [](double v) { return en().toString(v, 'f', 0); };
         spec.free_baseline = true;
         spec.rule = 100.0;
@@ -661,28 +704,33 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             hb.fmt = money;
             hb.highlight = 0;
             for (const auto& r : b->rows) {
-                hb.labels << (ok(r.growth_pct()) ? QStringLiteral("%1 (%2)").arg(r.label, spct(r.growth_pct(), 0)) : r.label);
+                hb.labels << (ok(r.growth_pct()) ? QStringLiteral("%1 (%2)").arg(r.label, spct(r.growth_pct(), 0))
+                                                 : r.label);
                 hb.values.append(r.value);
             }
-            cells << h.img(QStringLiteral("cut_") + b->axis,
-                           render_hbars(hb, pal, QSize(show.size() == 1 ? width : h.half(), 62 + 26 * b->rows.size()), dpr));
+            cells << h.img(
+                QStringLiteral("cut_") + b->axis,
+                render_hbars(hb, pal, QSize(show.size() == 1 ? width : h.half(), 62 + 26 * b->rows.size()), dpr));
         }
         h.row(cells);
-        h.note(QStringLiteral("As tagged in the %1; each cut adds up to the year's revenue.").arg(d.filings.breakdown_source));
+        h.note(QStringLiteral("As tagged in the %1; each cut adds up to the year's revenue.")
+                   .arg(d.filings.breakdown_source));
     }
     if (!d.filings.customers.isEmpty()) {
         h.sub(QStringLiteral("CUSTOMERS THE ANNUAL REPORT SINGLES OUT"));
         QVector<QStringList> rows;
         for (const auto& c : d.filings.customers)
-            rows.append({c.label, pct(c.pct, 0), c.scope.isEmpty() ? QStringLiteral("total revenue") : c.scope + QStringLiteral(" revenue")});
+            rows.append({c.label, pct(c.pct, 0),
+                         c.scope.isEmpty() ? QStringLiteral("total revenue") : c.scope + QStringLiteral(" revenue")});
         h.table({QStringLiteral("CUSTOMER, AS FILED"), QStringLiteral("SHARE"), QStringLiteral("OF")}, rows);
         h.note(QStringLiteral("A company must disclose any customer at 10% or more of revenue; it need not name it."));
     }
 
     // ── 3. What is new ─────────────────────────────────────────────────────
     h.section(QStringLiteral("3"), QStringLiteral("WHAT IS NEW"),
-              d.filings.quarterly.valid() ? QStringLiteral("from the %1 and recent headlines").arg(d.filings.quarterly.cite())
-                                          : QStringLiteral("recent headlines"));
+              d.filings.quarterly.valid()
+                  ? QStringLiteral("from the %1 and recent headlines").arg(d.filings.quarterly.cite())
+                  : QStringLiteral("recent headlines"));
     if (d.business.valid) {
         if (!d.business.recent_developments.isEmpty()) {
             h.sub(QStringLiteral("THIS QUARTER"));
@@ -704,16 +752,21 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         for (const auto& m : qr.metrics) {
             auto change = [&m](double v) { return !ok(v) ? fmt::placeholder() : m.in_points ? pts(v) : spct(v); };
             rows.append({m.name,
-                         m.in_points ? pct(m.latest) : m.is_money ? sp + compact(m.latest) : sp + num(m.latest, 2),
+                         m.in_points  ? pct(m.latest)
+                         : m.is_money ? sp + compact(m.latest)
+                                      : sp + num(m.latest, 2),
                          change(m.vs_prior), change(m.vs_year_ago)});
             colors.append({QColor(), QColor(), tone(pal, m.vs_prior), tone(pal, m.vs_year_ago)});
         }
         h.table({QStringLiteral("MEASURE"), QStringLiteral("LATEST"),
-                 qr.prior_period.isEmpty() ? QStringLiteral("VS PRIOR QUARTER") : QStringLiteral("VS QUARTER TO %1").arg(qr.prior_period),
-                 qr.year_ago_period.isEmpty() ? QStringLiteral("VS A YEAR EARLIER") : QStringLiteral("VS QUARTER TO %1").arg(qr.year_ago_period)},
+                 qr.prior_period.isEmpty() ? QStringLiteral("VS PRIOR QUARTER")
+                                           : QStringLiteral("VS QUARTER TO %1").arg(qr.prior_period),
+                 qr.year_ago_period.isEmpty() ? QStringLiteral("VS A YEAR EARLIER")
+                                              : QStringLiteral("VS QUARTER TO %1").arg(qr.year_ago_period)},
                 rows, colors);
-        h.note(QStringLiteral("The quarter-on-quarter column carries the company's seasonality; the year-earlier column does not. "
-                              "A dash means that quarter is not in the data."));
+        h.note(QStringLiteral(
+            "The quarter-on-quarter column carries the company's seasonality; the year-earlier column does not. "
+            "A dash means that quarter is not in the data."));
     }
     if (!headlines(d).isEmpty()) {
         h.sub(QStringLiteral("HEADLINES"));
@@ -727,14 +780,15 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
                 listed.append(a);
         for (int i = 0; i < listed.size() && i < 8; ++i) {
             const auto& a = listed[i];
-            list += QStringLiteral("<tr><td valign='top' style='color:%1;font-size:%2px;' width='78'>%3</td>"
-                                   "<td style='font-size:%4px;'><a href='%5' style='color:%6;text-decoration:none;'>%7</a> "
-                                   "<span style='color:%1;font-size:%2px;'>%8</span></td></tr>")
-                        .arg(h.c(pal.text_dim))
-                        .arg(px - 1)
-                        .arg(a.published_date.left(10).toHtmlEscaped())
-                        .arg(px + 1)
-                        .arg(a.url.toHtmlEscaped(), h.c(pal.text), a.title.toHtmlEscaped(), a.publisher.toHtmlEscaped());
+            list +=
+                QStringLiteral("<tr><td valign='top' style='color:%1;font-size:%2px;' width='78'>%3</td>"
+                               "<td style='font-size:%4px;'><a href='%5' style='color:%6;text-decoration:none;'>%7</a> "
+                               "<span style='color:%1;font-size:%2px;'>%8</span></td></tr>")
+                    .arg(h.c(pal.text_dim))
+                    .arg(px - 1)
+                    .arg(a.published_date.left(10).toHtmlEscaped())
+                    .arg(px + 1)
+                    .arg(a.url.toHtmlEscaped(), h.c(pal.text), a.title.toHtmlEscaped(), a.publisher.toHtmlEscaped());
         }
         h.raw(list + QStringLiteral("</table>"));
     } else if (!d.business.valid) {
@@ -763,14 +817,16 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         rev.bar_labels = true;
         if (years.size() >= 2) {
             const double c = cagr_pct(years.first().revenue, years.last().revenue, years.size() - 1);
-            rev.note = ok(c) ? QStringLiteral("Revenue compounded %1 a year, %2–%3").arg(spct(c), years.first().label(), years.last().label())
+            rev.note = ok(c) ? QStringLiteral("Revenue compounded %1 a year, %2–%3")
+                                   .arg(spct(c), years.first().label(), years.last().label())
                              : QString();
         }
         ChartSpec mar;
         mar.title = QStringLiteral("Margins by fiscal year");
         mar.note = QStringLiteral("Percent of revenue");
         mar.categories = labels;
-        Series gm{QStringLiteral("Gross"), {}, 2}, om{QStringLiteral("Operating"), {}, 0}, nm{QStringLiteral("Net"), {}, 1};
+        Series gm{QStringLiteral("Gross"), {}, 2}, om{QStringLiteral("Operating"), {}, 0},
+            nm{QStringLiteral("Net"), {}, 1};
         for (const auto& y : years) {
             gm.values.append(y.gross_margin());
             om.values.append(y.operating_margin());
@@ -781,7 +837,8 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
                 mar.lines.append(s);
         mar.fmt = percent;
         mar.free_baseline = true;
-        h.row({h.img(QStringLiteral("rev"), render_chart(rev, pal, half, dpr)), h.img(QStringLiteral("margins"), render_chart(mar, pal, half, dpr))});
+        h.row({h.img(QStringLiteral("rev"), render_chart(rev, pal, half, dpr)),
+               h.img(QStringLiteral("margins"), render_chart(mar, pal, half, dpr))});
     }
     if (!d.extras.quarters.isEmpty()) {
         QVector<Quarter> qs = d.extras.quarters; // newest first → oldest first
@@ -817,7 +874,8 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         qe.bars = {e};
         qe.fmt = plain2;
         qe.bar_labels = true;
-        h.row({h.img(QStringLiteral("qrev"), render_chart(qr, pal, half, dpr)), h.img(QStringLiteral("qeps"), render_chart(qe, pal, half, dpr))});
+        h.row({h.img(QStringLiteral("qrev"), render_chart(qr, pal, half, dpr)),
+               h.img(QStringLiteral("qeps"), render_chart(qe, pal, half, dpr))});
     } else if (d.has_extras) {
         h.note(QStringLiteral("No quarterly statements are available for this company."));
     }
@@ -851,8 +909,9 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         use.note = QStringLiteral("R&D is an expense; the rest are cash outflows");
         use.categories = labels;
         use.stacked = true;
-        Series rd{QStringLiteral("R&D"), {}, 0}, capex{QStringLiteral("Capex"), {}, 1}, acq{QStringLiteral("Acquisitions"), {}, 4},
-            bb{QStringLiteral("Buybacks"), {}, 2}, div{QStringLiteral("Dividends"), {}, 3};
+        Series rd{QStringLiteral("R&D"), {}, 0}, capex{QStringLiteral("Capex"), {}, 1},
+            acq{QStringLiteral("Acquisitions"), {}, 4}, bb{QStringLiteral("Buybacks"), {}, 2},
+            div{QStringLiteral("Dividends"), {}, 3};
         for (const auto& y : years) {
             rd.values.append(outflow(y.rd));
             capex.values.append(outflow(y.capex));
@@ -865,12 +924,14 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             if (std::any_of(s.values.begin(), s.values.end(), [](double v) { return ok(v) && v > 0; }))
                 use.bars.append(s);
         use.fmt = money0;
-        h.row({h.img(QStringLiteral("cash"), render_chart(cf, pal, half, dpr)), h.img(QStringLiteral("uses"), render_chart(use, pal, half, dpr))});
+        h.row({h.img(QStringLiteral("cash"), render_chart(cf, pal, half, dpr)),
+               h.img(QStringLiteral("uses"), render_chart(use, pal, half, dpr))});
 
         ChartSpec bs;
         bs.title = QStringLiteral("Cash against debt at each year end");
         bs.categories = labels;
-        Series cash{QStringLiteral("Cash and short-term investments"), {}, 3}, debt{QStringLiteral("Total debt"), {}, 5};
+        Series cash{QStringLiteral("Cash and short-term investments"), {}, 3},
+            debt{QStringLiteral("Total debt"), {}, 5};
         for (const auto& y : years) {
             cash.values.append(y.cash);
             debt.values.append(y.debt);
@@ -883,7 +944,8 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         inv.title = QStringLiteral("Investment intensity");
         inv.note = QStringLiteral("Percent of revenue");
         inv.categories = labels;
-        Series rdp{QStringLiteral("R&D"), {}, 0}, cxp{QStringLiteral("Capex"), {}, 1}, sbc{QStringLiteral("Stock-based pay"), {}, 4};
+        Series rdp{QStringLiteral("R&D"), {}, 0}, cxp{QStringLiteral("Capex"), {}, 1},
+            sbc{QStringLiteral("Stock-based pay"), {}, 4};
         for (const auto& y : years) {
             rdp.values.append(pct_of(outflow(y.rd), y.revenue));
             cxp.values.append(pct_of(outflow(y.capex), y.revenue));
@@ -893,7 +955,8 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             if (std::any_of(s.values.begin(), s.values.end(), [](double v) { return ok(v); }))
                 inv.lines.append(s);
         inv.fmt = percent;
-        h.row({h.img(QStringLiteral("balance"), render_chart(bs, pal, half, dpr)), h.img(QStringLiteral("intensity"), render_chart(inv, pal, half, dpr))});
+        h.row({h.img(QStringLiteral("balance"), render_chart(bs, pal, half, dpr)),
+               h.img(QStringLiteral("intensity"), render_chart(inv, pal, half, dpr))});
     }
 
     // ── 6. Earnings ────────────────────────────────────────────────────────
@@ -908,7 +971,9 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         const BeatRecord br = beat_record(d.earnings);
         QStringList facts;
         if (br.quarters > 0)
-            facts << QStringLiteral("Beat consensus in %1 of the last %2 reported quarters").arg(br.beats).arg(br.quarters);
+            facts << QStringLiteral("Beat consensus in %1 of the last %2 reported quarters")
+                         .arg(br.beats)
+                         .arg(br.quarters);
         if (ok(br.median_surprise_pct))
             facts << QStringLiteral("median surprise %1").arg(spct(br.median_surprise_pct));
         if (ok(br.median_abs_reaction_pct))
@@ -953,12 +1018,15 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         ChartSpec rev;
         rev.title = QStringLiteral("Where the EPS consensus has moved");
         rev.note = QStringLiteral("Mean estimate, 90 days ago to now");
-        rev.categories = QStringList{QStringLiteral("90d ago"), QStringLiteral("60d"), QStringLiteral("30d"), QStringLiteral("7d"), QStringLiteral("Now")};
+        rev.categories = QStringList{QStringLiteral("90d ago"), QStringLiteral("60d"), QStringLiteral("30d"),
+                                     QStringLiteral("7d"), QStringLiteral("Now")};
         int color = 0;
         for (const auto& t : d.earnings.trend) {
             if (t.period != QLatin1String("0y") && t.period != QLatin1String("+1y"))
                 continue;
-            Series s{t.label.isEmpty() ? t.period : t.label, {opt(t.d90), opt(t.d60), opt(t.d30), opt(t.d7), opt(t.current)}, color++};
+            Series s{t.label.isEmpty() ? t.period : t.label,
+                     {opt(t.d90), opt(t.d60), opt(t.d30), opt(t.d7), opt(t.current)},
+                     color++};
             if (std::any_of(s.values.begin(), s.values.end(), [](double v) { return ok(v); }))
                 rev.lines.append(s);
         }
@@ -973,8 +1041,10 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
                                   (nx.is_estimated ? QStringLiteral(" (estimated)") : QString())});
         if (nx.eps_avg)
             next_rows.append({QStringLiteral("Consensus EPS"),
-                              num(*nx.eps_avg, 2) + (nx.eps_low && nx.eps_high ? QStringLiteral("  (%1 – %2)").arg(num(*nx.eps_low, 2), num(*nx.eps_high, 2))
-                                                                             : QString())});
+                              num(*nx.eps_avg, 2) +
+                                  (nx.eps_low && nx.eps_high
+                                       ? QStringLiteral("  (%1 – %2)").arg(num(*nx.eps_low, 2), num(*nx.eps_high, 2))
+                                       : QString())});
         if (nx.year_ago_eps)
             next_rows.append({QStringLiteral("Same quarter last year"), num(*nx.year_ago_eps, 2)});
         if (nx.rev_avg)
@@ -1010,7 +1080,9 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         add(QStringLiteral("Price / book"), num(d.info.price_to_book, 1));
         add(QStringLiteral("EV / revenue"), num(d.info.ev_to_revenue, 1));
         add(QStringLiteral("EV / EBITDA"), num(d.info.ev_to_ebitda, 1));
-        add(QStringLiteral("Dividend yield"), ok(d.info.dividend_yield) && d.info.dividend_yield > 0 ? pct(as_pct(d.info.dividend_yield), 2) : fmt::placeholder());
+        add(QStringLiteral("Dividend yield"), ok(d.info.dividend_yield) && d.info.dividend_yield > 0
+                                                  ? pct(as_pct(d.info.dividend_yield), 2)
+                                                  : fmt::placeholder());
         add(QStringLiteral("Beta"), num(d.info.beta, 2));
 
         // What the price implies — arithmetic on the consensus, not a forecast.
@@ -1018,11 +1090,14 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         const auto* fy1 = estimate(d, QStringLiteral("+1y"));
         const double eps = fy1 ? opt(fy1->eps_avg) : kNaN;
         if (ok(eps) && eps > 0 && !mixed_currency(d)) {
-            for (const auto& ip : {implied_price(QStringLiteral("its own trailing P/E"), d.info.pe_ratio, eps, d.info.current_price),
-                                   implied_price(QStringLiteral("its own forward P/E"), d.info.forward_pe, eps, d.info.current_price),
-                                   implied_price(QStringLiteral("the peer median forward P/E"), inputs.peer_forward_pe.peer_median, eps, d.info.current_price)})
+            for (const auto& ip :
+                 {implied_price(QStringLiteral("its own trailing P/E"), d.info.pe_ratio, eps, d.info.current_price),
+                  implied_price(QStringLiteral("its own forward P/E"), d.info.forward_pe, eps, d.info.current_price),
+                  implied_price(QStringLiteral("the peer median forward P/E"), inputs.peer_forward_pe.peer_median, eps,
+                                d.info.current_price)})
                 if (ok(ip.price))
-                    implied.append({QStringLiteral("At ") + ip.basis, num(ip.multiple, 1) + QStringLiteral("×"), cp + num(ip.price, 2), spct(ip.vs_now_pct)});
+                    implied.append({QStringLiteral("At ") + ip.basis, num(ip.multiple, 1) + QStringLiteral("×"),
+                                    cp + num(ip.price, 2), spct(ip.vs_now_pct)});
         }
         Html left{pal, h.half(), dpr, sink, {}, px}, right{pal, h.half(), dpr, sink, {}, px};
         left.sub(QStringLiteral("MULTIPLES"));
@@ -1032,12 +1107,16 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             left.table({QStringLiteral("MEASURE"), QStringLiteral("VALUE")}, rows);
         right.sub(QStringLiteral("WHAT A MULTIPLE WOULD PUT ON NEXT YEAR'S EARNINGS"));
         if (implied.isEmpty()) {
-            right.note(mixed_currency(d) ? QStringLiteral("Not shown: earnings and the share price are in different currencies.")
-                                         : QStringLiteral("Needs a positive consensus EPS for next fiscal year."));
+            right.note(mixed_currency(d)
+                           ? QStringLiteral("Not shown: earnings and the share price are in different currencies.")
+                           : QStringLiteral("Needs a positive consensus EPS for next fiscal year."));
         } else {
-            right.table({QStringLiteral("MULTIPLE"), QStringLiteral("×"), QStringLiteral("PRICE"), QStringLiteral("VS NOW")}, implied);
-            right.note(QStringLiteral("Consensus EPS for %1 (%2) times each multiple. Arithmetic, not a forecast: it says what "
-                                      "the price assumes, not where it will go.")
+            right.table(
+                {QStringLiteral("MULTIPLE"), QStringLiteral("×"), QStringLiteral("PRICE"), QStringLiteral("VS NOW")},
+                implied);
+            right.note(QStringLiteral(
+                           "Consensus EPS for %1 (%2) times each multiple. Arithmetic, not a forecast: it says what "
+                           "the price assumes, not where it will go.")
                            .arg(fy1->label.isEmpty() ? QStringLiteral("next fiscal year") : fy1->label, num(eps, 2)));
         }
         h.row({left.out, right.out});
@@ -1064,16 +1143,18 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             pe.note = QStringLiteral("Close at each fiscal year end ÷ that year's diluted EPS; \"Now\" is trailing");
             Html side{pal, h.half(), dpr, sink, {}, px};
             side.sub(QStringLiteral("HOW TODAY'S MULTIPLE COMPARES"));
-            side.para(QStringLiteral("Today the shares trade at %1 times trailing earnings. At the last %2 fiscal year ends the "
-                                     "multiple ranged from %3 to %4 — today's is %5.")
+            side.para(QStringLiteral(
+                          "Today the shares trade at %1 times trailing earnings. At the last %2 fiscal year ends the "
+                          "multiple ranged from %3 to %4 — today's is %5.")
                           .arg(num(now_pe, 1))
                           .arg(hist.size() - 1)
                           .arg(num(lo, 1), num(hi, 1),
                                now_pe > hi   ? QStringLiteral("above that whole range")
                                : now_pe < lo ? QStringLiteral("below that whole range")
                                              : QStringLiteral("inside it")));
-            side.note(QStringLiteral("A multiple above its own range means the price is paying for more growth than it has before; "
-                                     "it does not say the price is wrong. Years with a loss have no multiple and are left out."));
+            side.note(QStringLiteral(
+                "A multiple above its own range means the price is paying for more growth than it has before; "
+                "it does not say the price is wrong. Years with a loss have no multiple and are left out."));
             h.row({h.img(QStringLiteral("pe_history"), render_chart(pe, pal, half, dpr)), side.out});
         }
     }
@@ -1087,8 +1168,10 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         };
         const Metric metrics[] = {
             {QStringLiteral("Forward P/E"), &eq::PeerData::forward_pe, 1.0, plain1, QStringLiteral("peer_pe")},
-            {QStringLiteral("Revenue growth"), &eq::PeerData::revenue_growth, 100.0, percent, QStringLiteral("peer_growth")},
-            {QStringLiteral("Operating margin"), &eq::PeerData::operating_margin, 100.0, percent, QStringLiteral("peer_margin")},
+            {QStringLiteral("Revenue growth"), &eq::PeerData::revenue_growth, 100.0, percent,
+             QStringLiteral("peer_growth")},
+            {QStringLiteral("Operating margin"), &eq::PeerData::operating_margin, 100.0, percent,
+             QStringLiteral("peer_margin")},
             {QStringLiteral("Return on equity"), &eq::PeerData::roe, 100.0, percent, QStringLiteral("peer_roe")},
         };
         QStringList cells;
@@ -1119,8 +1202,9 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             h.row(cells.mid(0, 2));
             h.row(cells.mid(2));
         }
-        h.note((d.peers_basis.isEmpty() ? QStringLiteral("Peers are a hand-kept basket for this ticker, not a classification.")
-                                        : d.peers_basis) +
+        h.note((d.peers_basis.isEmpty()
+                    ? QStringLiteral("Peers are a hand-kept basket for this ticker, not a classification.")
+                    : d.peers_basis) +
                QStringLiteral(" Ratios from Yahoo Finance."));
     } else {
         h.note(QStringLiteral("No peer group could be formed for this ticker, so nothing is compared."));
@@ -1134,14 +1218,16 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             StackSpec st;
             st.title = QStringLiteral("Analyst ratings");
             st.note = QStringLiteral("Number of analysts at each rating");
-            st.part_names = {QStringLiteral("Strong buy"), QStringLiteral("Buy"), QStringLiteral("Hold"), QStringLiteral("Sell"), QStringLiteral("Strong sell")};
+            st.part_names = {QStringLiteral("Strong buy"), QStringLiteral("Buy"), QStringLiteral("Hold"),
+                             QStringLiteral("Sell"), QStringLiteral("Strong sell")};
             QColor pos2 = pal.positive, neg2 = pal.negative;
             pos2.setAlphaF(0.6);
             neg2.setAlphaF(0.6);
             st.part_colors = {pal.positive, pos2, pal.text_dim, neg2, pal.negative};
             for (const auto& b : d.extras.rec_trend) {
-                st.row_labels << (b.period == QLatin1String("0m") ? QStringLiteral("Now")
-                                                                  : QStringLiteral("%1 mo ago").arg(b.period.mid(1).chopped(1)));
+                st.row_labels << (b.period == QLatin1String("0m")
+                                      ? QStringLiteral("Now")
+                                      : QStringLiteral("%1 mo ago").arg(b.period.mid(1).chopped(1)));
                 auto v = [](int n) { return n >= 0 ? double(n) : kNaN; };
                 st.rows.append({v(b.strong_buy), v(b.buy), v(b.hold), v(b.sell), v(b.strong_sell)});
             }
@@ -1150,7 +1236,9 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         if (ok(d.info.target_low) && ok(d.info.target_high) && d.info.target_high > d.info.target_low) {
             RangeSpec rs;
             rs.title = QStringLiteral("Analyst price targets");
-            rs.note = d.info.analyst_count > 0 ? QStringLiteral("%1 analysts · twelve-month targets").arg(d.info.analyst_count) : QString();
+            rs.note = d.info.analyst_count > 0
+                          ? QStringLiteral("%1 analysts · twelve-month targets").arg(d.info.analyst_count)
+                          : QString();
             rs.low = d.info.target_low;
             rs.high = d.info.target_high;
             rs.mean = d.info.target_mean;
@@ -1172,14 +1260,19 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             if (a.action == QLatin1String("main") || a.action == QLatin1String("reit"))
                 continue; // a reiterated rating is not a change
             const bool up = a.action == QLatin1String("up"), down = a.action == QLatin1String("down");
-            rows.append({a.date.toString(QStringLiteral("d MMM yyyy")), a.firm,
-                         up ? QStringLiteral("Upgrade") : down ? QStringLiteral("Downgrade") : QStringLiteral("New coverage"),
-                         a.from_grade.isEmpty() ? a.to_grade : QStringLiteral("%1 → %2").arg(a.from_grade, a.to_grade)});
+            rows.append(
+                {a.date.toString(QStringLiteral("d MMM yyyy")), a.firm,
+                 up     ? QStringLiteral("Upgrade")
+                 : down ? QStringLiteral("Downgrade")
+                        : QStringLiteral("New coverage"),
+                 a.from_grade.isEmpty() ? a.to_grade : QStringLiteral("%1 → %2").arg(a.from_grade, a.to_grade)});
             colors.append({QColor(), QColor(), up ? pal.positive : down ? pal.negative : pal.text, QColor()});
         }
         if (!rows.isEmpty()) {
             h.sub(QStringLiteral("RATING CHANGES, LAST SIX MONTHS"));
-            h.table({QStringLiteral("DATE"), QStringLiteral("FIRM"), QStringLiteral("ACTION"), QStringLiteral("RATING")}, rows, colors, 4);
+            h.table(
+                {QStringLiteral("DATE"), QStringLiteral("FIRM"), QStringLiteral("ACTION"), QStringLiteral("RATING")},
+                rows, colors, 4);
         }
 
         QVector<QStringList> own;
@@ -1200,7 +1293,9 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
                                   .arg(d.insiders.sells)
                                   .arg(compact(d.insiders.sell_value))
                             // Some were filed without a value: the counts stand, a dollar total would not.
-                            : QStringLiteral("bought %1× · sold %2× (values not filed for all)").arg(d.insiders.buys).arg(d.insiders.sells)});
+                            : QStringLiteral("bought %1× · sold %2× (values not filed for all)")
+                                  .arg(d.insiders.buys)
+                                  .arg(d.insiders.sells)});
         if (!own.isEmpty()) {
             h.sub(QStringLiteral("WHO OWNS IT"));
             h.table({QStringLiteral("MEASURE"), QStringLiteral("VALUE")}, own);
@@ -1209,21 +1304,28 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
 
     // ── 9. Advantages and risks, in the company's own words ────────────────
     h.section(QStringLiteral("9"), QStringLiteral("ADVANTAGES AND RISKS"),
-              d.filings.annual.valid() ? QStringLiteral("as the %1 describes them").arg(d.filings.annual.cite()) : QString());
+              d.filings.annual.valid() ? QStringLiteral("as the %1 describes them").arg(d.filings.annual.cite())
+                                       : QString());
     if (d.business.valid && (!d.business.advantages.isEmpty() || !d.business.risks.isEmpty())) {
-        h.raw(QStringLiteral("<table width='100%' cellspacing='0' cellpadding='0'><tr><td width='50%' valign='top' style='padding-right:14px;'>"
-                             "<p style='margin:6px 0 2px 0;color:%1;font-size:%2px;font-weight:700;'>ADVANTAGES</p>%3</td>"
-                             "<td width='50%' valign='top'><p style='margin:6px 0 2px 0;color:%4;font-size:%2px;font-weight:700;'>RISKS</p>%5</td></tr></table>")
+        h.raw(QStringLiteral(
+                  "<table width='100%' cellspacing='0' cellpadding='0'><tr><td width='50%' valign='top' "
+                  "style='padding-right:14px;'>"
+                  "<p style='margin:6px 0 2px 0;color:%1;font-size:%2px;font-weight:700;'>ADVANTAGES</p>%3</td>"
+                  "<td width='50%' valign='top'><p style='margin:6px 0 2px "
+                  "0;color:%4;font-size:%2px;font-weight:700;'>RISKS</p>%5</td></tr></table>")
                   .arg(h.c(pal.positive))
                   .arg(px)
                   .arg(h.bullets_html(d.business.advantages, pal.positive, QStringLiteral("▲")), h.c(pal.negative),
                        h.bullets_html(d.business.risks, pal.negative, QStringLiteral("▼"))));
     } else if (!d.filings.annual.risk_factors.text.isEmpty()) {
         h.sub(QStringLiteral("RISK FACTORS — FROM THE FILING"));
-        h.para(d.filings.annual.risk_factors.text.left(2400) + (d.filings.annual.risk_factors.text.size() > 2400 ? QStringLiteral(" …") : QString()), true);
+        h.para(d.filings.annual.risk_factors.text.left(2400) +
+                   (d.filings.annual.risk_factors.text.size() > 2400 ? QStringLiteral(" …") : QString()),
+               true);
     } else {
-        h.note(d.filings.annual_error.isEmpty() ? d.narrative_note
-                                                : QStringLiteral("No annual report could be read (%1).").arg(d.filings.annual_error));
+        h.note(d.filings.annual_error.isEmpty()
+                   ? d.narrative_note
+                   : QStringLiteral("No annual report could be read (%1).").arg(d.filings.annual_error));
     }
 
     if (inputs.risk.sessions >= 60) {
@@ -1246,16 +1348,19 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         for (const auto& l : d.links)
             if (ok(l.correlation))
                 rows.append({l.label, num(l.correlation, 2),
-                             std::abs(l.correlation) >= 0.5   ? QStringLiteral("moves with it closely")
+                             std::abs(l.correlation) >= 0.5    ? QStringLiteral("moves with it closely")
                              : std::abs(l.correlation) >= 0.25 ? QStringLiteral("some link")
                                                                : QStringLiteral("little link"),
                              QString::number(l.sessions)});
         if (!rows.isEmpty()) {
             h.sub(QStringLiteral("WHAT THE SHARES HAVE MOVED WITH"));
-            h.table({QStringLiteral("AGAINST"), QStringLiteral("CORRELATION"), QStringLiteral("READING"), QStringLiteral("SESSIONS")}, rows, {}, 1);
-            h.note(QStringLiteral("Correlation of daily returns over the past year, from −1 to +1. A futures price is the "
-                                  "front-month series; a negative figure against the 10-year note means the shares tend to fall "
-                                  "when bond prices rise (yields fall). Co-movement, not cause."));
+            h.table({QStringLiteral("AGAINST"), QStringLiteral("CORRELATION"), QStringLiteral("READING"),
+                     QStringLiteral("SESSIONS")},
+                    rows, {}, 1);
+            h.note(QStringLiteral(
+                "Correlation of daily returns over the past year, from −1 to +1. A futures price is the "
+                "front-month series; a negative figure against the 10-year note means the shares tend to fall "
+                "when bond prices rise (yields fall). Co-movement, not cause."));
         }
     }
 
@@ -1267,7 +1372,8 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
             if (const auto* e = estimate(d, QLatin1String(per))) {
                 if (!e->eps_avg && !e->rev_avg)
                     continue;
-                rows.append({e->label.isEmpty() ? e->period : e->label, e->eps_avg ? num(*e->eps_avg, 2) : fmt::placeholder(),
+                rows.append({e->label.isEmpty() ? e->period : e->label,
+                             e->eps_avg ? num(*e->eps_avg, 2) : fmt::placeholder(),
                              e->eps_growth ? spct(*e->eps_growth * 100.0) : fmt::placeholder(),
                              e->rev_avg ? compact(*e->rev_avg) : fmt::placeholder(),
                              e->rev_growth ? spct(*e->rev_growth * 100.0) : fmt::placeholder()});
@@ -1275,8 +1381,11 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         }
         if (!rows.isEmpty()) {
             h.sub(QStringLiteral("WHAT ANALYSTS EXPECT"));
-            h.table({QStringLiteral("PERIOD"), QStringLiteral("EPS"), QStringLiteral("EPS GROWTH"), QStringLiteral("REVENUE"), QStringLiteral("REVENUE GROWTH")}, rows);
-            h.note(QStringLiteral("Analyst consensus from Yahoo Finance — the street's expectation, not this report's."));
+            h.table({QStringLiteral("PERIOD"), QStringLiteral("EPS"), QStringLiteral("EPS GROWTH"),
+                     QStringLiteral("REVENUE"), QStringLiteral("REVENUE GROWTH")},
+                    rows);
+            h.note(
+                QStringLiteral("Analyst consensus from Yahoo Finance — the street's expectation, not this report's."));
         }
     }
     if (!d.summary.valid)
@@ -1288,18 +1397,21 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
         QVector<QStringList> rows;
         QVector<QVector<QColor>> colors;
         for (const auto& s : d.sources) {
-            const QString state = s.state == Source::State::Ready     ? QStringLiteral("loaded")
-                                  : s.state == Source::State::Failed  ? QStringLiteral("unavailable")
-                                  : s.state == Source::State::None    ? QStringLiteral("none")
-                                                                      : QStringLiteral("loading…");
+            const QString state = s.state == Source::State::Ready    ? QStringLiteral("loaded")
+                                  : s.state == Source::State::Failed ? QStringLiteral("unavailable")
+                                  : s.state == Source::State::None   ? QStringLiteral("none")
+                                                                     : QStringLiteral("loading…");
             rows.append({s.name, s.origin, state, s.detail});
-            colors.append({QColor(), pal.text_dim, s.state == Source::State::Failed ? pal.negative : pal.text_dim, pal.text_dim});
+            colors.append(
+                {QColor(), pal.text_dim, s.state == Source::State::Failed ? pal.negative : pal.text_dim, pal.text_dim});
         }
-        h.table({QStringLiteral("WHAT"), QStringLiteral("FROM"), QStringLiteral("STATE"), QStringLiteral("DETAIL")}, rows, colors, 4);
+        h.table({QStringLiteral("WHAT"), QStringLiteral("FROM"), QStringLiteral("STATE"), QStringLiteral("DETAIL")},
+                rows, colors, 4);
         QStringList links;
         for (const Filing* f : {&d.filings.annual, &d.filings.quarterly})
             if (f->valid() && f->url.startsWith(QLatin1String("https://www.sec.gov/")))
-                links << QStringLiteral("<a href='%1' style='color:%2;'>%3</a>").arg(f->url.toHtmlEscaped(), h.c(pal.accent), f->cite().toHtmlEscaped());
+                links << QStringLiteral("<a href='%1' style='color:%2;'>%3</a>")
+                             .arg(f->url.toHtmlEscaped(), h.c(pal.accent), f->cite().toHtmlEscaped());
         if (!links.isEmpty())
             h.raw(QStringLiteral("<p style='margin:6px 0;color:%1;font-size:%2px;'>The filings, on sec.gov: %3</p>")
                       .arg(h.c(pal.text_dim))
@@ -1307,9 +1419,10 @@ QString build_report_html(const ReportDoc& d, const Palette& pal, int width, qre
                       .arg(links.join(QStringLiteral(" · "))));
         if (!d.narrative_note.isEmpty() && (d.summary.valid || d.business.valid))
             h.note(d.narrative_note);
-        h.note(QStringLiteral("Every figure is the vendor's or is computed from the vendor's by the arithmetic named beside it. "
-                              "Prose marked as a model's is written from the filings and figures shown here, with any number "
-                              "it could not find in them removed. This report is information, not investment advice."));
+        h.note(QStringLiteral(
+            "Every figure is the vendor's or is computed from the vendor's by the arithmetic named beside it. "
+            "Prose marked as a model's is written from the filings and figures shown here, with any number "
+            "it could not find in them removed. This report is information, not investment advice."));
     }
 
     h.raw(QStringLiteral("</td></tr></table></body></html>"));
@@ -1361,10 +1474,11 @@ int print_report(const ReportDoc& d, QPrinter& printer) {
     // out in the pixels it was designed in.
     printer.setResolution(kPdfDpi);
     ImageDocument document;
-    const QString html = build_report_html(d, Palette::paper(), kPdfWidth, 3.0, [&document](const QString& id, const QImage& img) {
-        document.images.insert(id, img);
-        return QStringLiteral("report:/") + id;
-    });
+    const QString html =
+        build_report_html(d, Palette::paper(), kPdfWidth, 3.0, [&document](const QString& id, const QImage& img) {
+            document.images.insert(id, img);
+            return QStringLiteral("report:/") + id;
+        });
     document.setDocumentMargin(0);
     document.setPageSize(printer.pageRect(QPrinter::DevicePixel).size());
     document.setHtml(html);
@@ -1392,10 +1506,11 @@ bool write_report_html(const ReportDoc& d, const QString& path) {
         return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(png.toBase64());
     });
     // A browser needs to be told the encoding, and centres the page itself.
-    html.replace(QStringLiteral("<html><body style='"),
-                 QStringLiteral("<!doctype html><html><head><meta charset='utf-8'><title>%1 — investor report</title></head>"
-                                "<body style='margin:28px;")
-                     .arg(d.symbol.toHtmlEscaped()));
+    html.replace(
+        QStringLiteral("<html><body style='"),
+        QStringLiteral("<!doctype html><html><head><meta charset='utf-8'><title>%1 — investor report</title></head>"
+                       "<body style='margin:28px;")
+            .arg(d.symbol.toHtmlEscaped()));
     QFile f(path);
     return f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(html.toUtf8()) > 0;
 }

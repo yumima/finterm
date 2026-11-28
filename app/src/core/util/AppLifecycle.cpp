@@ -72,7 +72,8 @@ void quit_on_terminate_signals() {}
 void bind_to_app(QProcess* proc) {
     if (!proc)
         return;
-    const bool gui_thread = QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread();
+    const bool gui_thread =
+        QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread();
     if (!gui_thread) {
         // Linux would end it when this short-lived thread does. Unbound: it
         // relies on the owner's own clean-up. Said once, so it is not silent.

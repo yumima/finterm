@@ -26,13 +26,13 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QSaveFile>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSplitter>
 #include <QTextBrowser>
 #include <QTextEdit>
-#include <QRegularExpression>
-#include <QSaveFile>
 #include <QTimer>
 #include <QUuid>
 #include <QVBoxLayout>
@@ -451,15 +451,14 @@ void CellWidget::add_output(const CellOutput& out) {
         output_view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
         QString fg = (out.name == "stderr") ? colors::WARNING : colors::TEXT_PRIMARY;
-        output_view->setStyleSheet(
-            QString("QTextEdit { background:transparent; color:%1; border:none;"
-                    " font-family:%2; font-size:%3px; padding:2px 0; }"
-                    "QScrollBar:vertical { background:transparent; width:4px; }"
-                    "QScrollBar::handle:vertical { background:%4; }"
-                    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }")
-                .arg(fg, fonts::DATA_FAMILY)
-                .arg(fonts::DATA)
-                .arg(colors::BORDER_BRIGHT()));
+        output_view->setStyleSheet(QString("QTextEdit { background:transparent; color:%1; border:none;"
+                                           " font-family:%2; font-size:%3px; padding:2px 0; }"
+                                           "QScrollBar:vertical { background:transparent; width:4px; }"
+                                           "QScrollBar::handle:vertical { background:%4; }"
+                                           "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }")
+                                       .arg(fg, fonts::DATA_FAMILY)
+                                       .arg(fonts::DATA)
+                                       .arg(colors::BORDER_BRIGHT()));
 
         fit_output(output_view, out.text.count('\n') + 1);
         view = output_view;
@@ -485,15 +484,14 @@ void CellWidget::add_output(const CellOutput& out) {
             tb_view->setPlainText(out.traceback.join("\n"));
             tb_view->setLineWrapMode(QTextEdit::WidgetWidth);
             tb_view->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-            tb_view->setStyleSheet(
-                QString("QTextEdit { background:transparent; color:%1; border:none;"
-                        " font-family:%2; font-size:%3px; }"
-                        "QScrollBar:vertical { background:transparent; width:4px; }"
-                        "QScrollBar::handle:vertical { background:%4; }"
-                        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }")
-                    .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY)
-                    .arg(fonts::TINY)
-                    .arg(colors::BORDER_BRIGHT()));
+            tb_view->setStyleSheet(QString("QTextEdit { background:transparent; color:%1; border:none;"
+                                           " font-family:%2; font-size:%3px; }"
+                                           "QScrollBar:vertical { background:transparent; width:4px; }"
+                                           "QScrollBar::handle:vertical { background:%4; }"
+                                           "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }")
+                                       .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY)
+                                       .arg(fonts::TINY)
+                                       .arg(colors::BORDER_BRIGHT()));
 
             int tb_lines = out.traceback.join("\n").count('\n') + 1;
             int tb_h = qBound(40, tb_lines * 16 + 10, 200);
@@ -1457,7 +1455,9 @@ bool CodeEditorScreen::load_notebook(const QString& path, QString* why) {
         cell.cell_type = co["cell_type"].toString("code");
         cell.source = joined(co["source"]);
         const QJsonObject metadata = co["metadata"].toObject();
-        cell.title = metadata.value("finterm_title").toString(metadata.value("fincept_title").toString()).trimmed(); // older notebooks: fincept_title
+        cell.title = metadata.value("finterm_title")
+                         .toString(metadata.value("fincept_title").toString())
+                         .trimmed(); // older notebooks: fincept_title
         cell.execution_count = co["execution_count"].toInt(0);
         execution_counter_ = qMax(execution_counter_, cell.execution_count);
         for (const auto& out : co["outputs"].toArray())

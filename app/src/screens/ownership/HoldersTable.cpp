@@ -89,8 +89,7 @@ HoldersTable::HoldersTable(QWidget* parent) : QWidget(parent) {
     sort_ = new QComboBox;
     sort_->addItem(QStringLiteral("by position size"), false);
     sort_->addItem(QStringLiteral("by % of their book (books ≥ $1B)"), true);
-    sort_->setToolTip(ui::tooltip_wrap(
-        QStringLiteral("Position size, or weight in the filer's own book")));
+    sort_->setToolTip(ui::tooltip_wrap(QStringLiteral("Position size, or weight in the filer's own book")));
     connect(sort_, &QComboBox::activated, this, [this](int i) { emit sort_requested(sort_->itemData(i).toBool()); });
     bar->addWidget(sort_);
     root->addLayout(bar);
@@ -210,12 +209,11 @@ void HoldersTable::render() {
         table_->setItem(i, 0, who);
 
         auto* tier = cell(tier_label(h), h.is_focused() ? QString() : ui::colors::TEXT_SECONDARY());
-        tier->setToolTip(ui::tooltip_wrap(
-            h.tier == QLatin1String("index")
-                ? QStringLiteral("Passive index complex")
-            : h.tier == QLatin1String("broad")
-                ? QStringLiteral("Broad book: a thousand or more names")
-                : QStringLiteral("A book narrow enough that a position in it is a decision.")));
+        tier->setToolTip(
+            ui::tooltip_wrap(h.tier == QLatin1String("index") ? QStringLiteral("Passive index complex")
+                             : h.tier == QLatin1String("broad")
+                                 ? QStringLiteral("Broad book: a thousand or more names")
+                                 : QStringLiteral("A book narrow enough that a position in it is a decision.")));
         table_->setItem(i, 1, tier);
 
         table_->setItem(i, 2, num_cell(compact_or_dash(h.shares)));
@@ -239,8 +237,7 @@ void HoldersTable::render() {
             delta = QStringLiteral("held");
         auto* d = num_cell(delta, col);
         if (h.action == QLatin1String("first seen"))
-            d->setToolTip(ui::tooltip_wrap(
-                QStringLiteral("No prior-quarter filing from this filer")));
+            d->setToolTip(ui::tooltip_wrap(QStringLiteral("No prior-quarter filing from this filer")));
         else if (h.action == QLatin1String("listed"))
             d->setToolTip(ui::tooltip_wrap(QStringLiteral(
                 "The stock was not listed at the last filing: a holding that became visible, not a purchase")));
@@ -251,8 +248,7 @@ void HoldersTable::render() {
         table_->setItem(i, 7, num_cell(compact_or_dash(h.book_total)));
         auto* asof = cell(QStringLiteral("Q%1 %2").arg((sum.quarter.month() - 1) / 3 + 1).arg(sum.quarter.year()),
                           ui::colors::TEXT_SECONDARY());
-        asof->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("Quarter end the position was reported for")));
+        asof->setToolTip(ui::tooltip_wrap(QStringLiteral("Quarter end the position was reported for")));
         table_->setItem(i, 8, asof);
     }
     table_->setUpdatesEnabled(true);

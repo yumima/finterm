@@ -41,7 +41,6 @@ class CftcPanel : public EconPanelBase {
     QLabel* sent_oi_trend_ = nullptr;
     QLabel* sent_comm_net_ = nullptr;
     QLabel* sent_noncomm_net_ = nullptr;
-
 };
 
 } // namespace finterm::screens

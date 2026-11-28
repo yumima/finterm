@@ -41,17 +41,20 @@ Result<void> apply_v059(QSqlDatabase& db) {
         const QString first = "SELECT provider FROM llm_configs ORDER BY is_active DESC, provider LIMIT 1";
         const bool chat = !any(db, "SELECT COUNT(*) FROM llm_configs") ||
                           count("SELECT COUNT(*) FROM (" + first + ") WHERE " + hearth);
-        const bool role = any(db, "SELECT COUNT(*) FROM llm_profile_assignments a JOIN llm_profiles p ON p.id = a.profile_id "
-                                  "WHERE lower(p.provider) IN ('hearth','ollama')");
+        const bool role =
+            any(db, "SELECT COUNT(*) FROM llm_profile_assignments a JOIN llm_profiles p ON p.id = a.profile_id "
+                    "WHERE lower(p.provider) IN ('hearth','ollama')");
         // …or follows the default profile, as every role without one of its own does
-        const bool by_default =
-            any(db, "SELECT COUNT(*) FROM llm_profiles WHERE is_default = 1 AND lower(provider) IN ('hearth','ollama')");
+        const bool by_default = any(
+            db, "SELECT COUNT(*) FROM llm_profiles WHERE is_default = 1 AND lower(provider) IN ('hearth','ollama')");
         const bool memory = any(db, "SELECT COUNT(*) FROM memory_entries WHERE embedding IS NOT NULL");
         connected = managed || chat || role || by_default || memory;
-        if (connected && !run("INSERT OR IGNORE INTO settings (key, value, category) VALUES ('hearth.link', 'connected', 'ai')"))
+        if (connected &&
+            !run("INSERT OR IGNORE INTO settings (key, value, category) VALUES ('hearth.link', 'connected', 'ai')"))
             return failed();
         if (managed &&
-            !run("INSERT OR IGNORE INTO settings (key, value, category) VALUES ('hearth.start_with_app', 'true', 'ai')"))
+            !run(
+                "INSERT OR IGNORE INTO settings (key, value, category) VALUES ('hearth.start_with_app', 'true', 'ai')"))
             return failed();
         if (!run("DELETE FROM settings WHERE key = 'hearth.manage'"))
             return failed();
@@ -63,8 +66,8 @@ Result<void> apply_v059(QSqlDatabase& db) {
     if (!connected && !run("UPDATE llm_configs SET is_active = 0 WHERE " + hearth))
         return failed();
     const QString usable = connected ? QString() : " WHERE NOT (" + hearth + ")";
-    if (!fresh && !run("UPDATE llm_configs SET is_active = CASE WHEN provider = (SELECT provider FROM llm_configs" + usable +
-                       " ORDER BY is_active DESC, provider LIMIT 1) THEN 1 ELSE 0 END"))
+    if (!fresh && !run("UPDATE llm_configs SET is_active = CASE WHEN provider = (SELECT provider FROM llm_configs" +
+                       usable + " ORDER BY is_active DESC, provider LIMIT 1) THEN 1 ELSE 0 END"))
         return failed();
     return Result<void>::ok();
 }

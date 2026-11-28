@@ -19,7 +19,7 @@ namespace finterm::knowledge {
 ContentLoader& ContentLoader::instance() {
     // Loaded on first use, by whoever asks first: a "?" beside a metric reads
     // entries long before (or without) the KNOWLEDGE screen ever being built.
-    static ContentLoader& inst = [] () -> ContentLoader& {
+    static ContentLoader& inst = []() -> ContentLoader& {
         static ContentLoader l;
         l.load(default_root());
         return l;

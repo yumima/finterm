@@ -33,22 +33,21 @@ using alerts::Session;
 namespace {
 
 QString dialog_ss() {
-    return QStringLiteral(
-               "QDialog{background:%1;color:%2;}"
-               "QLabel{color:%2;background:transparent;}"
-               "QLineEdit,QComboBox,QDoubleSpinBox{background:%3;color:%2;border:1px solid %4;"
-               "border-radius:3px;padding:4px 6px;min-height:20px;}"
-               "QLineEdit:focus,QComboBox:focus,QDoubleSpinBox:focus{border:1px solid %5;}"
-               "QComboBox QAbstractItemView{background:%3;color:%2;selection-background-color:%6;}"
-               "QCheckBox{color:%2;spacing:8px;}"
-               "QTableWidget{background:%3;color:%2;border:1px solid %4;gridline-color:%4;"
-               "selection-background-color:%6;selection-color:%2;}"
-               "QHeaderView::section{background:%1;color:%7;border:none;border-bottom:1px solid %4;"
-               "padding:4px 6px;font-size:11px;font-weight:700;}"
-               "QPushButton{background:%3;color:%2;border:1px solid %4;border-radius:3px;padding:5px 14px;}"
-               "QPushButton:hover{border-color:%5;}"
-               "QPushButton:disabled{color:%7;}"
-               "QPushButton#primary{background:%5;color:%8;font-weight:700;border:none;}")
+    return QStringLiteral("QDialog{background:%1;color:%2;}"
+                          "QLabel{color:%2;background:transparent;}"
+                          "QLineEdit,QComboBox,QDoubleSpinBox{background:%3;color:%2;border:1px solid %4;"
+                          "border-radius:3px;padding:4px 6px;min-height:20px;}"
+                          "QLineEdit:focus,QComboBox:focus,QDoubleSpinBox:focus{border:1px solid %5;}"
+                          "QComboBox QAbstractItemView{background:%3;color:%2;selection-background-color:%6;}"
+                          "QCheckBox{color:%2;spacing:8px;}"
+                          "QTableWidget{background:%3;color:%2;border:1px solid %4;gridline-color:%4;"
+                          "selection-background-color:%6;selection-color:%2;}"
+                          "QHeaderView::section{background:%1;color:%7;border:none;border-bottom:1px solid %4;"
+                          "padding:4px 6px;font-size:11px;font-weight:700;}"
+                          "QPushButton{background:%3;color:%2;border:1px solid %4;border-radius:3px;padding:5px 14px;}"
+                          "QPushButton:hover{border-color:%5;}"
+                          "QPushButton:disabled{color:%7;}"
+                          "QPushButton#primary{background:%5;color:%8;font-weight:700;border:none;}")
         .arg(colors::BG_BASE(), colors::TEXT_PRIMARY(), colors::BG_SURFACE(), colors::BORDER_MED(), colors::AMBER(),
              colors::BG_HOVER(), colors::TEXT_SECONDARY(), colors::TEXT_ON_ACCENT());
 }
@@ -136,8 +135,8 @@ AlertEditDialog::AlertEditDialog(QWidget* parent, const std::optional<Rule>& exi
     kind_ = new QComboBox;
     // FundFiled is set from a fund's page (FOLLOW), not typed here: its
     // subject is a fund, not a ticker.
-    for (Kind k : {Kind::PriceAbove, Kind::PriceBelow, Kind::DayMove, Kind::InsiderCluster, Kind::StakeFiling,
-                   Kind::FundMove})
+    for (Kind k :
+         {Kind::PriceAbove, Kind::PriceBelow, Kind::DayMove, Kind::InsiderCluster, Kind::StakeFiling, Kind::FundMove})
         kind_->addItem(kind_label(k), int(k));
     form->addRow(QStringLiteral("When"), kind_);
 
@@ -243,9 +242,8 @@ void AlertEditDialog::sync_fields() {
 void AlertEditDialog::validate() {
     const Rule r = rule();
     ok_->setEnabled(r.valid());
-    const QString now = std::isfinite(price_) && price_ > 0
-                            ? QStringLiteral("Now %1. ").arg(alerts::fmt_price(price_))
-                            : QStringLiteral("No live price for this symbol yet. ");
+    const QString now = std::isfinite(price_) && price_ > 0 ? QStringLiteral("Now %1. ").arg(alerts::fmt_price(price_))
+                                                            : QStringLiteral("No live price for this symbol yet. ");
     QString text;
     switch (r.kind) {
         case Kind::PriceAbove:
@@ -393,10 +391,10 @@ AlertsDialog::AlertsDialog(QWidget* parent) : QDialog(parent) {
         const auto r = AlertService::instance().rule(selected_id());
         if (!r)
             return;
-        if (QMessageBox::question(this, QStringLiteral("Delete alert"),
-                                  QStringLiteral("Delete \"%1\"%2?")
-                                      .arg(alerts::describe(*r),
-                                           r->symbol.isEmpty() ? QString() : QStringLiteral(" on ") + r->symbol)) ==
+        if (QMessageBox::question(
+                this, QStringLiteral("Delete alert"),
+                QStringLiteral("Delete \"%1\"%2?")
+                    .arg(alerts::describe(*r), r->symbol.isEmpty() ? QString() : QStringLiteral(" on ") + r->symbol)) ==
             QMessageBox::Yes)
             AlertService::instance().remove_rule(r->id);
     });
@@ -414,10 +412,8 @@ AlertsDialog::AlertsDialog(QWidget* parent) : QDialog(parent) {
     refresh_timer_->setSingleShot(true);
     refresh_timer_->setInterval(0);
     connect(refresh_timer_, &QTimer::timeout, this, &AlertsDialog::refresh);
-    connect(&AlertService::instance(), &AlertService::rules_changed, refresh_timer_,
-            qOverload<>(&QTimer::start));
-    connect(&AlertService::instance(), &AlertService::state_changed, refresh_timer_,
-            qOverload<>(&QTimer::start));
+    connect(&AlertService::instance(), &AlertService::rules_changed, refresh_timer_, qOverload<>(&QTimer::start));
+    connect(&AlertService::instance(), &AlertService::state_changed, refresh_timer_, qOverload<>(&QTimer::start));
     refresh();
 }
 
@@ -515,9 +511,9 @@ void AlertsDialog::refresh() {
         c0->setData(Qt::UserRole, r.id);
         auto* c1 = new QTableWidgetItem(r.scope == Scope::OwnNames ? QStringLiteral("ALL OWN NAMES") : r.symbol);
         auto* c2 = new QTableWidgetItem(alerts::state_label(r, st));
-        const QString fired =
-            st.last_fired.isValid() ? st.last_fired.toLocalTime().toString(QStringLiteral("d MMM HH:mm"))
-                                    : QStringLiteral("—");
+        const QString fired = st.last_fired.isValid()
+                                  ? st.last_fired.toLocalTime().toString(QStringLiteral("d MMM HH:mm"))
+                                  : QStringLiteral("—");
         auto* c3 = new QTableWidgetItem(fired);
         c0->setToolTip(alerts::describe(r));
         c2->setToolTip(c2->text());

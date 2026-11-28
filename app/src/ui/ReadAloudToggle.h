@@ -75,25 +75,25 @@ inline QIcon read_aloud_icon(ReadAloudGlyph g, int px = 16) {
     p.setPen(Qt::NoPen);
     p.setBrush(c);
     switch (g) {
-    case ReadAloudGlyph::Pause:
-        p.drawRoundedRect(QRectF(3.5 * s, 2.5 * s, 3.2 * s, 11 * s), 0.8 * s, 0.8 * s);
-        p.drawRoundedRect(QRectF(9.3 * s, 2.5 * s, 3.2 * s, 11 * s), 0.8 * s, 0.8 * s);
-        return QIcon(pm);
-    case ReadAloudGlyph::Play: {
-        QPainterPath tri;
-        tri.moveTo(4 * s, 2.5 * s);
-        tri.lineTo(13.5 * s, 8 * s);
-        tri.lineTo(4 * s, 13.5 * s);
-        tri.closeSubpath();
-        p.drawPath(tri);
-        return QIcon(pm);
-    }
-    case ReadAloudGlyph::Stop:
-        p.drawRoundedRect(QRectF(3.5 * s, 3.5 * s, 9 * s, 9 * s), 1 * s, 1 * s);
-        return QIcon(pm);
-    case ReadAloudGlyph::Speaker:
-    case ReadAloudGlyph::Preparing:
-        break;
+        case ReadAloudGlyph::Pause:
+            p.drawRoundedRect(QRectF(3.5 * s, 2.5 * s, 3.2 * s, 11 * s), 0.8 * s, 0.8 * s);
+            p.drawRoundedRect(QRectF(9.3 * s, 2.5 * s, 3.2 * s, 11 * s), 0.8 * s, 0.8 * s);
+            return QIcon(pm);
+        case ReadAloudGlyph::Play: {
+            QPainterPath tri;
+            tri.moveTo(4 * s, 2.5 * s);
+            tri.lineTo(13.5 * s, 8 * s);
+            tri.lineTo(4 * s, 13.5 * s);
+            tri.closeSubpath();
+            p.drawPath(tri);
+            return QIcon(pm);
+        }
+        case ReadAloudGlyph::Stop:
+            p.drawRoundedRect(QRectF(3.5 * s, 3.5 * s, 9 * s, 9 * s), 1 * s, 1 * s);
+            return QIcon(pm);
+        case ReadAloudGlyph::Speaker:
+        case ReadAloudGlyph::Preparing:
+            break;
     }
     // Speaker: a box and a cone.
     QPainterPath body;
@@ -255,7 +255,7 @@ class ReadAloudToggle : public QObject {
         stop_btn_->setFocusPolicy(btn_->focusPolicy());
         if (labels_.icons) {
             stop_btn_->setFixedSize(btn_->minimumSize().isValid() && btn_->minimumWidth() > 0 ? btn_->minimumSize()
-                                                                                                : btn_->sizeHint());
+                                                                                              : btn_->sizeHint());
             stop_btn_->setIconSize(btn_->iconSize());
             stop_btn_->setIcon(read_aloud_icon(ReadAloudGlyph::Stop));
             stop_btn_->setAccessibleName(labels_.stop);
@@ -274,8 +274,8 @@ class ReadAloudToggle : public QObject {
             btn_->ensurePolished(); // measure in the QSS font, not the default one
             const QFontMetrics fm(btn_->font());
             int w = 0;
-            for (const QString& t : {labels_.idle, labels_.pause, labels_.resume, labels_.prep,
-                                     QStringLiteral("NO VOICE")})
+            for (const QString& t :
+                 {labels_.idle, labels_.pause, labels_.resume, labels_.prep, QStringLiteral("NO VOICE")})
                 w = std::max(w, fm.horizontalAdvance(t));
             btn_->setMinimumWidth(std::max(btn_->minimumWidth(), w + 24));
         }

@@ -125,7 +125,7 @@ inline void take_reading(ExtSession& s, const std::optional<xh::Reading>& r, qin
     out.last = r->price;
     out.last_ts = r->print_ts;
     out.ref_close = r->regular;
-    out.ref_date = r->regular_day.isValid() ? r->regular_day
+    out.ref_date = r->regular_day.isValid()                          ? r->regular_day
                    : same && xh::same_close(s.ref_close, r->regular) ? s.ref_date
                                                                      : QDate();
     out.pct = r->pct();

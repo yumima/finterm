@@ -322,9 +322,8 @@ class LlmService : public QObject {
     QString compose_system_prompt(const PersonaScope& persona, bool with_tools, bool with_suffix) const;
 
     // Number grounding, applied to the final reply of every request.
-    void ground_reply(LlmResponse& resp, const QString& user_message,
-                      const std::vector<ConversationMessage>& history, bool use_tools, const PersonaScope& target,
-                      QStringList& tool_results);
+    void ground_reply(LlmResponse& resp, const QString& user_message, const std::vector<ConversationMessage>& history,
+                      bool use_tools, const PersonaScope& target, QStringList& tool_results);
 
     // Quota-fallback walk shared by chat() and the streaming path. Stamps
     // provider_used / model_used / fell_back on the response.

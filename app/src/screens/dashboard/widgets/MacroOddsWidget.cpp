@@ -259,9 +259,10 @@ void MacroOddsWidget::render() {
             const QDateTime close = QDateTime::fromString(e.value("close").toString(), Qt::ISODate);
             cells.append({QStringLiteral("  ") + e.value("title").toString(), QString(), QString()});
             styles.append({ui::colors::TEXT_SECONDARY(),
-                           close.isValid() ? QStringLiteral("Closes %1").arg(close.toLocalTime().toString(
-                                                 QStringLiteral("ddd d MMM yyyy HH:mm")))
-                                           : QString(),
+                           close.isValid()
+                               ? QStringLiteral("Closes %1")
+                                     .arg(close.toLocalTime().toString(QStringLiteral("ddd d MMM yyyy HH:mm")))
+                               : QString(),
                            false});
             lines_.append({Line::Note, si, base});
             for (const auto& o : pick(e.value("outcomes").toArray(), 3)) {

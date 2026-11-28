@@ -76,8 +76,8 @@ class ExtendedHoursService : public QObject {
     void save_snapshot() const;
 
     QHash<QObject*, QStringList> owners_;
-    QSet<QObject*> hooked_;        // owners whose destroyed() is connected (once)
-    QStringList watched_;          // sorted union of owners_
+    QSet<QObject*> hooked_; // owners whose destroyed() is connected (once)
+    QStringList watched_;   // sorted union of owners_
     QSet<QString> watched_set_;
     // When each symbol was last answered. A symbol shown again within
     // kCoveredSecs (a tab switched away and back) is not fetched afresh — the
@@ -86,7 +86,7 @@ class ExtendedHoursService : public QObject {
     QHash<QString, qint64> answered_at_;
     QSet<QString> uncovered(const QSet<QString>& symbols) const;
     bool logged_first_answer_ = false;
-    QSet<QString> owed_;           // refused last time: ask again
+    QSet<QString> owed_; // refused last time: ask again
     QHash<QString, Sessions> ext_;
     State state_ = State::Idle;
     QString error_;

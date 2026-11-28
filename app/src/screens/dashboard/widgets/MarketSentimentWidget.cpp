@@ -20,9 +20,8 @@ MarketSentimentWidget::MarketSentimentWidget(QWidget* parent) : BaseWidget("MARK
     const int basket_n = static_cast<int>(std::count_if(kSentimentSymbols.cbegin(), kSentimentSymbols.cend(),
                                                         [](const QString& s) { return !s.startsWith('^'); }));
     set_title(QString("SENTIMENT (%1-STOCK BASKET)").arg(basket_n));
-    drag_handle()->setToolTip(QString("From a %1-stock basket and VIX\nBasket: %2")
-                                  .arg(basket_n)
-                                  .arg(kSentimentSymbols.join(", ")));
+    drag_handle()->setToolTip(
+        QString("From a %1-stock basket and VIX\nBasket: %2").arg(basket_n).arg(kSentimentSymbols.join(", ")));
     auto* vl = content_layout();
     vl->setContentsMargins(8, 8, 8, 8);
     vl->setSpacing(8);

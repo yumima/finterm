@@ -42,13 +42,14 @@ inline bool headline_mentions(const QString& title, const QString& symbol, const
     // The ticker, as tickers are written: upper case, a word of its own. A
     // short one, or one that is also an English word (NOW, ALL, ON), counts
     // only where it is marked as a ticker — "(NOW)", "$NOW", "NYSE: NOW".
-    static const QStringList words = {"NOW", "ALL", "ON", "IT", "ARE", "FOR", "ONE", "OUT", "BIG", "CAN", "HAS",
-                                      "SO",  "GO",  "BE", "AI", "DAY", "KEY", "LOW", "NEW", "OLD", "RUN", "SEE",
-                                      "TWO", "WELL", "REAL", "FAST", "CASH", "GOLD", "LIFE", "LOVE", "OPEN", "PLAY",
-                                      "SAVE", "TRUE", "COST", "EVER", "NICE", "RARE", "SAFE", "EAT",  "FUN",  "HE"};
+    static const QStringList words = {
+        "NOW",  "ALL",  "ON",   "IT",   "ARE",  "FOR",  "ONE",  "OUT",  "BIG",  "CAN",  "HAS",  "SO",   "GO",   "BE",
+        "AI",   "DAY",  "KEY",  "LOW",  "NEW",  "OLD",  "RUN",  "SEE",  "TWO",  "WELL", "REAL", "FAST", "CASH", "GOLD",
+        "LIFE", "LOVE", "OPEN", "PLAY", "SAVE", "TRUE", "COST", "EVER", "NICE", "RARE", "SAFE", "EAT",  "FUN",  "HE"};
     if (!symbol.isEmpty()) {
         const bool needs_marking = symbol.size() <= 2 || words.contains(symbol.toUpper());
-        for (qsizetype at = 0; (at = title.indexOf(symbol.toUpper(), at, Qt::CaseSensitive)) >= 0; at += symbol.size()) {
+        for (qsizetype at = 0; (at = title.indexOf(symbol.toUpper(), at, Qt::CaseSensitive)) >= 0;
+             at += symbol.size()) {
             if (!word_at(at, symbol.size()))
                 continue;
             const QChar before = at > 0 ? title[at - 1] : QChar();
@@ -65,16 +66,17 @@ inline bool headline_mentions(const QString& title, const QString& symbol, const
         name = company.section(QLatin1Char(' '), 1, 1);
     name.remove(QLatin1Char(',')).remove(QLatin1Char('.'));
     // A short or generic first word ("First", "General", "American") would match anything.
-    static const QStringList generic = {"first", "general", "american", "national", "united", "international",
-                                        "global", "new", "bank", "group", "home"};
+    static const QStringList generic = {"first",  "general", "american", "national", "united", "international",
+                                        "global", "new",     "bank",     "group",    "home"};
     if (name.size() >= 4 && !generic.contains(name.toLower())) {
         const QString written = name.left(1).toUpper() + name.mid(1);
         for (qsizetype at = 0; (at = title.indexOf(written, at, Qt::CaseSensitive)) >= 0; at += written.size()) {
             const bool left = at == 0 || !title[at - 1].isLetterOrNumber();
             const qsizetype end = at + written.size();
             // "Walmart's" and "Walmart" both count; "Targeted" does not.
-            const bool right = end >= title.size() || !title[end].isLetter() ||
-                               (title[end] == QLatin1Char('s') && (end + 1 >= title.size() || !title[end + 1].isLetter()));
+            const bool right =
+                end >= title.size() || !title[end].isLetter() ||
+                (title[end] == QLatin1Char('s') && (end + 1 >= title.size() || !title[end + 1].isLetter()));
             if (left && right)
                 return true;
         }
@@ -92,7 +94,8 @@ inline bool headline_mentions(const QString& title, const QString& symbol, const
 
 /// The headlines that are about the company; all of them when none can be
 /// told apart (a name too generic to match on).
-inline QVector<Headline> relevant_headlines(const QVector<Headline>& all, const QString& symbol, const QString& company) {
+inline QVector<Headline> relevant_headlines(const QVector<Headline>& all, const QString& symbol,
+                                            const QString& company) {
     QVector<Headline> out;
     for (const auto& h : all)
         if (headline_mentions(h.title, symbol, company))
@@ -108,8 +111,9 @@ inline QString data_fence(const QString& body) {
 inline QString headlines_block(const QVector<Headline>& news, int limit = 14) {
     QStringList lines;
     for (int i = 0; i < news.size() && i < limit; ++i)
-        lines << QStringLiteral("- %1 (%2%3)").arg(news[i].title.simplified(), news[i].publisher,
-                                                   news[i].date.isEmpty() ? QString() : QStringLiteral(", ") + news[i].date.left(10));
+        lines << QStringLiteral("- %1 (%2%3)")
+                     .arg(news[i].title.simplified(), news[i].publisher,
+                          news[i].date.isEmpty() ? QString() : QStringLiteral(", ") + news[i].date.left(10));
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -140,13 +144,14 @@ inline QString breakdown_block(const Filings& f) {
     for (const auto& b : f.breakdowns) {
         QStringList rows;
         for (const auto& r : b.rows)
-            rows << QStringLiteral("%1 %2%3").arg(r.label, compact(r.value),
-                                                 ok(r.growth_pct()) ? QStringLiteral(" (%1 on the year before)").arg(sp1(r.growth_pct()))
-                                                                    : QString());
+            rows << QStringLiteral("%1 %2%3").arg(
+                r.label, compact(r.value),
+                ok(r.growth_pct()) ? QStringLiteral(" (%1 on the year before)").arg(sp1(r.growth_pct())) : QString());
         lines << QStringLiteral("%1, year ended %2: %3").arg(b.title(), b.period, rows.join(QStringLiteral("; ")));
     }
     for (const auto& c : f.customers)
-        lines << QStringLiteral("%1 accounted for %2 of %3 revenue").arg(c.label, p1(c.pct), c.scope.isEmpty() ? QStringLiteral("total") : c.scope);
+        lines << QStringLiteral("%1 accounted for %2 of %3 revenue")
+                     .arg(c.label, p1(c.pct), c.scope.isEmpty() ? QStringLiteral("total") : c.scope);
     return lines.join(QLatin1Char('\n'));
 }
 
@@ -157,7 +162,8 @@ inline QString business_prompt(const QString& symbol, const QString& company, co
         parts << QStringLiteral("## Company profile\n") + profile.trimmed();
     const QString cuts = breakdown_block(filings);
     if (!cuts.isEmpty())
-        parts << QStringLiteral("## Revenue as the annual report breaks it down (%1)\n%2").arg(filings.breakdown_source, cuts);
+        parts << QStringLiteral("## Revenue as the annual report breaks it down (%1)\n%2")
+                     .arg(filings.breakdown_source, cuts);
     auto add = [&parts](const QString& heading, const Filing& f, const FilingSection& s, int limit) {
         if (!s.text.isEmpty())
             parts << QStringLiteral("## %1 — %2\n%3").arg(heading, f.cite(), excerpt(s.text, limit));
@@ -183,13 +189,16 @@ inline QString business_prompt(const QString& symbol, const QString& company, co
                "%3\n\n"
                "Reply with ONE JSON object and nothing else, with exactly these keys:\n"
                "{\n"
-               "  \"business_model\": \"2-3 plain sentences: what the company sells, to whom, and how it earns money\",\n"
-               "  \"segments\": [\"one line per business segment or product line: its name, then what is driving it\"],\n"
+               "  \"business_model\": \"2-3 plain sentences: what the company sells, to whom, and how it earns "
+               "money\",\n"
+               "  \"segments\": [\"one line per business segment or product line: its name, then what is driving "
+               "it\"],\n"
                "  \"customers\": \"who the customers are; any concentration or dependence the filings disclose\",\n"
                "  \"competition\": \"the competitors the filings name and what the company says it competes on\",\n"
                "  \"new_technology\": [\"new products, platforms or technology described as recent or upcoming\"],\n"
                "  \"new_business\": [\"new markets, partnerships, acquisitions or business lines\"],\n"
-               "  \"investment\": \"where the company says it is putting capital: R&D, capacity, acquisitions, buybacks\",\n"
+               "  \"investment\": \"where the company says it is putting capital: R&D, capacity, acquisitions, "
+               "buybacks\",\n"
                "  \"advantages\": [\"up to 5 durable advantages the material supports\"],\n"
                "  \"risks\": [\"up to 6 of the most material risks, each a short sentence in plain words\"],\n"
                "  \"recent_developments\": [\"up to 5 developments from the latest quarter and the headlines\"]\n"
@@ -203,8 +212,9 @@ inline QString summary_prompt(const QString& symbol, const QString& company, con
     QStringList f;
     for (const auto& x : findings)
         f << QStringLiteral("- [%1] %2: %3 %4")
-                 .arg(x.tone == Tone::Strength ? QStringLiteral("strength") : x.tone == Tone::Risk ? QStringLiteral("risk")
-                                                                                                    : QStringLiteral("note"),
+                 .arg(x.tone == Tone::Strength ? QStringLiteral("strength")
+                      : x.tone == Tone::Risk   ? QStringLiteral("risk")
+                                               : QStringLiteral("note"),
                       x.area, x.title, x.detail);
     QStringList parts;
     parts << QStringLiteral("## Figures\n") + figures.trimmed();
@@ -224,8 +234,10 @@ inline QString summary_prompt(const QString& symbol, const QString& company, con
                "{\n"
                "  \"summary\": \"4-6 plain sentences an investor can read in half a minute: how the business is "
                "doing, what changed this quarter, how the stock is priced\",\n"
-               "  \"bull_case\": [\"3 short sentences: the strongest reasons to own it, each tied to a figure above\"],\n"
-               "  \"bear_case\": [\"3 short sentences: the strongest reasons for caution, each tied to a figure above\"],\n"
+               "  \"bull_case\": [\"3 short sentences: the strongest reasons to own it, each tied to a figure "
+               "above\"],\n"
+               "  \"bear_case\": [\"3 short sentences: the strongest reasons for caution, each tied to a figure "
+               "above\"],\n"
                "  \"watch\": [\"3 things to watch in the next report, each one sentence\"],\n"
                "  \"direction\": \"up\" or \"flat\" or \"down\" — your reading of the share price three months from "
                "now against today's; \"flat\" means within %4 either way,\n"

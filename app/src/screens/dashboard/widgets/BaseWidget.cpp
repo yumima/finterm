@@ -1,7 +1,6 @@
 #include "screens/dashboard/widgets/BaseWidget.h"
 
 #include "core/errors/DataFailure.h"
-
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -175,15 +174,16 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
 }
 
 void BaseWidget::refresh_error_style() {
-    error_label_->setStyleSheet(QString("color:%1; font-size:11px; font-weight:700; background:transparent;")
-                                    .arg(ui::colors::NEGATIVE()));
+    error_label_->setStyleSheet(
+        QString("color:%1; font-size:11px; font-weight:700; background:transparent;").arg(ui::colors::NEGATIVE()));
     error_reason_->setStyleSheet(
         QString("color:%1; font-size:11px; background:transparent;").arg(ui::colors::TEXT_PRIMARY()));
     error_action_->setStyleSheet(
         QString("color:%1; font-size:10px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
-    error_detail_->setStyleSheet(QString("color:%1; font-size:9px; font-family:monospace; background:%2;"
-                                         " border:1px solid %3; padding:4px;")
-                                     .arg(ui::colors::TEXT_TERTIARY(), ui::colors::BG_BASE(), ui::colors::BORDER_DIM()));
+    error_detail_->setStyleSheet(
+        QString("color:%1; font-size:9px; font-family:monospace; background:%2;"
+                " border:1px solid %3; padding:4px;")
+            .arg(ui::colors::TEXT_TERTIARY(), ui::colors::BG_BASE(), ui::colors::BORDER_DIM()));
     const QString btn = QString("QPushButton{color:%1;background:transparent;border:1px solid %2;padding:2px 10px;"
                                 "font-size:10px;}QPushButton:hover{color:%3;border-color:%3;}")
                             .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER());

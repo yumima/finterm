@@ -58,9 +58,9 @@ void export_data(QWidget* parent) {
     const QString name = QStringLiteral("finterm-data-%1%2.tar.gz")
                              .arg(w.profile == QLatin1String("default") ? QString() : w.profile + QLatin1Char('-'),
                                   QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")));
-    QString file = QFileDialog::getSaveFileName(parent, QStringLiteral("Export my data"),
-                                                QDir(documents()).filePath(name),
-                                                QStringLiteral("finterm data (*.tar.gz)"));
+    QString file =
+        QFileDialog::getSaveFileName(parent, QStringLiteral("Export my data"), QDir(documents()).filePath(name),
+                                     QStringLiteral("finterm data (*.tar.gz)"));
     if (file.isEmpty())
         return;
     if (!file.endsWith(QLatin1String(".tar.gz"))) {

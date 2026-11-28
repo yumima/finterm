@@ -149,7 +149,7 @@ class AlertService : public QObject {
 
     RuleSet set_;
     bool running_ = false;
-    QString db_path_; ///< the user database the rules were read from
+    QString db_path_;          ///< the user database the rules were read from
     QSet<QString> quote_syms_; ///< market:quote topics subscribed
     QSet<QString> first_seen_; ///< rule ids that have seen a price this process
     /// Per symbol: the last stream print was outside the regular session, so

@@ -383,7 +383,8 @@ void SkillDiffsSection::on_accept_upstream() {
     const auto choice = QMessageBox::question(
         this, QStringLiteral("Confirm accept upstream"),
         QStringLiteral("Keep <b>%1</b> as your copy of this skill?<br><br>App updates leave it alone, and finterm "
-                       "shows it instead of the one it ships:<br><code>%2</code><br>Delete that file to go back to the one finterm ships.")
+                       "shows it instead of the one it ships:<br><code>%2</code><br>Delete that file to go back to the "
+                       "one finterm ships.")
             .arg(p.upstream.toHtmlEscaped(), skill_store::user_copy(p.rel).toHtmlEscaped()),
         QMessageBox::Yes | QMessageBox::No);
     if (choice != QMessageBox::Yes)

@@ -5,13 +5,13 @@
 #include "services/markets/MarketDataService.h"
 
 #include <QHash>
-#include <QPointer>
-#include <QVBoxLayout>
 #include <QHideEvent>
+#include <QPointer>
 #include <QScrollArea>
 #include <QShowEvent>
 #include <QSplitter>
 #include <QTimer>
+#include <QVBoxLayout>
 #include <QWidget>
 
 namespace finterm::screens {
@@ -49,7 +49,6 @@ class DashboardScreen : public QWidget {
     bool layout_restored_ = false;
     bool split_sized_ = false;
     QString applied_theme_key_; // the theme refresh_theme() last applied (skip if unchanged)
-
 };
 
 } // namespace finterm::screens

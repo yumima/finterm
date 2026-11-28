@@ -3,8 +3,8 @@
 
 #include "core/events/EventBus.h"
 #include "core/util/BarTime.h"
-#include "datahub/DataHubMetaTypes.h"
 #include "datahub/DataHub.h"
+#include "datahub/DataHubMetaTypes.h"
 #include "screens/dashboard/canvas/SelectionLink.h"
 #include "screens/equity_research/EquityOverviewTab.h"
 #include "screens/markets/MarketsScreen.h"
@@ -21,14 +21,14 @@
 #include <QApplication>
 #include <QDateTime>
 #include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QPushButton>
 #include <QScreen>
-#include <QJsonArray>
-#include <QJsonObject>
-#include <QPointer>
 #include <QTimeZone>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -465,8 +465,7 @@ void MarketChartView::fetch_futures() {
                 // pending row (quote refused) never blanks a streamed one.
                 const bool keep = fut_quote_ && fut_quote_->contract == it->contract &&
                                   !services::is_pending(*fut_quote_) &&
-                                  (it->refused ||
-                                   (fut_quote_->ref_price == it->ref_price && fut_quote_->ts > it->ts));
+                                  (it->refused || (fut_quote_->ref_price == it->ref_price && fut_quote_->ts > it->ts));
                 if (!keep)
                     fut_quote_ = *it;
                 paint_fut();
@@ -604,8 +603,8 @@ void MarketChartView::sync_conditions() {
         if (!self || sym != self->symbol_ || !v.canConvert<services::QuoteData>())
             return;
         const auto q = v.value<services::QuoteData>();
-        self->cond_live_ = !services::last_known_is_stale(sym) && q.price > 0 ? q.price
-                                                                               : std::numeric_limits<double>::quiet_NaN();
+        self->cond_live_ =
+            !services::last_known_is_stale(sym) && q.price > 0 ? q.price : std::numeric_limits<double>::quiet_NaN();
         self->paint_conditions();
     });
     paint_conditions();
@@ -732,10 +731,11 @@ void MarketChartView::retry_after_failure(const QString& error) {
     // Say why, and try again on a back-off — a refusal (Yahoo's 429 rate
     // limit) passes; a dead end "Failed to load chart" was all it said.
     static constexpr int kDelaysSec[] = {5, 15, 45};
-    const bool limited = error.contains(QLatin1String("429")) ||
-                         error.contains(QLatin1String("Rate limited"), Qt::CaseInsensitive);
-    const QString why = limited ? QStringLiteral("Yahoo is rate-limiting requests")
-                                : (error.isEmpty() ? QStringLiteral("the price history did not load") : error.left(120));
+    const bool limited =
+        error.contains(QLatin1String("429")) || error.contains(QLatin1String("Rate limited"), Qt::CaseInsensitive);
+    const QString why = limited
+                            ? QStringLiteral("Yahoo is rate-limiting requests")
+                            : (error.isEmpty() ? QStringLiteral("the price history did not load") : error.left(120));
     if (load_attempt_ >= static_cast<int>(std::size(kDelaysSec))) {
         readout_->setText(QStringLiteral("%1 — pick a period to try again.").arg(why));
         return;
@@ -804,10 +804,11 @@ void MarketChartView::update_header(int hover_idx) {
                                         .toString(QStringLiteral("ddd d MMM HH:mm 'ET'"))
                                   : b.date().toString(QStringLiteral("ddd d MMM yyyy"));
     // A derived series (FRED, Treasury, correlation) has one value a session.
-    QString text = services::ConditionService::is_derived(symbol_)
-                       ? QStringLiteral("%1   %2").arg(when, QString::number(b.close, 'f', std::abs(b.close) < 10 ? 3 : 2))
-                       : QStringLiteral("%1   O %2   H %3   L %4   C %5")
-                             .arg(when, price_text(b.open), price_text(b.high), price_text(b.low), price_text(b.close));
+    QString text =
+        services::ConditionService::is_derived(symbol_)
+            ? QStringLiteral("%1   %2").arg(when, QString::number(b.close, 'f', std::abs(b.close) < 10 ? 3 : 2))
+            : QStringLiteral("%1   O %2   H %3   L %4   C %5")
+                  .arg(when, price_text(b.open), price_text(b.high), price_text(b.low), price_text(b.close));
     if (b.volume > 0)
         text += QStringLiteral("   Vol %1").arg(ui::formatting::format_compact_volume(b.volume));
     if (hover_idx < 0)

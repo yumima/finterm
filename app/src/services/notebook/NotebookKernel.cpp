@@ -73,9 +73,8 @@ void NotebookKernel::start() {
     }
     proc_->setParent(this);
     connect(proc_, &QProcess::readyReadStandardOutput, this, &NotebookKernel::on_stdout);
-    connect(proc_, &QProcess::readyReadStandardError, this, [this]() {
-        stderr_ = (stderr_ + proc_->readAllStandardError()).right(8192);
-    });
+    connect(proc_, &QProcess::readyReadStandardError, this,
+            [this]() { stderr_ = (stderr_ + proc_->readAllStandardError()).right(8192); });
     connect(proc_, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
             [this](int code, QProcess::ExitStatus) {
                 on_stdout();

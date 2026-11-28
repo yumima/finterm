@@ -1,16 +1,16 @@
 #include "screens/ownership/FirmDetailPanel.h"
-#include <QSignalBlocker>
-#include <QPushButton>
-#include <QHBoxLayout>
-#include "services/alerts/AlertService.h"
 
+#include "services/alerts/AlertService.h"
 #include "services/ownership/OwnershipService.h"
 #include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"
 #include "ui/widgets/LoadingOverlay.h"
 
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
+#include <QPushButton>
+#include <QSignalBlocker>
 #include <QTableWidget>
 #include <QVBoxLayout>
 

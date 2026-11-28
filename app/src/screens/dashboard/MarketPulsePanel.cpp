@@ -427,9 +427,7 @@ QWidget* MarketPulsePanel::build_fear_greed_section() {
     // name it used to carry, and a user comparing the two would find they
     // disagree with no explanation.
     fg_header_label_ = new QLabel(QString("MOOD (%1-STOCK BASKET + VIX)").arg(breadth_basket_size()));
-    fg_header_label_->setToolTip(
-        QString("finterm's own gauge: a %1-stock basket and VIX")
-            .arg(breadth_basket_size()));
+    fg_header_label_->setToolTip(QString("finterm's own gauge: a %1-stock basket and VIX").arg(breadth_basket_size()));
     hrl->addWidget(fg_header_label_);
     hrl->addStretch();
 

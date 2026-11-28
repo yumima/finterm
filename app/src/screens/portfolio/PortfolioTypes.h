@@ -366,8 +366,7 @@ inline QString rf_label(const ComputedMetrics& m) {
                                               : QStringLiteral("unknown date");
     return QStringLiteral("Risk-free rate: %1% (10y Treasury, ^TNX) as of %2%3")
         .arg(QString::number(*m.rf_rate * 100.0, 'f', 2), when,
-             rf_is_stale(m) ? QStringLiteral(" — STALE: today's fetch failed.")
-                            : QStringLiteral("."));
+             rf_is_stale(m) ? QStringLiteral(" — STALE: today's fetch failed.") : QStringLiteral("."));
 }
 
 // ── Snapshot for performance history ─────────────────────────────────────────

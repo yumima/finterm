@@ -1,16 +1,15 @@
 // src/screens/dashboard/widgets/EarningsCalendarWidget.cpp
-#include "ui/VisibleRefresh.h"
 #include "screens/dashboard/widgets/EarningsCalendarWidget.h"
 
 #include "core/errors/DataFailure.h"
-#include "services/data_health/DataHealth.h"
-
 #include "core/logging/Logger.h"
 #include "core/util/BarTime.h"
 #include "screens/dashboard/widgets/EarningsMath.h"
 #include "services/calendar/EarningsCalendarFeed.h"
+#include "services/data_health/DataHealth.h"
 #include "services/equity/EquityResearchService.h"
 #include "services/portfolio/PortfolioService.h"
+#include "ui/VisibleRefresh.h"
 #include "ui/theme/Theme.h"
 
 #include <QAbstractItemView>
@@ -448,7 +447,7 @@ void EarningsCalendarWidget::week_fetches_done() {
     if (ok_days_ == 0) {
         set_loading(false);
         show_status(week_script_failed_ ? QStringLiteral("Couldn't read the earnings calendar.")
-                        : QStringLiteral("Couldn't reach the Nasdaq earnings calendar."));
+                                        : QStringLiteral("Couldn't reach the Nasdaq earnings calendar."));
         return;
     }
 
@@ -622,8 +621,9 @@ void EarningsCalendarWidget::on_holdings_ready() {
         set_loading(false);
         show_status(portfolios_loaded_ && portfolios_.isEmpty() ? QStringLiteral("No portfolios yet — create one in "
                                                                                  "PORTFOLIO, or choose THIS WEEK.")
-                    : effective_portfolio_ids().isEmpty() ? QStringLiteral("No portfolio selected.")
-                                                          : QStringLiteral("The selected portfolios have no holdings."));
+                    : effective_portfolio_ids().isEmpty()
+                        ? QStringLiteral("No portfolio selected.")
+                        : QStringLiteral("The selected portfolios have no holdings."));
         return;
     }
     if (symbols.size() > kMaxSymbolFetches) {
@@ -682,10 +682,9 @@ void EarningsCalendarWidget::fetch_symbol_earnings(const QStringList& symbols, q
                         const auto f = data_failure::classify(self->last_refusal_, QStringLiteral("Yahoo Finance"));
                         self->show_status(data_failure::one_line(QStringLiteral("earnings dates"), f));
                         self->status_label_->setToolTip(QStringLiteral("What to do: %1\n\n%2").arg(f.action, f.raw));
-                        services::DataHealth::instance().report_failure(QStringLiteral("dashboard:earnings_calendar"),
-                                                                        QStringLiteral("Earnings calendar"),
-                                                                        self->last_refusal_,
-                                                                        QStringLiteral("Yahoo Finance"));
+                        services::DataHealth::instance().report_failure(
+                            QStringLiteral("dashboard:earnings_calendar"), QStringLiteral("Earnings calendar"),
+                            self->last_refusal_, QStringLiteral("Yahoo Finance"));
                     } else {
                         self->show_status(QStringLiteral("Couldn't load earnings dates for these holdings."));
                     }

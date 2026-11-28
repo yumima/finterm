@@ -1,9 +1,9 @@
 #include "screens/dashboard/widgets/ConditionTableWidget.h"
-#include "screens/dashboard/canvas/SelectionLink.h"
 
 #include "core/util/BarTime.h"
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
+#include "screens/dashboard/canvas/SelectionLink.h"
 #include "screens/dashboard/widgets/ConditionAddDialog.h"
 #include "screens/markets/MarketChartDialog.h"
 #include "services/markets/ConditionService.h"
@@ -15,9 +15,9 @@
 
 #include <QDateTime>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QLabel>
-#include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPointer>
@@ -135,11 +135,9 @@ QString regime_color(cnd::Regime r) {
 
 const QVector<QPair<QString, QString>>& ConditionTableWidget::column_catalogue() {
     static const QVector<QPair<QString, QString>> k = {
-        {"last", "LAST"},     {"chg", "CHG"},         {"pct", "CHG%"},        {"high", "HIGH"},
-        {"low", "LOW"},       {"open", "OPEN"},       {"prev", "PREV"},       {"vol", "VOL"},
-        {"bid", "BID"},       {"ask", "ASK"},
-        {"vs200", "vs200D"},  {"p1y", "1Y PCTL"},     {"p5y", "5Y PCTL"},     {"rsi", "RSI"},
-        {"trend", "TREND"},
+        {"last", "LAST"},    {"chg", "CHG"},     {"pct", "CHG%"},    {"high", "HIGH"}, {"low", "LOW"},
+        {"open", "OPEN"},    {"prev", "PREV"},   {"vol", "VOL"},     {"bid", "BID"},   {"ask", "ASK"},
+        {"vs200", "vs200D"}, {"p1y", "1Y PCTL"}, {"p5y", "5Y PCTL"}, {"rsi", "RSI"},   {"trend", "TREND"},
     };
     return k;
 }
@@ -180,14 +178,18 @@ QString column_tip(const QString& key) {
 
 ConditionTableWidget::ConditionTableWidget(const QString& title, Mode mode, QVector<ConditionRowDef> defaults,
                                            const QJsonObject& cfg, const QString& accent, QWidget* parent)
-    : BaseWidget(title, parent, accent), mode_(mode), default_title_(title), defaults_(std::move(defaults)),
+    : BaseWidget(title, parent, accent),
+      mode_(mode),
+      default_title_(title),
+      defaults_(std::move(defaults)),
       default_cols_({"pct", "vs200", "p1y", "trend"}) {
     ConditionService::instance().ensure_registered_with_hub();
     table_ = new ui::DataTable;
     table_->viewport()->setCursor(Qt::PointingHandCursor);
     table_->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(table_, &QTableWidget::cellClicked, this, &ConditionTableWidget::on_cell_clicked);
-    SelectionLink::follow_rows(table_, [this](int r) { return r >= 0 && r < rows_.size() ? rows_[r].symbol : QString(); });
+    SelectionLink::follow_rows(table_,
+                               [this](int r) { return r >= 0 && r < rows_.size() ? rows_[r].symbol : QString(); });
     connect(table_, &QWidget::customContextMenuRequested, this, &ConditionTableWidget::on_context_menu);
     content_layout()->addWidget(table_, 1);
 
@@ -467,8 +469,8 @@ void ConditionTableWidget::render() {
             if (mode_ == Mode::Market) {
                 // A FRED row here is a spread or rate in percent: its move is
                 // shown in bp, uncoloured (a widening spread is not "up = good").
-                const QString mv = signed_num(ls.change() * 100.0, std::abs(ls.change() * 100.0) < 10 ? 1 : 0,
-                                              QStringLiteral("bp"));
+                const QString mv =
+                    signed_num(ls.change() * 100.0, std::abs(ls.change() * 100.0) < 10 ? 1 : 0, QStringLiteral("bp"));
                 const double p1 = trailing_rank(pts, 1);
                 cell["last"] = {num(ls.last, 2), ui::colors::WHITE()};
                 cell["chg"] = {mv, ui::colors::TEXT_SECONDARY()};
@@ -538,7 +540,7 @@ void ConditionTableWidget::render() {
                 cell["p1y"] = {std::isfinite(p1) ? QString::number(std::lround(p1)) : dash(), pctile_color(p1)};
                 cell["p5y"] = {std::isfinite(p5) ? QString::number(std::lround(p5)) : dash(), pctile_color(p5)};
                 cell["rsi"] = {num(rs, 0), std::isfinite(rs) && (rs >= 70 || rs <= 30) ? ui::colors::AMBER()
-                                                                                         : ui::colors::TEXT_PRIMARY()};
+                                                                                       : ui::colors::TEXT_PRIMARY()};
                 cell["trend"] = {cnd::regime_label(regime), regime_color(regime)};
                 if (c.contains("break_date"))
                     tip << QStringLiteral("<span style='color:%1'>Readings use the history since %2 only: the "
@@ -554,8 +556,7 @@ void ConditionTableWidget::render() {
                                     num(jnum(c, "sma50"), price_dp(jnum(c, "sma50"))),
                                     num(jnum(c, "sma200"), price_dp(jnum(c, "sma200"))))
                         << QStringLiteral("RSI 14: %1 · ADX 14: %2 (+DI %3 / −DI %4)")
-                               .arg(num(rs, 0), num(jnum(c, "adx"), 0), num(jnum(c, "pdi"), 0),
-                                    num(jnum(c, "mdi"), 0))
+                               .arg(num(rs, 0), num(jnum(c, "adx"), 0), num(jnum(c, "pdi"), 0), num(jnum(c, "mdi"), 0))
                         << QStringLiteral("1M %1 · 1Y percentile %2 · 5Y percentile %3")
                                .arg(signed_num(jnum(c, "ret1m"), 1, QStringLiteral("%")), cell["p1y"].first,
                                     std::isfinite(p5) ? QString::number(std::lround(p5))

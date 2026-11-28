@@ -46,7 +46,7 @@ namespace mr = finterm::macro_releases;
 constexpr int kRefreshMs = 30 * 60 * 1000; // sources change a few times a day
 constexpr int kTickMs = 30 * 1000;         // countdown labels
 constexpr int kHeadlineCount = 6;
-constexpr int kEventsAheadDays = 45;       // earnings/ex-div window: this week → ~6 weeks out
+constexpr int kEventsAheadDays = 45; // earnings/ex-div window: this week → ~6 weeks out
 constexpr const char* kItemProp = "whatsOnIndex";
 constexpr int kBriefSource = -2;   ///< "whatsOnSource" of the weekly-brief row (-1: a headline)
 constexpr int kSectionSource = -3; ///< a section header (click folds it)
@@ -84,9 +84,8 @@ QString pct(double fraction_or_pct, bool is_fraction) {
 }
 
 QString section_header_text(wo::Section s, int rows, bool collapsed) {
-    return QStringLiteral("%1 %2%3")
-        .arg(collapsed ? QStringLiteral("▸") : QStringLiteral("▾"), wo::section_title(s),
-             rows > 0 ? QStringLiteral("  ·  %1").arg(rows) : QString());
+    return QStringLiteral("%1 %2%3").arg(collapsed ? QStringLiteral("▸") : QStringLiteral("▾"), wo::section_title(s),
+                                         rows > 0 ? QStringLiteral("  ·  %1").arg(rows) : QString());
 }
 } // namespace
 
@@ -602,7 +601,8 @@ void WhatsOnPanel::fetch_auctions(bool force) {
 void WhatsOnPanel::fetch_fred(bool force) {
     // Only the series behind releases already out this week (a handful).
     const QDateTime now = QDateTime::currentDateTime();
-    const QStringList need = wo::fred_series_needed(macro_, now, wo::week_start(now.date()), min_impact_ > wo::Impact::Low);
+    const QStringList need =
+        wo::fred_series_needed(macro_, now, wo::week_start(now.date()), min_impact_ > wo::Impact::Low);
     QStringList fetch;
     for (const QString& id : need)
         if (!fred_inflight_.contains(id))
@@ -794,11 +794,11 @@ QWidget* WhatsOnPanel::make_row(const wo::Row& r) {
         for (int i = 0; i < shown; ++i) {
             const auto& it = r.items[i];
             const QString label = it.name.isEmpty() ? it.symbol : it.name;
-            QString s = QStringLiteral("<a href=\"%1\" style=\"color:%2; text-decoration:none;%3\">%4%5</a>")
-                            .arg(it.symbol.toHtmlEscaped(), it.mine ? ui::colors::AMBER() : ui::colors::TEXT_PRIMARY(),
-                                 it.mine || it.impact == wo::Impact::High ? QStringLiteral(" font-weight:700;")
-                                                                          : QString(),
-                                 it.mine ? QStringLiteral("◆") : QString(), label.toHtmlEscaped());
+            QString s =
+                QStringLiteral("<a href=\"%1\" style=\"color:%2; text-decoration:none;%3\">%4%5</a>")
+                    .arg(it.symbol.toHtmlEscaped(), it.mine ? ui::colors::AMBER() : ui::colors::TEXT_PRIMARY(),
+                         it.mine || it.impact == wo::Impact::High ? QStringLiteral(" font-weight:700;") : QString(),
+                         it.mine ? QStringLiteral("◆") : QString(), label.toHtmlEscaped());
             if (it.released && std::isfinite(it.surprise_pct))
                 s += QStringLiteral(" <span style=\"color:%1;\">%2%3%</span>")
                          .arg(it.surprise_pct >= 0 ? ui::colors::POSITIVE() : ui::colors::NEGATIVE(),
@@ -848,11 +848,10 @@ QWidget* WhatsOnPanel::make_row(const wo::Row& r) {
             v->addWidget(fig);
         }
         row->setToolTip(item.source == wo::Item::Source::Ipo
-                            ? QStringLiteral("Open in Private Market › IPO Calendar\n%1")
-                                  .arg(item.detail)
-                        : !item.symbol.isEmpty()            ? QStringLiteral("Open %1 in Equity Research\n\n%2")
-                                                                  .arg(item.symbol, item.detail)
-                                                            : QStringLiteral("Click for details"));
+                            ? QStringLiteral("Open in Private Market › IPO Calendar\n%1").arg(item.detail)
+                        : !item.symbol.isEmpty()
+                            ? QStringLiteral("Open %1 in Equity Research\n\n%2").arg(item.symbol, item.detail)
+                            : QStringLiteral("Click for details"));
     }
     auto* detail = new QLabel(details.join(QStringLiteral("\n\n")));
     detail->setObjectName("whatsOnDetail");
@@ -979,11 +978,10 @@ void WhatsOnPanel::tick() {
         }
         // MY STOCKS: the line follows the list under it — the next event on
         // your names, whatever its impact.
-        next_label_->setText(
-            QStringLiteral("<span style=\"color:%1; font-weight:700;\">%2</span>&nbsp; %3")
-                .arg(mine_only_ ? ui::colors::AMBER() : ui::colors::NEGATIVE(),
-                     mine_only_ ? QStringLiteral("NEXT ◆") : QStringLiteral("NEXT HIGH"),
-                     wo::next_text(*next_up_, now).toHtmlEscaped()));
+        next_label_->setText(QStringLiteral("<span style=\"color:%1; font-weight:700;\">%2</span>&nbsp; %3")
+                                 .arg(mine_only_ ? ui::colors::AMBER() : ui::colors::NEGATIVE(),
+                                      mine_only_ ? QStringLiteral("NEXT ◆") : QStringLiteral("NEXT HIGH"),
+                                      wo::next_text(*next_up_, now).toHtmlEscaped()));
     }
 }
 
@@ -1048,24 +1046,24 @@ void WhatsOnPanel::render() {
         if (n == 0) {
             // THIS WEEK always holds the brief row, so say what is empty.
             none(hidden.value(s) > 0 ? (min_impact_ == wo::Impact::High ? QStringLiteral("Nothing HIGH-impact")
-                                                                         : QStringLiteral("Nothing MED or HIGH"))
-                 : mine_only_                                                   ? QStringLiteral("Nothing on your stocks")
-                 : s == wo::Section::ThisMonth || s == wo::Section::Later ? QStringLiteral("Nothing scheduled in the sources yet")
-                 : s == wo::Section::ThisWeek                                   ? QStringLiteral("No releases scheduled")
-                                                                                : QStringLiteral("Nothing scheduled"));
+                                                                        : QStringLiteral("Nothing MED or HIGH"))
+                 : mine_only_        ? QStringLiteral("Nothing on your stocks")
+                 : s == wo::Section::ThisMonth || s == wo::Section::Later
+                     ? QStringLiteral("Nothing scheduled in the sources yet")
+                 : s == wo::Section::ThisWeek ? QStringLiteral("No releases scheduled")
+                                              : QStringLiteral("Nothing scheduled"));
         } else {
             for (const auto& row : *it)
                 body_->addWidget(make_row(row));
         }
         if (const int h = hidden.value(s); h > 0) {
-            auto* l = new QLabel(QStringLiteral("+%1 more under %2")
-                                     .arg(h)
-                                     .arg(min_impact_ == wo::Impact::High ? QStringLiteral("MED+ / ALL")
-                                                                          : QStringLiteral("ALL")));
+            auto* l = new QLabel(
+                QStringLiteral("+%1 more under %2")
+                    .arg(h)
+                    .arg(min_impact_ == wo::Impact::High ? QStringLiteral("MED+ / ALL") : QStringLiteral("ALL")));
             l->setObjectName("whatsOnWhen");
             l->setWordWrap(true);
-            l->setToolTip(QStringLiteral("Events below the impact you picked\n") +
-                          wo::impact_rules());
+            l->setToolTip(QStringLiteral("Events below the impact you picked\n") + wo::impact_rules());
             body_->addWidget(l);
         }
         if (s == wo::Section::ThisWeek && !mine_only_)

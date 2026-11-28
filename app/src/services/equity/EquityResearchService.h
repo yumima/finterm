@@ -1,14 +1,14 @@
 // src/services/equity/EquityResearchService.h
 #pragma once
 #include "python/PythonWorker.h"
-#include "services/markets/MarketDataService.h"
 #include "services/equity/EquityResearchModels.h"
+#include "services/markets/MarketDataService.h"
 #include "services/query/QueryStore.h"
 
-#include <QDateTime>
-#include <QObject>
 #include <QDate>
+#include <QDateTime>
 #include <QHash>
+#include <QObject>
 #include <QPair>
 #include <QSet>
 #include <QTimer>
@@ -368,11 +368,11 @@ class EquityResearchService : public QObject {
     // ── Earnings refresh schedule (EarningsRefresh.h) ─────────────────────────
     struct EarningsWatch {
         EarningsAnalysis analysis;
-        QDateTime fetched_at;   // upstream (as_of), not cache-read time
-        QDate release_seen;     // the cheap check found this print's 8-K
-        QDateTime last_forced;  // loop guard
-        QString links_key;      // the links key last subscribed for the symbol
-        bool sec = true;        // false: no EDGAR filings to watch — refresh instead
+        QDateTime fetched_at;  // upstream (as_of), not cache-read time
+        QDate release_seen;    // the cheap check found this print's 8-K
+        QDateTime last_forced; // loop guard
+        QString links_key;     // the links key last subscribed for the symbol
+        bool sec = true;       // false: no EDGAR filings to watch — refresh instead
         QDateTime next_at;
         QString next_why;
         class QTimer* timer = nullptr;

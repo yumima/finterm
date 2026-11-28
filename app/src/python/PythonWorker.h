@@ -2,8 +2,8 @@
 
 #include <QDeadlineTimer>
 #include <QHash>
-#include <QJsonObject>
 #include <QIODevice>
+#include <QJsonObject>
 #include <QLocalSocket>
 #include <QObject>
 #include <QPointer>

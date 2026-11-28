@@ -13,9 +13,9 @@
 #include "screens/news/NewsFeedPanel.h"
 #include "screens/news/NewsPeekPane.h"
 #include "screens/news/NewsSidePanel.h"
+#include "screens/news/NewsTickerStrip.h"
 #include "screens/news/WeeklyBriefPanel.h"
 #include "screens/news/WhatsOnPanel.h"
-#include "screens/news/NewsTickerStrip.h"
 #include "screens/pre_ipo/IpoWatchView.h"
 #include "screens/social/SocialScreen.h"
 #include "services/news/NewsCategories.h"
@@ -29,16 +29,16 @@
 #include "ui/theme/Theme.h"
 
 #include <QButtonGroup>
-#include <QStackedWidget>
-#include <QHBoxLayout>
-#include <QPushButton>
 #include <QDateTime>
 #include <QDesktopServices>
+#include <QHBoxLayout>
 #include <QPointer>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QSettings>
 #include <QShortcut>
+#include <QStackedWidget>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent>
@@ -917,9 +917,9 @@ void NewsScreen::open_beside(const QString& screen_id, const QVariantMap& args) 
             return;
         // A hosted instance: it follows this pane (and its own search box)
         // only — not the app-wide load_symbol event, not the Finnhub ticks.
-        QPointer<EquityResearchScreen> er = static_cast<EquityResearchScreen*>(peek_->show_view(
-            QStringLiteral("equity_research"), QStringLiteral("EQUITY RESEARCH"),
-            []() { return new EquityResearchScreen(nullptr, /*hosted=*/true); }, {}));
+        QPointer<EquityResearchScreen> er = static_cast<EquityResearchScreen*>(
+            peek_->show_view(QStringLiteral("equity_research"), QStringLiteral("EQUITY RESEARCH"),
+                             []() { return new EquityResearchScreen(nullptr, /*hosted=*/true); }, {}));
         // FULL SCREEN opens whatever the pane shows now (its search may have
         // moved on from the row's symbol).
         peek_->set_pop_out([this, er]() {
@@ -943,8 +943,8 @@ void NewsScreen::open_beside(const QString& screen_id, const QVariantMap& args) 
     } else if (screen_id == QLatin1String("social")) {
         // The weekly brief's workspace: accounts (CHANNELS), the briefs to
         // review, correct, schedule and publish, what is live and posted.
-        auto* social = static_cast<SocialScreen*>(peek_->show_view(QStringLiteral("social"), QStringLiteral("WEEKLY BRIEF"),
-                                                                   []() { return new SocialScreen; }, {}));
+        auto* social = static_cast<SocialScreen*>(peek_->show_view(
+            QStringLiteral("social"), QStringLiteral("WEEKLY BRIEF"), []() { return new SocialScreen; }, {}));
         social->show_accounts(args.value("tab").toString() == QLatin1String("channels"));
     } else {
         return;
@@ -984,7 +984,6 @@ void NewsScreen::close_peek() {
     detail_panel_->show();
     set_content_sizes(drawer, 0);
 }
-
 
 // Single owner of the shared brief gate. Both TL;DR and DIGEST route through
 // it so the busy state of the two buttons and the flag can never disagree,

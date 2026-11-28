@@ -10,6 +10,7 @@
 #include "services/query/QueryStore.h"
 #include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"
+#include "ui/widgets/RememberedSplitter.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -26,7 +27,6 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QSettings>
-#include "ui/widgets/RememberedSplitter.h"
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStyle>
@@ -572,9 +572,8 @@ void PredictionChart::paintEvent(QPaintEvent*) {
             const qint64 t0 = ymd_to_secs(pr.created_at), t1 = ymd_to_secs(pr.resolve_date);
             if (t0 == 0 || t1 == 0 || pr.price_at_pred <= 0)
                 continue;
-            const double d =
-                dist_to_segment(QPointF(hover_), QPointF(X(t0), Y(pr.price_at_pred)),
-                                QPointF(X(t1), Y(has_magnitude(pr) ? pr.target_price : pr.price_at_pred)));
+            const double d = dist_to_segment(QPointF(hover_), QPointF(X(t0), Y(pr.price_at_pred)),
+                                             QPointF(X(t1), Y(has_magnitude(pr) ? pr.target_price : pr.price_at_pred)));
             if (d < best_d) {
                 best_d = d;
                 hp = &pr;
@@ -597,11 +596,10 @@ void PredictionChart::paintEvent(QPaintEvent*) {
                 lines << QString("%1 %2 · called %3 from %4")
                              .arg(source_label(hp->source), hp->created_at.left(10), hp->direction.toUpper(),
                                   fmt::format_money(hp->price_at_pred));
-            lines << (hp->resolved
-                          ? QString("Actual %1 · %2")
-                                .arg(pct_str(hp->actual_pct),
-                                     hp->correct ? QStringLiteral("✓ hit") : QStringLiteral("✗ miss"))
-                          : QString("resolves %1 · pending").arg(hp->resolve_date));
+            lines << (hp->resolved ? QString("Actual %1 · %2")
+                                         .arg(pct_str(hp->actual_pct),
+                                              hp->correct ? QStringLiteral("✓ hit") : QStringLiteral("✗ miss"))
+                                   : QString("resolves %1 · pending").arg(hp->resolve_date));
             draw_box(b, lines, hc);
         } else {
             // 2) Otherwise → nearest day's actual close.
@@ -1109,10 +1107,11 @@ void EquityAiTab::show_idle_analysis() {
         update_quant_chip(p);
         return;
     }
-    analysis_view_->setPlainText(QString("Click “Run AI Analysis” for both engines' read on %1 — a position "
-                                         "recommendation with thesis and risks, the FinGPT news read, and an up / down / "
-                                         "flat call from each, recorded and graded in the track record below.")
-                                     .arg(current_symbol_.isEmpty() ? QStringLiteral("this stock") : current_symbol_));
+    analysis_view_->setPlainText(
+        QString("Click “Run AI Analysis” for both engines' read on %1 — a position "
+                "recommendation with thesis and risks, the FinGPT news read, and an up / down / "
+                "flat call from each, recorded and graded in the track record below.")
+            .arg(current_symbol_.isEmpty() ? QStringLiteral("this stock") : current_symbol_));
 }
 
 void EquityAiTab::maybe_auto_forecast() {
@@ -1604,7 +1603,9 @@ void EquityAiTab::record_news_prediction(const fg::ForecasterAnswer& a, const QS
     p.horizon_days = 7; // FinGPT's method is fixed to "the upcoming week"
     p.resolve_date = market_today().addDays(7).toString(Qt::ISODate);
     p.price_at_pred = price_now;
-    p.direction = a.direction > 0 ? QStringLiteral("up") : a.direction < 0 ? QStringLiteral("down") : QStringLiteral("flat");
+    p.direction = a.direction > 0   ? QStringLiteral("up")
+                  : a.direction < 0 ? QStringLiteral("down")
+                                    : QStringLiteral("flat");
     p.rationale = a.prediction;
     p.analysis = fg::strip_think(a.analysis).trimmed();
 
@@ -1983,8 +1984,8 @@ QString EquityAiTab::stock_data_block(const QVector<AiPrediction>& preds) const 
     if (!preds.isEmpty()) {
         const AiPrediction& p = preds.first();
         L << QString("Latest AI call (%1 engine, %2): %3 by %4, made at %5%6")
-                 .arg(source_label(p.source).toLower(), p.created_at.left(10), p.direction.toUpper(),
-                      p.resolve_date, fmt::format_money(p.price_at_pred),
+                 .arg(source_label(p.source).toLower(), p.created_at.left(10), p.direction.toUpper(), p.resolve_date,
+                      fmt::format_money(p.price_at_pred),
                       resolved ? QString(" · track-record hit rate %1% (%2/%3)")
                                      .arg(qRound(100.0 * correct / resolved))
                                      .arg(correct)
@@ -2144,15 +2145,9 @@ void EquityAiTab::refresh_track_record() {
     } else {
         QStringList parts;
         if (q_res)
-            parts << QString("Quant direction %1% (%2/%3)")
-                         .arg(qRound(100.0 * q_hit / q_res))
-                         .arg(q_hit)
-                         .arg(q_res);
+            parts << QString("Quant direction %1% (%2/%3)").arg(qRound(100.0 * q_hit / q_res)).arg(q_hit).arg(q_res);
         if (n_res)
-            parts << QString("News direction %1% (%2/%3)")
-                         .arg(qRound(100.0 * n_hit / n_res))
-                         .arg(n_hit)
-                         .arg(n_res);
+            parts << QString("News direction %1% (%2/%3)").arg(qRound(100.0 * n_hit / n_res)).arg(n_hit).arg(n_res);
         accuracy_lbl_->setText(parts.join(QStringLiteral("  ·  ")));
     }
 
@@ -2204,7 +2199,8 @@ void EquityAiTab::refresh_track_record() {
              p.resolved ? (p.actual_pct >= 0 ? colors::POSITIVE() : colors::NEGATIVE()) : colors::TEXT_TERTIARY(),
              Qt::AlignRight | Qt::AlignVCenter, p.resolved ? p.actual_pct : std::numeric_limits<double>::quiet_NaN());
         // Result = did the real move go the way it was called.
-        cell(r, 6, p.resolved ? (p.correct ? QStringLiteral("✓ hit") : QStringLiteral("✗ miss")) : QStringLiteral("pending"),
+        cell(r, 6,
+             p.resolved ? (p.correct ? QStringLiteral("✓ hit") : QStringLiteral("✗ miss")) : QStringLiteral("pending"),
              p.resolved ? (p.correct ? colors::POSITIVE() : colors::NEGATIVE()) : colors::TEXT_TERTIARY(),
              Qt::AlignCenter);
     }

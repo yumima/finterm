@@ -23,9 +23,9 @@ namespace csv = portfolio::csv;
 
 namespace {
 
-const csv::Field kFields[] = {csv::Field::Ignore,   csv::Field::Date,  csv::Field::Action,
-                              csv::Field::Symbol,   csv::Field::Quantity, csv::Field::Price,
-                              csv::Field::Amount,   csv::Field::CostBasisTotal, csv::Field::AverageCost};
+const csv::Field kFields[] = {csv::Field::Ignore, csv::Field::Date,           csv::Field::Action,
+                              csv::Field::Symbol, csv::Field::Quantity,       csv::Field::Price,
+                              csv::Field::Amount, csv::Field::CostBasisTotal, csv::Field::AverageCost};
 
 QString samples(const csv::Table& t, int col) {
     QStringList out;
@@ -57,15 +57,16 @@ BrokerCsvDialog::BrokerCsvDialog(const QString& file_path, bool new_portfolio, Q
 void BrokerCsvDialog::build_ui(const QString& file_path, bool new_portfolio) {
     setWindowTitle(QStringLiteral("Import broker CSV"));
     resize(760, 640);
-    setStyleSheet(QString("QDialog { background:%1; color:%2; }"
-                          "QLabel { color:%3; font-size:12px; }"
-                          "QLineEdit, QDateEdit, QComboBox, QPlainTextEdit { background:%4; color:%2; border:1px solid %5;"
-                          "  padding:4px 8px; font-size:12px; }"
-                          "QRadioButton { color:%2; font-size:12px; }"
-                          "QTableWidget { background:%4; color:%2; gridline-color:%5; font-size:12px; }"
-                          "QHeaderView::section { background:%1; color:%3; border:none; padding:4px; }")
-                      .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_SECONDARY(),
-                           ui::colors::BG_BASE(), ui::colors::BORDER_MED()));
+    setStyleSheet(
+        QString("QDialog { background:%1; color:%2; }"
+                "QLabel { color:%3; font-size:12px; }"
+                "QLineEdit, QDateEdit, QComboBox, QPlainTextEdit { background:%4; color:%2; border:1px solid %5;"
+                "  padding:4px 8px; font-size:12px; }"
+                "QRadioButton { color:%2; font-size:12px; }"
+                "QTableWidget { background:%4; color:%2; gridline-color:%5; font-size:12px; }"
+                "QHeaderView::section { background:%1; color:%3; border:none; padding:4px; }")
+            .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_SECONDARY(),
+                 ui::colors::BG_BASE(), ui::colors::BORDER_MED()));
 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 16, 20, 16);
@@ -106,8 +107,8 @@ void BrokerCsvDialog::build_ui(const QString& file_path, bool new_portfolio) {
     layout->addWidget(hint);
 
     mapping_table_ = new QTableWidget(table_->headers.size(), 3);
-    mapping_table_->setHorizontalHeaderLabels({QStringLiteral("COLUMN"), QStringLiteral("SAMPLE VALUES"),
-                                               QStringLiteral("IMPORT AS")});
+    mapping_table_->setHorizontalHeaderLabels(
+        {QStringLiteral("COLUMN"), QStringLiteral("SAMPLE VALUES"), QStringLiteral("IMPORT AS")});
     mapping_table_->verticalHeader()->setVisible(false);
     mapping_table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     mapping_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -137,7 +138,8 @@ void BrokerCsvDialog::build_ui(const QString& file_path, bool new_portfolio) {
     layout->addWidget(mapping_table_, 3);
 
     summary_label_ = new QLabel;
-    summary_label_->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700;").arg(ui::colors::TEXT_PRIMARY()));
+    summary_label_->setStyleSheet(
+        QString("color:%1; font-size:12px; font-weight:700;").arg(ui::colors::TEXT_PRIMARY()));
     layout->addWidget(summary_label_);
     report_ = new QPlainTextEdit;
     report_->setReadOnly(true);

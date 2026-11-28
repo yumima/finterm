@@ -4,8 +4,8 @@
 #include <cstddef>
 
 #if defined(Q_OS_WIN)
-#    include <windows.h>
 #    include <bcrypt.h> // linked as bcrypt (CMake)
+#    include <windows.h>
 #else
 #    include <unistd.h>
 #    if defined(Q_OS_MACOS)
@@ -21,8 +21,8 @@ QByteArray secure_random_bytes(qsizetype n) {
     for (qsizetype left = n; left > 0;) {
         const qsizetype chunk = qMin<qsizetype>(left, 256); // getentropy's limit
 #if defined(Q_OS_WIN)
-        const bool ok = BCryptGenRandom(nullptr, reinterpret_cast<PUCHAR>(p), ULONG(chunk),
-                                        BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
+        const bool ok =
+            BCryptGenRandom(nullptr, reinterpret_cast<PUCHAR>(p), ULONG(chunk), BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
 #else
         const bool ok = ::getentropy(p, std::size_t(chunk)) == 0;
 #endif

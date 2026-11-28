@@ -129,13 +129,13 @@ class ClarityService : public QObject {
     QDateTime index_at_;
     QStringList errors_;
 
-    QJsonObject raw_index_;                 // last good index answer (for the cache)
+    QJsonObject raw_index_;                     // last good index answer (for the cache)
     QHash<QString, QJsonObject> raw_companies_; // slug → last good record
 
     bool hydrated_ = false;
     bool index_inflight_ = false;
     bool batch_inflight_ = false;
-    QStringList queue_;                // background slugs, in order
+    QStringList queue_; // background slugs, in order
     QSet<QString> queued_;
     /// When each page was last asked for. Re-asked after the script's own
     /// 12 h page TTL, so a session left open keeps its prices current.
@@ -144,8 +144,8 @@ class ClarityService : public QObject {
     /// for a cool-off; a user click retries after a minute.
     QHash<QString, qint64> failed_at_;
     QSet<QString> inflight_slugs_;
-    QSet<QString> unavailable_;        // the marketplace answered 404 — final for the session
-    qint64 refresh_until_ms_ = 0;      // a ↻ is in effect: pages read at a 1 h TTL until then
+    QSet<QString> unavailable_;   // the marketplace answered 404 — final for the session
+    qint64 refresh_until_ms_ = 0; // a ↻ is in effect: pages read at a 1 h TTL until then
     class QTimer* notify_timer_ = nullptr;
 };
 

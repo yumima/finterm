@@ -38,9 +38,9 @@ class FirmDetailPanel : public QWidget {
   private:
     void render();
 
-    QString cik_; // the book cache key: OwnershipService::book_key()
-    QString raw_cik_;  ///< the filer's CIK alone, for following it
-    QString manager_;  ///< its name, for the alert
+    QString cik_;     // the book cache key: OwnershipService::book_key()
+    QString raw_cik_; ///< the filer's CIK alone, for following it
+    QString manager_; ///< its name, for the alert
     class QPushButton* follow_ = nullptr;
     void sync_follow();
     QLabel* status_ = nullptr;

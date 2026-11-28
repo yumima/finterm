@@ -5,11 +5,11 @@
 #include "services/news/NewsService.h"
 
 #include <QHash>
-#include <QSet>
-#include <QStringList>
 #include <QLabel>
 #include <QPushButton>
+#include <QSet>
 #include <QStackedWidget>
+#include <QStringList>
 #include <QTextBrowser>
 #include <QVBoxLayout>
 #include <QVector>

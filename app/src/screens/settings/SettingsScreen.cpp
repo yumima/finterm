@@ -4,9 +4,6 @@
 
 #include "screens/settings/SettingsScreen.h"
 
-#include "screens/settings/NetworkSection.h"
-#include "screens/settings/PriceSourceSection.h"
-
 #include "ai_chat/LlmService.h"
 #include "auth/AuthManager.h"
 #include "auth/InactivityGuard.h"
@@ -16,7 +13,6 @@
 #include "core/config/AppPaths.h"
 #include "core/config/ProfileManager.h"
 #include "core/events/EventBus.h"
-#include "services/updater/UpdateService.h"
 #include "core/logging/Logger.h"
 #include "core/session/ScreenStateManager.h"
 #include "screens/auth/RecoveryKeyDialog.h"
@@ -30,6 +26,8 @@
 #include "screens/settings/DataTransferDialog.h"
 #include "screens/settings/KeybindingsSection.h"
 #include "screens/settings/LlmConfigSection.h"
+#include "screens/settings/NetworkSection.h"
+#include "screens/settings/PriceSourceSection.h"
 #include "screens/settings/PythonEnvSection.h"
 #include "screens/settings/SchedulerSection.h"
 #include "screens/settings/SettingsStyles.h"
@@ -39,6 +37,7 @@
 #include "services/notifications/NotificationFieldStore.h"
 #include "services/notifications/NotificationService.h"
 #include "services/stt/SpeechService.h"
+#include "services/updater/UpdateService.h"
 #include "storage/StorageManager.h"
 #include "storage/cache/CacheManager.h"
 #include "storage/repositories/DataSourceRepository.h"
@@ -327,7 +326,8 @@ QWidget* SettingsScreen::build_appearance() {
     ticker_bar_toggle_ = new QCheckBox("Show Ticker Bar");
     ticker_bar_toggle_->setChecked(true);
     ticker_bar_toggle_->setStyleSheet(settings_style::check_ss());
-    vl->addWidget(make_row("Ticker Bar", ticker_bar_toggle_, "The market tape (with your pinned symbols) at the top of every screen."));
+    vl->addWidget(make_row("Ticker Bar", ticker_bar_toggle_,
+                           "The market tape (with your pinned symbols) at the top of every screen."));
 
     animations_toggle_ = new QCheckBox("Enable Animations");
     animations_toggle_->setChecked(true);
@@ -2452,8 +2452,8 @@ QWidget* SettingsScreen::build_security() {
 
     sec_pin_status_ = new QLabel;
     sec_pin_status_->setStyleSheet(QString("color:%1;background:transparent;").arg(ui::colors::TEXT_PRIMARY()));
-    vl->addWidget(make_row("PIN Status", sec_pin_status_,
-                           "Your PIN (4 to 6 digits) signs you in and unlocks the terminal."));
+    vl->addWidget(
+        make_row("PIN Status", sec_pin_status_, "Your PIN (4 to 6 digits) signs you in and unlocks the terminal."));
 
     sec_lockout_status_ = new QLabel;
     sec_lockout_status_->setStyleSheet(QString("color:%1;background:transparent;").arg(ui::colors::TEXT_SECONDARY()));

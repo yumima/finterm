@@ -51,17 +51,17 @@ inline const QString kMarker = QStringLiteral("[unverified]");
 
 /// The instruction every grounded request carries. The check does not depend
 /// on the model obeying it; it only makes a clean answer the likely one.
-inline const QString kDirective = QStringLiteral(
-    "FIGURES: state a number only if it appears in the material supplied to you in this request "
-    "(the conversation, the data provided, tool results). Never estimate, recall from memory, "
-    "forecast or invent a figure. If you compute one, state the inputs it was computed from in the "
-    "same sentence. If a figure is not in the material, say it is not available. "
-    "Any figure that cannot be traced to the supplied material is removed before the user sees it.");
+inline const QString kDirective =
+    QStringLiteral("FIGURES: state a number only if it appears in the material supplied to you in this request "
+                   "(the conversation, the data provided, tool results). Never estimate, recall from memory, "
+                   "forecast or invent a figure. If you compute one, state the inputs it was computed from in the "
+                   "same sentence. If a figure is not in the material, say it is not available. "
+                   "Any figure that cannot be traced to the supplied material is removed before the user sees it.");
 
 struct Num {
-    double value = 0;   ///< magnitude with the scale applied (1.2B → 1.2e9), sign dropped
-    double tol = 0;     ///< half a unit of the last digit written, scaled
-    int start = 0;      ///< span in the source text, incl. currency sign and unit
+    double value = 0; ///< magnitude with the scale applied (1.2B → 1.2e9), sign dropped
+    double tol = 0;   ///< half a unit of the last digit written, scaled
+    int start = 0;    ///< span in the source text, incl. currency sign and unit
     int len = 0;
     bool percent = false;
     bool currency = false;
@@ -139,12 +139,12 @@ inline QVector<QPair<int, int>> date_ranges(const QString& t) {
 
 inline const QRegularExpression& number_re() {
     // currency? digits (grouped or plain) decimals? exponent? unit?
-    static const QRegularExpression re(QStringLiteral(
-        "([$€£¥])?"
-        "(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?([eE][-+]?\\d+)?"
-        "(?:(\\s?%|\\s?percent\\b|\\s?bps\\b|\\s?basis points\\b)"
-        "|(\\s?(?:thousand|million|billion|trillion)\\b|(?:MM|mn|bn|tn|[KkMBT])(?![A-Za-z]))"
-        "|(x)(?![A-Za-z]))?"));
+    static const QRegularExpression re(
+        QStringLiteral("([$€£¥])?"
+                       "(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?([eE][-+]?\\d+)?"
+                       "(?:(\\s?%|\\s?percent\\b|\\s?bps\\b|\\s?basis points\\b)"
+                       "|(\\s?(?:thousand|million|billion|trillion)\\b|(?:MM|mn|bn|tn|[KkMBT])(?![A-Za-z]))"
+                       "|(x)(?![A-Za-z]))?"));
     return re;
 }
 
@@ -160,20 +160,20 @@ inline bool follows_name(const QString& text, int pos, const QString& digits) {
     const QString w = m.captured(1).toLower();
     const QString last = w.section(u' ', -1);
     static const QStringList any_number = {
-        QStringLiteral("form"),  QStringLiteral("rule"),  QStringLiteral("section"), QStringLiteral("schedule"),
-        QStringLiteral("item"),  QStringLiteral("step"),  QStringLiteral("phase"),   QStringLiteral("tier"),
+        QStringLiteral("form"),  QStringLiteral("rule"),      QStringLiteral("section"), QStringLiteral("schedule"),
+        QStringLiteral("item"),  QStringLiteral("step"),      QStringLiteral("phase"),   QStringLiteral("tier"),
         QStringLiteral("basel"), QStringLiteral("regulation")};
     if (any_number.contains(last))
         return true;
     static const QStringList pairs = {
-        QStringLiteral("s&p 500"),      QStringLiteral("s&p 400"),     QStringLiteral("s&p 600"),
-        QStringLiteral("s&p 100"),      QStringLiteral("s&p 1500"),    QStringLiteral("russell 1000"),
+        QStringLiteral("s&p 500"),      QStringLiteral("s&p 400"),      QStringLiteral("s&p 600"),
+        QStringLiteral("s&p 100"),      QStringLiteral("s&p 1500"),     QStringLiteral("russell 1000"),
         QStringLiteral("russell 2000"), QStringLiteral("russell 3000"), QStringLiteral("nasdaq 100"),
-        QStringLiteral("dow 30"),       QStringLiteral("ftse 100"),    QStringLiteral("ftse 250"),
-        QStringLiteral("nikkei 225"),   QStringLiteral("cac 40"),      QStringLiteral("dax 40"),
-        QStringLiteral("dax 30"),       QStringLiteral("stoxx 50"),    QStringLiteral("stoxx 600"),
-        QStringLiteral("csi 300"),      QStringLiteral("kospi 200"),   QStringLiteral("asx 200"),
-        QStringLiteral("tsx 60"),       QStringLiteral("fortune 500"), QStringLiteral("wilshire 5000")};
+        QStringLiteral("dow 30"),       QStringLiteral("ftse 100"),     QStringLiteral("ftse 250"),
+        QStringLiteral("nikkei 225"),   QStringLiteral("cac 40"),       QStringLiteral("dax 40"),
+        QStringLiteral("dax 30"),       QStringLiteral("stoxx 50"),     QStringLiteral("stoxx 600"),
+        QStringLiteral("csi 300"),      QStringLiteral("kospi 200"),    QStringLiteral("asx 200"),
+        QStringLiteral("tsx 60"),       QStringLiteral("fortune 500"),  QStringLiteral("wilshire 5000")};
     return pairs.contains(last + u' ' + digits);
 }
 
@@ -219,7 +219,10 @@ inline QVector<Num> extract(const QString& text, int current_year, bool lenient 
             const auto lm = ls.match(text.mid(end, 3));
             if (lm.hasMatch()) {
                 const QString u = lm.captured(1);
-                lower_scale = u == QLatin1String("k") ? 1e3 : u.startsWith(u'm') ? 1e6 : u.startsWith(u'b') ? 1e9 : 1e12;
+                lower_scale = u == QLatin1String("k") ? 1e3
+                              : u.startsWith(u'm')    ? 1e6
+                              : u.startsWith(u'b')    ? 1e9
+                                                      : 1e12;
                 lower_len = int(u.size());
             }
         }
@@ -281,16 +284,16 @@ inline QVector<Num> extract(const QString& text, int current_year, bool lenient 
         n.value = std::fabs(v) * sc;
         n.tol = 0.5 * unit * sc * (1.0 + 1e-9) + 1e-12;
 
-        const bool bare = m.captured(1).isEmpty() && !has_unit && frac.isEmpty() && m.captured(4).isEmpty() &&
-                          !whole.contains(u',');
+        const bool bare =
+            m.captured(1).isEmpty() && !has_unit && frac.isEmpty() && m.captured(4).isEmpty() && !whole.contains(u',');
         if (bare) {
             // A list marker: "3." or "3)" opening a line.
             int ls = n.start;
             while (ls > 0 && (text.at(ls - 1) == u' ' || text.at(ls - 1) == u'\t'))
                 --ls;
             const bool line_start = ls == 0 || text.at(ls - 1) == u'\n';
-            const bool marker = line_start && (next == u'.' || next == u')') &&
-                                (end + 1 >= text.size() || text.at(end + 1).isSpace());
+            const bool marker =
+                line_start && (next == u'.' || next == u')') && (end + 1 >= text.size() || text.at(end + 1).isSpace());
             const bool small = v <= 10.0;
             const bool year = whole.size() == 4 && v >= 1900 && v <= double(current_year);
             n.exempt = marker || small || year;
@@ -541,9 +544,9 @@ inline Result enforce(const QString& reply, const Evidence& ev, int current_year
         // reorder keys and reformat numbers for no reason.
         QString body = reply.mid(sp.open, sp.close - sp.open + 1);
         if (!acc.removed.isEmpty())
-            body = QString::fromUtf8((checked.isObject() ? QJsonDocument(checked.toObject())
-                                                         : QJsonDocument(checked.toArray()))
-                                         .toJson(QJsonDocument::Compact));
+            body = QString::fromUtf8(
+                (checked.isObject() ? QJsonDocument(checked.toObject()) : QJsonDocument(checked.toArray()))
+                    .toJson(QJsonDocument::Compact));
         r.text = head.text + body + tail.text;
         return r;
     }

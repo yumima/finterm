@@ -103,7 +103,7 @@ class AlphaArenaScreen : public QWidget, public IStatefulScreen {
     // The open competition
     QString competition_id_;
     QString shown_id_; // the one whose state is on the screen
-    QString to_open_; // the last session's, opened when the screen is first shown
+    QString to_open_;  // the last session's, opened when the screen is first shown
     QString competition_symbol_;
     QString competition_exchange_;
     int interval_s_ = 150;

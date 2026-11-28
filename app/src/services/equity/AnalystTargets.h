@@ -23,8 +23,8 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLocale>
-#include <QStringList>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include <algorithm>
@@ -67,8 +67,8 @@ inline QVector<FirmTarget> parse_firm_targets(const QJsonObject& o) {
 struct TargetFreshness {
     int firms = 0;
     int newest_days = -1; ///< age of the most recent target
-    int fresh_30d = 0;  ///< targets published in the last 30 days
-    int raised_90d = 0; ///< firms whose latest target, set in the last 90 days, was a raise
+    int fresh_30d = 0;    ///< targets published in the last 30 days
+    int raised_90d = 0;   ///< firms whose latest target, set in the last 90 days, was a raise
     int lowered_90d = 0;
     QDate newest_date;
     /// Mean of the targets published in the last 30 days; NaN with fewer than

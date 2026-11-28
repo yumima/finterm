@@ -143,8 +143,8 @@ void AlgoTradingService::list_strategies() {
                    // The script reports a DB failure as {success:false} with exit 0:
                    // an error, not an empty list.
                    if (!obj.value("success").toBool(false)) {
-                       emit error_occurred("list_strategies",
-                                           obj.value("error").toString(QStringLiteral("could not read saved strategies")));
+                       emit error_occurred("list_strategies", obj.value("error").toString(
+                                                                  QStringLiteral("could not read saved strategies")));
                        return;
                    }
                    emit strategies_loaded(parse_strategies(obj["strategies"].toArray()));

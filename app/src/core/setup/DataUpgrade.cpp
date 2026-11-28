@@ -10,9 +10,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QSet>
 #include <QSqlDatabase>
 #include <QSqlError>
-#include <QSet>
 #include <QSqlQuery>
 #include <QUuid>
 
@@ -190,7 +190,6 @@ bool write_json(const QString& path, const QJsonObject& o) {
     return f.commit();
 }
 
-
 QString manifest_of(const QString& backup_dir) {
     return QDir(backup_dir).filePath(QString::fromLatin1(kManifestFile));
 }
@@ -199,8 +198,8 @@ QString manifest_of(const QString& backup_dir) {
 QStringList upgrade_backups(const QString& backup_root, const QString& profile) {
     QVector<std::pair<QString, QString>> found; // (at, path)
     const QDir dir(backup_root);
-    for (const QString& name : dir.entryList({QString::fromLatin1(kUpgradePrefix) + QLatin1Char('*')},
-                                             QDir::Dirs | QDir::NoDotAndDotDot)) {
+    for (const QString& name :
+         dir.entryList({QString::fromLatin1(kUpgradePrefix) + QLatin1Char('*')}, QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QString path = dir.filePath(name);
         const QJsonObject m = read_json(manifest_of(path));
         if (m.value(QStringLiteral("profile")).toString() == profile)
@@ -220,7 +219,8 @@ QVector<std::pair<QString, QString>> restorable_dbs(const QString& backup_dir, c
     for (const auto& v : read_json(manifest_of(backup_dir)).value(QStringLiteral("databases")).toArray()) {
         const QString rel = v.toObject().value(QStringLiteral("file")).toString();
         // Only users/<name>.db: never a path that climbs out of the folder.
-        if (!rel.startsWith(QLatin1String("users/")) || rel.contains(QLatin1String("..")) || rel.count(QLatin1Char('/')) != 1)
+        if (!rel.startsWith(QLatin1String("users/")) || rel.contains(QLatin1String("..")) ||
+            rel.count(QLatin1Char('/')) != 1)
             continue;
         out.append({QDir(backup_dir).filePath(QStringLiteral("data/") + rel), QDir(data_dir).filePath(rel)});
     }
@@ -326,14 +326,15 @@ Outcome upgrade(const Plan& plan) {
 
     // 1. The copy, before anything changes. ("from": the version that last
     // upgraded this data — none before 4.2.3 recorded it.)
-    const bool same_build = !plan.app_build.isEmpty() && stamp.value(QStringLiteral("build")).toString() == plan.app_build;
-    const QString from = same_build ? stamp.value(QStringLiteral("from")).toString()
-                                    : stamp.value(QStringLiteral("version")).toString();
-    out.backup_dir = unique_dir(QDir(plan.backup_root)
-                                    .filePath(QStringLiteral("%1%2-to-%3-%4%5")
-                                                  .arg(QString::fromLatin1(kUpgradePrefix),
-                                                       from.isEmpty() ? QStringLiteral("older") : from,
-                                                       plan.app_version, now_tag(), profile_suffix(plan.profile))));
+    const bool same_build =
+        !plan.app_build.isEmpty() && stamp.value(QStringLiteral("build")).toString() == plan.app_build;
+    const QString from =
+        same_build ? stamp.value(QStringLiteral("from")).toString() : stamp.value(QStringLiteral("version")).toString();
+    out.backup_dir = unique_dir(
+        QDir(plan.backup_root)
+            .filePath(QStringLiteral("%1%2-to-%3-%4%5")
+                          .arg(QString::fromLatin1(kUpgradePrefix), from.isEmpty() ? QStringLiteral("older") : from,
+                               plan.app_version, now_tag(), profile_suffix(plan.profile))));
     const auto give_up = [&out](const QString& why) {
         out.ok = false;
         out.problems << why;
@@ -358,7 +359,8 @@ Outcome upgrade(const Plan& plan) {
         if (const QString err = copy_db(src, dest); !err.isEmpty())
             return give_up(QStringLiteral("Could not back up %1 (%2), so your data was not upgraded.")
                                .arg(QDir::toNativeSeparators(src), err));
-        databases.append(QJsonObject{{QStringLiteral("file"), rel}, {QStringLiteral("version"), schema_version_of(dest)}});
+        databases.append(
+            QJsonObject{{QStringLiteral("file"), rel}, {QStringLiteral("version"), schema_version_of(dest)}});
     }
     const QString at = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
     if (!write_json(manifest_of(out.backup_dir), QJsonObject{{QStringLiteral("kind"), QStringLiteral("pre-upgrade")},
@@ -449,8 +451,9 @@ Outcome upgrade(const Plan& plan) {
         leave(d);
         const QString copy = QDir(out.backup_dir).filePath(QStringLiteral("data/") + data.relativeFilePath(d.path));
         const bool back = put_db(copy, d.path);
-        LOG_ERROR("DataUpgrade", QString("Upgrading %1 failed: %2 — %3")
-                                     .arg(d.path, failed, back ? "put back" : "COULD NOT BE PUT BACK"));
+        LOG_ERROR(
+            "DataUpgrade",
+            QString("Upgrading %1 failed: %2 — %3").arg(d.path, failed, back ? "put back" : "COULD NOT BE PUT BACK"));
         out.problems << (back ? QStringLiteral("The data of user \"%1\" could not be upgraded (%2). It was put back "
                                                "as it was.")
                                     .arg(name, failed)
@@ -509,14 +512,14 @@ QString restore_for_rollback(const Plan& plan) {
             return QStringLiteral("the backup is missing %1").arg(QDir::toNativeSeparators(from));
 
     // What they replace is moved, never deleted, to rolled-back-<time>/.
-    const QString aside = unique_dir(QDir(plan.backup_root)
-                                         .filePath(QStringLiteral("rolled-back-%1%2")
-                                                       .arg(now_tag(), profile_suffix(plan.profile))));
+    const QString aside =
+        unique_dir(QDir(plan.backup_root)
+                       .filePath(QStringLiteral("rolled-back-%1%2").arg(now_tag(), profile_suffix(plan.profile))));
     if (!make_private_dir(plan.backup_root, aside))
         return QStringLiteral("could not create %1").arg(QDir::toNativeSeparators(aside));
     const QDir data(plan.data_dir);
     QVector<std::pair<QString, QString>> moved; // (kept, original)
-    QStringList created;                         // put where nothing was
+    QStringList created;                        // put where nothing was
     const auto undo = [&]() {
         for (const QString& c : created)
             for (const char* side : {"", "-wal", "-shm"})
@@ -559,9 +562,9 @@ QString restore_for_rollback(const Plan& plan) {
     QFile::rename(stamp_path, QDir(aside).filePath(QString::fromLatin1(kStampFile)));
     const QString was = read_json(manifest_of(first)).value(QStringLiteral("from")).toString();
     if (!was.isEmpty())
-        write_json(stamp_path, QJsonObject{{QStringLiteral("version"), was},
-                                           {QStringLiteral("at"),
-                                            QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}});
+        write_json(stamp_path,
+                   QJsonObject{{QStringLiteral("version"), was},
+                               {QStringLiteral("at"), QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)}});
     LOG_INFO("DataUpgrade", QString("Rollback: the data is back as it was before %1; what it replaced is in %2")
                                 .arg(plan.app_build, aside));
     return {};

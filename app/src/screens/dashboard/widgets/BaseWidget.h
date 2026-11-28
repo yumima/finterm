@@ -101,10 +101,10 @@ class BaseWidget : public QFrame {
     QWidget* content_ = nullptr;
     QVBoxLayout* content_layout_ = nullptr;
     QWidget* error_page_ = nullptr;
-    QLabel* error_label_ = nullptr;   ///< the headline ("Couldn't load quotes")
-    QLabel* error_reason_ = nullptr;  ///< why
-    QLabel* error_action_ = nullptr;  ///< what to do
-    QLabel* error_detail_ = nullptr;  ///< the raw error, behind Details
+    QLabel* error_label_ = nullptr;  ///< the headline ("Couldn't load quotes")
+    QLabel* error_reason_ = nullptr; ///< why
+    QLabel* error_action_ = nullptr; ///< what to do
+    QLabel* error_detail_ = nullptr; ///< the raw error, behind Details
     QPushButton* error_retry_ = nullptr;
     QPushButton* error_details_btn_ = nullptr;
     QPushButton* refresh_btn_ = nullptr;

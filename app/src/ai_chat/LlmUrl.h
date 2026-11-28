@@ -51,8 +51,8 @@ template <typename Base>
 QJsonObject with_model_bases(QJsonObject config, const Base& base) {
     if (config.value(QLatin1String("provider")).isString() &&
         (config.contains(QLatin1String("base_url")) || config.contains(QLatin1String("model_id"))))
-        config[QLatin1String("base_url")] =
-            base(config.value(QLatin1String("provider")).toString(), config.value(QLatin1String("base_url")).toString());
+        config[QLatin1String("base_url")] = base(config.value(QLatin1String("provider")).toString(),
+                                                 config.value(QLatin1String("base_url")).toString());
     const QStringList keys = config.keys();
     for (const QString& k : keys) {
         const QJsonValue v = config.value(k);

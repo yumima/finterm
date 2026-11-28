@@ -1,8 +1,8 @@
 #include "screens/dashboard/widgets/TopMoversWidget.h"
-#include "screens/dashboard/canvas/SelectionLink.h"
 
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
+#include "screens/dashboard/canvas/SelectionLink.h"
 #include "screens/markets/MarketChartDialog.h"
 #include "ui/charts/InlineSparkline.h"
 #include "ui/formatting/NumberFormat.h"
@@ -26,9 +26,8 @@ TopMoversWidget::TopMoversWidget(QWidget* parent) : BaseWidget("TOP MOVERS", par
     connect(coalesce_, &QTimer::timeout, this, &TopMoversWidget::rebuild_from_cache);
 
     // A user refresh asks the hub to re-read the shared movers topic now.
-    connect(this, &BaseWidget::refresh_requested, this, [] {
-        datahub::DataHub::instance().request(services::MarketDataService::kMoversTopic, /*force=*/true);
-    });
+    connect(this, &BaseWidget::refresh_requested, this,
+            [] { datahub::DataHub::instance().request(services::MarketDataService::kMoversTopic, /*force=*/true); });
     live_ = new services::LiveQuoteFollower(this, [this](const services::QuoteData& q) {
         if (services::LiveQuoteFollower::merge_movers(cached_movers_, q))
             coalesce_->start();

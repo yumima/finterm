@@ -509,8 +509,7 @@ void NewsCommandBar::update_deviations(const QVector<QPair<QString, double>>& de
                      .arg(deviations[i].second >= 0 ? "+" : "")
                      .arg(deviations[i].second, 0, 'f', 1);
     intel_deviations_->setText(parts.join("  "));
-    intel_deviations_->setToolTip(
-        QStringLiteral("Standard deviations from each category's hourly volume"));
+    intel_deviations_->setToolTip(QStringLiteral("Standard deviations from each category's hourly volume"));
     intel_deviations_->show();
 }
 

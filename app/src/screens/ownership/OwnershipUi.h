@@ -81,16 +81,15 @@ class ColumnFiller : public QObject {
         // The header is Interactive: a column the reader sizes by hand is
         // theirs until the next refill (fill_width() after new data), and
         // resizing any other column re-balances the rest.
-        QObject::connect(t->horizontalHeader(), &QHeaderView::sectionResized, this,
-                         [this](int logical, int, int) {
-                             if (applying_)
-                                 return;
-                             if (const auto i = columns_.indexOf(logical); i >= 0) {
-                                 columns_.removeAt(i);
-                                 natural_.removeAt(i);
-                             }
-                             apply();
-                         });
+        QObject::connect(t->horizontalHeader(), &QHeaderView::sectionResized, this, [this](int logical, int, int) {
+            if (applying_)
+                return;
+            if (const auto i = columns_.indexOf(logical); i >= 0) {
+                columns_.removeAt(i);
+                natural_.removeAt(i);
+            }
+            apply();
+        });
     }
     void set(QList<int> columns, QList<int> natural) {
         columns_ = std::move(columns);

@@ -7,9 +7,9 @@
 #include "services/tts/TtsService.h"
 #include "services/video/LiveHlsProxy.h"
 #include "services/video/YtDlp.h"
-#include "ui/web/MediaWebProfile.h"
 #include "storage/repositories/SettingsRepository.h"
 #include "ui/theme/Theme.h"
+#include "ui/web/MediaWebProfile.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -479,8 +479,7 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : BaseWidget("LIVE TV / ST
         tts_muted_label_ = new QLabel(QString::fromUcs4(U"\U0001F507") + QStringLiteral(" MUTED"));
         tts_muted_label_->setFixedHeight(20);
         tts_muted_label_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-        tts_muted_label_->setToolTip(
-            QStringLiteral("Muted while read-aloud plays"));
+        tts_muted_label_->setToolTip(QStringLiteral("Muted while read-aloud plays"));
         tts_muted_label_->hide();
         cl->addWidget(tts_muted_label_);
         cl->addStretch(1);
@@ -715,8 +714,7 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : BaseWidget("LIVE TV / ST
     // controls_ (the muted cue), so it runs after the controls bar is built.
     auto& tts = finterm::services::TtsService::instance();
     connect(&tts, &finterm::services::TtsService::reading_changed, this, [this](bool reading) {
-        LOG_INFO("VideoPlayer",
-                 reading ? "read-aloud started — stream muted" : "read-aloud ended — stream unmuted");
+        LOG_INFO("VideoPlayer", reading ? "read-aloud started — stream muted" : "read-aloud ended — stream unmuted");
         apply_read_aloud_mute(reading);
     });
     apply_read_aloud_mute(tts.is_reading());
@@ -2229,8 +2227,9 @@ void VideoPlayerWidget::on_ytdlp_finished(int exit_code, QProcess::ExitStatus /*
         const QString hint =
             finterm::services::video::ytdlp_not_live(why) ? QString() : finterm::services::video::ytdlp_update_hint();
         // The cue whenever the tooltip has more than the line shows.
-        status_label_->setText(hint.isEmpty() && why.size() <= 90 ? QStringLiteral("yt-dlp: ") + why
-                                                                  : QStringLiteral("(hover for more) yt-dlp: ") + why.left(72));
+        status_label_->setText(hint.isEmpty() && why.size() <= 90
+                                   ? QStringLiteral("yt-dlp: ") + why
+                                   : QStringLiteral("(hover for more) yt-dlp: ") + why.left(72));
         status_label_->setToolTip(hint.isEmpty() ? why : why + QStringLiteral("\n\n") + hint);
         status_label_->show();
         LOG_ERROR("VideoPlayer", "yt-dlp failed: " + err.left(250));

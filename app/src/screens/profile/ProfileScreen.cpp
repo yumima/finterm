@@ -69,7 +69,6 @@ QWidget* ProfileScreen::make_data_row(const QString& label, QLabel*& value_out) 
     return row;
 }
 
-
 static QString button_ss() {
     return QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 10px;"
                    "font-size:12px;font-weight:700;font-family:'Consolas',monospace;}QPushButton:hover{color:%4;}")

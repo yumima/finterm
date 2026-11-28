@@ -2,8 +2,8 @@
 #include "screens/equity_research/EarningsCallWebPanel.h"
 
 #include "core/config/AppPaths.h"
-#include "ui/web/MediaWebProfile.h"
 #include "ui/theme/Theme.h"
+#include "ui/web/MediaWebProfile.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>

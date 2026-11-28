@@ -31,11 +31,11 @@
 namespace finterm::macro_releases {
 
 enum class Transform {
-    PctMoM,   ///< (x_t / x_{t-1} - 1) · 100, "0.3%"
-    PctYoY,   ///< vs 12 observations earlier (monthly), "2.9%"
-    DiffK,    ///< x_t - x_{t-1}, series already in thousands, "119K"
-    LevelPct, ///< the value is a percent, "4.4%"
-    LevelK,   ///< persons → thousands, "227K"
+    PctMoM,      ///< (x_t / x_{t-1} - 1) · 100, "0.3%"
+    PctYoY,      ///< vs 12 observations earlier (monthly), "2.9%"
+    DiffK,       ///< x_t - x_{t-1}, series already in thousands, "119K"
+    LevelPct,    ///< the value is a percent, "4.4%"
+    LevelK,      ///< persons → thousands, "227K"
     LevelMFromK, ///< series in thousands → millions, "7.67M"
 };
 
@@ -57,23 +57,23 @@ inline std::optional<SeriesSpec> spec_for(const QString& ff_title) {
     const bool mm = has("m/m"), yy = has("y/y");
     if (has("cpi") && !has("median") && !has("trimmed")) {
         if (has("core"))
-            return mm ? SeriesSpec{"CPILFESL", Transform::PctMoM}
-                 : yy ? std::optional<SeriesSpec>(SeriesSpec{"CPILFENS", Transform::PctYoY})
-                      : std::nullopt;
-        return mm ? SeriesSpec{"CPIAUCSL", Transform::PctMoM}
-             : yy ? std::optional<SeriesSpec>(SeriesSpec{"CPIAUCNS", Transform::PctYoY})
-                  : std::nullopt;
+            return mm   ? SeriesSpec{"CPILFESL", Transform::PctMoM}
+                   : yy ? std::optional<SeriesSpec>(SeriesSpec{"CPILFENS", Transform::PctYoY})
+                        : std::nullopt;
+        return mm   ? SeriesSpec{"CPIAUCSL", Transform::PctMoM}
+               : yy ? std::optional<SeriesSpec>(SeriesSpec{"CPIAUCNS", Transform::PctYoY})
+                    : std::nullopt;
     }
     if (has("ppi") && mm)
         return has("core") ? SeriesSpec{"PPIFES", Transform::PctMoM} : SeriesSpec{"PPIFIS", Transform::PctMoM};
     if (has("pce price index")) {
         if (has("core"))
-            return mm ? SeriesSpec{"PCEPILFE", Transform::PctMoM}
-                 : yy ? std::optional<SeriesSpec>(SeriesSpec{"PCEPILFE", Transform::PctYoY})
-                      : std::nullopt;
-        return mm ? SeriesSpec{"PCEPI", Transform::PctMoM}
-             : yy ? std::optional<SeriesSpec>(SeriesSpec{"PCEPI", Transform::PctYoY})
-                  : std::nullopt;
+            return mm   ? SeriesSpec{"PCEPILFE", Transform::PctMoM}
+                   : yy ? std::optional<SeriesSpec>(SeriesSpec{"PCEPILFE", Transform::PctYoY})
+                        : std::nullopt;
+        return mm   ? SeriesSpec{"PCEPI", Transform::PctMoM}
+               : yy ? std::optional<SeriesSpec>(SeriesSpec{"PCEPI", Transform::PctYoY})
+                    : std::nullopt;
     }
     if (has("non-farm employment change") || has("nonfarm payrolls"))
         return SeriesSpec{"PAYEMS", Transform::DiffK};
@@ -127,19 +127,19 @@ inline QVector<Obs> parse_fred_observations(const QJsonArray& arr) {
 /// the earliest acceptable Saturday; see is_expected).
 inline QDate expected_period(const SeriesSpec& s, const QDate& release_day) {
     switch (s.freq) {
-    case Frequency::Monthly: {
-        const QDate m(release_day.year(), release_day.month(), 1);
-        return m.addMonths(-s.lag_months);
-    }
-    case Frequency::Quarterly: {
-        // The latest quarter-END month strictly before the release month.
-        QDate p = QDate(release_day.year(), release_day.month(), 1).addMonths(-1);
-        while (p.month() % 3 != 0)
-            p = p.addMonths(-1);
-        return p.addMonths(-2);
-    }
-    case Frequency::Weekly:
-        return release_day.addDays(-7);
+        case Frequency::Monthly: {
+            const QDate m(release_day.year(), release_day.month(), 1);
+            return m.addMonths(-s.lag_months);
+        }
+        case Frequency::Quarterly: {
+            // The latest quarter-END month strictly before the release month.
+            QDate p = QDate(release_day.year(), release_day.month(), 1).addMonths(-1);
+            while (p.month() % 3 != 0)
+                p = p.addMonths(-1);
+            return p.addMonths(-2);
+        }
+        case Frequency::Weekly:
+            return release_day.addDays(-7);
     }
     return {};
 }
@@ -156,20 +156,20 @@ inline QString format_value(Transform t, double v) {
     if (!std::isfinite(v))
         return {};
     switch (t) {
-    case Transform::PctMoM:
-    case Transform::PctYoY:
-    case Transform::LevelPct: {
-        QString s = QString::number(v, 'f', 1);
-        if (s == QLatin1String("-0.0"))
-            s = QStringLiteral("0.0");
-        return s + QLatin1Char('%');
-    }
-    case Transform::DiffK:
-        return QString::number(std::lround(v)) + QLatin1Char('K');
-    case Transform::LevelK:
-        return QString::number(std::lround(v / 1000.0)) + QLatin1Char('K');
-    case Transform::LevelMFromK:
-        return QString::number(v / 1000.0, 'f', 2) + QLatin1Char('M');
+        case Transform::PctMoM:
+        case Transform::PctYoY:
+        case Transform::LevelPct: {
+            QString s = QString::number(v, 'f', 1);
+            if (s == QLatin1String("-0.0"))
+                s = QStringLiteral("0.0");
+            return s + QLatin1Char('%');
+        }
+        case Transform::DiffK:
+            return QString::number(std::lround(v)) + QLatin1Char('K');
+        case Transform::LevelK:
+            return QString::number(std::lround(v / 1000.0)) + QLatin1Char('K');
+        case Transform::LevelMFromK:
+            return QString::number(v / 1000.0, 'f', 2) + QLatin1Char('M');
     }
     return {};
 }
@@ -184,30 +184,30 @@ inline double value_at(const QVector<Obs>& obs, int i, Transform t) {
     // would otherwise turn a two-month change into a "m/m".
     const bool prev_is_last_month = i >= 1 && obs[i - 1].date == obs[i].date.addMonths(-1);
     switch (t) {
-    case Transform::PctMoM:
-        return prev_is_last_month && obs[i - 1].value != 0.0 ? (obs[i].value / obs[i - 1].value - 1.0) * 100.0
-                                                             : NAN;
-    case Transform::PctYoY: {
-        // 12 observations back must be the same month a year earlier — a gap
-        // in the series would otherwise compare against the wrong month.
-        if (i < 12 || obs[i - 12].date != obs[i].date.addYears(-1) || obs[i - 12].value == 0.0)
-            return NAN;
-        return (obs[i].value / obs[i - 12].value - 1.0) * 100.0;
-    }
-    case Transform::DiffK:
-        return prev_is_last_month ? obs[i].value - obs[i - 1].value : NAN;
-    case Transform::LevelPct:
-    case Transform::LevelK:
-    case Transform::LevelMFromK:
-        return obs[i].value;
+        case Transform::PctMoM:
+            return prev_is_last_month && obs[i - 1].value != 0.0 ? (obs[i].value / obs[i - 1].value - 1.0) * 100.0
+                                                                 : NAN;
+        case Transform::PctYoY: {
+            // 12 observations back must be the same month a year earlier — a gap
+            // in the series would otherwise compare against the wrong month.
+            if (i < 12 || obs[i - 12].date != obs[i].date.addYears(-1) || obs[i - 12].value == 0.0)
+                return NAN;
+            return (obs[i].value / obs[i - 12].value - 1.0) * 100.0;
+        }
+        case Transform::DiffK:
+            return prev_is_last_month ? obs[i].value - obs[i - 1].value : NAN;
+        case Transform::LevelPct:
+        case Transform::LevelK:
+        case Transform::LevelMFromK:
+            return obs[i].value;
     }
     return NAN;
 }
 
 struct Printed {
-    QString actual;  ///< empty when FRED has not posted this release's period yet
-    QString prior;   ///< FRED's current (revised) value for the period before
-    QDate period;    ///< the observation the actual is for (invalid when absent)
+    QString actual; ///< empty when FRED has not posted this release's period yet
+    QString prior;  ///< FRED's current (revised) value for the period before
+    QDate period;   ///< the observation the actual is for (invalid when absent)
 };
 
 /// Actual and prior for a release that came out on `release_day` (ET date).
@@ -231,12 +231,12 @@ inline QString period_label(const SeriesSpec& s, const QDate& d) {
         return {};
     const QLocale en(QLocale::English);
     switch (s.freq) {
-    case Frequency::Monthly:
-        return en.toString(d, QStringLiteral("MMM yyyy"));
-    case Frequency::Quarterly:
-        return QStringLiteral("Q%1 %2").arg((d.month() - 1) / 3 + 1).arg(d.year());
-    case Frequency::Weekly:
-        return QStringLiteral("w/e ") + en.toString(d, QStringLiteral("MMM d"));
+        case Frequency::Monthly:
+            return en.toString(d, QStringLiteral("MMM yyyy"));
+        case Frequency::Quarterly:
+            return QStringLiteral("Q%1 %2").arg((d.month() - 1) / 3 + 1).arg(d.year());
+        case Frequency::Weekly:
+            return QStringLiteral("w/e ") + en.toString(d, QStringLiteral("MMM d"));
     }
     return {};
 }

@@ -26,9 +26,9 @@ constexpr qint64 kIndexMaxAgeSecs = 6 * 60 * 60;
 constexpr int kBatch = 25;
 constexpr int kBatchTimeoutMs = 240'000; // 25 pages at one a second, plus slow answers
 constexpr int kOneTimeoutMs = 60'000;
-constexpr int kMaxBackground = 200;     // queued at once
-constexpr qint64 kReaskMs = 12LL * 3600 * 1000; // the script's page TTL
-constexpr qint64 kFailCoolMs = 10LL * 60 * 1000; // background, after no answer
+constexpr int kMaxBackground = 200;               // queued at once
+constexpr qint64 kReaskMs = 12LL * 3600 * 1000;   // the script's page TTL
+constexpr qint64 kFailCoolMs = 10LL * 60 * 1000;  // background, after no answer
 constexpr qint64 kFailRetryClickMs = 60LL * 1000; // a click, after no answer
 // Follows the script's SCHEMA_V: a record parsed by an older script is not
 // hydrated (2: IPO / acquisition dates as ISO).
@@ -235,9 +235,9 @@ void ClarityService::hydrate() {
         raw_companies_.insert(it.key(), o);
         companies_.insert(it.key(), parse_company(o));
     }
-    LOG_INFO("Clarity", QString("cache: %1 companies, index %2")
-                            .arg(companies_.size())
-                            .arg(index_.valid() ? "present" : "absent"));
+    LOG_INFO(
+        "Clarity",
+        QString("cache: %1 companies, index %2").arg(companies_.size()).arg(index_.valid() ? "present" : "absent"));
     notify();
 }
 

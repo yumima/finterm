@@ -860,9 +860,9 @@ void PortfolioHeatmap::update_aft_status() {
             break;
     }
     const QDateTime at = ext.last_answer();
-    set_aft_status(!any                ? QStringLiteral("no extended-hours quotes")
-                   : at.isValid()      ? QString("yfinance · %1").arg(at.toString("HH:mm:ss"))
-                                       : QStringLiteral("last known"),
+    set_aft_status(!any           ? QStringLiteral("no extended-hours quotes")
+                   : at.isValid() ? QString("yfinance · %1").arg(at.toString("HH:mm:ss"))
+                                  : QStringLiteral("last known"),
                    ui::colors::TEXT_SECONDARY());
 }
 

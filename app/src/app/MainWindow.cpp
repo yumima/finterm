@@ -1,15 +1,12 @@
 #include "app/MainWindow.h"
 
-#include "core/config/AppIdentity.h"
-
-#include "ui/navigation/Perspectives.h"
-
 #include "ai_chat/AiChatBubble.h"
 #include "ai_chat/ElicitPrompter.h"
 #include "app/DockScreenRouter.h"
 #include "auth/AuthManager.h"
 #include "auth/InactivityGuard.h"
 #include "auth/PinManager.h"
+#include "core/config/AppIdentity.h"
 #include "core/config/ProfileManager.h"
 #include "core/events/EventBus.h"
 #include "core/keys/KeyConfigManager.h"
@@ -28,8 +25,8 @@
 #include "screens/alt_investments/AltInvestmentsScreen.h"
 #include "screens/asia_markets/AsiaMarketsScreen.h"
 #include "screens/auth/LockScreen.h"
-#include "screens/auth/RecoveryKeyDialog.h"
 #include "screens/auth/LoginScreen.h"
+#include "screens/auth/RecoveryKeyDialog.h"
 #include "screens/auth/RegisterScreen.h"
 #include "screens/backtesting/BacktestingScreen.h"
 #include "screens/code_editor/CodeEditorScreen.h"
@@ -83,6 +80,7 @@
 #include "ui/navigation/DockStatusBar.h"
 #include "ui/navigation/DockToolBar.h"
 #include "ui/navigation/FKeyBar.h"
+#include "ui/navigation/Perspectives.h"
 #include "ui/navigation/StatusBar.h"
 #include "ui/navigation/ToolBar.h"
 #include "ui/pushpins/PushpinBar.h"
@@ -341,7 +339,6 @@ MainWindow::MainWindow(int window_id, QWidget* parent) : QMainWindow(parent), wi
     // The tab bar shows the TAB the user is on — not the pane in front: ER
     // opened beside Portfolio leaves PORTFOLIO lit (see primary_changed).
     connect(dock_router_, &DockScreenRouter::primary_changed, tab_bar_, &ui::TabBar::set_active);
-
 
     connect(this, &QObject::destroyed, this, [this]() { WorkspaceManager::instance().remove_window(this); });
 

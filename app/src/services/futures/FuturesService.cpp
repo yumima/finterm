@@ -61,8 +61,7 @@ void fetch_curve_history(const QStringList& contract_symbols, QObject* ctx,
                          std::function<void(bool, QVector<PastCurve>, QString)> cb) {
     QPointer<QObject> guard(ctx);
     python::PythonWorker::instance().submit(
-        QStringLiteral("futures_curve_history"),
-        QJsonObject{{"symbols", QJsonArray::fromStringList(contract_symbols)}},
+        QStringLiteral("futures_curve_history"), QJsonObject{{"symbols", QJsonArray::fromStringList(contract_symbols)}},
         [guard, cb](bool ok, QJsonObject result, QString err) {
             if (!guard)
                 return;
@@ -116,7 +115,8 @@ void fetch_cot(const QString& cftc_code, QObject* ctx, std::function<void(bool, 
             const QJsonObject o = QJsonDocument::fromJson(python::extract_json(res.output).toUtf8()).object();
             if (o.contains(QStringLiteral("error")) || o.isEmpty()) {
                 if (guard)
-                    cb(false, {}, o.value(QStringLiteral("error")).toString(QStringLiteral("unreadable reply")).left(160));
+                    cb(false, {},
+                       o.value(QStringLiteral("error")).toString(QStringLiteral("unreadable reply")).left(160));
                 return;
             }
             CotReport rep = parse_cot(o);
