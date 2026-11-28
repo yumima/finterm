@@ -39,7 +39,10 @@ PythonSetupIndicator::PythonSetupIndicator(QWidget* parent) : QWidget(parent) {
         label_->setToolTip(kTip + QStringLiteral("\n\nNow: ") + p.message);
         show();
     });
-    connect(&mgr, &PythonSetupManager::setup_complete, this, [this](bool, const QString&) { hide(); });
+    // Connected after the manager's own handler, so is_running() already
+    // counts this run as done: a second run still going keeps it shown.
+    connect(&mgr, &PythonSetupManager::setup_complete, this,
+            [this](bool, const QString&) { setVisible(PythonSetupManager::instance().is_running()); });
 
     connect(&ThemeManager::instance(), &ThemeManager::theme_changed, this,
             [this](const ThemeTokens&) { refresh_theme(); });

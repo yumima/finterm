@@ -42,7 +42,10 @@ PythonSetupManager& PythonSetupManager::instance() {
 
 PythonSetupManager::PythonSetupManager(QObject* parent) : QObject(parent) {
     // Every run_setup() path ends in setup_complete (success or fail()).
-    connect(this, &PythonSetupManager::setup_complete, this, [this](bool, const QString&) { running_ = false; });
+    connect(this, &PythonSetupManager::setup_complete, this, [this](bool, const QString&) {
+        if (runs_.load() > 0)
+            --runs_;
+    });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -460,7 +463,7 @@ SetupStatus PythonSetupManager::check_status() const {
 
 void PythonSetupManager::run_setup() {
     LOG_INFO("PythonSetup", "=== run_setup START ===");
-    running_ = true;
+    ++runs_;
     QPointer<PythonSetupManager> self = this;
 
     (void)QtConcurrent::run([self]() {
@@ -485,6 +488,21 @@ void PythonSetupManager::run_setup() {
 
         LOG_INFO("PythonSetup", "run_setup: calling check_status...");
         auto status = self->check_status();
+        // Cleared when this run's venv-numpy2 step is over — or the run ends
+        // before it (every early return goes through here).
+        const bool numpy2_due = !status.venv_numpy2_ready;
+        if (numpy2_due)
+            ++self->numpy2_runs_;
+        struct Numpy2Done {
+            QPointer<PythonSetupManager> m;
+            bool armed;
+            void release() {
+                if (armed && m)
+                    --m->numpy2_runs_;
+                armed = false;
+            }
+            ~Numpy2Done() { release(); }
+        } numpy2_done{self, numpy2_due};
         LOG_INFO("PythonSetup", QString("run_setup: status — uv=%1 py=%2 venv1_ready=%3 venv2_ready=%4")
                                     .arg(status.uv_installed ? "YES" : "NO")
                                     .arg(status.python_installed ? "YES" : "NO")
@@ -596,6 +614,7 @@ void PythonSetupManager::run_setup() {
             pf1.waitForFinished();
         if (need_pkg2)
             pf2.waitForFinished();
+        numpy2_done.release(); // venv-numpy2 has what it will get from this run
 
         if (!p1_ok || !p2_ok) {
             fail("Package installation failed");
