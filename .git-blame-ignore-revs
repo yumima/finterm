@@ -1,2 +1,5 @@
 # clang-format 18 over app/src (mechanical)
 4823e51f8910c3261f383613957399bf7d1aed4e
+
+# clang-format 18 over app/src again (mechanical, lint before 4.2.4)
+23837f0a00490d23e1b67f6ee9e9d0e3ad60096d
