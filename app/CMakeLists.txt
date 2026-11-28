@@ -2776,8 +2776,10 @@ if(FINTERM_BUILD_INSTALLER)
     # The Finished page offers "Run finterm now" (checked): without it the
     # wizard just closed, and people went looking for the program. The
     # wizard only — a command-line install (CI, UpdateExisting=true) runs
-    # nothing, and the in-app updater doesn't use the installer at all.
-    # Same binaries as the shortcuts installscript.qs creates.
+    # nothing. The in-app updater mostly replaces the files itself; when it
+    # can't (UpdateService: not in place) it opens this wizard, and the box
+    # starts the new version once it's in. Same binaries as the shortcuts
+    # installscript.qs creates.
     if(WIN32)
         set(CPACK_IFW_PACKAGE_RUN_PROGRAM "@TargetDir@/finterm.exe")
     elseif(NOT APPLE)

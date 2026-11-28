@@ -61,8 +61,14 @@ class PythonSetupManager : public QObject {
 
     /// True from run_setup() until its setup_complete — while packages are
     /// still going in (a first run, or an update's package sync) and what
-    /// they provide (yt-dlp, …) may not be there yet. Any thread.
-    bool is_running() const { return running_.load(); }
+    /// they provide (yt-dlp, …) may not be there yet. Counts runs, so a
+    /// second run_setup() keeps it true until both are done. Any thread.
+    bool is_running() const { return runs_.load() > 0; }
+
+    /// True while a run is installing venv-numpy2's packages (yt-dlp's
+    /// venv) or is about to: what it installs isn't missing, it's on its way.
+    /// False for a run that leaves venv-numpy2 alone. Any thread.
+    bool installing_numpy2() const { return numpy2_runs_.load() > 0; }
 
     /// Get the install directory (the data root, AppPaths::root)
     QString install_dir() const;
@@ -131,7 +137,8 @@ class PythonSetupManager : public QObject {
     static constexpr const char* kPythonVersion = "3.12.7";
     static constexpr const char* kUvVersion = "0.7.12"; // with its hashes: download_uv()
 
-    std::atomic<bool> running_{false};
+    std::atomic<int> runs_{0};        ///< run_setup() calls not yet complete
+    std::atomic<int> numpy2_runs_{0}; ///< those still to install venv-numpy2
 
     mutable QMutex failed_mutex_; // both venvs install in parallel
     QStringList failed_packages_;

@@ -52,7 +52,7 @@ inline QString ytdlp_program() {
 /// minutes), and "Install Missing" then sent people to fix what was
 /// already being fixed.
 inline QString ytdlp_missing_message() {
-    if (finterm::python::PythonSetupManager::instance().is_running())
+    if (finterm::python::PythonSetupManager::instance().installing_numpy2())
         return QStringLiteral("yt-dlp is still being installed (Python setup is running) — try again in a few "
                               "minutes.");
     return QStringLiteral("yt-dlp is missing: Settings › Python Env › Install Missing adds it (or install yt-dlp on "
