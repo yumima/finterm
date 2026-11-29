@@ -94,6 +94,7 @@ function stubs(o) {
                     return ["", 0];
                 }
                 if (/Get-ChildItem -LiteralPath/.test(line)) return ["", o.targetHasFiles ? 1 : 0];
+                if (/Get-Process/.test(line) && /StartsWith\(\$root/.test(line)) return ["", o.runtimeInUse ? 1 : 0];
                 if (/purge/.test(line) && o.purgeFails) return ["", 101];
                 if (/purge/.test(line)) {
                     const gone = installs.filter(d => norm(line).includes(d));
@@ -264,7 +265,8 @@ c0 = install({ cli: true, installs: [], stranded: [PU] });
 check("command line, no UpdateExisting, a stranded copy: the install stops, says so",
       c0.stopped && /Rename it back/.test(c0.threw || ""));
 // Commands other than the Apps-list lookup (which only reads).
-const changes = s => s.commands.filter(c => !/CurrentVersion\\Uninstall/.test(c)).length;
+// What changed something (the Apps lookup and the running-process check only read).
+const changes = s => s.commands.filter(c => !/CurrentVersion\\Uninstall/.test(c) && !/Get-Process/.test(c)).length;
 
 // An install in a folder of its own, known from the Apps list.
 const D = "D:/Börse & Co/finterm"; // non-ASCII and a space survive the console
@@ -418,6 +420,9 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
           !rmdir(st, "finterm/venv-numpy1"));
     st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
     check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, runtimeInUse: true });
+    check("something runs from the data folder (the Python daemon): the Python tools stay",
+          !rmdir(st, "finterm/venv-numpy1"));
 }
 
 console.log(failures + " failure(s)");

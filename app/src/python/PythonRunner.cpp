@@ -153,10 +153,15 @@ QString PythonRunner::work_dir(WorkDir which) {
 }
 
 /// Which of finterm's venvs `python` is ("venv-numpy1" / "venv-numpy2"), or "".
+/// By the path as written: each venv's bin/python3 is a link to the same
+/// interpreter, so the resolved file would match both.
 static QString venv_of(const QString& python) {
+    if (python.isEmpty())
+        return {};
+    const QString mine = QDir::cleanPath(QFileInfo(python).absoluteFilePath());
     auto& setup = PythonSetupManager::instance();
     for (const QString& v : {QStringLiteral("venv-numpy2"), QStringLiteral("venv-numpy1")})
-        if (!python.isEmpty() && QFileInfo(python) == QFileInfo(setup.python_path(v)))
+        if (mine == QDir::cleanPath(QFileInfo(setup.python_path(v)).absoluteFilePath()))
             return v;
     return {};
 }
@@ -444,7 +449,7 @@ QProcess* PythonRunner::new_process(const QString& venv, const QStringList& args
     // would hide the library ("edgar" once did, for every SEC tool).
     // The OpenMP of the venv this process runs (macOS; see build_python_env).
     QProcessEnvironment venv_env = env;
-    PythonSetupManager::instance().openmp_environment(venv_env, venv_of(python_exe));
+    PythonSetupManager::instance().openmp_environment(venv_env, python_exe == venv_py ? venv : venv_of(python_exe));
     proc->setProcessEnvironment(venv_env);
     proc->setWorkingDirectory(work_dir(dir));
 

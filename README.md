@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`62f29d454`](https://github.com/yumima/finterm/commit/62f29d454) Docs: every Mac, the short Windows wizard, Open Anyway first, fuse3, 8 GB, uninstall in the app
 - [`e7be77930`](https://github.com/yumima/finterm/commit/e7be77930) Uninstall: in the app on Linux and macOS; the Python tools always go, the data when asked
 - [`42a458212`](https://github.com/yumima/finterm/commit/42a458212) macOS: xgboost and lightgbm load without Homebrew; locks checked on Windows
 - [`b38711d2c`](https://github.com/yumima/finterm/commit/b38711d2c) Linux/macOS install review fixes: the splash painted, the Trash after the hand-over

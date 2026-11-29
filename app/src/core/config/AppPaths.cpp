@@ -48,7 +48,7 @@ const char* const kDbLockNames[] = {"fincept.db.lock", "finterm.db.lock"};
 
 // True when any profile under `root` has a live instance: renaming a folder
 // out from under a running app splits its SQLite journals from the databases.
-bool root_in_use(const QString& root) {
+bool any_instance_in(const QString& root) {
     QStringList profile_roots{root};
     const QDir profiles(root + "/profiles");
     for (const QString& name : profiles.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
@@ -198,7 +198,7 @@ bool move_legacy_root() {
             return true;
     }
     if (QFileInfo(old).isDir()) {
-        if (root_in_use(old)) {
+        if (any_instance_in(old)) {
             say(QString("data: %1 is in use by a running instance — it moves on a later launch").arg(old));
             return false;
         }
@@ -257,6 +257,10 @@ bool AppPaths::migrate_root() {
     const bool ok = move_legacy_root();
     g_root = resolve_root();
     return ok;
+}
+
+bool AppPaths::root_in_use(const QString& root) {
+    return any_instance_in(root);
 }
 
 bool AppPaths::data_dir_in_use(const QString& data_dir) {

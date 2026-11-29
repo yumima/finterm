@@ -49,6 +49,11 @@ class AppPaths {
     /// lock differently) holds the database lock in `data_dir`.
     static bool data_dir_in_use(const QString& data_dir);
 
+    /// Whether anything of finterm runs on `root`: any profile's database
+    /// lock held, and (Linux) a process running from it — the Python daemon
+    /// and other children of an instance (their interpreter is in its venvs).
+    static bool root_in_use(const QString& root);
+
     /// <profile>/user — everything personal; nothing else is.
     static QString user();
 

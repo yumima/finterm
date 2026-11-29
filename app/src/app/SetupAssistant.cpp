@@ -118,19 +118,11 @@ void eject_disk_image_later(const QString& package) {
 #endif
 }
 
-/// A finterm instance holds a profile's data (the lock its database keeps).
+/// Anything of finterm runs on its data: a profile's database lock, or (Linux)
+/// a process running from the data folder — the Python daemon and other
+/// children of an instance.
 bool data_in_use() {
-    auto& pm = ProfileManager::instance();
-    QStringList names = pm.list_profiles();
-    if (!names.contains(QStringLiteral("default")))
-        names << QStringLiteral("default");
-    for (const QString& name : std::as_const(names)) {
-        const QString profile = pm.profile_root_for(name);
-        for (const QString& dir : {profile + QStringLiteral("/user/data"), profile + QStringLiteral("/data")})
-            if (QFileInfo::exists(dir) && AppPaths::data_dir_in_use(dir))
-                return true;
-    }
-    return false;
+    return AppPaths::root_in_use(AppPaths::root());
 }
 
 QString ai_chat_engine_program() {
@@ -178,12 +170,20 @@ QStringList remove_all_data(bool* ok) {
             done << QStringLiteral("could not remove ") + QDir::toNativeSeparators(dir);
         }
     }
-    QSettings settings(AppIdentity::kOrg, AppIdentity::kApp);
-    const QString file = settings.fileName();
-    settings.clear();
-    settings.sync();
-    if (QFileInfo(file).isFile())
-        QFile::remove(file);
+    // The settings, the keyring's file fallback (no Secret Service) and an
+    // older build's stores of both.
+    const std::pair<const char*, const char*> stores[] = {
+        {AppIdentity::kOrg, AppIdentity::kApp},             {AppIdentity::kOrg, AppIdentity::kAppSecure},
+        {AppIdentity::kOrgLegacy, AppIdentity::kAppLegacy}, {AppIdentity::kOrgLegacy, AppIdentity::kAppSecureLegacy},
+        {AppIdentity::kOrgLegacy, AppIdentity::kAppSecure}};
+    for (const auto& [org, app] : stores) {
+        QSettings settings(QString::fromLatin1(org), QString::fromLatin1(app));
+        const QString file = settings.fileName();
+        settings.clear();
+        settings.sync();
+        if (QFileInfo(file).isFile())
+            QFile::remove(file);
+    }
     done << QStringLiteral("removed the settings");
     return done;
 }
@@ -402,38 +402,50 @@ int handle_command_line() {
         const bool notify = args.contains(QStringLiteral("--notify"));
         const QString root = AppPaths::root();
         install::Result r;
+        bool data_removed = false;
+        const auto failed = [&r](const QStringList& lines) {
+            const QStringList bad = lines.filter(QStringLiteral("could not"));
+            if (bad.isEmpty())
+                return;
+            r.ok = false;
+            r.error += (r.error.isEmpty() ? QString() : QStringLiteral("; ")) + bad.join(QStringLiteral("; "));
+        };
         if (data_in_use()) {
             // (The in-app uninstall waited for its own window: --wait-for-pid.)
             r.error = QStringLiteral("finterm is running — quit it (every window and profile), then uninstall again");
         } else {
             r = install::uninstall(install::current_env());
-            bool runtime_ok = true;
-            r.done << install::remove_runtime(root, &runtime_ok);
-            if (!runtime_ok) {
-                r.ok = false;
-                r.error = r.done.filter(QStringLiteral("could not")).join(QStringLiteral("; "));
-            }
-            if (remove_hearth) {
-                bool ok = true;
-                r.done << remove_engine(&ok);
-                r.ok = r.ok && ok;
-            }
-            if (!remove_data)
-                log_install(r); // (into the data folder: not when that goes)
-            if (remove_data && r.ok) {
-                bool ok = true;
-                r.done << remove_all_data(&ok);
-                r.ok = ok;
-                if (!ok)
-                    r.error = r.done.filter(QStringLiteral("could not")).join(QStringLiteral("; "));
+            // The rest only once the program is gone: an install left in place
+            // keeps the Python tools it runs on.
+            if (r.ok) {
+                bool runtime_ok = true;
+                const QStringList runtime = install::remove_runtime(root, &runtime_ok);
+                r.done << runtime;
+                failed(runtime);
+                if (remove_hearth) {
+                    bool ok = true;
+                    const QStringList engine = remove_engine(&ok);
+                    r.done << engine;
+                    failed(engine);
+                }
+                // The data, when asked — whatever came of hearth, which is its own app.
+                if (remove_data && runtime_ok) {
+                    bool ok = true;
+                    const QStringList data = remove_all_data(&ok);
+                    r.done << data;
+                    failed(data);
+                    data_removed = ok;
+                }
             }
         }
+        if (!data_removed)
+            log_install(r); // (into the data folder: not when that is gone)
         QJsonObject o = report(r, "uninstall");
-        if (!remove_data)
+        if (!data_removed)
             o[QStringLiteral("data_kept")] = QDir::toNativeSeparators(root);
         print_json(o);
         if (notify)
-            tell_uninstalled(r, remove_data, root);
+            tell_uninstalled(r, data_removed, root);
         return r.ok ? 0 : 1;
     }
     return -1;
