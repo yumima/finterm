@@ -73,6 +73,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
@@ -249,22 +250,29 @@ int main(int argc, char* argv[]) {
     // window that started this one is gone, and this one's first window
     // takes a few seconds. Until it shows (20 s at most), say so.
     if (QCoreApplication::arguments().contains(QStringLiteral("--wait-for-pid"))) {
+        // (Not on top of everything: a question asked at start, the next
+        // window, comes up over it.)
         auto* starting = new QLabel(QStringLiteral("Starting finterm…"));
-        starting->setWindowFlags(Qt::SplashScreen | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+        starting->setWindowFlags(Qt::SplashScreen | Qt::FramelessWindowHint);
         starting->setAttribute(Qt::WA_DeleteOnClose);
         starting->setAlignment(Qt::AlignCenter);
         starting->setStyleSheet(QStringLiteral("QLabel { background: #1c1917; color: #f5f5f4; font-size: 15px; "
                                                "padding: 22px 40px; border: 1px solid #44403c; }"));
         starting->adjustSize();
         starting->show();
+        // Painted now: until the event loop runs (the main window's start,
+        // seconds away) nothing else would draw it.
+        starting->repaint();
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
         QPointer<QLabel> guard(starting);
         auto* watch = new QTimer(&app);
         auto* shown_at = new QElapsedTimer;
         shown_at->start();
         QObject::connect(watch, &QTimer::timeout, &app, [guard, watch, shown_at]() {
             bool other = false;
+            // Any window of finterm's shown — minimised too.
             for (QWidget* w : QApplication::topLevelWidgets())
-                other = other || (w != guard.data() && w->isVisible() && !w->isMinimized() &&
+                other = other || (w != guard.data() && w->isVisible() &&
                                   (w->windowType() == Qt::Window || w->windowType() == Qt::Dialog));
             if (other || shown_at->elapsed() > 20'000) {
                 if (guard)

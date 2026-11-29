@@ -560,12 +560,15 @@ class TestInstall : public QObject {
         QCOMPARE(left, QStringList{"finterm.desktop"});
     }
 
-    void dont_ask_is_per_file() {
+    void an_old_dont_ask_mark_no_longer_hides_the_offer() {
+        // "Don't ask again" (until 4.2.4) can't be undone any more: its mark
+        // is cleared, and the offer comes.
+        QSettings s(finterm::AppIdentity::kOrg, finterm::AppIdentity::kApp);
+        s.setValue(QStringLiteral("setup/dont_ask"), QStringList{env_.package});
+        s.sync();
         QVERIFY(install::should_offer(env_, install::state(env_)));
-        install::set_dont_ask(env_.package);
-        QVERIFY(!install::should_offer(env_, install::state(env_)));
-        env_.package = write_package(QFileInfo(env_.package).absolutePath() + "/another.run", "4.2.3");
-        QVERIFY(install::should_offer(env_, install::state(env_)));
+        s.sync();
+        QVERIFY(!s.contains(QStringLiteral("setup/dont_ask")));
     }
 
   private:

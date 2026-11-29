@@ -961,6 +961,12 @@ jobs:
             command -v zsyncmake >/dev/null 2>&1 && \
               zsyncmake "build/${OUTPUT}" -o "build/${OUTPUT}.zsync" || true
           fi
+          # Images from 4.2.4 and before look for "-setup.run.zsync" (their
+          # embedded update information): the same file under that name too
+          # (its URL line names the AppImage, beside it in the release).
+          if [ -f "build/${OUTPUT}.zsync" ]; then
+            cp "build/${OUTPUT}.zsync" "build/finterm-${VERSION}-linux-x64-setup.run.zsync"
+          fi
 
       # ── Run it and prove it gets data ─────────────────────────────────────
       # The same check as the Windows job, on the file a Linux user downloads:
@@ -1074,6 +1080,7 @@ jobs:
           path: |
             app/build/finterm-*-linux-x64.AppImage
             app/build/finterm-*-linux-x64.AppImage.zsync
+            app/build/finterm-*-linux-x64-setup.run.zsync
           retention-days: 30
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -1711,8 +1718,9 @@ jobs:
         run: |
           c='{}'
           if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" > was.json 2>/dev/null; then
-            c=$(jq -c '.assets as $a | def n($e): [$a[] | select(.name | endswith("-setup." + $e)) | .download_count] | add // 0;
-                       {linux: n("run"), windows: n("exe"), macos: n("dmg")}' was.json)
+            # (Linux: -linux-x64.AppImage, -setup.run until 4.2.4 — as keep_download_counts.py.)
+            c=$(jq -c '.assets as $a | def n($ends): [$a[] | select(.name as $f | any($ends[]; . as $e | $f | endswith($e))) | .download_count] | add // 0;
+                       {linux: n(["-setup.run", "-linux-x64.AppImage"]), windows: n(["-setup.exe"]), macos: n(["-setup.dmg"])}' was.json)
           fi
           rm -f was.json
           echo "counts=${c}" >> "${GITHUB_OUTPUT}"
