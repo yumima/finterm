@@ -441,6 +441,12 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: ["uv-cache"] });
     check("a held file keeps one folder: the question says most went and which stays",
           /with most of the Python tools/.test(st.questions[0] || "") && /uv-cache could not be removed/.test(st.questions[0] || ""));
+    const all = ["venv-numpy1", "venv-numpy2", "python", "uv", "uv-cache", "models", "runtime", "updates"];
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: all.slice(0, 6) });
+    check("most folders held: the question says some went", /with some of the Python tools/.test(st.questions[0] || ""));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: all });
+    check("every folder held: the question says none was removed in full, and that finterm sets them up again",
+          /none could be removed in full/.test(st.questions[0] || "") && !/most of/.test(st.questions[0] || ""));
     st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, linkedVenvs: ["venv-numpy2"] });
     const delOf = name => st.commands.some(c => /del \/f \/q/.test(c) && c.replace(/\\/g, "/").includes(name));
     check("a venv that is a link keeps its marker; the other venv's and the sentinel go",
