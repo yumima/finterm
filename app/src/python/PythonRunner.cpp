@@ -152,8 +152,20 @@ QString PythonRunner::work_dir(WorkDir which) {
     return dir;
 }
 
+/// Which of finterm's venvs `python` is ("venv-numpy1" / "venv-numpy2"), or "".
+static QString venv_of(const QString& python) {
+    auto& setup = PythonSetupManager::instance();
+    for (const QString& v : {QStringLiteral("venv-numpy2"), QStringLiteral("venv-numpy1")})
+        if (!python.isEmpty() && QFileInfo(python) == QFileInfo(setup.python_path(v)))
+            return v;
+    return {};
+}
+
 QProcessEnvironment PythonRunner::build_python_env() const {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    // macOS: the venv's own OpenMP for xgboost/lightgbm (PythonSetupManager::
+    // openmp_dir) — for the venv python_path() is; new_process sets its own.
+    PythonSetupManager::instance().openmp_environment(env, venv_of(python_path()));
     env.insert("PYTHONIOENCODING", "utf-8");
     env.insert("PYTHONDONTWRITEBYTECODE", "1");
     env.insert("PYTHONUNBUFFERED", "1");
@@ -430,7 +442,10 @@ QProcess* PythonRunner::new_process(const QString& venv, const QStringList& args
     // NOTE: scripts_dir_ is on PYTHONPATH (build_python_env). Never add a
     // script's own parent folder to it: a sub-package sharing a library's name
     // would hide the library ("edgar" once did, for every SEC tool).
-    proc->setProcessEnvironment(env);
+    // The OpenMP of the venv this process runs (macOS; see build_python_env).
+    QProcessEnvironment venv_env = env;
+    PythonSetupManager::instance().openmp_environment(venv_env, venv_of(python_exe));
+    proc->setProcessEnvironment(venv_env);
     proc->setWorkingDirectory(work_dir(dir));
 
 #ifdef _WIN32
