@@ -258,8 +258,7 @@ function onUninstallationStarted()
                       ? "finterm is being removed, with most of the Python tools it downloaded; " +
                         kept.substring(8) + (kept.indexOf(",") > 0 ? " could not be removed and stay" :
                                                                      " could not be removed and stays") +
-                        " in " + shown(dataRoot()) +
-                        (systemInfo.kernelType === "winnt" ? " (a file in use)." : " (not allowed to delete).")
+                        " in " + shown(dataRoot()) + "."
                   : kept ? "finterm is being removed. The Python tools it downloaded stay in " +
                            shown(dataRoot()) + " (" + kept + ")."
                          : "finterm is being removed, with the Python tools it downloaded.") +
@@ -340,6 +339,8 @@ function removeRuntime()
             continue;
         if (systemInfo.kernelType === "winnt")
             cmdOn("del /f /q", toWin(f));
+        else if (!posixPathOk(f))
+            continue;
         else if (folder)
             runAndLog("/bin/sh", ["-c", "[ -L \"$1\" ] || rm -f \"$1/.packages_installed\"", "sh", root + "/" + folder]);
         else
@@ -378,7 +379,8 @@ function onUninstallationFinished()
 
 function updaterLeftoverPattern(name)
 {
-    return "^" + name.replace(/[.^$*+?()[\]{}|\\]/g, "\\$&") +
+    // ("@" as \x40: IFW cuts "@...@" out of installer.execute's arguments.)
+    return "^" + name.replace(/[.^$*+?()[\]{}|\\]/g, "\\$&").replace(/@/g, "\\x40") +
            "\\.(previous(\\.old)?|new|ready|failed)(-\\d{14})?$";
 }
 
@@ -396,8 +398,8 @@ function removeUpdaterLeftovers()
         return;
     runAndLog(winTool("powershell.exe"), [
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-        "Get-ChildItem -LiteralPath '" + toWin(parent).replace(/'/g, "''") + "' -Directory -ErrorAction SilentlyContinue | " +
-        "Where-Object { $_.Name -match '" + updaterLeftoverPattern(name).replace(/'/g, "''") + "' } | " +
+        "Get-ChildItem -LiteralPath " + psQuote(toWin(parent)) + " -Directory -ErrorAction SilentlyContinue | " +
+        "Where-Object { $_.Name -match " + psQuote(updaterLeftoverPattern(name)) + " } | " +
         "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue"
     ]);
 }
@@ -505,12 +507,17 @@ function removeDirIfEmptyWindows(pathFwd)
 // cmd.exe's `verb` on one path, quoted; [stdout, code] as run() gives. A
 // path with an "@" in it goes through PowerShell, which spells it [char]64
 // (IFW would cut "@...@" out of a cmd argument).
+// (Through PowerShell the path travels in an environment variable that cmd
+// expands inside its quotes: handed over as an argument, PowerShell quotes it
+// only when it has a space, and cmd would split it at , ; & ( ).)
 function cmdOn(verb, winPath)
 {
-    if (String(winPath).indexOf("@") < 0)
-        return run(winTool("cmd.exe"), ["/c", verb + " \"" + winPath + "\" 2>nul & exit /b 0"]);
-    return powershell("$p = " + psQuote(winPath) + "; & " + psQuote(winTool("cmd.exe")) + " /c " + verb +
-                      " $p 2>$null; exit 0");
+    var r = String(winPath).indexOf("@") < 0
+        ? run(winTool("cmd.exe"), ["/c", verb + " \"" + winPath + "\" 2>nul & exit /b 0"])
+        : powershell("$env:FINTERM_P = " + psQuote(winPath) + "; & " + psQuote(winTool("cmd.exe")) + " /d /c " +
+                     verb + " '\"%FINTERM_P%\"' 2>$null; exit 0");
+    console.log("[finterm] cmd " + verb + " " + winPath + (r === null ? ": did not start" : " (exit=" + r[1] + ")"));
+    return r;
 }
 
 function toWin(path)
@@ -623,7 +630,7 @@ function cleanUserDataLinux()
 
 function removeDirPosix(path)
 {
-    if (!path) return;
+    if (!path || !posixPathOk(path)) return;
     if (!installer.fileExists(path)) {
         console.log("[finterm] skip (not present): " + path);
         return;
@@ -635,7 +642,7 @@ function removeDirPosix(path)
 
 function removeFilePosix(path)
 {
-    if (!path) return;
+    if (!path || !posixPathOk(path)) return;
     if (!installer.fileExists(path)) {
         console.log("[finterm] skip (not present): " + path);
         return;
@@ -652,8 +659,18 @@ function removeDirIfEmptyPosix(path)
 
 function shellEscape(s)
 {
-    // Escape backslashes and double-quotes for embedding in a double-quoted shell string.
-    return s.replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
+    // For a double-quoted shell string: \ " $ and ` escaped.
+    return s.replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\$/g, "\\$").replace(/`/g, "\\`");
+}
+
+// IFW cuts "@...@" out of installer.execute's arguments, and a shell has no
+// spelling of "@" it leaves alone: a path with one is not touched (said).
+function posixPathOk(path)
+{
+    if (String(path).indexOf("@") < 0)
+        return true;
+    console.log("[finterm] not removed (an @ in the path): " + path);
+    return false;
 }
 
 // ---------- Generic runner with logging ----------

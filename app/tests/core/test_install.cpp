@@ -570,7 +570,7 @@ class TestInstall : public QObject {
             f.write("x");
         };
         for (const char* d : {"venv-numpy1/lib", "python/bin", "uv", "uv-cache/archive-v0", "models", "runtime",
-                                 "updates", "user/data", "market_data", "profiles/work/user"})
+                                 "updates", "user/data", "market_data", "profiles/work/user", "venv-old/lib"})
             make(QString::fromLatin1(d));
         {
             QFile sentinel(root.filePath(".setup_complete"));
@@ -587,6 +587,7 @@ class TestInstall : public QObject {
         bool ok = false;
         const QStringList done = install::remove_runtime(root.path(), &ok);
         QVERIFY2(ok, qPrintable(done.join("; ")));
+        QVERIFY(!QFileInfo::exists(root.filePath("venv-old"))); // any venv-*
         for (const QString& gone : install::runtime_folders())
             QVERIFY2(!QFileInfo(root.filePath(gone)).exists() && !QFileInfo(root.filePath(gone)).isSymLink(),
                      qPrintable(gone));
