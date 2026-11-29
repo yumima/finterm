@@ -91,7 +91,7 @@ inline int run(QCoreApplication& app, const QString& report_path) {
     auto import_problems = [say]() -> QJsonObject {
         QJsonObject problems;
         const QString script = QDir(python::PythonRunner::find_scripts_dir()).filePath("launch/import_check.py");
-        for (const QString which : {QStringLiteral("numpy1"), QStringLiteral("numpy2")}) {
+        for (const QString& which : {QStringLiteral("numpy1"), QStringLiteral("numpy2")}) {
             QProcess p;
             p.setProgram(python::PythonSetupManager::instance().python_path("venv-" + which));
             // (-I: none of the user's site or environment; the probe needs only
@@ -145,7 +145,7 @@ inline int run(QCoreApplication& app, const QString& report_path) {
     // Installed from the lock for this computer, as every user's is: a
     // package without its lock beside the app would install unpinned.
     if (!python::PythonSetupManager::lock_platform().isEmpty())
-        for (const QString venv : {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2")})
+        for (const QString& venv : {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2")})
             if (const QString spec = setup.package_spec(venv); !spec.endsWith(QLatin1String(".lock"))) {
                 finish(2, "setup", "no lock for " + python::PythonSetupManager::lock_platform() + " beside the app (" +
                                        venv + " would install from " + spec + ")");
