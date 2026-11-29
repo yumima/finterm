@@ -6,6 +6,7 @@
 #include <QtTest>
 
 using finterm::util::xwayland_font_dpi;
+using finterm::util::xwayland_scale_factor;
 
 class TestXWaylandScale : public QObject {
     Q_OBJECT
@@ -20,6 +21,15 @@ class TestXWaylandScale : public QObject {
         QCOMPARE(xwayland_font_dpi(160, 1.25), 128); // 133% (a third)
         QCOMPARE(xwayland_font_dpi(200, 1.25), 160); // 167%
         QCOMPARE(xwayland_font_dpi(501, 3.0), 168);  // Mutter's adjusted 1.739 at text 3.0
+    }
+    void factor_gives_the_exact_ratio() {
+        QCOMPARE(xwayland_scale_factor(120, 1.25) * 120 / 96, 1.0);
+        QCOMPARE(xwayland_scale_factor(105, 1.1) * 105 / 96, 1.0);
+        QCOMPARE(xwayland_scale_factor(144, 1.5) * 144 / 96, 1.0);
+        QCOMPARE(xwayland_scale_factor(240, 1.25) * 240 / 96, 2.0);
+        // Docked later to a 200% monitor: Xft.dpi 96 x 2 x 1.25 = 240 → 2.0 (the factor stays)
+        QCOMPARE(xwayland_scale_factor(120, 1.25) * 240 / 96, 2.0);
+        QCOMPARE(xwayland_scale_factor(96, 1.25), 0.0);
     }
     void leaves_qt_alone_otherwise() {
         QCOMPARE(xwayland_font_dpi(96, 1.0), 0);   // no text scaling
