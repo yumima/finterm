@@ -70,7 +70,8 @@ CheckOptions:
   - key: performance-unnecessary-value-param.AllowedTypes
     value: ''
 
-HeaderFilterRegex: '^(?!.*(/moc_|/qrc_|/ui_)).*\.(h|hpp)$'
-
-# Suppress warnings in Qt-generated files (moc_, qrc_, ui_) and third-party
-ExcludeHeaderFilterRegex: '.*(moc_|qrc_|ui_|/vendor/).*'
+# Our headers only: everything under app/src. Qt's generated code (moc_,
+# qrc_, ui_) is in the build folder and third-party code in build/_deps, so
+# neither matches. (One plain pattern: clang-tidy 18 has no
+# ExcludeHeaderFilterRegex, and LLVM regexes have no (?!) lookahead.)
+HeaderFilterRegex: '.*/app/src/.*'
