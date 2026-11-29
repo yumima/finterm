@@ -233,7 +233,7 @@ function onUninstallationStarted()
     // to remove it (an old Program Files copy being uninstalled after the
     // per-user one went in, or the reverse).
     var other = otherWindowsInstall(installer.value("TargetDir"));
-    closeFinterm(other === "");
+    closeFinterm(!other); // "" or null: the data may go
     if (other) {
         console.log("[finterm] another installation (" + other + ") uses the same data — keeping it.");
         return;
@@ -316,8 +316,8 @@ function busyWindow(text)
 // A finterm still open would keep its own folder (Windows can't delete a
 // running program) and the Python tools it runs. It is asked to quit as a
 // whole (`finterm --quit`: every window saves, as the updater quits it),
-// then, for one of another profile, each window to close as its close button
-// does; the removal waits for it (15 s), then for its Python helpers (10 s,
+// then — one of another profile, or older than --quit — each window to close
+// as its close button does, every half second; the removal waits for it (15 s), then for its Python helpers (10 s,
 // only when the data may go: another install's keep running). Still open in
 // the wizard: the user is asked to close it. Nothing is killed. No .NET type
 // or method beyond strings: it works where PowerShell is restricted.
@@ -336,7 +336,7 @@ function closeFinterm(waitData)
         "Start-Process -FilePath " + psQuote(dir + "\\finterm.exe") + " -ArgumentList '--quit' " +
         "-WindowStyle Hidden -ErrorAction SilentlyContinue; " +
         "for ($i = 0; $i -lt 30 -and (From $dir); $i++) { " +
-        "if ($i -eq 10) { From $dir | ForEach-Object { try { $null = $_.CloseMainWindow() } catch { } } }; " +
+        "if ($i -ge 10) { From $dir | ForEach-Object { try { $null = $_.CloseMainWindow() } catch { } } }; " +
         "Start-Sleep -Milliseconds 500 }; " +
         "if (From $dir) { exit 1 }; " +
         (waitData ? "for ($i = 0; $i -lt 20 -and (From $data); $i++) { Start-Sleep -Milliseconds 500 }; " : "") +

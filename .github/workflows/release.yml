@@ -291,6 +291,10 @@ jobs:
           echo "exit code: ${CODE}"
           echo "=== report ==="
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
+          if [ "${CODE}" -eq 6 ]; then
+            echo "::warning::the test stream could not be fetched (its host, not this install): video not checked"
+            exit 0
+          fi
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
             echo "=== app log: media ==="
             grep -h -E 'VideoTest|multimedia|ffmpeg|FFmpeg|LiveHlsProxy|Video' \
