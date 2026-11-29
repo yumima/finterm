@@ -6,6 +6,8 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`d2a6bba89`](https://github.com/yumima/finterm/commit/d2a6bba89) macOS: one universal app for every Mac (Apple Silicon and Intel)
+- [`77b03ea8e`](https://github.com/yumima/finterm/commit/77b03ea8e) brief: 2026-W48
 
 [See all commits →](https://github.com/yumima/finterm/commits/main)
 
@@ -30,7 +32,7 @@ Current release: [v4.2.4](https://github.com/yumima/finterm/releases/tag/v4.2.4)
 
 Already have finterm? Run the new installer: it offers to **update** the installed one, keeping your data (an older copy in `C:\Program Files\finterm` is replaced too, after Windows asks for permission). Unattended: `setup.exe install UpdateExisting=true --accept-licenses --default-answer --confirm-command` (without it, nothing is removed, and the install stops while an installed finterm is found); for an install in another folder, add `TargetDir=<that folder>`.
 
-**macOS 13+ (Apple Silicon)**
+**macOS 13+ (Apple Silicon or Intel)**
 
 1. Open the `.dmg` and start **finterm** from it: the first time, **right-click → Open → Open** (or System Settings → Privacy & Security → **Open Anyway**).
 2. It offers to **Install**: it copies itself to Applications (yours, `~/Applications`, if you can't write to the shared one), keeps it in the Dock, starts from there and ejects the disk image. Dragging it to Applications yourself works too.

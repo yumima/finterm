@@ -7,6 +7,7 @@
 #include "core/setup/DataTransfer.h"
 #include "core/setup/Install.h"
 #include "core/setup/SetupPaths.h"
+#include "core/util/HostCpu.h"
 #include "screens/settings/DataTransferDialog.h"
 #include "services/updater/UpdateInstaller.h"
 
@@ -171,6 +172,13 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
             primary = QStringLiteral("Open finterm %1").arg(st.version);
             break;
     }
+#if defined(Q_OS_MACOS)
+    // One download for every Mac: say which processor it found and runs on.
+    if (st.found != Found::Newer && st.found != Found::Same)
+        text += QStringLiteral("\n\nThis Mac has %1 processor: finterm and its Python tools are set up for it.")
+                    .arg(util::host_cpu_label() == QLatin1String("Intel") ? QStringLiteral("an Intel")
+                                                                         : QStringLiteral("an Apple Silicon"));
+#endif
     if (running_now)
         text += QStringLiteral("\n\nfinterm is running now: quit it to use the installed version.");
     if (has_data() && st.found != Found::Newer)

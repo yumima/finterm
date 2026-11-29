@@ -76,6 +76,7 @@
 #include <QLockFile>
 #include <QMessageBox>
 #include <QPointer>
+#include <QSslSocket>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUuid>
@@ -239,6 +240,15 @@ int main(int argc, char* argv[]) {
                           profile_key.toUtf8());
     if (platform_set_here)
         qunsetenv("QT_QPA_PLATFORM"); // chosen; not for the programs finterm starts
+
+#ifdef Q_OS_MACOS
+    // TLS through Apple's own library on every Mac. Qt tries its OpenSSL
+    // plugin first, and that loads whatever libssl the Mac happens to have
+    // (Homebrew's in /usr/local/lib on an Intel Mac): the same build would
+    // then talk TLS differently from one Mac to the next.
+    if (!QSslSocket::setActiveBackend(QStringLiteral("securetransport")))
+        std::fprintf(stderr, "finterm: Apple's TLS backend is not available; Qt chooses one\n");
+#endif
 
     // Every QLabel finterm renders becomes selectable/copyable. Qt's default is
     // unselectable, so model output and article text could be read but not

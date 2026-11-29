@@ -6,6 +6,7 @@
 
 #include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
+#include "core/util/HostCpu.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -702,12 +703,14 @@ bool PythonSetupManager::download_uv() {
     target = "x86_64-pc-windows-msvc";
     ext = "zip";
 #elif defined(__APPLE__)
-    QString arch = QSysInfo::currentCpuArchitecture();
+    // The Mac's own processor, not this process's (Rosetta says x86_64):
+    // uv, and with it Python and every package, then run natively.
+    const QString arch = util::host_cpu_architecture();
     target = (arch == "arm64") ? "aarch64-apple-darwin" : "x86_64-apple-darwin";
     ext = "tar.gz";
 #else
-    QString arch = QSysInfo::currentCpuArchitecture();
-    target = (arch == "aarch64" || arch == "arm64") ? "aarch64-unknown-linux-musl" : "x86_64-unknown-linux-musl";
+    const QString arch = util::host_cpu_architecture();
+    target = (arch == "arm64") ? "aarch64-unknown-linux-musl" : "x86_64-unknown-linux-musl";
     ext = "tar.gz";
 #endif
 
