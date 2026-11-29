@@ -17,6 +17,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
+#include <QThread>
 
 #include <cstdio>
 #include <tuple>
@@ -637,7 +638,7 @@ bool mac_dock_add(const QString& bundle) {
 /// Remove our tile: the Dock's list without entries for `bundle`, written
 /// back through `defaults import` (cfprefsd sees it; a plist edited on disk
 /// it would overwrite).
-bool mac_dock_remove(const QString& bundle) {
+bool mac_dock_remove_once(const QString& bundle) {
     QTemporaryDir tmp;
     if (!tmp.isValid())
         return false;
@@ -668,6 +669,20 @@ bool mac_dock_remove(const QString& bundle) {
     if (ok)
         run(QStringLiteral("killall"), {QStringLiteral("Dock")});
     return ok;
+}
+
+/// A Dock still starting (just restarted by an install) writes the list it
+/// loaded back over ours: the tile is looked for again once it has settled,
+/// and taken out again while it is there (three tries).
+bool mac_dock_remove(const QString& bundle) {
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        if (!mac_dock_remove_once(bundle))
+            return false;
+        QThread::msleep(2000);
+        if (!mac_dock_has(bundle))
+            return true;
+    }
+    return false;
 }
 
 /// Copy a bundle (ditto keeps its signature, links and attributes).

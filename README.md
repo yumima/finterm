@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`171175bed`](https://github.com/yumima/finterm/commit/171175bed) Review nits: the removal question by how much went; hidden venv-* folders
 - [`89ccca4b3`](https://github.com/yumima/finterm/commit/89ccca4b3) Review fixes: one "@" is fine, the uninstall paths share one list, cmd /v:off
 - [`a14ad849c`](https://github.com/yumima/finterm/commit/a14ad849c) Review fixes: an "@" path reaches cmd quoted; no path IFW can cut is used
 - [`d75dfb6db`](https://github.com/yumima/finterm/commit/d75dfb6db) Review fixes: xgboost repairs itself; no junction or "@" path followed or cut
