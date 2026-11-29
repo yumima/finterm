@@ -125,6 +125,12 @@ jobs:
           [ -f "$WDQT" ] && "$WDQT" --release --no-translations --compiler-runtime \
             --include-soft-plugins --force "${BUILD_DIR}/${{ env.APP_NAME }}.exe"
 
+          # finterm's ffmpegmediaplugin.dll (app/qt-plugins/ffmpeg) — windeployqt
+          # just put Qt's back. Qt's imports Media Foundation at load time, so on
+          # Windows N/KN it cannot load: no video and no sound. Ours loads MF on
+          # use; the build already checked its imports.
+          cp build/qt-plugins/multimedia/ffmpegmediaplugin.dll "${BUILD_DIR}/multimedia/ffmpegmediaplugin.dll"
+
           # qgeoview.dll is emitted by a FetchContent target and copied next to
           # the exe by a POST_BUILD custom_command — confirm it's present so we
           # catch the case where the custom_command silently failed.
@@ -209,12 +215,17 @@ jobs:
             "${{ env.APP_NAME }}.exe" \
             Qt6Core.dll Qt6Gui.dll Qt6Widgets.dll Qt6Network.dll \
             platforms/qwindows.dll sqldrivers/qsqlite.dll \
-            tls/qschannelbackend.dll; do
+            tls/qschannelbackend.dll multimedia/ffmpegmediaplugin.dll; do
             if [ ! -f "${BUILD_DIR}/${essential}" ]; then
               echo "::error::Missing essential file: ${essential}"
               MISSING=1
             fi
           done
+          # The staged plugin must be finterm's, not Qt's (see the copy above).
+          if ! cmp -s build/qt-plugins/multimedia/ffmpegmediaplugin.dll "${BUILD_DIR}/multimedia/ffmpegmediaplugin.dll"; then
+            echo "::error::multimedia/ffmpegmediaplugin.dll is not finterm's build — video would not play on Windows N/KN"
+            MISSING=1
+          fi
           [ "$MISSING" -eq 1 ] && exit 1
           echo "=== $(find "${BUILD_DIR}" -type f | wc -l) files staged ==="
 

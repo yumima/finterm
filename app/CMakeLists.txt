@@ -2467,6 +2467,27 @@ if(WIN32)
     )
 endif()
 
+# ── Windows: Qt's FFmpeg multimedia plugin, loadable without Media Foundation ──
+# Windows N/KN has no Media Foundation, and Qt's own ffmpegmediaplugin.dll
+# needs it to load (and its audio output to resample) — no video, no sound.
+# qt-plugins/ffmpeg/CMakeLists.txt has the why; this puts the rebuilt plugin
+# where finterm loads it. windeployqt (--force) overwrites it with Qt's copy,
+# so the release workflows copy build/qt-plugins/multimedia/ back after it.
+option(FINTERM_BUILD_FFMPEG_PLUGIN "Windows: rebuild Qt's FFmpeg multimedia plugin to work without Media Foundation" ON)
+if(WIN32 AND HAS_MULTIMEDIA AND FINTERM_BUILD_FFMPEG_PLUGIN)
+    add_subdirectory(qt-plugins/ffmpeg)
+    if(FINTERM_FFMPEG_PLUGIN_TARGET)
+        add_dependencies(finterm ${FINTERM_FFMPEG_PLUGIN_TARGET})
+        add_custom_command(TARGET finterm POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:finterm>/multimedia"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE:${FINTERM_FFMPEG_PLUGIN_TARGET}>"
+                "$<TARGET_FILE_DIR:finterm>/multimedia/"
+            COMMENT "Copying ffmpegmediaplugin.dll (no Media Foundation at load time)..."
+        )
+    endif()
+endif()
+
 # ── Windows: deploy Qt DLLs ──────────────────────────────────────────────────
 if(WIN32)
     find_program(WINDEPLOYQT_EXE windeployqt
