@@ -1,3 +1,22 @@
 {
-  "calls": []
+  "calls": [
+    {
+      "issue": "2026-W48",
+      "url": "https://yumima.github.io/finterm/brief/2026-11-23/",
+      "close": "2026-11-25",
+      "state": "bearish",
+      "label": "Bearish",
+      "stance": 0.5,
+      "published": "2026-11-29T11:46-05:00",
+      "since": null,
+      "week": null,
+      "quarter": null,
+      "fall": null
+    }
+  ],
+  "total": {},
+  "weeks": {
+    "scored": 0,
+    "up": 0
+  }
 }
