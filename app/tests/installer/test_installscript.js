@@ -363,7 +363,7 @@ check("uninstall removes the updater's copies (data kept)",
 // One source of truth for what both scripts need (IFW gives each its own
 // engine, so they cannot share a file).
 const fn = (src, name) => (src.match(new RegExp("^function " + name + "\\([^]*?^}", "m")) || [""])[0];
-for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registeredInstalls"])
+for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registeredInstalls", "busyWindow"])
     check("shared helper identical in both scripts: " + name,
           fn(componentSource, name) !== "" && fn(componentSource, name) === fn(controlSource, name));
 

@@ -275,6 +275,31 @@ jobs:
           "installer's own: " + ((Get-ChildItem -Force $dir | Where-Object { -not (Test-Path (Join-Path $stage $_.Name)) } | Select-Object -Expand Name) -join " ")
           Get-Item $zip | Select-Object Name, Length
 
+      # The TV tile's player: a public HLS stream through Qt's player,
+      # directly and through the live relay (VideoTest.h), with Qt's media
+      # logging on. 4.2.4 on Windows showed no picture at all.
+      - name: The installed app plays video
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -uo pipefail
+          REPORT="${RUNNER_TEMP}/videotest.json"
+          rm -f "${REPORT}"
+          CODE=0
+          QT_LOGGING_RULES="qt.multimedia*=true" \
+            "${FINTERM_INSTALLED_EXE}" --profile videotest --videotest "$(cygpath -w "${REPORT}")" || CODE=$?
+          echo "exit code: ${CODE}"
+          echo "=== report ==="
+          cat "${REPORT}" 2>/dev/null || echo "(no report written)"
+          if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
+            echo "=== app log: media ==="
+            grep -h -E 'VideoTest|multimedia|ffmpeg|FFmpeg|LiveHlsProxy|Video' \
+              "${LOCALAPPDATA:-/c/Users/runneradmin/AppData/Local}/finterm/profiles/videotest/logs/finterm.log" \
+              2>/dev/null | tail -n 200
+            echo "::error::the installed app played no video: $(jq -c '[.trials[]|{trial,frames,error}]' "${REPORT}" 2>/dev/null || echo "no report")"
+            exit 1
+          fi
+
       - name: Self-test the installed app (Python setup, data daemon, one quote)
         shell: bash
         timeout-minutes: 50

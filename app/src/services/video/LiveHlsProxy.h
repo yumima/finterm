@@ -63,7 +63,9 @@ class LiveHlsProxy : public QObject {
     /// the trimmed playlist's first segment carries the original
     /// sequence number. If input isn't a recognized HLS playlist
     /// (missing #EXTM3U), returns input unchanged.
-    static QByteArray trim_playlist(const QByteArray& upstream, int keep_segments);
+    /// `base`: the playlist's own address — relative segment names (and URI=
+    /// attributes) are made absolute against it; empty leaves them as they are.
+    static QByteArray trim_playlist(const QByteArray& upstream, int keep_segments, const QUrl& base = {});
 
     /// Start the proxy with the upstream HLS variant playlist URL (the
     /// thing yt-dlp -g returns). Binds an ephemeral localhost port and

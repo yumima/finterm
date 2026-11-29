@@ -3,6 +3,7 @@
 #include "app/DataGate.h"
 #include "app/MainWindow.h"
 #include "app/SelfTest.h"
+#include "app/VideoTest.h"
 #include "app/SetupAssistant.h"
 #include "auth/AuthManager.h"
 #include "auth/AuthService.h"
@@ -324,6 +325,24 @@ int main(int argc, char* argv[]) {
         qunsetenv("QT_QPA_PLATFORM"); // chosen; not for the programs finterm starts
     if (scale_factor_set_here)
         qunsetenv("QT_SCALE_FACTOR"); // (likewise: read by Qt as the application started)
+
+    // `finterm --quit`: the running finterm (this profile's) quits as a whole —
+    // every window saves its workspace, the window list kept — as the updater
+    // quits it (UpdateService). The uninstaller uses it. Nothing running: done.
+    if (QCoreApplication::arguments().contains(QStringLiteral("--quit"))) {
+        if (app.isSecondary())
+            app.sendMessage(QByteArray("--quit"));
+        return 0;
+    }
+    QObject::connect(&app, &SingleApplication::receivedMessage, &app, [](quint32, const QByteArray& message) {
+        if (message != QByteArrayLiteral("--quit"))
+            return;
+        LOG_INFO("App", "Quitting: asked by another finterm (--quit)");
+        QTimer::singleShot(0, qApp, []() {
+            QApplication::closeAllWindows();
+            QCoreApplication::quit();
+        });
+    });
 
     // Handed over from the installer (or Start fresh): the
     // window that started this one is gone, and this one's first window
@@ -882,6 +901,21 @@ int main(int argc, char* argv[]) {
         }
     }
 
+    // ── `--videotest [report.json] [url]`: does this install play video? ────
+    // Headless: a public stream through Qt's player, directly and through the
+    // live relay, as the TV tile plays it. See VideoTest.h.
+    {
+        const QStringList args = app.arguments();
+        const qsizetype at = args.indexOf(QStringLiteral("--videotest"));
+        if (at >= 0) {
+            const auto arg = [&args](qsizetype i) {
+                return i < args.size() && !args.at(i).startsWith(u'-') ? args.at(i) : QString();
+            };
+            const QString report = arg(at + 1);
+            return finterm::videotest::run(app, report, report.isEmpty() ? QString() : arg(at + 2));
+        }
+    }
+
     // ── Python environment check ─────────────────────────────────────────────
     // check_status() fast path (sentinel + markers present) is synchronous and
     // cheap. The slow path (first run) can spawn processes — but at this point
@@ -935,7 +969,9 @@ int main(int argc, char* argv[]) {
 
             // Wire new-window handler now that the primary window exists
             QObject::connect(&app, &SingleApplication::receivedMessage,
-                             [](quint32 /*instanceId*/, QByteArray /*message*/) {
+                             [](quint32 /*instanceId*/, QByteArray message) {
+                                 if (message == QByteArrayLiteral("--quit"))
+                                     return; // (handled where the app is made)
                                  auto* w = new finterm::MainWindow(finterm::MainWindow::next_window_id());
                                  w->setAttribute(Qt::WA_DeleteOnClose);
                                  w->show();
@@ -1003,7 +1039,9 @@ int main(int argc, char* argv[]) {
     // The secondary instance sends "--new-window" and exits. We construct a new
     // independent MainWindow in this process. WA_DeleteOnClose ensures cleanup.
     // QApplication::lastWindowClosed() → quit() handles the final exit.
-    QObject::connect(&app, &SingleApplication::receivedMessage, [](quint32 /*instanceId*/, QByteArray /*message*/) {
+    QObject::connect(&app, &SingleApplication::receivedMessage, [](quint32 /*instanceId*/, QByteArray message) {
+        if (message == QByteArrayLiteral("--quit"))
+            return; // (handled where the app is made)
         auto* w = new finterm::MainWindow(finterm::MainWindow::next_window_id());
         w->setAttribute(Qt::WA_DeleteOnClose);
         w->show();

@@ -229,11 +229,11 @@ function registeredInstalls()
 
 function onUninstallationStarted()
 {
-    closeFinterm();
     // Another finterm install on this machine shares the data: never offer
     // to remove it (an old Program Files copy being uninstalled after the
     // per-user one went in, or the reverse).
     var other = otherWindowsInstall(installer.value("TargetDir"));
+    closeFinterm(other === "");
     if (other) {
         console.log("[finterm] another installation (" + other + ") uses the same data — keeping it.");
         return;
@@ -283,31 +283,66 @@ function onUninstallationStarted()
     }
 }
 
-// The data root's rebuildable folders (as core/setup/Install.cpp's
-// runtime_folders(): keep the two lists the same).
+// The wizard can't repaint while installer.execute waits (QProcess::
+// waitForFinished, no event loop), so in the wizard a removal says what it is
+// doing in a small window of its own: a PowerShell of its own, started hidden,
+// that closes when the PowerShell doing the work has exited — however it
+// exits. Only where .NET is allowed (FullLanguage); on the command line,
+// nothing. No double quotes (see removeInstall).
+function busyWindow(text)
+{
+    if (installer.isCommandLineInstance())
+        return "";
+    var window = "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; " +
+        "$f = New-Object Windows.Forms.Form; $f.Text = 'finterm'; $f.ClientSize = New-Object Drawing.Size(440, 96); " +
+        "$f.StartPosition = 'CenterScreen'; $f.TopMost = $true; $f.FormBorderStyle = 'FixedDialog'; " +
+        "$f.ControlBox = $false; $l = New-Object Windows.Forms.Label; $l.Text = " + psQuote(text) + "; " +
+        "$l.SetBounds(16, 14, 408, 40); $b = New-Object Windows.Forms.ProgressBar; $b.Style = 'Marquee'; " +
+        "$b.SetBounds(16, 60, 408, 18); $f.Controls.Add($l); $f.Controls.Add($b); " +
+        "$t = New-Object Windows.Forms.Timer; $t.Interval = 400; " +
+        // The process held once (not looked up by its number each time: a
+        // number reused by another program would keep the window up).
+        "$t.Add_Tick({ if ($w.HasExited) { $f.Close() } }); " +
+        "$t.Start(); [Windows.Forms.Application]::Run($f)";
+    window = "$w = Get-Process -Id FINTERMPID -ErrorAction SilentlyContinue; if (-not $w -or $w.HasExited) { exit }; " + window;
+    return "if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { try { " +
+        "$bw = " + psQuote(window) + ".Replace('FINTERMPID', [string]$PID); " +
+        "Start-Process -WindowStyle Hidden -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList " +
+        "'-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', " +
+        "([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($bw))) } catch { } }; ";
+}
+
+
 // A finterm still open would keep its own folder (Windows can't delete a
-// running program) and the Python tools it runs. It is asked to close, as
-// its window's close button does — it saves its layout and stops its Python
-// helpers — and the removal waits for it (15 s), then for those (10 s).
-// Still open in the wizard: the user is asked to close it. Nothing is killed.
-function closeFinterm()
+// running program) and the Python tools it runs. It is asked to quit as a
+// whole (`finterm --quit`: every window saves, as the updater quits it),
+// then, for one of another profile, each window to close as its close button
+// does; the removal waits for it (15 s), then for its Python helpers (10 s,
+// only when the data may go: another install's keep running). Still open in
+// the wizard: the user is asked to close it. Nothing is killed. No .NET type
+// or method beyond strings: it works where PowerShell is restricted.
+function closeFinterm(waitData)
 {
     if (systemInfo.kernelType !== "winnt")
         return;
-    var dir = psQuote(toWin(installer.value("TargetDir")) + "\\");
-    var data = psQuote(toWin(dataRoot()) + "\\");
-    var from = function(root) {
-        return "(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and " +
+    var dir = toWin(installer.value("TargetDir"));
+    var from = "function From($r) { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and " +
                "$_.ProcessName -notlike 'FintermMaintenanceTool*' -and " +
-               "$_.Path.StartsWith(" + root + ", [StringComparison]::OrdinalIgnoreCase) })";
-    };
-    var command =
-        "for ($i = 0; $i -lt 30; $i++) { $p = " + from(dir) + "; if (-not $p) { break }; " +
-        "$p | ForEach-Object { $null = $_.CloseMainWindow() }; Start-Sleep -Milliseconds 500 }; " +
-        "if (" + from(dir) + ") { exit 1 }; " +
-        "for ($i = 0; $i -lt 20 -and " + from(data) + "; $i++) { Start-Sleep -Milliseconds 500 }; exit 0";
+               "$_.Path.ToLowerInvariant().StartsWith($r) } }; " +
+               "$dir = " + psQuote(dir + "\\") + ".ToLowerInvariant(); " +
+               "$data = " + psQuote(toWin(dataRoot()) + "\\") + ".ToLowerInvariant(); ";
+    var command = from +
+        "if (-not (From $dir)) { exit 0 }; " + busyWindow("Closing finterm before removing it…") +
+        "Start-Process -FilePath " + psQuote(dir + "\\finterm.exe") + " -ArgumentList '--quit' " +
+        "-WindowStyle Hidden -ErrorAction SilentlyContinue; " +
+        "for ($i = 0; $i -lt 30 -and (From $dir); $i++) { " +
+        "if ($i -eq 10) { From $dir | ForEach-Object { try { $null = $_.CloseMainWindow() } catch { } } }; " +
+        "Start-Sleep -Milliseconds 500 }; " +
+        "if (From $dir) { exit 1 }; " +
+        (waitData ? "for ($i = 0; $i -lt 20 -and (From $data); $i++) { Start-Sleep -Milliseconds 500 }; " : "") +
+        "exit 0";
     for (;;) {
-        var r = run(winTool("powershell.exe"), ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command]);
+        var r = powershell(command);
         if (r === null || r[1] === 0)
             return;
         console.log("[finterm] finterm is still running from " + installer.value("TargetDir"));
@@ -322,6 +357,8 @@ function closeFinterm()
     }
 }
 
+// The data root's rebuildable folders (as core/setup/Install.cpp's
+// runtime_folders(): keep the two lists the same).
 var RUNTIME_FOLDERS = ["venv-numpy1", "venv-numpy2", "python", "uv", "uv-cache", "models", "runtime", "updates"];
 
 // A path as the system writes it.
