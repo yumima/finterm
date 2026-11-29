@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`e7be77930`](https://github.com/yumima/finterm/commit/e7be77930) Uninstall: in the app on Linux and macOS; the Python tools always go, the data when asked
 - [`42a458212`](https://github.com/yumima/finterm/commit/42a458212) macOS: xgboost and lightgbm load without Homebrew; locks checked on Windows
 - [`b38711d2c`](https://github.com/yumima/finterm/commit/b38711d2c) Linux/macOS install review fixes: the splash painted, the Trash after the hand-over
 - [`0faa1e8a3`](https://github.com/yumima/finterm/commit/0faa1e8a3) Linux/macOS install: three buttons, "Starting finterm…", the download tidied, .AppImage
@@ -35,30 +36,32 @@ Current release: [v4.2.4](https://github.com/yumima/finterm/releases/tag/v4.2.4)
 
 ### What happens, step by step
 
+The installers are free and not code-signed (signing is a paid service), so Windows and macOS ask once before the first start. They are built from this source by the public CI.
+
 **Windows 10/11 (x64)**
 
-1. Run the downloaded `.exe`. At the SmartScreen warning choose **More info → Run anyway**, and click through the installer — no administrator rights needed. It installs for your user to `%LOCALAPPDATA%\Programs\finterm` and adds Start Menu and Desktop shortcuts.
-2. Start **finterm** from the Start Menu.
+1. Run the downloaded `.exe`. At "Windows protected your PC": **More info → Run anyway**.
+2. **Next** installs finterm for your user in `%LOCALAPPDATA%\Programs\finterm` (no administrator rights), with Start Menu and Desktop shortcuts; **Finish** starts it.
 
-Already have finterm? Run the new installer: it offers to **update** the installed one, keeping your data (an older copy in `C:\Program Files\finterm` is replaced too, after Windows asks for permission). Unattended: `setup.exe install UpdateExisting=true --accept-licenses --default-answer --confirm-command` (without it, nothing is removed, and the install stops while an installed finterm is found); for an install in another folder, add `TargetDir=<that folder>`.
+Already have finterm? Run the new installer: it offers to **update** the installed one in its place, keeping your data (a copy in `C:\Program Files\finterm`, from before 4.1.0, moves to your own programs folder after Windows asks for permission). Unattended: `setup.exe install UpdateExisting=true --accept-licenses --default-answer --confirm-command`; for another folder add `TargetDir=<folder>`.
 
-**macOS 13+ (Apple Silicon or Intel)**
+**macOS 13+ (Apple Silicon or Intel — one download for every Mac)**
 
-1. Open the `.dmg` and start **finterm** from it: the first time, **right-click → Open → Open** (or System Settings → Privacy & Security → **Open Anyway**).
-2. It offers to **Install**: it copies itself to Applications (yours, `~/Applications`, if you can't write to the shared one), keeps it in the Dock, starts from there and ejects the disk image. Dragging it to Applications yourself works too.
+1. Open the `.dmg` and start **finterm** from it. The first time, macOS stops it (it isn't notarized): click **Done**, then System Settings → Privacy & Security → **Open Anyway**. (On macOS 13–14, right-click finterm → **Open** → **Open** works too.)
+2. It offers to **Install**: it copies itself to Applications (`~/Applications` if you can't write to the shared one), keeps it in the Dock, starts from there and ejects the disk image. Dragging it to Applications yourself works too.
 
 A newer `.dmg` started the same way offers to **update** the installed finterm.
 
 **Linux (x86-64)**
 
-1. `chmod +x finterm-*.AppImage`, then `./finterm-*.AppImage` (named `-setup.run` up to 4.2.4).
-2. It offers to **Install**: it copies itself to `~/Applications/finterm.AppImage`, adds finterm to your applications menu (and, on GNOME, to the dock), and a `finterm` command. No root is needed. **Run Without Installing** runs the file where it is.
+1. `chmod +x finterm-*.AppImage && ./finterm-*.AppImage` (named `-setup.run` up to 4.2.4).
+2. It offers to **Install**: to `~/Applications/finterm.AppImage`, with a menu entry, a dock favourite on GNOME, and a `finterm` command — no root. The downloaded file then goes to the Trash. **Run Without Installing** runs it where it is.
 
-A newer download started the same way offers to **update** the installed one. Without FUSE (Ubuntu: `sudo apt install libfuse2 fuse3`) finterm still starts, unpacking itself each time, which is slower.
+A newer download started the same way offers to **update** the installed one. The AppImage mounts itself with FUSE (`fusermount3`, part of Ubuntu 22.04+, Debian 12 and Fedora); without it finterm still starts, unpacking itself each time, which is slower (Ubuntu: `sudo apt install fuse3`).
 
 **Then, on every system**
 
-1. **First start only: setup.** finterm downloads its own Python and builds its data environment. A progress screen shows it; it takes about 5–15 minutes and needs internet. Nothing else has to be installed, before or after.
+1. **First start only: setup.** finterm downloads its own Python and libraries — about 8 GB of disk and 10–20 minutes, with internet. It starts by itself and shows its progress. It uses nothing installed on the computer and changes nothing outside its own folder.
 2. **Create a local account:** a username and a 4–6 digit PIN, which signs you in and unlocks the terminal. finterm then shows a **recovery key** once — keep it: it sets a new PIN if you forget yours. Both stay on your machine.
 3. **The dashboard opens with live data.** finterm starts its own data process in the background and restarts it if it stops; there is nothing else to launch.
 
@@ -67,10 +70,10 @@ Later starts skip setup and go straight to the PIN.
 | | Windows | macOS | Linux |
 |---|---|---|---|
 | Your data | `%LOCALAPPDATA%\finterm` | `~/Library/Application Support/finterm` | `~/.local/share/finterm` |
-| Uninstall | Settings → Apps → **finterm** (installs before 4.2.2: `io.github.yumima.finterm`) | `/Applications/finterm.app/Contents/MacOS/finterm --uninstall` (also takes it out of the Dock), or drag the app to the Bin | `finterm --uninstall` |
+| Uninstall | Settings → Apps → **finterm** | About → **Uninstall finterm…** | About → **Uninstall finterm…** |
 | Move to another computer | Settings → Storage & Data → **Export…** there, **Import…** here (or tick *Start with my data* when installing) | same | same |
 
-Uninstalling leaves your data folder in place; delete it too for a clean removal. An export holds your accounts and everything in them, sign-in details included: keep it as private as the data folder. API keys and service passwords stay in the system keyring and are not part of it: enter them again on the new computer.
+Uninstalling removes finterm, its launcher and the Python tools it downloaded, and asks whether to delete your data too — by default it stays. From a terminal: `finterm --uninstall` (Linux; macOS: `/Applications/finterm.app/Contents/MacOS/finterm --uninstall`), with `--remove-data` to delete the data as well. Dragging the macOS app to the Bin leaves its Python tools in the data folder. An export holds your accounts and everything in them, sign-in details included: keep it as private as the data folder. API keys and service passwords stay in the system keyring and are not part of it: enter them again on the new computer.
 
 **Updating keeps your data and brings it up to date.** When a new version changes how data is stored, it first copies your databases to a private backup folder (`finterm-backups/pre-upgrade-…`, beside the data folder; the last three are kept), then upgrades and checks each one; one that fails is put back as it was. A version older than your data does not open it. If an update fails to start, finterm goes back to the previous version and puts the data back as that version left it.
 
@@ -84,7 +87,6 @@ Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
 
 The report says `"ok": true`, or names the stage that failed (setup or data) and why. Every release is installed and put through this check on all three systems before it is published.
 
-- **Unsigned** — the installers are free, so they carry no paid certificate; that is the one extra click on Windows and macOS. They are built from this source by the public CI.
 - **Updates** — off until you turn them on: finterm asks once, in the status bar, whether to check daily (later: About; or Help › Check for Updates, any time). A new version downloads in the background and installs when you restart or quit finterm, keeping your workspace and data; a version that fails to start is rolled back.
 
 ## What's inside
