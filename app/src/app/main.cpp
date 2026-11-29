@@ -137,7 +137,7 @@ int main(int argc, char* argv[]) {
     // Unset again once Qt has chosen (below): programs finterm starts —
     // hearth, a PDF viewer through xdg-open — run on their own platform.
     bool platform_set_here = false;
-    bool scale_factor_set_here = false;
+    bool font_dpi_set_here = false;
 #ifdef Q_OS_LINUX
     if (!qEnvironmentVariableIsEmpty("APPIMAGE") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "xcb");
@@ -147,8 +147,8 @@ int main(int argc, char* argv[]) {
         // Qt on X11 scales the whole window by Xft.dpi: everything 25% larger
         // than the same build on Wayland or the desktop's other Qt apps
         // (measured: device pixel ratio 1.25 against 1.0). Qt on Wayland
-        // ignores text scaling: it is taken out as a scale factor
-        // (util::xwayland_scale_factor — the monitor's own scaling stays).
+        // ignores text scaling: it is taken out of the DPI Qt is given
+        // (util::xwayland_font_dpi — the monitor's own scaling stays).
         // Not when the user set any of Qt's scaling. Read once: a Large Text
         // change applies at the next start.
         // (The session type when it is said; a Wayland display only when not.)
@@ -184,9 +184,19 @@ int main(int argc, char* argv[]) {
             bool scale_ok = false;
             const double text_scale =
                 ask("gsettings get org.gnome.desktop.interface text-scaling-factor").trimmed().toDouble(&scale_ok);
-            if (const double factor = scale_ok ? finterm::util::xwayland_scale_factor(text_scale) : 0; factor > 0) {
-                qputenv("QT_SCALE_FACTOR", QByteArray::number(factor, 'g', 6));
-                scale_factor_set_here = true;
+            // Only when there is text scaling to take out (the usual 1.0: no xrdb).
+            if (scale_ok && std::abs(text_scale - 1.0) > 0.001) {
+                double xft_dpi = 0;
+                for (const QByteArray& line : ask("xrdb -query").split('\n'))
+                    if (line.startsWith("Xft.dpi:"))
+                        xft_dpi = line.mid(8).trimmed().toDouble();
+                // Qt uses this DPI instead of reading Xft.dpi itself: exact,
+                // and no race with the settings daemon. No usable Xft.dpi →
+                // nothing changed (at worst the larger look, never smaller).
+                if (const int dpi = finterm::util::xwayland_font_dpi(xft_dpi, text_scale); dpi > 0) {
+                    qputenv("QT_FONT_DPI", QByteArray::number(dpi));
+                    font_dpi_set_here = true;
+                }
             }
         }
     }
@@ -295,8 +305,8 @@ int main(int argc, char* argv[]) {
                           profile_key.toUtf8());
     if (platform_set_here)
         qunsetenv("QT_QPA_PLATFORM"); // chosen; not for the programs finterm starts
-    if (scale_factor_set_here)
-        qunsetenv("QT_SCALE_FACTOR"); // (likewise: read by Qt as the application started)
+    if (font_dpi_set_here)
+        qunsetenv("QT_FONT_DPI"); // (likewise: read by Qt as the application started)
 
     // Handed over from the installer (or Start fresh): the
     // window that started this one is gone, and this one's first window
