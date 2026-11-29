@@ -1129,7 +1129,7 @@ QStringList runtime_folders() {
             QStringLiteral("runtime"),     QStringLiteral("updates")};
 }
 
-QStringList remove_runtime(const QString& root, bool* ok, const QStringList& keep) {
+QStringList remove_runtime(const QString& root, bool* ok, const QStringList& keep, bool every_venv) {
     QStringList done;
     bool all = true;
     QStringList gone;
@@ -1143,12 +1143,14 @@ QStringList remove_runtime(const QString& root, bool* ok, const QStringList& kee
     for (const QString& venv : {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2")})
         if (!linked(QFileInfo(QDir(root).filePath(venv))))
             QFile::remove(QDir(root).filePath(venv + QStringLiteral("/.packages_installed")));
-    // Any other venv-* too: an older layout's or an interrupted setup's.
     QStringList names = runtime_folders();
-    for (const QString& v : QDir(root).entryList({QStringLiteral("venv-*")},
-                                                 QDir::Dirs | QDir::System | QDir::NoDotAndDotDot | QDir::Hidden))
-        if (!names.contains(v))
-            names << v;
+    // Any other venv-* folder too, when asked (Start fresh): an older
+    // layout's or an interrupted setup's. Folders and links only.
+    if (every_venv)
+        for (const QFileInfo& v : QDir(root).entryInfoList({QStringLiteral("venv-*")},
+                                                           QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot))
+            if ((v.isDir() || v.isSymLink() || v.isJunction()) && !names.contains(v.fileName()))
+                names << v.fileName();
     for (const QString& name : std::as_const(names)) {
         if (keep.contains(name))
             continue;

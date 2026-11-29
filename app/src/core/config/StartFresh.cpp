@@ -259,7 +259,8 @@ Outcome run_if_scheduled() {
         // development tree's venv keeps its contents), the ready markers first.
         bool ok = true;
         // (Not updates/: the updater's start check reads it.)
-        for (const QString& line : install::remove_runtime(AppPaths::root(), &ok, {QStringLiteral("updates")}))
+        for (const QString& line : install::remove_runtime(AppPaths::root(), &ok, {QStringLiteral("updates")},
+                                                           /*every_venv=*/true))
             if (line.startsWith(QLatin1String("could not")))
                 out.problems << line + QLatin1Char('.');
     }

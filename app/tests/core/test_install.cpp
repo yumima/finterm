@@ -585,9 +585,17 @@ class TestInstall : public QObject {
         theirs.close();
         QVERIFY(QFile::link(elsewhere.path(), root.filePath("venv-numpy2")));
         bool ok = false;
-        const QStringList done = install::remove_runtime(root.path(), &ok);
+        // (A file named like a venv is not one: it stays.)
+        {
+            QFile notes(root.filePath("venv-notes.txt"));
+            QVERIFY(notes.open(QIODevice::WriteOnly));
+        }
+        QVERIFY(install::remove_runtime(root.path(), &ok).size() > 0 && ok);
+        QVERIFY(QFileInfo::exists(root.filePath("venv-old"))); // only with every_venv
+        const QStringList done = install::remove_runtime(root.path(), &ok, {}, /*every_venv=*/true);
         QVERIFY2(ok, qPrintable(done.join("; ")));
-        QVERIFY(!QFileInfo::exists(root.filePath("venv-old"))); // any venv-*
+        QVERIFY(!QFileInfo::exists(root.filePath("venv-old"))); // any venv-* folder
+        QVERIFY(QFileInfo::exists(root.filePath("venv-notes.txt")));
         for (const QString& gone : install::runtime_folders())
             QVERIFY2(!QFileInfo(root.filePath(gone)).exists() && !QFileInfo(root.filePath(gone)).isSymLink(),
                      qPrintable(gone));
@@ -596,7 +604,7 @@ class TestInstall : public QObject {
         QVERIFY(QFileInfo::exists(elsewhere.filePath("keep")));
         QVERIFY(QFileInfo::exists(elsewhere.filePath(".packages_installed")));
         QVERIFY(!QFileInfo::exists(root.filePath(".setup_complete")));
-        QVERIFY(done.join(" ").contains("venv-numpy1"));
+        QVERIFY(done.join(" ").contains("venv-old"));
         // Nothing there: nothing done, and fine.
         QVERIFY(install::remove_runtime(root.path(), &ok).isEmpty() && ok);
     }
