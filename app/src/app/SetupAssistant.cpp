@@ -114,19 +114,21 @@ void eject_disk_image_later(const QString& package) {
 #endif
 }
 
-/// Linux: run from the Downloads folder (where a browser saves it), as a
-/// first install or an update — then, once installed, the downloaded file
-/// goes to the Trash (recoverable), as an app copied into place leaves
-/// nothing behind.
-bool installing_from_downloads(const install::Env& env, const install::State& st) {
+/// Linux: this package is a download (in the Downloads folder, where a
+/// browser saves it — not when that is the home folder itself) — then, once
+/// installed and started from its place, it goes to the Trash (recoverable),
+/// as an app copied into place leaves nothing behind.
+bool is_download(const install::Env& env) {
 #if defined(Q_OS_LINUX)
-    if (st.found == install::Found::Same || st.found == install::Found::Newer || env.package.isEmpty())
+    if (env.package.isEmpty())
         return false;
-    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-    return !downloads.isEmpty() && QFileInfo(env.package).absolutePath() == QFileInfo(downloads).absoluteFilePath();
+    const QString downloads =
+        QFileInfo(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).canonicalFilePath();
+    const QString home = QFileInfo(QDir::homePath()).canonicalFilePath();
+    return !downloads.isEmpty() && downloads != home &&
+           QFileInfo(QFileInfo(env.package).canonicalFilePath()).absolutePath() == downloads;
 #else
     Q_UNUSED(env);
-    Q_UNUSED(st);
     return false;
 #endif
 }
@@ -200,8 +202,8 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
         text += QStringLiteral("\n\nYour data is kept, and brought up to date (a copy is made first) when it needs "
                                "to be.");
 #if defined(Q_OS_LINUX)
-    if (installing_from_downloads(env, st))
-        text += QStringLiteral("\n\nOnce it is installed, the downloaded file goes to the Trash.");
+    if (is_download(env) && st.found != Found::Newer)
+        text += QStringLiteral("\n\nOnce finterm is installed from it, the downloaded file goes to the Trash.");
     if (st.foreign_launcher && st.found != Found::Newer)
         text += QStringLiteral("\n\nThere is already a finterm launcher (from a source checkout). It is kept as "
                                "finterm.desktop.bak.");
@@ -343,6 +345,7 @@ bool offer(bool another_running) {
             !err.isEmpty())
             QMessageBox::warning(nullptr, QStringLiteral("finterm"),
                                  QStringLiteral("Could not import %1: %2.").arg(a.import_file, err));
+    bool installed_now = false;
     switch (a.choice) {
         case Choice::Quit:
             return false;
@@ -379,15 +382,7 @@ bool offer(bool another_running) {
             if (!r.warning.isEmpty())
                 QMessageBox::warning(nullptr, QStringLiteral("finterm"),
                                      QStringLiteral("finterm is installed, but: %1.").arg(r.warning));
-            // (This process runs from the file still: a move to the Trash
-            // keeps it open for as long as this runs.)
-            if (installing_from_downloads(env, st)) {
-                QString trashed;
-                if (QFile::moveToTrash(env.package, &trashed))
-                    LOG_INFO("Install", "The downloaded " + env.package + " is in the Trash: " + trashed);
-                else
-                    LOG_WARN("Install", "Could not move the downloaded " + env.package + " to the Trash");
-            }
+            installed_now = true;
             break;
         }
     }
@@ -397,6 +392,20 @@ bool offer(bool another_running) {
                                             "runs instead.")
                                  .arg(QDir::toNativeSeparators(st.path)));
         return true;
+    }
+    // Installed, and the installed copy started: the download is done with.
+    // (This process runs from it still: moved, it stays open until this exits.)
+    if (installed_now && is_download(env)) {
+        QString trashed;
+        if (QFile::moveToTrash(env.package, &trashed)) {
+            LOG_INFO("Install", "The downloaded " + env.package + " is in the Trash: " + trashed);
+        } else {
+            LOG_WARN("Install", "Could not move the downloaded " + env.package + " to the Trash");
+            QMessageBox::information(nullptr, QStringLiteral("finterm"),
+                                     QStringLiteral("finterm is installed. The downloaded file could not be moved to "
+                                                    "the Trash; delete it yourself if you like:\n%1")
+                                         .arg(QDir::toNativeSeparators(env.package)));
+        }
     }
     eject_disk_image_later(env.package);
     return false;

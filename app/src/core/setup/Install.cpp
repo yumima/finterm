@@ -32,7 +32,7 @@ namespace {
 constexpr const char* kMarker = "X-Finterm-Installer";
 constexpr const char* kVersionKey = "X-Finterm-Version";
 constexpr const char* kFavouriteKey = "setup/favourite_added";
-constexpr const char* kDontAskKey = "setup/dont_ask";
+constexpr const char* kDontAskKey = "setup/dont_ask"; ///< until 4.2.4: removed when seen
 constexpr const char* kBuiltKey = "X-Finterm-Built";
 constexpr const char* kInstalledKey = "setup/installed"; ///< [path, version, built] of the install
 
@@ -813,19 +813,17 @@ State state(const Env& env) {
     return st;
 }
 
-/// The key "don't ask again" is kept under: the package's path — but a
-/// translocated macOS app (Gatekeeper runs a quarantined one from a new random
-/// folder each time) is one key for all its runs.
-QString dont_ask_key(const QString& package) {
-    if (package.contains(QLatin1String("/AppTranslocation/")))
-        return QStringLiteral("AppTranslocation/") + QFileInfo(package).fileName();
-    return package;
-}
-
 bool should_offer(const Env& env, const State& st) {
     if (env.package.isEmpty() || st.path.isEmpty() || st.running_installed)
         return false;
-    return !settings().value(QLatin1String(kDontAskKey)).toStringList().contains(dont_ask_key(env.package));
+    // "Don't ask again" (until 4.2.4) is gone, and with it any way to undo
+    // it: an old mark would hide the offer for good. Run Without Installing
+    // covers one run.
+    if (settings().contains(QLatin1String(kDontAskKey))) {
+        settings().remove(QLatin1String(kDontAskKey));
+        settings().sync();
+    }
+    return true;
 }
 
 bool favourite_offered() {
@@ -839,16 +837,6 @@ void record_running_install(const Env& env) {
     const QStringList rec{path, env.version, env.built};
     if (settings().value(QLatin1String(kInstalledKey)).toStringList() != rec) {
         settings().setValue(QLatin1String(kInstalledKey), rec);
-        settings().sync();
-    }
-}
-
-void set_dont_ask(const QString& package) {
-    QStringList list = settings().value(QLatin1String(kDontAskKey)).toStringList();
-    const QString key = dont_ask_key(package);
-    if (!list.contains(key)) {
-        list << key;
-        settings().setValue(QLatin1String(kDontAskKey), list);
         settings().sync();
     }
 }

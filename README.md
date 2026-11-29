@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`0faa1e8a3`](https://github.com/yumima/finterm/commit/0faa1e8a3) Linux/macOS install: three buttons, "Starting finterm…", the download tidied, .AppImage
 - [`99258fc2c`](https://github.com/yumima/finterm/commit/99258fc2c) SelfTest: loop by reference (-Werror=range-loop-construct on CI)
 - [`ccaa2e25d`](https://github.com/yumima/finterm/commit/ccaa2e25d) Windows installer review fixes: IFW's checks kept, the licence everywhere
 - [`12ba4cdcf`](https://github.com/yumima/finterm/commit/12ba4cdcf) Python setup: the measured size and time
@@ -48,10 +49,10 @@ A newer `.dmg` started the same way offers to **update** the installed finterm.
 
 **Linux (x86-64)**
 
-1. `chmod +x finterm-*.run`, then `./finterm-*.run` (or double-click it).
+1. `chmod +x finterm-*.AppImage`, then `./finterm-*.AppImage` (named `-setup.run` up to 4.2.4).
 2. It offers to **Install**: it copies itself to `~/Applications/finterm.AppImage`, adds finterm to your applications menu (and, on GNOME, to the dock), and a `finterm` command. No root is needed. **Run Without Installing** runs the file where it is.
 
-A newer `.run` started the same way offers to **update** the installed one. Without FUSE (Ubuntu: `sudo apt install libfuse2 fuse3`) finterm still starts, unpacking itself each time, which is slower.
+A newer download started the same way offers to **update** the installed one. Without FUSE (Ubuntu: `sudo apt install libfuse2 fuse3`) finterm still starts, unpacking itself each time, which is slower.
 
 **Then, on every system**
 
