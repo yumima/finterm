@@ -4,8 +4,12 @@
 #include <cstddef>
 
 #if defined(Q_OS_WIN)
-#    include <bcrypt.h> // linked as bcrypt (CMake)
+// <windows.h> first: <bcrypt.h> needs its types (NTSTATUS, ULONG), and
+// clang-format's include regrouping would sort it after.
+// clang-format off
 #    include <windows.h>
+#    include <bcrypt.h> // linked as bcrypt (CMake)
+// clang-format on
 #else
 #    include <unistd.h>
 #    if defined(Q_OS_MACOS)
