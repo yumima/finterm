@@ -939,8 +939,10 @@ Result<int> SecureStorage::remove_everything() {
     std::string failed;
     for (const KeyringIdentity* id : {&kCurrentId, &kLegacyId}) {
         const auto listed = entries_of(*id);
-        if (listed.is_err())
-            return Result<int>::err(listed.error());
+        if (listed.is_err()) {
+            failed = listed.error(); // said, and the rest still done (the cache too)
+            continue;
+        }
         for (const LegacyEntry& e : listed.value()) {
             if (backend_remove(e.key, *id).is_ok())
                 ++removed;

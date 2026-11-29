@@ -286,6 +286,22 @@ function dataRoot()
 function removeRuntime()
 {
     var root = dataRoot();
+    // Not while anything runs from it (finterm's Python daemon, say): a
+    // running python.exe can't be deleted, and the rest would go from under
+    // it — a half-removed venv. Kept then; a later uninstall or install
+    // finds it whole.
+    if (systemInfo.kernelType === "winnt") {
+        var r = run(winTool("powershell.exe"), ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
+            "$root = " + psQuote(toWin(root) + "\\") + "; " +
+            "if (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and " +
+            "$_.Path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1) " +
+            "{ exit 1 } else { exit 0 }"]);
+        if (r === null || r[1] !== 0) {
+            console.log("[finterm] " + (r === null ? "could not check what runs from " : "something runs from ") +
+                        root + " — its Python tools are kept");
+            return;
+        }
+    }
     console.log("[finterm] removing the Python tools and downloads from " + root);
     for (var i = 0; i < RUNTIME_FOLDERS.length; ++i) {
         var dir = root + "/" + RUNTIME_FOLDERS[i];
