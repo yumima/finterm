@@ -122,7 +122,10 @@ function toWin(path)
 
 function psQuote(s)
 {
-    return "'" + String(s).replace(/'/g, "''") + "'";
+    // An "@" as [char]64: IFW replaces "@...@" in installer.execute's
+    // arguments, and a path may hold two (a folder, a user name).
+    var parts = String(s).replace(/'/g, "''").split("@");
+    return parts.length === 1 ? "'" + parts[0] + "'" : "('" + parts.join("' + [char]64 + '") + "')";
 }
 
 function powershell(command)

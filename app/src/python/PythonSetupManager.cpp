@@ -1009,7 +1009,10 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
                                      QStringList{"pip", "install", "--python", venv_python, "xgboost-cpu",
                                                  "--reinstall-package", "xgboost-cpu", "-c", req_path} + backend,
                                      env)) {
+                        // Its record goes too (its files went with xgboost's):
+                        // the next install then sees it missing, and puts it in.
                         LOG_WARN("PythonSetup", QString("[%1] xgboost-cpu could not be put back").arg(venv_name));
+                        run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost-cpu"}, env);
                         whole = false;
                     }
                 }

@@ -71,11 +71,12 @@ QString who_uses(const QString& root) {
                 return QStringLiteral("finterm (its data in %1 is open)").arg(QDir::toNativeSeparators(proot));
     const QString self = QString::number(QCoreApplication::applicationPid());
     // The folder as the system names a running file (links resolved).
-    const QString real = QFileInfo(root).canonicalFilePath().isEmpty() ? root : QFileInfo(root).canonicalFilePath();
+    const QString real =
+        QFileInfo(root).canonicalFilePath().isEmpty() ? QDir::cleanPath(root) : QFileInfo(root).canonicalFilePath();
 #if defined(Q_OS_LINUX)
     // A running file's path is the resolved one; a command line has it as typed.
     const QByteArray needle = (real + "/").toUtf8();
-    const QByteArray typed = (root + "/").toUtf8();
+    const QByteArray typed = (QDir::cleanPath(root) + "/").toUtf8();
     const QDir proc(QStringLiteral("/proc"));
     for (const QString& pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         if (pid.isEmpty() || !pid.at(0).isDigit() || pid == self)
@@ -93,7 +94,7 @@ QString who_uses(const QString& root) {
 #elif defined(Q_OS_MACOS)
     // (The same, by each process's executable: macOS has no /proc.)
     const QByteArray needle = (real + "/").toUtf8();
-    const QByteArray typed = (root + "/").toUtf8();
+    const QByteArray typed = (QDir::cleanPath(root) + "/").toUtf8();
     std::vector<pid_t> pids(static_cast<size_t>(std::max(proc_listallpids(nullptr, 0), 0) + 64));
     const int n = proc_listallpids(pids.data(), static_cast<int>(pids.size() * sizeof(pid_t)));
     for (int i = 0; i < n; ++i) {

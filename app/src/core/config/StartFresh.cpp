@@ -4,6 +4,7 @@
 #include "core/config/AppPaths.h"
 #include "core/config/ProfileManager.h"
 #include "core/network/ProxySettings.h"
+#include "core/setup/Install.h"
 #include "core/util/ChildEnvironment.h"
 #include "storage/secure/SecureStorage.h"
 
@@ -254,16 +255,13 @@ Outcome run_if_scheduled() {
     // 4. What the app regenerates.
     QDir(QDir(proot).filePath(QStringLiteral("cache"))).removeRecursively();
     if (options.remove_runtime) {
-        const QString root = AppPaths::root();
-        QStringList gone{QStringLiteral("runtime"), QStringLiteral("python"), QStringLiteral("uv"),
-                         QStringLiteral("uv-cache"), QStringLiteral("models")};
-        for (const QString& v : QDir(root).entryList({QStringLiteral("venv-*")}, QDir::Dirs | QDir::NoDotAndDotDot))
-            gone << v;
-        for (const QString& sub : gone)
-            if (!QDir(QDir(root).filePath(sub)).removeRecursively())
-                out.problems << QStringLiteral("%1 could not be removed completely.")
-                                    .arg(QDir::toNativeSeparators(QDir(root).filePath(sub)));
-        QFile::remove(QDir(root).filePath(QStringLiteral(".setup_complete")));
+        // As an uninstall removes them: never through a link or junction (a
+        // development tree's venv keeps its contents), the ready markers first.
+        bool ok = true;
+        // (Not updates/: the updater's start check reads it.)
+        for (const QString& line : install::remove_runtime(AppPaths::root(), &ok, {QStringLiteral("updates")}))
+            if (line.startsWith(QLatin1String("could not")))
+                out.problems << line + QLatin1Char('.');
     }
 
     // Nothing personal was there to keep: no empty backup folder.
