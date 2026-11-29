@@ -94,7 +94,10 @@ inline int run(QCoreApplication& app, const QString& report_path) {
         for (const QString which : {QStringLiteral("numpy1"), QStringLiteral("numpy2")}) {
             QProcess p;
             p.setProgram(python::PythonSetupManager::instance().python_path("venv-" + which));
-            p.setArguments({QStringLiteral("-I"), script, which});
+            // (-I: none of the user's site or environment; the probe needs only
+            // the environment's own packages.)
+            p.setArguments({QStringLiteral("-I"), script, which,
+                            python::PythonSetupManager::instance().package_spec_path("venv-" + which)});
             p.start();
             const bool ended = p.waitForFinished(300'000);
             const QByteArray out = p.readAllStandardOutput().trimmed();

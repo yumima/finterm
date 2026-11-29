@@ -149,13 +149,19 @@ class PythonSetupManager : public QObject {
   public:
     /// What a first setup takes, as the setup screen and the docs say it:
     /// both environments and the download cache, measured on the release
-    /// self-tests (Linux 5.7 GB). Setup doesn't start with less free space
-    /// than kSetupDiskNeeded (that, and room to unpack).
+    /// self-tests (Linux: numpy1 2.2 GB, numpy2 3.3 GB, cache 0.3 GB).
     static constexpr const char* kSetupSizeText = "about 6 GB";
     static constexpr const char* kSetupTimeText = "5–15 minutes";
-    static constexpr qint64 kSetupDiskNeeded = 8LL * 1024 * 1024 * 1024;
-    /// The free-space check: empty when there is room, else what to tell the user.
-    QString disk_space_problem() const;
+    /// The free space a setup run asks for: each missing environment, with
+    /// room to unpack, and a package update (a new PyTorch is ~1 GB).
+    static constexpr qint64 kGiB = 1024LL * 1024 * 1024;
+    static constexpr qint64 kNumpy1DiskNeeded = 3 * kGiB;
+    static constexpr qint64 kNumpy2DiskNeeded = 4 * kGiB;
+    static constexpr qint64 kSyncDiskNeeded = 2 * kGiB;
+    /// The free-space check: empty when `need` bytes are free, else what to tell the user.
+    QString disk_space_problem(qint64 need) const;
+    /// Where package_spec(venv) is on disk; empty when it isn't there.
+    QString package_spec_path(const QString& venv_name) const { return find_requirements_file(package_spec(venv_name)); }
 
   private:
 
@@ -169,6 +175,7 @@ class PythonSetupManager : public QObject {
     mutable QString cached_python_path_;               // cleared after fresh Python install
     mutable QMap<QString, QString> cached_req_paths_;  // filename → resolved absolute path
     mutable QMap<QString, QString> cached_req_hashes_; // filename → SHA-256 hex
+    mutable QMutex cache_mutex_;                       // both caches: the venvs install on two threads
 };
 
 } // namespace finterm::python

@@ -18,6 +18,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLatin1String>
+#include <QMutexLocker>
 #include <QPointer>
 #include <QProcessEnvironment>
 #include <QSettings>
@@ -94,25 +95,33 @@ PythonRunner::PythonRunner() {
     // Try fast, non-blocking venv detection first
     python_path_ = find_python_sync();
 
+    python_init_done_ = true;
     if (!python_path_.isEmpty()) {
-        python_init_done_ = true;
         LOG_INFO("Python", "Python: " + python_path_);
     } else {
         // finterm's own Python only, never one from PATH: a system Python has
         // none of finterm's packages, and on a Mac without Apple's developer
         // tools `python3` is a stub that opens their installer. Until setup
         // has made the environments, a script says that setup is needed.
-        python_init_done_ = true;
         LOG_WARN("Python", "finterm's Python environment is not set up yet");
     }
 }
 
 bool PythonRunner::is_available() const {
-    return !python_path_.isEmpty();
+    return have_python();
 }
 
 QString PythonRunner::python_path() const {
+    // Not there at start (a first setup still running): looked for again
+    // each time, until setup has made it. Any thread (MCP tools ask too).
+    QMutexLocker lock(&python_path_mutex_);
+    if (python_path_.isEmpty())
+        python_path_ = find_python_sync();
     return python_path_;
+}
+
+bool PythonRunner::have_python() const {
+    return !python_path().isEmpty();
 }
 QString PythonRunner::scripts_dir() const {
     return scripts_dir_;
@@ -295,7 +304,7 @@ QString PythonRunner::find_scripts_dir() {
 
 void PythonRunner::run(const QString& script, const QStringList& args, Callback cb, StreamCallback on_line,
                        int timeout_ms) {
-    if (python_init_done_ && python_path_.isEmpty()) {
+    if (python_init_done_ && !have_python()) {
         cb({false, {}, "Python not available — run first-time setup from the app", -1});
         return;
     }
@@ -312,7 +321,7 @@ void PythonRunner::run(const QString& script, const QStringList& args, Callback 
 }
 
 void PythonRunner::run_interactive(const QString& script, const QStringList& args, Callback cb, int timeout_ms) {
-    if (python_init_done_ && python_path_.isEmpty()) {
+    if (python_init_done_ && !have_python()) {
         cb({false, {}, "Python not available — run first-time setup from the app", -1});
         return;
     }
@@ -326,7 +335,7 @@ void PythonRunner::run_interactive(const QString& script, const QStringList& arg
 
 void PythonRunner::run_job(const QString& script, const QStringList& args, Callback cb, StreamCallback on_line,
                            int timeout_ms) {
-    if (python_init_done_ && python_path_.isEmpty()) {
+    if (python_init_done_ && !have_python()) {
         cb({false, {}, "Python not available — run first-time setup from the app", -1});
         return;
     }
@@ -359,7 +368,7 @@ void PythonRunner::cancel_user_code() {
 }
 
 void PythonRunner::queue_code(const QString& code, Callback cb, QQueue<QueuedRequest>& queue, int timeout_ms) {
-    if (python_init_done_ && python_path_.isEmpty()) {
+    if (python_init_done_ && !have_python()) {
         cb({false, {}, "Python not available — run first-time setup from the app", -1});
         return;
     }
@@ -384,7 +393,7 @@ void PythonRunner::queue_code(const QString& code, Callback cb, QQueue<QueuedReq
 
 QProcess* PythonRunner::create_server(const QString& script, QString* why) {
     const QString path = scripts_dir_ + "/" + script;
-    if (python_path_.isEmpty()) {
+    if (!have_python()) {
         *why = QStringLiteral("Python not available — run first-time setup from the app");
         return nullptr;
     }
@@ -406,7 +415,7 @@ static QStringList well_formed(const QStringList& args) {
 
 QProcess* PythonRunner::new_process(const QString& venv, const QStringList& args, const QProcessEnvironment& env,
                                     WorkDir dir) {
-    QString python_exe = python_path_;
+    QString python_exe = python_path();
     const QString venv_py = PythonSetupManager::instance().python_path(venv);
     if (QFileInfo::exists(venv_py))
         python_exe = venv_py;
@@ -457,7 +466,7 @@ QProcess* PythonRunner::make_process(const QString& script, const QStringList& a
 
 quint64 PythonRunner::start_background(const QString& script, const QStringList& args, StreamCallback on_line,
                                        Callback on_exit) {
-    if (python_path_.isEmpty()) {
+    if (!have_python()) {
         on_exit({false, {}, "Python not available — run first-time setup from the app", -1});
         return 0;
     }
@@ -564,7 +573,7 @@ void PythonRunner::start_next() {
             break;
         }
 
-        if (python_path_.isEmpty()) {
+        if (!have_python()) {
             // Python became unavailable — fail the request
             req.cb({false, {}, "Python not available", -1});
             continue;

@@ -1,6 +1,7 @@
 // src/screens/setup/SetupScreen.cpp
 #include "screens/setup/SetupScreen.h"
 
+#include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
 #include "core/net/NetSpeedMeter.h"
 #include "python/PythonSetupManager.h"
@@ -9,6 +10,7 @@
 #include "ui/widgets/SpeedSparkline.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
@@ -462,12 +464,19 @@ void SetupScreen::on_setup_done(bool success, const QString& error) {
 
         begin_btn_->setEnabled(true);
         begin_btn_->setText("RETRY SETUP");
-        // What stopped it, in its own words where it has them (no room on the
-        // disk), else the likely cause.
-        status_label_->setText(error.startsWith(QLatin1String("Not enough disk space"))
-                                   ? error
-                                   : QStringLiteral("Setup stopped (%1). Check your internet connection and try again.")
-                                         .arg(error.isEmpty() ? QStringLiteral("no reason given") : error));
+        // What stopped it, in its own words (its first line), and what to do:
+        // a download needs the network; anything else, a look at the log.
+        const QString why = error.section(QLatin1Char('\n'), 0, 0).trimmed();
+        const bool network = why.contains(QLatin1String("download"), Qt::CaseInsensitive) ||
+                             why.startsWith(QLatin1String("Python installation")) ||
+                             why.startsWith(QLatin1String("Package installation"));
+        status_label_->setText(why.startsWith(QLatin1String("Not enough disk space")) ? why
+                               : network ? QStringLiteral("Setup stopped: %1. Check your internet connection and try again.")
+                                               .arg(why)
+                                         : QStringLiteral("Setup stopped: %1. Try again; if it stops again, the log in "
+                                                          "%2 says more.")
+                                               .arg(why.isEmpty() ? QStringLiteral("no reason given") : why,
+                                                    QDir::toNativeSeparators(AppPaths::logs())));
         status_label_->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; margin-top:6px;")
                                          .arg(colors::RED(), fonts::DATA_FAMILY));
         LOG_ERROR("SetupScreen", "Setup failed: " + error);
