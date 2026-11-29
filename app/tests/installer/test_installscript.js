@@ -427,10 +427,12 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
     check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
     for (const user of ["a@b@c", "a@b,c&d"]) {
+        const home = "C:\\Users\\" + user;
         st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: true,
-                         env: { LOCALAPPDATA: "C:\\Users\\" + user + "\\AppData\\Local" } });
-        const onRoot = st.commands.filter(c => /AppData.Local.finterm|Users..a/.test(c) && !/Get-Process/.test(c) &&
-                                                !/CurrentVersion/.test(c));
+                         env: { LOCALAPPDATA: home + "\\AppData\\Local", APPDATA: home + "\\AppData\\Roaming",
+                                TEMP: home + "\\AppData\\Local\\Temp", USERPROFILE: home } });
+        // Every command naming the user's folders (none may carry the @ itself).
+        const onRoot = st.commands.filter(c => /Users.a(\[char\]|\b)|\[char\]64/.test(c) && !/CurrentVersion/.test(c));
         check("a data folder with @ in its path (" + user + "): every command on it spells it [char]64, and cmd " +
               "gets it quoted from %FINTERM_P%",
               onRoot.length > 3 && onRoot.every(c => /\[char\]64/.test(c)) &&

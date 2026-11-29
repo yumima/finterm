@@ -321,6 +321,7 @@ function removeRuntime()
         }
     }
     console.log("[finterm] removing the Python tools and downloads from " + root);
+    var there = RUNTIME_FOLDERS.filter(function(name) { return installer.fileExists(root + "/" + name); });
     // First what says "ready" (the setup's sentinel, each venv's marker): a
     // removal that stops part-way then reads as not set up. A venv that is a
     // link or junction (a development tree's) keeps its own marker.
@@ -359,6 +360,8 @@ function removeRuntime()
     }
     // (The removals say nothing when a file is held: what stayed is looked at.)
     var left = RUNTIME_FOLDERS.filter(function(name) { return installer.fileExists(root + "/" + name); });
+    if (left.length && left.length === there.length)
+        return "none could be removed";
     return left.length ? "partial:" + left.join(", ") : "";
 }
 
@@ -512,11 +515,13 @@ function removeDirIfEmptyWindows(pathFwd)
 // only when it has a space, and cmd would split it at , ; & ( ).)
 function cmdOn(verb, winPath)
 {
+    // (/v:off: a "!" in a path is never expanded, whatever the registry says.)
     var r = String(winPath).indexOf("@") < 0
-        ? run(winTool("cmd.exe"), ["/c", verb + " \"" + winPath + "\" 2>nul & exit /b 0"])
-        : powershell("$env:FINTERM_P = " + psQuote(winPath) + "; & " + psQuote(winTool("cmd.exe")) + " /d /c " +
+        ? run(winTool("cmd.exe"), ["/d", "/v:off", "/c", verb + " \"" + winPath + "\" 2>nul & exit /b 0"])
+        : powershell("$env:FINTERM_P = " + psQuote(winPath) + "; & " + psQuote(winTool("cmd.exe")) + " /d /v:off /c " +
                      verb + " '\"%FINTERM_P%\"' 2>$null; exit 0");
-    console.log("[finterm] cmd " + verb + " " + winPath + (r === null ? ": did not start" : " (exit=" + r[1] + ")"));
+    if (r !== null) // (run() said it when it didn't start; the exit is always 0)
+        console.log("[finterm] ran cmd " + verb + " " + winPath);
     return r;
 }
 
@@ -567,7 +572,7 @@ function cleanUserDataMac()
 
     // 7. Timestamped screenshots saved to $HOME by MainWindow save-screenshot
     //    Pattern: fincept_YYYYMMDD_HHMMSS.png — strict match to avoid collateral.
-    runAndLog("/bin/bash", ["-c",
+    if (posixPathOk(home)) runAndLog("/bin/bash", ["-c",
         "find \"" + shellEscape(home) + "\" -maxdepth 1 -type f " +
         "-regex '.*/fincept_[0-9]\\{8\\}_[0-9]\\{6\\}\\.png$' " +
         "-delete 2>/dev/null; exit 0"
@@ -618,7 +623,7 @@ function cleanUserDataLinux()
     ]);
 
     // 6. Timestamped screenshots saved to $HOME by MainWindow save-screenshot
-    runAndLog("/bin/bash", ["-c",
+    if (posixPathOk(home)) runAndLog("/bin/bash", ["-c",
         "find \"" + shellEscape(home) + "\" -maxdepth 1 -type f " +
         "-regextype posix-extended " +
         "-regex '.*/fincept_[0-9]{8}_[0-9]{6}\\.png' " +
@@ -652,7 +657,7 @@ function removeFilePosix(path)
 
 function removeDirIfEmptyPosix(path)
 {
-    if (!path || !installer.fileExists(path)) return;
+    if (!path || !posixPathOk(path) || !installer.fileExists(path)) return;
     // rmdir fails if non-empty; ignore.
     runAndLog("/bin/bash", ["-c", "rmdir \"" + shellEscape(path) + "\" 2>/dev/null; exit 0"]);
 }
@@ -663,13 +668,14 @@ function shellEscape(s)
     return s.replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\$/g, "\\$").replace(/`/g, "\\`");
 }
 
-// IFW cuts "@...@" out of installer.execute's arguments, and a shell has no
-// spelling of "@" it leaves alone: a path with one is not touched (said).
+// IFW cuts "@...@" — a pair — out of installer.execute's arguments: a path
+// with two or more "@" would reach the shell cut, so it is not touched (said).
+// One "@" (an SSSD/AD home, /home/jdoe@corp) passes as it is.
 function posixPathOk(path)
 {
-    if (String(path).indexOf("@") < 0)
+    if (String(path).split("@").length < 3)
         return true;
-    console.log("[finterm] not removed (an @ in the path): " + path);
+    console.log("[finterm] not removed (two @ in the path): " + path);
     return false;
 }
 
