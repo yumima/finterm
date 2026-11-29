@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`d75dfb6db`](https://github.com/yumima/finterm/commit/d75dfb6db) Review fixes: xgboost repairs itself; no junction or "@" path followed or cut
 - [`f5fdb9d8a`](https://github.com/yumima/finterm/commit/f5fdb9d8a) Windows: the Apps-list lookup runs at last (IFW cut its @(...) out)
 - [`22542b2b0`](https://github.com/yumima/finterm/commit/22542b2b0) Review fixes: a failed xgboost swap isn't marked ready; junctions; both path spellings
 - [`653c2604e`](https://github.com/yumima/finterm/commit/653c2604e) Review fixes: xgboost swapped only after a good install; markers never through a link

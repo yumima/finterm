@@ -97,8 +97,8 @@ Result uninstall(const Env& env);
 /// are not the user's data. Names under the data root.
 QStringList runtime_folders();
 
-/// Removes runtime_folders() from `root` (any that are there; never what a
-/// link or junction points to), but those in `keep`. Lines for the report;
+/// Removes runtime_folders() and any other venv-* from `root` (any that are
+/// there; never what a link or junction points to), but those in `keep`. Lines for the report;
 /// `ok` false when one could not be removed (the rest still go).
 QStringList remove_runtime(const QString& root, bool* ok, const QStringList& keep = {});
 

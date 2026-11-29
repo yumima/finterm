@@ -1143,7 +1143,13 @@ QStringList remove_runtime(const QString& root, bool* ok, const QStringList& kee
     for (const QString& venv : {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2")})
         if (!linked(QFileInfo(QDir(root).filePath(venv))))
             QFile::remove(QDir(root).filePath(venv + QStringLiteral("/.packages_installed")));
-    for (const QString& name : runtime_folders()) {
+    // Any other venv-* too: an older layout's or an interrupted setup's.
+    QStringList names = runtime_folders();
+    for (const QString& v : QDir(root).entryList({QStringLiteral("venv-*")},
+                                                 QDir::Dirs | QDir::System | QDir::NoDotAndDotDot | QDir::Hidden))
+        if (!names.contains(v))
+            names << v;
+    for (const QString& name : std::as_const(names)) {
         if (keep.contains(name))
             continue;
         const QString dir = QDir(root).filePath(name);
