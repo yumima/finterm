@@ -6,14 +6,19 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`9d8d0ab85`](https://github.com/yumima/finterm/commit/9d8d0ab85) SecureRandom: &lt;windows.h&gt; before &lt;bcrypt.h&gt; again (Windows build)
+- [`bd3f685d8`](https://github.com/yumima/finterm/commit/bd3f685d8) lint: clang-tidy job runs — Qt 6.8.3, one compile command per file
+- [`01268da66`](https://github.com/yumima/finterm/commit/01268da66) Every file includes what it uses (compiles without unity build or PCH)
+- [`8a6a31213`](https://github.com/yumima/finterm/commit/8a6a31213) DataHub: a dead owner's cleanup no longer drops a live owner's subscription
+- [`c858df683`](https://github.com/yumima/finterm/commit/c858df683) DataHub D1: Settings pages no longer reach Python themselves
+- [`32ae67979`](https://github.com/yumima/finterm/commit/32ae67979) cppcheck: the 13 findings lint reported
+- [`23837f0a0`](https://github.com/yumima/finterm/commit/23837f0a0) clang-format 18 over app/src (mechanical)
+- [`b4f879524`](https://github.com/yumima/finterm/commit/b4f879524) finterm 4.2.4
 - [`3fa68bbc4`](https://github.com/yumima/finterm/commit/3fa68bbc4) Python setup: one hour for a whole run, not 30 minutes per command
 - [`6c8a37af4`](https://github.com/yumima/finterm/commit/6c8a37af4) Review fixes: setup runs counted; "being installed" only when numpy2 is
 - [`3b020a94d`](https://github.com/yumima/finterm/commit/3b020a94d) Status bar: INSTALLING PYTHON PACKAGES… while Python setup runs
 - [`4a9b732cc`](https://github.com/yumima/finterm/commit/4a9b732cc) yt-dlp missing during Python setup: say it's being installed
 - [`690464410`](https://github.com/yumima/finterm/commit/690464410) TV stream: muxed live formats from mweb/android_vr; installer offers Run finterm
-- [`7e38924ef`](https://github.com/yumima/finterm/commit/7e38924ef) CI per-user step: the lookup's expected exit 1 doesn't end the step
-- [`564744161`](https://github.com/yumima/finterm/commit/564744161) CI per-user step: a user's PATH; cmd and reg by full path
-- [`acc364a2d`](https://github.com/yumima/finterm/commit/acc364a2d) CI: node by its full path in the Apps lookup check
 
 [See all commits →](https://github.com/yumima/finterm/commits/main)
 
