@@ -44,8 +44,21 @@ function Controller()
 {
     if (systemInfo.kernelType !== "winnt" || !installer.isInstaller())
         return;
-    if (!installer.isCommandLineInstance())
-        return; // the GUI: from the introduction page
+    if (!installer.isCommandLineInstance()) {
+        // The wizard is Welcome → Installing → Finished ("Run finterm now"):
+        // nothing to choose. One component (no selection); the AGPL asks
+        // nothing of someone who only runs the program (no acceptance; the
+        // licence is in the install folder and in About); one shortcut
+        // folder; and the folder is the per-user one, or the one the
+        // installed copy is in (an update — TargetDir= on the command line
+        // still chooses another).
+        installer.setDefaultPageVisible(QInstaller.TargetDirectory, false);
+        installer.setDefaultPageVisible(QInstaller.ComponentSelection, false);
+        installer.setDefaultPageVisible(QInstaller.LicenseCheck, false);
+        installer.setDefaultPageVisible(QInstaller.StartMenuSelection, false);
+        installer.setDefaultPageVisible(QInstaller.ReadyForInstallation, false);
+        return; // the update: from the introduction page
+    }
     if (/^(1|true|yes)$/i.test(String(installer.value("UpdateExisting") || "")))
         updateExisting();
     else
@@ -98,6 +111,32 @@ function psQuote(s)
 function powershell(command)
 {
     return run(winTool("powershell.exe"), ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command]);
+}
+
+// The wizard can't repaint while installer.execute waits (QProcess::
+// waitForFinished, no event loop), so in the wizard a removal says what it is
+// doing in a small window of its own: a PowerShell of its own, started hidden,
+// that closes when the PowerShell doing the work has exited — however it
+// exits. Only where .NET is allowed (FullLanguage); on the command line,
+// nothing. No double quotes (see removeInstall).
+function busyWindow(text)
+{
+    if (installer.isCommandLineInstance())
+        return "";
+    var window = "Add-Type -AssemblyName System.Windows.Forms, System.Drawing; " +
+        "$f = New-Object Windows.Forms.Form; $f.Text = 'finterm'; $f.ClientSize = New-Object Drawing.Size(440, 96); " +
+        "$f.StartPosition = 'CenterScreen'; $f.TopMost = $true; $f.FormBorderStyle = 'FixedDialog'; " +
+        "$f.ControlBox = $false; $l = New-Object Windows.Forms.Label; $l.Text = " + psQuote(text) + "; " +
+        "$l.SetBounds(16, 14, 408, 40); $b = New-Object Windows.Forms.ProgressBar; $b.Style = 'Marquee'; " +
+        "$b.SetBounds(16, 60, 408, 18); $f.Controls.Add($l); $f.Controls.Add($b); " +
+        "$t = New-Object Windows.Forms.Timer; $t.Interval = 400; " +
+        "$t.Add_Tick({ if (-not (Get-Process -Id @PID@ -ErrorAction SilentlyContinue)) { $f.Close() } }); " +
+        "$t.Start(); [Windows.Forms.Application]::Run($f)";
+    return "if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { try { " +
+        "$bw = " + psQuote(window) + ".Replace('@PID@', [string]$PID); " +
+        "Start-Process -WindowStyle Hidden -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList " +
+        "'-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', " +
+        "([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($bw))) } catch { } }; ";
 }
 
 // Where Windows' Apps list says this user has finterm installed: IFW
@@ -201,11 +240,12 @@ function removeInstall(dir, grace)
         psStart(psQuote(tool), "'purge --default-answer --confirm-command'", "") +
         "if ($failed -ne $null) { exit " + c.toolNotStarted + " }; if ($code -ne 0) { exit " + c.purgeFailed + " }; " +
         "exit 0";
+    var busy = busyWindow("Removing the installed finterm from " + d + " (your data is kept)…");
     if (!inProgramFiles(dir))
-        return powershell(script);
+        return powershell(busy + script);
     // Elevated: the old install was made by an administrator. The script
     // has no double quotes, so it travels as one -Command "…" argument.
-    return powershell(full + psStart(psQuote(winTool("powershell.exe")),
+    return powershell(full + busy + psStart(psQuote(winTool("powershell.exe")),
                               psQuote("-NoProfile -ExecutionPolicy Bypass -Command \"" + script + "\""), "runas") +
                       "if ($failed -eq 1223) { exit " + c.notPermitted + " }; " +
                       "if ($failed -ne $null) { exit " + c.notElevated + " }; exit $code");
@@ -397,7 +437,8 @@ function updateExisting()
         // Until its uninstall.vbs has removed the folder: seconds, normally; a
         // minute at most (the wizard waits with it) — longer means a file is
         // held open, and the message says so.
-        var waited = powershell("for ($i = 0; (Test-Path -LiteralPath " + psQuote(toWin(dir)) + ") -and $i -lt 240; " +
+        var waited = powershell(busyWindow("Finishing the removal of " + toWin(dir) + "…") +
+                                "for ($i = 0; (Test-Path -LiteralPath " + psQuote(toWin(dir)) + ") -and $i -lt 240; " +
                                 "$i++) { Start-Sleep -Milliseconds 250 }");
         if (waited === null || waited[1] !== 0)
             return cannotCheck("wait for the installed copy's removal");
@@ -406,6 +447,18 @@ function updateExisting()
                         "The installed finterm was uninstalled, but its folder " + toWin(dir) + " is still there " +
                         "(a file in it may be open). Close what uses it, delete the folder, then run this installer " +
                         "again. Your data is kept — it is not in that folder.");
+    }
+    // Into the folder the installed copy was in — unless that was Program
+    // Files (finterm installs per user now) or a folder was asked for
+    // (TargetDir= differs from the default).
+    var standard = (installer.value("HomeDir") + "/AppData/Local/Programs/finterm").replace(/\\/g, "/");
+    var asked = String(installer.value("TargetDir") || "").replace(/\\/g, "/").replace(/\/+$/, "");
+    if (asked.toLowerCase() === standard.toLowerCase()) {
+        var keep = dirs.filter(function(dir) { return !inProgramFiles(dir); })[0];
+        if (keep && keep.toLowerCase() !== standard.toLowerCase()) {
+            installer.setValue("TargetDir", keep);
+            console.log("[finterm] installing into the folder it was in: " + keep);
+        }
     }
     console.log("[finterm] previous install(s) removed; installing.");
 }

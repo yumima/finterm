@@ -601,6 +601,32 @@ jobs:
           for ($i = 0; (Test-Path $dir) -and $i -lt 60; $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path $dir) { throw "the install in $dir was not removed" }
 
+      # ── A copy in a folder of its own ─────────────────────────────────────
+      # Installed elsewhere (TargetDir/--root): the wizard's update finds it
+      # through Windows' Apps list and installs into that folder again, so
+      # its shortcuts and pins keep working.
+      - name: Update a copy in a folder of its own (wizard)
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          . ./.github/ci/ifw-setup.ps1
+          $new = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
+          $own = Join-Path $env:RUNNER_TEMP "finterm own folder"
+          $pu = Join-Path $env:LOCALAPPDATA "Programs\finterm"
+          Setup $new "a copy in a folder of its own" @("--root", "`"$own`"")
+          if (-not (Test-Path (Join-Path $own "FintermMaintenanceTool.exe"))) { throw "no copy in $own" }
+          GuiSetup $new "updating it in the wizard"
+          Start-Sleep -Seconds 15
+          if (-not (Test-Path (Join-Path $own "finterm.exe"))) { throw "the update did not go into $own" }
+          if (Test-Path (Join-Path $pu "finterm.exe")) { throw "the update went into $pu, not $own" }
+          $t = Start-Process -FilePath (Join-Path $own "FintermMaintenanceTool.exe") -Wait -PassThru -ArgumentList @(
+              "purge", "--default-answer", "--confirm-command")
+          if ($t.ExitCode -ne 0) { throw "removing it failed ($($t.ExitCode))" }
+          for ($i = 0; (Test-Path $own) -and $i -lt 60; $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $own) { throw "the install in $own was not removed" }
+          Write-Host "update into its own folder: OK"
+
       # ── A Program Files copy ──────────────────────────────────────────────
       # finterm up to 4.0.10 installed into Program Files (by an administrator,
       # shared by every user); 4.1.0 and later per user. What such a user
