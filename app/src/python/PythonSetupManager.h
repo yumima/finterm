@@ -177,6 +177,8 @@ class PythonSetupManager : public QObject {
     static constexpr qint64 kSyncDiskNeeded = 1 * kGiB;
     /// What a first setup asks to have free (the three above), as said.
     static constexpr const char* kSetupFreeText = "10 GB";
+    static_assert(kNumpy1DiskNeeded + kNumpy2DiskNeeded + kSyncDiskNeeded == 10 * kGiB,
+                  "kSetupFreeText (and the README, the site, the release notes) say 10 GB");
     /// The free-space check: empty when `need` bytes are free, else what to tell the user.
     QString disk_space_problem(qint64 need) const;
     /// Where package_spec(venv) is on disk; empty when it isn't there.

@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`bcc1acab3`](https://github.com/yumima/finterm/commit/bcc1acab3) CI, Intel Mac: run the installed app on Cocoa, as a user's Mac does
 - [`103f5e5f7`](https://github.com/yumima/finterm/commit/103f5e5f7) Whole-branch review fixes: no torch left broken, 10 GB said as asked, nothing half-removed
 - [`58706887b`](https://github.com/yumima/finterm/commit/58706887b) Uninstall and OpenMP review fixes: the right venv's library, nothing half-removed
 - [`62f29d454`](https://github.com/yumima/finterm/commit/62f29d454) Docs: every Mac, the short Windows wizard, Open Anyway first, fuse3, 8 GB, uninstall in the app
