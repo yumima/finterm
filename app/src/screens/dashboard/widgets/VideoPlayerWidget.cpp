@@ -6,6 +6,7 @@
 #include "core/logging/Logger.h"
 #include "services/tts/TtsService.h"
 #include "services/video/LiveHlsProxy.h"
+#include "services/video/VideoBackend.h"
 #include "services/video/YtDlp.h"
 #include "storage/repositories/SettingsRepository.h"
 #include "ui/theme/Theme.h"
@@ -1055,7 +1056,12 @@ void VideoPlayerWidget::build_player_view() {
     // Status overlay (loading / error)
     status_label_ = new QLabel;
     status_label_->setAlignment(Qt::AlignCenter);
-    status_label_->setFixedHeight(20);
+    // At least one line, more when a message needs them — the "video can't
+    // play here" explanation does not fit in 20 px. Its link opens Windows'
+    // Optional features page.
+    status_label_->setMinimumHeight(20);
+    status_label_->setWordWrap(true);
+    status_label_->setOpenExternalLinks(true);
     status_label_->hide();
     vl->addWidget(status_label_);
 
@@ -1284,6 +1290,13 @@ void VideoPlayerWidget::auto_reconnect(const QString& why) {
 #ifdef HAS_QT_MULTIMEDIA
     if (!player_ || auto_paused_on_lock_ || recovery_suppressed())
         return;
+    // No backend: there is no stream to recover, only a machine that cannot
+    // decode one. Reconnecting would re-run yt-dlp five times and then blame
+    // the stream.
+    if (!player_->isAvailable()) {
+        show_native_video_unavailable();
+        return;
+    }
     // Nothing to recover: the user pressed BACK (stop_playback() clears both)
     // or never started anything. Without this an error arriving late from that
     // teardown would put the stream back on top of the channel list.
@@ -1406,6 +1419,28 @@ void VideoPlayerWidget::give_up_on_stream(const QString& why) {
 #endif
 }
 
+void VideoPlayerWidget::show_native_video_unavailable() {
+#ifdef HAS_QT_MULTIMEDIA
+    namespace video = finterm::services::video;
+    const auto why = video::classify_native_video(false, video::media_foundation_present());
+    set_loading(false);
+    set_playback_intent(false); // no watchdog, no reconnects: nothing can fix it from here
+    play_in_progress_ = false;
+    if (stall_timer_)
+        stall_timer_->stop();
+    stack_->setCurrentIndex(1);
+    status_label_->setText(video::native_video_unavailable_message(why));
+    status_label_->show();
+    if (!native_unavailable_logged_) {
+        native_unavailable_logged_ = true;
+        LOG_WARN("VideoPlayer", why == video::NativeVideoUnavailable::MediaFoundationMissing
+                                    ? QStringLiteral("no multimedia backend: Media Foundation (mfplat.dll) is missing "
+                                                     "— Windows N/KN without the Media Feature Pack")
+                                    : QStringLiteral("no multimedia backend loaded — video playback unavailable"));
+    }
+#endif
+}
+
 void VideoPlayerWidget::re_resolve_source(const QString& why, bool user_initiated) {
 #ifdef HAS_QT_MULTIMEDIA
     // The suppression window exists to ignore errors OUR teardown caused. A
@@ -1414,6 +1449,10 @@ void VideoPlayerWidget::re_resolve_source(const QString& why, bool user_initiate
     // again" did nothing for the 1.5 s right after the message appeared.
     if (!player_ || (!user_initiated && recovery_suppressed()))
         return;
+    if (!player_->isAvailable()) {
+        show_native_video_unavailable();
+        return;
+    }
     if (user_initiated)
         suppress_recovery_until_ms_ = 0;
     // on_player_error() clears current_url_ so refresh_data() stops retrying a
@@ -2085,6 +2124,14 @@ void VideoPlayerWidget::play_url(const QString& url, const QString& title) {
     // avoid Qt 6.8.3's broken sliding-window HLS demuxer) or play_direct()
     // (VOD, fine through Qt's normal path).
     current_is_live_ = is_youtube_live_url(url);
+
+    // No multimedia backend loaded (its plugin missing, or Qt's stock one on
+    // Windows N without Media Foundation): the native path could resolve and
+    // buffer but never decode a frame. Say why instead of reconnecting.
+    if (!player_->isAvailable()) {
+        show_native_video_unavailable();
+        return;
+    }
 
     if (is_youtube_url(url)) {
         resolve_youtube_and_play(url, title);

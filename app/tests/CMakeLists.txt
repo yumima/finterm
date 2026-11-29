@@ -96,6 +96,23 @@ set_target_properties(test_live_hls_proxy PROPERTIES
 
 add_test(NAME live_hls_proxy COMMAND test_live_hls_proxy)
 
+# ── Native video backend availability ────────────────────────────────────────
+# No multimedia backend (Windows N without Media Foundation): the player says
+# why instead of reconnecting five times. On Windows, also that finterm's own
+# ffmpegmediaplugin.dll (qt-plugins/ffmpeg) gives QMediaPlayer a backend —
+# with or without Media Foundation on the machine.
+add_executable(test_video_backend services/video/test_video_backend.cpp)
+target_include_directories(test_video_backend PRIVATE ../src)
+target_link_libraries(test_video_backend PRIVATE Qt6::Core Qt6::Multimedia Qt6::Test)
+set_target_properties(test_video_backend PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+if(FINTERM_FFMPEG_PLUGIN_TARGET)
+    add_dependencies(test_video_backend ${FINTERM_FFMPEG_PLUGIN_TARGET})
+    target_compile_definitions(test_video_backend PRIVATE
+        FINTERM_QT_PLUGINS_DIR="${CMAKE_BINARY_DIR}/qt-plugins"
+        FINTERM_FFMPEG_PLUGIN="$<TARGET_FILE:${FINTERM_FFMPEG_PLUGIN_TARGET}>")
+endif()
+add_test(NAME video_backend COMMAND test_video_backend)
+
 # ── News feed two-pane layout tests ──────────────────────────────────────────
 # Guards the refactor that replaced the parity-proxy 2-column feed (+ a detail
 # pane summoned between the columns) with one headline list and a permanent

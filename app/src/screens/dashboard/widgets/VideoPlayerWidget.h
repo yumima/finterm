@@ -323,6 +323,11 @@ class VideoPlayerWidget : public BaseWidget {
     int reconnect_attempts_ = 0;
     /// Give up: stop the player, say so, and leave PLAY as the way back.
     void give_up_on_stream(const QString& why);
+    /// The machine has no multimedia backend (QMediaPlayer::isAvailable() is
+    /// false — on Windows N/KN, Media Foundation is missing and neither Qt
+    /// plugin loads). Not a stream failure: stop, don't retry, say what to do.
+    void show_native_video_unavailable();
+    bool native_unavailable_logged_ = false;
     /// Move this stream to the embedded (Chromium) player, which mints the
     /// proof-of-origin token the direct path cannot and therefore holds a
     /// live stream indefinitely. Returns false when there is nothing to

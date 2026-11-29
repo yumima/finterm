@@ -44,3 +44,10 @@ The MIT License terms that apply to those earlier portions:
 Additional restrictions that accompanied earlier distributions (for example a
 "no commercial use" clause) are "further restrictions" within the meaning of
 section 7 of the GNU AGPL v3 and are removed, as that section permits.
+
+app/qt-plugins/ffmpeg/qffmpegaudiorenderer.cpp is Qt 6.8.3's
+src/plugins/multimedia/ffmpeg/playbackengine/qffmpegaudiorenderer.cpp,
+Copyright (C) 2021 The Qt Company Ltd., used under the GNU Lesser General
+Public License v3.0 and modified by finterm (marked "finterm:"). It is built,
+with Qt's Qt6FFmpegMediaPluginImpl library, into multimedia/ffmpegmediaplugin.dll,
+a separate library that Qt's own ffmpegmediaplugin.dll can replace.

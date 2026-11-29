@@ -276,6 +276,18 @@ jobs:
             echo "::warning::windeployqt not found — Qt DLLs not bundled"
           fi
 
+          # finterm's ffmpegmediaplugin.dll (app/qt-plugins/ffmpeg) over Qt's,
+          # which imports Media Foundation at load time and so cannot load on
+          # Windows N/KN (no video, no sound). The multimedia sweep below
+          # leaves an existing file alone.
+          if [ -f build/qt-plugins/multimedia/ffmpegmediaplugin.dll ]; then
+            mkdir -p dist/multimedia
+            cp build/qt-plugins/multimedia/ffmpegmediaplugin.dll dist/multimedia/ffmpegmediaplugin.dll
+            echo "Copied finterm's multimedia/ffmpegmediaplugin.dll"
+          else
+            echo "::warning::finterm's ffmpegmediaplugin.dll was not built (see the configure log) — Qt's ships; no video on Windows N/KN"
+          fi
+
           QT_BIN="${QT_ROOT_DIR}/bin"
           QT_PLUGINS="${QT_ROOT_DIR}/plugins"
 
