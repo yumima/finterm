@@ -163,7 +163,9 @@ int main(int argc, char* argv[]) {
                                   !qEnvironmentVariableIsEmpty("QT_ENABLE_HIGHDPI_SCALING") ||
                                   !qEnvironmentVariableIsEmpty("QT_USE_PHYSICAL_DPI") ||
                                   !qEnvironmentVariableIsEmpty("QT_SCALE_FACTOR_ROUNDING_POLICY") ||
-                                  !qEnvironmentVariableIsEmpty("QT_DPI_ADJUSTMENT_POLICY");
+                                  !qEnvironmentVariableIsEmpty("QT_DPI_ADJUSTMENT_POLICY") ||
+                                  !qEnvironmentVariableIsEmpty("QT_AUTO_SCREEN_SCALE_FACTOR") ||
+                                  !qEnvironmentVariableIsEmpty("QT_DEVICE_PIXEL_RATIO");
         if (wayland_session && qgetenv("XDG_CURRENT_DESKTOP").contains("GNOME") && !user_scaling) {
             // The system's own tools, without the AppImage's libraries (its
             // glib would load into gsettings), each given a second at most.
@@ -193,10 +195,11 @@ int main(int argc, char* argv[]) {
                 if (const int dpi = finterm::util::xwayland_font_dpi(xft_dpi, text_scale); dpi > 0) {
                     qputenv("QT_FONT_DPI", QByteArray::number(dpi));
                     scale_set_here = true;
-                } else if (xft_dpi <= 0) {
-                    // No xrdb (Wayland-only installs): GNOME's XWayland Xft.dpi
-                    // carries the text scaling — taken out as a factor, which
-                    // keeps any monitor scale.
+                } else if (xft_dpi <= 0 && QStandardPaths::findExecutable(QStringLiteral("xrdb")).isEmpty()) {
+                    // No xrdb at all (Wayland-only installs): GNOME's XWayland
+                    // Xft.dpi carries the text scaling — taken out as a factor,
+                    // which keeps any monitor scale. (xrdb there but no Xft.dpi:
+                    // Qt sees none either and is at 96 already — left alone.)
                     qputenv("QT_SCALE_FACTOR", QByteArray::number(1.0 / text_scale, 'g', 6));
                     scale_factor_set_here = true;
                 }
