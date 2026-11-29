@@ -1651,7 +1651,9 @@ jobs:
           hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}" || exit 1
           FROM="${MNT}/finterm.app/Contents/MacOS/finterm"
           lipo -archs "${FROM}"
-          OUT="$(QT_QPA_PLATFORM=offscreen "${FROM}" --install --no-favourite)"; echo "${OUT}"
+          # (Cocoa, as on a user's Mac: the bundle carries no other platform
+          # plugin, and this runner has no Qt of its own to find one in.)
+          OUT="$("${FROM}" --install --no-favourite)"; echo "${OUT}"
           hdiutil detach "${MNT}" -quiet || true
           echo "${OUT}" | jq -e '.ok == true' >/dev/null || { echo "::error::install failed"; exit 1; }
           APP="$(echo "${OUT}" | jq -r .installed)"
