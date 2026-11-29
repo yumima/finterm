@@ -560,6 +560,37 @@ class TestInstall : public QObject {
         QCOMPARE(left, QStringList{"finterm.desktop"});
     }
 
+    void uninstall_removes_the_python_tools_not_the_data() {
+        QTemporaryDir root;
+        QTemporaryDir elsewhere;
+        const auto make = [&](const QString& rel) {
+            QDir().mkpath(root.filePath(rel));
+            QFile f(root.filePath(rel + "/x"));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("x");
+        };
+        for (const char* d : {"venv-numpy1/lib", "python/bin", "uv", "uv-cache/archive-v0", "models", "runtime",
+                                 "updates", "user/data", "market_data", "profiles/work/user"})
+            make(QString::fromLatin1(d));
+        // A link (a development tree's environment): the link goes, never what it points at.
+        QFile marker(elsewhere.filePath("keep"));
+        QVERIFY(marker.open(QIODevice::WriteOnly));
+        marker.close();
+        QVERIFY(QFile::link(elsewhere.path(), root.filePath("venv-numpy2")));
+        bool ok = false;
+        const QStringList done = install::remove_runtime(root.path(), &ok);
+        QVERIFY2(ok, qPrintable(done.join("; ")));
+        for (const QString& gone : install::runtime_folders())
+            QVERIFY2(!QFileInfo(root.filePath(gone)).exists() && !QFileInfo(root.filePath(gone)).isSymLink(),
+                     qPrintable(gone));
+        for (const char* kept : {"user/data/x", "market_data/x", "profiles/work/user/x"})
+            QVERIFY2(QFileInfo::exists(root.filePath(QString::fromLatin1(kept))), kept);
+        QVERIFY(QFileInfo::exists(elsewhere.filePath("keep")));
+        QVERIFY(done.join(" ").contains("venv-numpy1"));
+        // Nothing there: nothing done, and fine.
+        QVERIFY(install::remove_runtime(root.path(), &ok).isEmpty() && ok);
+    }
+
     void an_old_dont_ask_mark_no_longer_hides_the_offer() {
         // "Don't ask again" (until 4.2.4) can't be undone any more: its mark
         // is cleared, and the offer comes.

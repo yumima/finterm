@@ -934,6 +934,34 @@ Result<int> SecureStorage::remove_all_in_profile(const QString& backup_tag) {
     return Result<int>::ok(removed);
 }
 
+Result<int> SecureStorage::remove_everything() {
+    int removed = 0;
+    std::string failed;
+    for (const KeyringIdentity* id : {&kCurrentId, &kLegacyId}) {
+        const auto listed = entries_of(*id);
+        if (listed.is_err())
+            return Result<int>::err(listed.error());
+        for (const LegacyEntry& e : listed.value()) {
+            if (backend_remove(e.key, *id).is_ok())
+                ++removed;
+            else
+                failed = "could not remove " + e.key.toStdString();
+        }
+    }
+    auto& c = secret_cache();
+    {
+        QMutexLocker lock(&c.mutex);
+        c.values.clear();
+        c.absent.clear();
+        c.complete = false;
+        c.preload_tried = false;
+    }
+    LOG_INFO(TAG, QString("removed every saved key (%1)").arg(removed));
+    if (!failed.empty())
+        return Result<int>::err(failed);
+    return Result<int>::ok(removed);
+}
+
 bool SecureStorage::can_enumerate() {
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MAC) && defined(FINTERM_HAVE_LIBSECRET)
     return true;

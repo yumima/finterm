@@ -91,6 +91,16 @@ void refresh_launcher(const Env& env);
 /// user deletes its folder, or uses Start fresh first.
 Result uninstall(const Env& env);
 
+/// What setup downloaded into the data root and makes again when it is
+/// missing — the Python runtime, both environments, uv and its download
+/// cache, models, staged updates (~8 GB). An uninstall removes them; they
+/// are not the user's data. Names under the data root.
+QStringList runtime_folders();
+
+/// Removes runtime_folders() from `root` (any that are there). Lines for the
+/// report; `ok` false when one could not be removed (the rest still go).
+QStringList remove_runtime(const QString& root, bool* ok);
+
 /// Start the installed copy once this process has exited (it becomes the
 /// primary instance). `args` go to it.
 bool launch_installed(const QString& installed, const QStringList& args);

@@ -239,22 +239,21 @@ function onUninstallationStarted()
         ? "Windows' list of installed apps could not be read in full, so another finterm install using this data " +
           "can't be ruled out — if there is one, it loses its data too.\n\n"
         : "";
+    // What setup downloaded (Python, its packages, models — ~8 GB) goes with
+    // the program: it is made again when finterm is installed again. Not
+    // when an update removes the copy it replaces (FintermUpdate=true, from
+    // the control script), and not while another install may use it.
+    var updating = /^(1|true|yes)$/i.test(String(installer.value("FintermUpdate") || ""));
+    if (!updating && other === "")
+        removeRuntime();
     console.log("[finterm] uninstallationStarted — prompting for user-data removal.");
 
     var answer = QMessageBox.question(
         "finterm.uninstall.data",
-        "Remove finterm user data?",
-        unsure + "Do you want to remove all finterm user data?\n\n" +
-        "This includes:\n" +
-        "  - Databases (chat history, portfolio, watchlists)\n" +
-        "  - Log files\n" +
-        "  - Downloaded files and cached data\n" +
-        "  - ML models (Whisper, etc.)\n" +
-        "  - Python runtime and virtual environments\n" +
-        "  - Workspaces and profiles\n" +
-        "  - Saved credentials and API keys\n" +
-        "  - Application settings\n\n" +
-        "Choose 'No' to keep your data for a future reinstall.",
+        "Also remove your data?",
+        unsure + "finterm is being removed, with the Python tools it downloaded.\n\nAlso remove your data — " +
+        "accounts, portfolios, watchlists, workspaces, settings and saved keys, in every profile? This can't be " +
+        "undone.\n\nChoose 'No' to keep it for a future reinstall.",
         QMessageBox.Yes | QMessageBox.No,
         QMessageBox.No
     );
@@ -268,6 +267,36 @@ function onUninstallationStarted()
         }
     } else {
         console.log("[finterm] User chose No — keeping user data.");
+    }
+}
+
+// The data root's rebuildable folders (as core/setup/Install.cpp's
+// runtime_folders(): keep the two lists the same).
+var RUNTIME_FOLDERS = ["venv-numpy1", "venv-numpy2", "python", "uv", "uv-cache", "models", "runtime", "updates"];
+
+function dataRoot()
+{
+    if (systemInfo.kernelType === "winnt")
+        return installer.environmentVariable("LOCALAPPDATA") + "/finterm";
+    if (systemInfo.kernelType === "darwin")
+        return installer.environmentVariable("HOME") + "/Library/Application Support/finterm";
+    return installer.environmentVariable("HOME") + "/.local/share/finterm";
+}
+
+function removeRuntime()
+{
+    var root = dataRoot();
+    console.log("[finterm] removing the Python tools and downloads from " + root);
+    for (var i = 0; i < RUNTIME_FOLDERS.length; ++i) {
+        var dir = root + "/" + RUNTIME_FOLDERS[i];
+        try {
+            if (systemInfo.kernelType === "winnt")
+                removeDirWindows(dir);
+            else
+                removeDirPosix(dir);
+        } catch (e) {
+            console.log("[finterm] could not remove " + dir + ": " + e);
+        }
     }
 }
 

@@ -1064,11 +1064,19 @@ jobs:
           # Its data check runs, and finds nothing newer.
           OUT="$(fin "${APP}" --upgrade-data --check-only)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true and .newer_data == false' >/dev/null
+          # What setup downloaded goes with it; the data stays.
+          for d in venv-numpy1 venv-numpy2 python uv uv-cache models runtime updates market_data; do
+            mkdir -p "${H}/.local/share/finterm/${d}" && touch "${H}/.local/share/finterm/${d}/x"
+          done
           OUT="$(fin "${APP}" --uninstall)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true' >/dev/null
           [ ! -e "${APP}" ] && [ ! -e "${H}/Applications/.finterm-previous.AppImage" ] && [ ! -e "${DESK}" ]
           [ ! -e "${H}/.local/bin/finterm" ] && [ ! -e "${LAUNCH}" ]
           grep -q mine "${H}/.local/share/finterm/user/ci-mark.txt"
+          for d in venv-numpy1 venv-numpy2 python uv uv-cache models runtime updates; do
+            [ ! -e "${H}/.local/share/finterm/${d}" ] || { echo "::error::uninstall left ${d}"; exit 1; }
+          done
+          [ -e "${H}/.local/share/finterm/market_data/x" ] || { echo "::error::uninstall removed market_data"; exit 1; }
           echo "install + update + uninstall OK"
 
       # ── Upload ────────────────────────────────────────────────────────────
@@ -1595,9 +1603,16 @@ jobs:
           codesign --verify --deep --strict "${APP}"
           OUT="$(fin "${APP}/Contents/MacOS/${{ env.APP_NAME }}" --install)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true and (.done | any(test("already running from")))' >/dev/null
+          ROOT="${HOME}/Library/Application Support/finterm"
+          ls "${ROOT}" || true
           OUT="$(fin "${APP}/Contents/MacOS/${{ env.APP_NAME }}" --uninstall)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true' >/dev/null
           [ ! -e "${APP}" ] && [ ! -e "$(dirname "${APP}")/.finterm-previous.app" ]
+          # The self-test's Python tools went with it (the data folder stays).
+          for d in venv-numpy1 venv-numpy2 python uv uv-cache models runtime updates; do
+            [ ! -e "${ROOT}/${d}" ] || { echo "::error::uninstall left ${d}"; exit 1; }
+          done
+          [ -d "${ROOT}" ] || { echo "::error::uninstall removed the data folder"; exit 1; }
           echo "install + update + uninstall OK"
 
       # ── Upload ────────────────────────────────────────────────────────────
