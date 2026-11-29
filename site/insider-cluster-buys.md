@@ -4,9 +4,9 @@ description: "Companies where two or more insiders reported open-market purchase
 permalink: "/insider-cluster-buys/"
 ---
 
-_Updated November 22, 2026 · [this week's issue](https://yumima.github.io/finterm/brief/2026-11-16/) · [all issues](https://yumima.github.io/finterm/brief/)_
+_Updated November 29, 2026 · [this week's issue](https://yumima.github.io/finterm/brief/2026-11-23/) · [all issues](https://yumima.github.io/finterm/brief/)_
 
-<!-- issue 2026-W47 stamp 20261122T171510Z -->
+<!-- issue 2026-W48 stamp 20261129T164623Z -->
 
 {% raw %}
 ## Insider buying clusters
@@ -17,33 +17,31 @@ Context, not a forecast. finterm's own study of SEC filings from July 2025 to Ju
 
 | Symbol | Company | Insiders | Reported | Avg price | Trade dates | Roles |
 |---|---|---:|---:|---:|---|---|
-| PAM | Pampa Energy Inc. | 2 | $4.5M | $63.18 | 2026-11-12 – 2026-11-17 | Vicepresident, Vice President |
-| — | HPS Net Lease Income REIT | 3 | $4.1M | $25.00 | 2026-11-16 | Director, Chief Executive Officer, President |
-| STUB | StubHub Holdings, Inc. | 2 | $3.5M | $5.20 | 2026-11-13 – 2026-11-16 | Director |
-| CGON | CG Oncology, Inc. | 2 | $2.7M | $78.98 | 2026-11-18 | Chief Commercial Officer, Director, Chief Executive Officer |
-| EFC | Ellington Financial Inc. | 2 | $2.2M | $10.80 | 2026-11-17 – 2026-11-18 | Director, CEO and President, Co-Chief Investment Officer |
-| HMH | HMH Holding Inc | 2 | $1.7M | $11.73 | 2026-11-17 – 2026-11-18 | Chief Executive Officer, Chief Financial Officer |
-| ITG | ITG, Inc./DE/ | 5 | $1.2M | $5.63 | 2026-11-13 | Director, Chief Executive Officer |
-| FPS | Forgent Power Solutions, Inc. | 5 | $1.1M | $20.87 | 2026-11-16 – 2026-11-17 | Chief Financial Officer, Director, Chief Executive Officer |
-| RMIX | Suncrete, Inc. | 6 | $1.0M | $6.37 | 2026-11-17 – 2026-11-19 | Chief Financial Officer, Director, Chief Operating Officer |
-| OFRM | Once Upon a Farm, PBC | 5 | $815.5K | $11.20 | 2026-11-16 – 2026-11-19 | See Remarks, Director |
-| TSM | TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD | 2 | $802.9K | $125.94 | 2026-11-17 – 2026-11-20 | Director, VP |
-| DDD | 3D SYSTEMS CORP | 2 | $735.2K | $1.41 | 2026-11-16 – 2026-11-18 | Director |
-| EQPT | EquipmentShare.com Inc | 2 | $638.3K | $14.76 | 2026-11-12 – 2026-11-19 | Director, Founder & CEO, Member of 10% owner group |
-| CRMD | CorMedix Inc. | 4 | $588.2K | $4.84 | 2026-11-13 – 2026-11-19 | Director, Chief Executive Officer, Chief Financial Officer |
-| PICS | PicS N.V. | 3 | $556.7K | $4.84 | 2026-11-18 – 2026-11-19 | Director |
-| SEI | Solaris Energy Infrastructure, Inc. | 3 | $504.8K | $54.63 | 2026-11-12 – 2026-11-20 | Director, Co-Chief Executive Officer, President |
-| CTVA | Corteva, Inc. | 2 | $485.7K | $9.29 | 2026-11-13 – 2026-11-16 | Chief Executive Officer, Director |
-| CTGO | Contango Silver & Gold Inc. | 3 | $472.6K | $10.56 | 2026-11-17 – 2026-11-19 | Director, CEO |
-| NSPR | InspireMD, Inc. | 5 | $472.4K | $0.65 | 2026-11-13 – 2026-11-17 | Director, CEO and President, Chief Financial Officer |
-| PCT | PureCycle Technologies, Inc. | 2 | $470.3K | $1.69 | 2026-11-13 – 2026-11-16 | Director, Executive Chairman, Chief Executive Officer |
-| UPBD | UPBOUND GROUP, INC. | 2 | $447.8K | $25.88 | 2026-11-13 – 2026-11-18 | Director |
-| DOX | AMDOCS LTD | 3 | $421.6K | $43.04 | 2026-11-09 – 2026-11-12 | Director |
-| PAL | Proficient Auto Logistics, Inc | 5 | $415.2K | $2.65 | 2026-11-16 – 2026-11-18 | Director, President and COO |
-| DTI | Drilling Tools International Corp | 3 | $405.2K | $1.65 | 2026-11-13 – 2026-11-20 | Director, Vice President of Sales |
-| CWBC | Community West Bancshares | 3 | $376.0K | $24.44 | 2026-11-18 – 2026-11-20 | Director |
-
-_34 more companies met the conditions; the 25 largest by dollars are shown._
+| PAM | Pampa Energy Inc. | 2 | $4.1M | $62.29 | 2026-11-18 – 2026-11-19 | Vicepresident |
+| BG | Bunge Global SA | 2 | $1.4M | $92.77 | 2026-11-19 – 2026-11-24 | Director |
+| BPRE | Bluerock Private Real Estate Fund | 2 | $1.3M | $11.84 | 2026-11-19 – 2026-11-24 | Director |
+| PRE | Prenetics Global Ltd | 3 | $1.3M | $9.92 | 2026-11-20 – 2026-11-24 | CFO of IM8 (US) LLC, Chief Financial Officer, Director |
+| HOS | HORNBECK OFFSHORE SERVICES, INC. | 2 | $1.2M | $5.00 | 2026-11-20 | Director, PRESIDENT & CEO |
+| TMS | Teamshares Inc | 2 | $1.1M | $4.34 | 2026-11-19 – 2026-11-24 | Director, Chief Executive Officer |
+| — | Blackstone Multi-Strategy Hedge Fund L.P. | 2 | $833.1K | $25.34 | 2026-11-20 | Director, Chief Executive Officer, President |
+| IESC | IES Holdings, Inc. | 2 | $694.2K | $163.44 | 2026-11-24 | Director, President and CEO |
+| KYN | Kayne Anderson Energy Infrastructure Fund, Inc. | 2 | $683.5K | $13.02 | 2026-11-20 | Director, President, Chief Financial Officer |
+| GNL | Global Net Lease, Inc. | 7 | $636.3K | $6.04 | 2026-11-19 – 2026-11-20 | See Remarks, CFO, Secretary and Treasurer |
+| CTSO | Cytosorbents Corp | 7 | $500.0K | $5.18 | 2026-11-20 | Director, President and COO, Chief Executive Officer |
+| SNEX | StoneX Group Inc. | 2 | $497.5K | $38.51 | 2026-11-23 – 2026-11-24 | President, Director |
+| ECVT | Ecovyst Inc. | 2 | $300.8K | $9.35 | 2026-11-20 | Director |
+| TROX | Tronox Holdings plc | 3 | $207.7K | $1.73 | 2026-11-20 – 2026-11-24 | SVP, Chief Financial Officer, Chief Commercial Officer |
+| BULL | Webull Corp | 3 | $177.8K | $4.44 | 2026-11-23 – 2026-11-24 | Director, President, General Counsel |
+| ETN | Eaton Corp plc | 2 | $145.3K | $322.95 | 2026-11-20 | See Remarks below., Director |
+| APC | ARKO Petroleum Corp. | 2 | $123.0K | $12.30 | 2026-11-19 – 2026-11-20 | Director, General Counsel and Secretary |
+| OXSQ | Oxford Square Capital Corp. | 2 | $114.9K | $0.60 | 2026-11-20 – 2026-11-23 | Director, Chief Executive Officer, President and COO |
+| CCAP | Crescent Capital BDC, Inc. | 2 | $113.2K | $9.84 | 2026-11-20 – 2026-11-23 | Chief Compliance Officer, Director, President |
+| KMT | KENNAMETAL INC | 2 | $110.1K | $22.03 | 2026-11-20 – 2026-11-23 | Director, President and CEO |
+| CBK | Commercial Bancgroup, Inc. | 2 | $99.5K | $32.01 | 2026-11-23 – 2026-11-24 | Director, EVP, Chief Financial Officer |
+| EVAX | Evaxion A/S | 2 | $73.3K | $0.05 | 2026-11-20 – 2026-11-23 | Director, CAIO / Chief AI Officer |
+| PRFX | PRF Technologies Ltd. | 2 | $64.3K | $0.73 | 2026-11-04 – 2026-11-25 | Director, Interim CEO |
+| OPAL | OPAL Fuels Inc. | 2 | $55.7K | $1.16 | 2026-11-20 – 2026-11-24 | Director |
+| UMH | UMH PROPERTIES, INC. | 2 | $55.7K | $14.20 | 2026-11-20 – 2026-11-24 | Director |
 
 {% endraw %}
 
