@@ -981,7 +981,10 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
     // Linux: what PyTorch's CPU build replaced, removed once it is in place
     // (never before: a failed install would leave the CUDA build without
     // its libraries, and every torch import failing until the next run).
-    const auto remove_cuda_leftovers = [&]() {
+    // False when the venv was left without something the lock has (the
+    // xgboost swap's reinstall failed): not ready, so the next start installs.
+    const auto remove_cuda_leftovers = [&]() -> bool {
+        bool whole = true;
 #ifdef Q_OS_LINUX
         // Linux installs made before the locks had PyTorch's CUDA build: its
         // nvidia-*, cuda-* and triton packages (~3 GB). Removed — those that
@@ -996,13 +999,19 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
                 QProcess both;
                 both.start(venv_python, {"-I", "-c",
                                          "import importlib.metadata as m; m.version('xgboost'); m.version('xgboost-cpu')"});
-                if (both.waitForFinished(30'000) && both.exitStatus() == QProcess::NormalExit && both.exitCode() == 0) {
+                const bool answered = both.waitForFinished(30'000) && both.exitStatus() == QProcess::NormalExit;
+                if (!answered)
+                    LOG_WARN("PythonSetup", QString("[%1] could not tell whether xgboost is beside xgboost-cpu").arg(venv_name));
+                if (answered && both.exitCode() == 0) { // (non-zero: not both — nothing to do)
                     LOG_INFO("PythonSetup", QString("[%1] xgboost gives way to xgboost-cpu").arg(venv_name));
                     run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost"}, env);
-                    run_command(uv_path(),
-                                QStringList{"pip", "install", "--python", venv_python, "xgboost-cpu", "--reinstall-package",
-                                            "xgboost-cpu", "-c", req_path} + backend,
-                                env);
+                    if (!run_command(uv_path(),
+                                     QStringList{"pip", "install", "--python", venv_python, "xgboost-cpu",
+                                                 "--reinstall-package", "xgboost-cpu", "-c", req_path} + backend,
+                                     env)) {
+                        LOG_WARN("PythonSetup", QString("[%1] xgboost-cpu could not be put back").arg(venv_name));
+                        whole = false;
+                    }
                 }
             }
             static const char* kLeftovers = R"PY(
@@ -1033,6 +1042,7 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
             }
         }
 #endif
+        return whole;
     };
 
     // ── Pass 1: try installing everything at once (fast path) ────────────────
@@ -1048,7 +1058,14 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
 
     if (bulk_ok) {
         LOG_INFO("PythonSetup", QString("[%1] Bulk install succeeded").arg(venv_name));
-        remove_cuda_leftovers();
+        if (!remove_cuda_leftovers()) {
+            // Not marked ready: the next start installs again.
+            QMutexLocker lock(&failed_mutex_);
+            if (!failed_packages_.contains(QStringLiteral("xgboost-cpu")))
+                failed_packages_ << QStringLiteral("xgboost-cpu");
+            emit_progress(step_key, 100, "Done — xgboost-cpu failed (will retry on next launch)", false, true);
+            return true;
+        }
         // Write the requirements hash as the marker — future check_status() calls
         // compare this hash against the current requirements file to detect changes.
         write_marker_hash(venv_name, compute_requirements_hash(requirements_file));
@@ -1095,9 +1112,10 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
         failed = install_packages_individually(venv_name, failed, env, step_key, extra);
     }
 
+    if (failed.isEmpty() && !remove_cuda_leftovers())
+        failed << QStringLiteral("xgboost-cpu"); // not marked ready: the next start installs again
     if (failed.isEmpty()) {
         LOG_INFO("PythonSetup", QString("[%1] All packages installed individually").arg(venv_name));
-        remove_cuda_leftovers();
         // Write the requirements hash as the marker — all packages installed.
         write_marker_hash(venv_name, compute_requirements_hash(requirements_file));
         emit_progress(step_key, 100, "All packages installed");

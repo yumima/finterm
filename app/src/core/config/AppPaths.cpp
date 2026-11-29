@@ -73,31 +73,35 @@ QString who_uses(const QString& root) {
     // The folder as the system names a running file (links resolved).
     const QString real = QFileInfo(root).canonicalFilePath().isEmpty() ? root : QFileInfo(root).canonicalFilePath();
 #if defined(Q_OS_LINUX)
+    // A running file's path is the resolved one; a command line has it as typed.
     const QByteArray needle = (real + "/").toUtf8();
+    const QByteArray typed = (root + "/").toUtf8();
     const QDir proc(QStringLiteral("/proc"));
     for (const QString& pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         if (pid.isEmpty() || !pid.at(0).isDigit() || pid == self)
             continue;
         const QString exe = QFileInfo(proc.filePath(pid) + "/exe").symLinkTarget();
-        if (exe.toUtf8().startsWith(needle))
+        if (exe.toUtf8().startsWith(needle) || exe.toUtf8().startsWith(typed))
             return QStringLiteral("process %1 (%2)").arg(pid, exe);
         QFile cmd(proc.filePath(pid) + "/cmdline");
         if (cmd.open(QIODevice::ReadOnly)) {
             QByteArray line = cmd.readAll();
-            if (line.contains(needle))
+            if (line.contains(needle) || line.contains(typed))
                 return QStringLiteral("process %1 (%2)").arg(pid, QString::fromUtf8(line.replace('\0', ' ')).trimmed().left(120));
         }
     }
 #elif defined(Q_OS_MACOS)
     // (The same, by each process's executable: macOS has no /proc.)
     const QByteArray needle = (real + "/").toUtf8();
+    const QByteArray typed = (root + "/").toUtf8();
     std::vector<pid_t> pids(static_cast<size_t>(std::max(proc_listallpids(nullptr, 0), 0) + 64));
     const int n = proc_listallpids(pids.data(), static_cast<int>(pids.size() * sizeof(pid_t)));
     for (int i = 0; i < n; ++i) {
         if (pids[size_t(i)] <= 0 || QString::number(pids[size_t(i)]) == self)
             continue;
         char path[PROC_PIDPATHINFO_MAXSIZE];
-        if (proc_pidpath(pids[size_t(i)], path, sizeof(path)) > 0 && QByteArray(path).startsWith(needle))
+        if (proc_pidpath(pids[size_t(i)], path, sizeof(path)) > 0 &&
+            (QByteArray(path).startsWith(needle) || QByteArray(path).startsWith(typed)))
             return QStringLiteral("process %1 (%2)").arg(pids[size_t(i)]).arg(QString::fromUtf8(path));
     }
 #else
