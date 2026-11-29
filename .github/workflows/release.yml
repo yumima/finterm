@@ -1242,7 +1242,10 @@ jobs:
           # in and rewrite the link with install_name_tool.
           bundle_external_deps() {
             local target="$1"
-            otool -L "$target" 2>/dev/null | tail -n +2 | awk '{print $1}' | while read -r dep; do
+            # Dependencies are the indented lines: a universal binary has a
+            # header line per processor ("<file> (architecture arm64):"), which
+            # is not one — read as one, the app's own binary was copied in.
+            otool -L "$target" 2>/dev/null | awk '/^[ \t]/{print $1}' | sort -u | while read -r dep; do
               case "$dep" in
                 /usr/lib/*|/System/*|@executable_path/*|@loader_path/*|@rpath/*) ;;
                 "") ;;
@@ -1269,7 +1272,7 @@ jobs:
           done
 
           # Verify no un-bundled non-system deps remain.
-          LEAKS=$(otool -L "${MAIN_BIN}" 2>/dev/null | tail -n +2 | awk '{print $1}' | \
+          LEAKS=$(otool -L "${MAIN_BIN}" 2>/dev/null | awk '/^[ \t]/{print $1}' | \
             grep -vE '^(/usr/lib|/System|@executable_path|@loader_path|@rpath)' | \
             grep -v '^$' || true)
           if [ -n "${LEAKS}" ]; then
@@ -1362,9 +1365,10 @@ jobs:
             file -b "$f" | grep -q '^Mach-O' || continue
             N=$((N + 1))
             archs="$(lipo -archs "$f" 2>/dev/null || true)"
-            case " ${archs} " in
-              *" arm64 "*" x86_64 "*|*" x86_64 "*" arm64 "*) ;;
-              *) echo "::error::not universal (${archs:-unreadable}): ${f#${APP_BUNDLE}/}"; BAD=1; continue ;;
+            case " ${archs} " in *" arm64 "*) ;; *) archs="${archs} (no arm64)" ;; esac
+            case " ${archs} " in *" x86_64 "*) ;; *) archs="${archs} (no x86_64)" ;; esac
+            case "${archs}" in
+              *"(no "*) echo "::error::not universal: ${archs:-unreadable}: ${f#${APP_BUNDLE}/}"; BAD=1; continue ;;
             esac
             for a in arm64 x86_64; do
               # awk reads to the end: an early exit would kill otool with
@@ -1376,6 +1380,10 @@ jobs:
             done
           done < <(find "${APP_BUNDLE}" -type f -print0)
           echo "${N} Mach-O files checked"
+          # Nothing of the app's own binary outside Contents/MacOS.
+          if [ -e "${APP_BUNDLE}/Contents/Frameworks/${{ env.APP_NAME }}" ]; then
+            echo "::error::a copy of the app's binary is in Contents/Frameworks"; BAD=1
+          fi
           [ "${N}" -gt 0 ] || { echo "::error::no Mach-O files found in the bundle"; exit 1; }
           [ "${BAD}" -eq 0 ]
 
