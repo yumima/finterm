@@ -21,6 +21,7 @@ const fs = require("fs"), vm = require("vm");
 const componentSource = fs.readFileSync(process.argv[2], "utf8");
 const controlSource = fs.readFileSync(process.argv[3], "utf8");
 let failures = 0;
+const withAt = []; // commands given to installer.execute holding "@" (IFW substitutes @...@)
 function check(name, ok) { console.log((ok ? "ok   - " : "FAIL - ") + name); if (!ok) ++failures; }
 
 const PF = "C:/Program Files/finterm", PU = "C:/Users/u/AppData/Local/Programs/finterm";
@@ -69,6 +70,7 @@ function stubs(o) {
             execute: (p, a) => {
                 const line = p + " " + (a || []).join(" ");
                 seen.commands.push(line);
+                if ((a || []).some(x => String(x).includes("@"))) withAt.push(line.slice(0, 120));
                 const rd = /rmdir \/s \/q "([^"]+)"/.exec(line);
                 if (rd && !(o.held || []).some(h => norm(rd[1]).endsWith("/" + h))) removedDirs.push(norm(rd[1]));
                 // Only what a broken PATH can't touch starts: Windows' tools by
@@ -297,7 +299,7 @@ a0 = uninstall({ target: PU, installs: [PU], answerYes: true });
 check("uninstall, the Apps list read: asked without the warning", a0.asked === 1 && !/ruled out/.test(a0.questions[0] || ""));
 const lookup = a0.commands.find(c => /CurrentVersion\\Uninstall/.test(c)) || "";
 check("the Apps lookup: not there is empty, can't open is unreadable, unreadable entries counted (none read: unreadable; some: partial)",
-      /-not \(\$_\.FullyQualifiedErrorId -like 'PathNotFound\*'\) \}\)\.Count\) \{ 'UNREADABLE'; exit 1 \}; exit 0 \}/.test(lookup) &&
+      /-not \(\$_\.FullyQualifiedErrorId -like 'PathNotFound\*'\) \} \| Measure-Object\)\.Count\) \{ 'UNREADABLE'; exit 1 \}; exit 0 \}/.test(lookup) &&
       // Restricted-safe, as an early warning (CI runs the lookup locked down
       // for real, the actual guard): no type literal but [uri]/[string] (any
       // case, with or without System.), no type by name, no method call on a
@@ -404,7 +406,7 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     vm.runInContext(controlSource, st.ctx);
     vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
     check("GUI: the removal shows a window of its own (the wizard can't repaint meanwhile)",
-          st.seen.commands.some(c => /purge/.test(c) && /Windows\.Forms/.test(c) && /Get-Process -Id @PID@/.test(c) &&
+          st.seen.commands.some(c => /purge/.test(c) && /Windows\.Forms/.test(c) && /Get-Process -Id FINTERMPID/.test(c) &&
                                      /\$w\.HasExited/.test(c)));
     st = stubs({ cli: true, update: true, installs: [PU] });
     vm.runInContext(controlSource, st.ctx);
@@ -441,6 +443,12 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     check("the venvs' ready markers go before the venvs (a removal stopped part-way reads as not set up)",
           del >= 0 && rm > del && /with the Python tools it downloaded\./.test(st.questions[0] || ""));
 }
+
+// IFW replaces "@<text>@" in installer.execute's arguments with that installer
+// value (empty for none): no command may carry an "@" (PowerShell's @(...)
+// arrays were cut out of the Apps-list lookup that way).
+check("no command given to installer.execute holds an @", withAt.length === 0);
+if (withAt.length) console.log("  " + withAt.slice(0, 3).join("\n  "));
 
 console.log(failures + " failure(s)");
 process.exit(failures ? 1 : 0);

@@ -84,6 +84,11 @@ Controller.prototype.ReadyForInstallationPageCallback = function()
 };
 
 // ---------------------------------------------------------------------------
+// No "@" in anything given to installer.execute: IFW replaces every
+// "@<text>@" in its arguments with the installer value of that name — empty
+// for none — so PowerShell's @(...) arrays were cut out of the commands (the
+// Apps-list lookup never ran, 4.2.4 and before). test_installscript.js checks.
+// ---------------------------------------------------------------------------
 // Windows' own tools, by full path — never whatever PATH finds first: a broken
 // PATH made every call fail without a word (finterm "not running", the wait
 // over at once), and a planted copy earlier on it would run instead.
@@ -146,9 +151,9 @@ function busyWindow(text)
         // number reused by another program would keep the window up).
         "$t.Add_Tick({ if ($w.HasExited) { $f.Close() } }); " +
         "$t.Start(); [Windows.Forms.Application]::Run($f)";
-    window = "$w = Get-Process -Id @PID@ -ErrorAction SilentlyContinue; if (-not $w -or $w.HasExited) { exit }; " + window;
+    window = "$w = Get-Process -Id FINTERMPID -ErrorAction SilentlyContinue; if (-not $w -or $w.HasExited) { exit }; " + window;
     return "if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { try { " +
-        "$bw = " + psQuote(window) + ".Replace('@PID@', [string]$PID); " +
+        "$bw = " + psQuote(window) + ".Replace('FINTERMPID', [string]$PID); " +
         "Start-Process -WindowStyle Hidden -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList " +
         "'-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', " +
         "([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($bw))) } catch { } }; ";
@@ -171,13 +176,14 @@ function registeredInstalls()
         return registered;
     var r = powershell("$r = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall'; " +
         "$root = Get-Item -LiteralPath $r -ErrorAction SilentlyContinue -ErrorVariable e0; " +
-        "if (-not $root) { if (@($e0 | Where-Object { -not ($_.FullyQualifiedErrorId -like 'PathNotFound*') }).Count) " +
+        "if (-not $root) { if (($e0 | Where-Object { -not ($_.FullyQualifiedErrorId -like 'PathNotFound*') } | " +
+        "Measure-Object).Count) " +
         "{ 'UNREADABLE'; exit 1 }; exit 0 }; " +
-        "$keys = @(Get-ChildItem -LiteralPath $r -ErrorAction SilentlyContinue -ErrorVariable ev); " +
-        "$bad = @($ev).Count; $read = 0; " +
+        "$keys = Get-ChildItem -LiteralPath $r -ErrorAction SilentlyContinue -ErrorVariable ev; " +
+        "$bad = ($ev | Measure-Object).Count; $read = 0; " +
         "foreach ($key in $keys) { $k = $null; " +
         "try { $k = Get-ItemProperty -LiteralPath $key.PSPath -ErrorAction Stop; $read++ } catch { $bad++ }; " +
-        "if ($k -and $k.InstallLocation -and @('finterm', 'io.github.yumima.finterm') -contains $k.DisplayName) " +
+        "if ($k -and $k.InstallLocation -and ('finterm', 'io.github.yumima.finterm') -contains $k.DisplayName) " +
         "{ 'L ' + [uri]::EscapeDataString([string]$k.InstallLocation) } }; " +
         "if ($bad -gt 0 -and $read -eq 0) { 'UNREADABLE'; exit 1 }; if ($bad -gt 0) { 'PARTIAL' }; exit 0");
     if (r === null || r[1] !== 0) {

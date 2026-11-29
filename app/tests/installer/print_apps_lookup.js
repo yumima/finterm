@@ -13,4 +13,7 @@ const ctx = {
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[2], "utf8"), ctx);
 vm.runInContext("registeredInstalls()", ctx);
-process.stdout.write(command);
+// As the installer hands it over: IFW replaces each "@<text>@" in
+// installer.execute's arguments with that value (empty for none) — which
+// once cut the lookup's @(...) arrays out of it, unseen here.
+process.stdout.write(command.replace(/@([^@]*)@/g, ""));
