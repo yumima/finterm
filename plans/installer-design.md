@@ -1,6 +1,9 @@
 # One download that installs, updates, migrates and adds the launcher
 
 Status: built for 4.2.3 (2026-11-27). Where the build differs from the plan below, **As built** at the end says how and why.
+Changed in 4.2.5 by `plans/installer-ux.md`: one universal macOS download (Apple Silicon and Intel), the Linux
+download named `.AppImage`, the Windows wizard Welcome → Ready → Installing → Finished, locked Python packages,
+and an uninstall that removes the Python tools.
 
 ## Goal
 
@@ -177,7 +180,7 @@ while another instance runs (`AppPaths::data_dir_in_use`).
 
 ## Per platform
 
-### Linux (`finterm-<v>-linux-x64-setup.run`, still an AppImage)
+### Linux (`finterm-<v>-linux-x64.AppImage`; `-setup.run` until 4.2.4)
 
 - **Install location:** `~/Applications/finterm.AppImage`. The name has no
   version in it, so the launcher, pins and the updater's target never change.
@@ -201,10 +204,11 @@ while another instance runs (`AppPaths::data_dir_in_use`).
   - The fact that we added it is recorded. If the user later removes it, no
     update adds it back.
   - KDE, XFCE and others get the menu entry only, and the page says so.
-- **FUSE 2:** without `libfuse.so.2`, the AppImage cannot mount itself. The
-  installer detects this and writes `Exec=env APPIMAGE_EXTRACT_AND_RUN=1 …`.
-  The page explains the slower start and the one command that fixes it
-  (`sudo apt install libfuse2`).
+- **FUSE:** the AppImage's runtime is static (no `libfuse.so.2` needed); it
+  mounts itself with `fusermount3`/`fusermount`. Where the mount fails, the
+  launch script (`.finterm-launch`, a test mount first) starts it unpacked
+  instead (`APPIMAGE_EXTRACT_AND_RUN=1`), and says why in logs/launch.log.
+  Ubuntu without FUSE: `sudo apt install fuse3`.
 - **Update over an install:** run from Downloads, the newer file replaces
   `~/Applications/finterm.AppImage` through the same `apply-update.sh` path the
   updater uses. That includes the wait for a running instance and keeping the
@@ -219,7 +223,7 @@ while another instance runs (`AppPaths::data_dir_in_use`).
 - The in-app updater's target becomes the installed file. An AppImage still
   run from Downloads keeps updating itself where it is, as today.
 
-### macOS (`finterm-<v>-macos-arm64-setup.dmg`)
+### macOS (`finterm-<v>-macos-universal-setup.dmg`; arm64 only until 4.2.4)
 
 - The DMG stays a DMG with a drag-to-Applications link. Opening the app from
   the DMG, or from anywhere that is not `/Applications` or `~/Applications`,

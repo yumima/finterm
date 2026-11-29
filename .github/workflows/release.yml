@@ -1756,19 +1756,19 @@ jobs:
 
             | Platform | File | Notes |
             |----------|------|-------|
-            | **Windows x64** | `finterm-*-setup.exe` | Run the installer → `finterm.exe` |
+            | **Windows x64** | `finterm-*-setup.exe` | Run it: **Next**, **Finish** (per user, no administrator rights) |
             | **Linux x64** | `finterm-*-linux-x64.AppImage` | `chmod +x` and run it, then **Install** (to `~/Applications`, with a menu entry) |
             | **macOS** (Apple Silicon and Intel) | `finterm-*.dmg` | Open it, start finterm, then **Install** (to Applications, with a Dock tile) |
 
-            These builds are free and **not code-signed by a paid certificate**, so the
-            first launch needs one extra click:
-            - **Windows** — SmartScreen says "Windows protected your PC": *More info* → *Run anyway*.
-            - **macOS** — "cannot be opened because the developer cannot be verified":
-              right-click the app → *Open* → *Open* (once), or System Settings → Privacy & Security → *Open Anyway*.
-            - **Linux** — without FUSE it still runs, unpacking itself each start; to fix that on Ubuntu: `sudo apt install libfuse2 fuse3`
-              (or run with `--appimage-extract-and-run`).
+            These builds are free and not code-signed (signing is a paid service), so the
+            first start asks once:
+            - **Windows** — "Windows protected your PC": *More info* → *Run anyway*.
+            - **macOS** — finterm is stopped the first time: *Done*, then System Settings →
+              Privacy & Security → *Open Anyway* (macOS 13–14: right-click → *Open* → *Open* works too).
+            - **Linux** — the AppImage mounts itself with FUSE (`fusermount3`, part of Ubuntu 22.04+);
+              without it, it still runs, unpacking itself each start (Ubuntu: `sudo apt install fuse3`).
 
-            The first start sets up finterm's Python environment (5–15 minutes, once).
+            The first start sets up finterm's own Python and libraries (about 8 GB, 10–20 minutes, once).
 
             **Already installed?** Run the new download the same way: it offers to update
             the installed finterm and keeps your data (backed up first when its format
@@ -1922,8 +1922,8 @@ jobs:
           | System | Download | First launch |
           |---|---|---|
           | **Linux** x86-64 | [AppImage](${LIN_URL}) | \`chmod +x finterm-*.AppImage && ./finterm-*.AppImage\`, then **Install** |
-          | **Windows** 10/11 x64 | [Installer (.exe)](${WIN_URL}) | Run it. At SmartScreen: **More info → Run anyway** |
-          | **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](${MAC_URL}) | Open it, **right-click finterm → Open → Open**, then **Install** |
+          | **Windows** 10/11 x64 | [Installer (.exe)](${WIN_URL}) | Run it (at SmartScreen: **More info → Run anyway**): **Next**, **Finish** |
+          | **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](${MAC_URL}) | Open it and start finterm (the first time: **Open Anyway** in Privacy & Security), then **Install** |
 
           Current release: [${TAG}](${RELEASE_URL}) · [all releases](https://github.com/yumima/finterm/releases)
           ${END_MARKER}"
