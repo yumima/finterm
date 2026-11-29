@@ -1148,7 +1148,8 @@ QStringList remove_runtime(const QString& root, bool* ok, const QStringList& kee
     // layout's or an interrupted setup's. Folders and links only.
     if (every_venv)
         for (const QFileInfo& v : QDir(root).entryInfoList({QStringLiteral("venv-*")},
-                                                           QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot))
+                                                           QDir::AllEntries | QDir::System | QDir::Hidden |
+                                                               QDir::NoDotAndDotDot))
             if ((v.isDir() || v.isSymLink() || v.isJunction()) && !names.contains(v.fileName()))
                 names << v.fileName();
     for (const QString& name : std::as_const(names)) {

@@ -254,10 +254,11 @@ function onUninstallationStarted()
     var answer = QMessageBox.question(
         "finterm.uninstall.data",
         "Also remove your data?",
-        unsure + (kept.indexOf("partial:") === 0
-                      ? "finterm is being removed, with most of the Python tools it downloaded; " +
-                        kept.substring(8) + (kept.indexOf(",") > 0 ? " could not be removed and stay" :
-                                                                     " could not be removed and stays") +
+        unsure + (kept.indexOf("partial") === 0
+                      ? "finterm is being removed, with " + (kept.indexOf("partial-some:") === 0 ? "some" : "most") +
+                        " of the Python tools it downloaded; " + kept.substring(kept.indexOf(":") + 1) +
+                        (kept.indexOf(",") > 0 ? " could not be removed in full and stay" :
+                                                 " could not be removed in full and stays") +
                         " in " + shown(dataRoot()) + "."
                   : kept ? "finterm is being removed. The Python tools it downloaded stay in " +
                            shown(dataRoot()) + " (" + kept + ")."
@@ -360,9 +361,11 @@ function removeRuntime()
     }
     // (The removals say nothing when a file is held: what stayed is looked at.)
     var left = RUNTIME_FOLDERS.filter(function(name) { return installer.fileExists(root + "/" + name); });
+    // (A folder still there may be mostly emptied: its ready marker is gone
+    // either way, so finterm sets it up again.)
     if (left.length && left.length === there.length)
-        return "none could be removed";
-    return left.length ? "partial:" + left.join(", ") : "";
+        return "none could be removed in full; finterm sets them up again when it is installed";
+    return left.length ? (left.length * 2 > there.length ? "partial-some:" : "partial:") + left.join(", ") : "";
 }
 
 function onUninstallationFinished()
