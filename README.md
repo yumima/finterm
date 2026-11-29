@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`b38711d2c`](https://github.com/yumima/finterm/commit/b38711d2c) Linux/macOS install review fixes: the splash painted, the Trash after the hand-over
 - [`0faa1e8a3`](https://github.com/yumima/finterm/commit/0faa1e8a3) Linux/macOS install: three buttons, "Starting finterm…", the download tidied, .AppImage
 - [`99258fc2c`](https://github.com/yumima/finterm/commit/99258fc2c) SelfTest: loop by reference (-Werror=range-loop-construct on CI)
 - [`ccaa2e25d`](https://github.com/yumima/finterm/commit/ccaa2e25d) Windows installer review fixes: IFW's checks kept, the licence everywhere

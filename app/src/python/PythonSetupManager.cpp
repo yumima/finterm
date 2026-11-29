@@ -153,6 +153,38 @@ QString PythonSetupManager::python_path(const QString& venv_name) const {
 #endif
 }
 
+QString PythonSetupManager::openmp_dir(const QString& venv_name) const {
+#ifdef Q_OS_MACOS
+    const QString version = QString::fromLatin1(kPythonVersion).section(QLatin1Char('.'), 0, 1);
+    const QString site = install_dir() + "/" + venv_name + "/lib/python" + version + "/site-packages";
+    for (const QString& dir : {site + "/torch/lib", site + "/sklearn/.dylibs"})
+        if (QFileInfo::exists(dir + "/libomp.dylib"))
+            return dir;
+#else
+    Q_UNUSED(venv_name);
+#endif
+    return {};
+}
+
+void PythonSetupManager::openmp_environment(QProcessEnvironment& env, const QString& venv_name) const {
+#ifdef Q_OS_MACOS
+    // Whatever finterm set for another venv goes first (its OpenMP must
+    // not load beside this one's); a path the user set stays.
+    QStringList paths = env.value(QStringLiteral("DYLD_LIBRARY_PATH")).split(QLatin1Char(':'), Qt::SkipEmptyParts);
+    for (const QString& v : {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2")})
+        paths.removeAll(openmp_dir(v));
+    if (const QString dir = openmp_dir(venv_name); !dir.isEmpty())
+        paths.prepend(dir);
+    if (paths.isEmpty())
+        env.remove(QStringLiteral("DYLD_LIBRARY_PATH"));
+    else
+        env.insert(QStringLiteral("DYLD_LIBRARY_PATH"), paths.join(QLatin1Char(':')));
+#else
+    Q_UNUSED(env);
+    Q_UNUSED(venv_name);
+#endif
+}
+
 // Shared UV env — applied to every `uv` invocation so download/install behaviour
 // is consistent across platforms. See header for per-var rationale.
 //

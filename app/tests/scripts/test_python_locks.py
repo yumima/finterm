@@ -15,7 +15,8 @@ HEADER = re.compile(r"^# finterm lock: (\S+) sha256=([0-9a-f]{64}) platform=(\S+
 def main() -> int:
     problems = []
     for req in sorted(RESOURCES.glob("requirements-numpy*.txt")):
-        digest = hashlib.sha256(req.read_bytes()).hexdigest()
+        # Line endings as LF (as tools/lock_python.py): a Windows checkout is CRLF.
+        digest = hashlib.sha256(req.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         for platform in PLATFORMS:
             lock = RESOURCES / "locks" / f"{req.stem}-{platform}.lock"
             if not lock.is_file():

@@ -14,6 +14,7 @@
 #include <QMap>
 #include <QMutex>
 #include <QObject>
+#include <QProcessEnvironment>
 #include <QString>
 #include <QStringList>
 
@@ -86,6 +87,19 @@ class PythonSetupManager : public QObject {
     static QString requirements_for(const QString& venv_name);
     /// "linux-x64", "windows-x64", "macos-arm64", "macos-x64"; empty elsewhere.
     static QString lock_platform();
+
+    /// macOS: the folder holding the OpenMP runtime (libomp.dylib) a venv
+    /// already has — PyTorch's, else scikit-learn's. xgboost and lightgbm
+    /// look for it only where Homebrew puts it (their LC_RPATH), so without
+    /// this they don't load on a Mac without Homebrew. Its processes get it
+    /// as DYLD_LIBRARY_PATH (openmp_environment), so every library asking
+    /// for libomp.dylib in one process shares the one copy, as OpenMP
+    /// requires. Empty elsewhere, or when the venv has none.
+    QString openmp_dir(const QString& venv_name) const;
+    /// Adds openmp_dir(venv_name) to `env`'s DYLD_LIBRARY_PATH (macOS), or
+    /// takes finterm's away when the venv has none (another venv's copy must
+    /// never load beside this one's).
+    void openmp_environment(QProcessEnvironment& env, const QString& venv_name) const;
 
     /// Get the UV-managed Python executable (not venv)
     QString base_python_path() const;

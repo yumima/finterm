@@ -30,6 +30,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QTimer>
 
 #include <cmath>
@@ -93,6 +94,10 @@ inline int run(QCoreApplication& app, const QString& report_path) {
         const QString script = QDir(python::PythonRunner::find_scripts_dir()).filePath("launch/import_check.py");
         for (const QString& which : {QStringLiteral("numpy1"), QStringLiteral("numpy2")}) {
             QProcess p;
+            // As the app runs it: with the venv's OpenMP on macOS (xgboost, lightgbm).
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            python::PythonSetupManager::instance().openmp_environment(env, "venv-" + which);
+            p.setProcessEnvironment(env);
             p.setProgram(python::PythonSetupManager::instance().python_path("venv-" + which));
             // (-I: none of the user's site or environment; the probe needs only
             // the environment's own packages.)
