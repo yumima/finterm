@@ -229,6 +229,7 @@ function registeredInstalls()
 
 function onUninstallationStarted()
 {
+    closeFinterm();
     // Another finterm install on this machine shares the data: never offer
     // to remove it (an old Program Files copy being uninstalled after the
     // per-user one went in, or the reverse).
@@ -284,6 +285,43 @@ function onUninstallationStarted()
 
 // The data root's rebuildable folders (as core/setup/Install.cpp's
 // runtime_folders(): keep the two lists the same).
+// A finterm still open would keep its own folder (Windows can't delete a
+// running program) and the Python tools it runs. It is asked to close, as
+// its window's close button does — it saves its layout and stops its Python
+// helpers — and the removal waits for it (15 s), then for those (10 s).
+// Still open in the wizard: the user is asked to close it. Nothing is killed.
+function closeFinterm()
+{
+    if (systemInfo.kernelType !== "winnt")
+        return;
+    var dir = psQuote(toWin(installer.value("TargetDir")) + "\\");
+    var data = psQuote(toWin(dataRoot()) + "\\");
+    var from = function(root) {
+        return "(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and " +
+               "$_.ProcessName -notlike 'FintermMaintenanceTool*' -and " +
+               "$_.Path.StartsWith(" + root + ", [StringComparison]::OrdinalIgnoreCase) })";
+    };
+    var command =
+        "for ($i = 0; $i -lt 30; $i++) { $p = " + from(dir) + "; if (-not $p) { break }; " +
+        "$p | ForEach-Object { $null = $_.CloseMainWindow() }; Start-Sleep -Milliseconds 500 }; " +
+        "if (" + from(dir) + ") { exit 1 }; " +
+        "for ($i = 0; $i -lt 20 -and " + from(data) + "; $i++) { Start-Sleep -Milliseconds 500 }; exit 0";
+    for (;;) {
+        var r = run(winTool("powershell.exe"), ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command]);
+        if (r === null || r[1] === 0)
+            return;
+        console.log("[finterm] finterm is still running from " + installer.value("TargetDir"));
+        if (installer.isCommandLineInstance())
+            return;
+        var answer = QMessageBox.warning("finterm.uninstall.running", "finterm is still open",
+                                         "Close finterm, then choose Retry. With it open, its folder can't be " +
+                                         "removed in full.",
+                                         QMessageBox.Retry | QMessageBox.Ignore, QMessageBox.Retry);
+        if (answer !== QMessageBox.Retry)
+            return;
+    }
+}
+
 var RUNTIME_FOLDERS = ["venv-numpy1", "venv-numpy2", "python", "uv", "uv-cache", "models", "runtime", "updates"];
 
 // A path as the system writes it.
