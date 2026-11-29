@@ -25,6 +25,7 @@
 #include "core/symbol/SymbolGroup.h"
 #include "core/symbol/SymbolRef.h"
 #include "core/util/AppLifecycle.h"
+#include "core/util/XWaylandScale.h"
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
 #include "datahub/TopicPolicy.h"
@@ -143,24 +144,48 @@ int main(int argc, char* argv[]) {
         platform_set_here = true;
         // On GNOME's Wayland session, XWayland's Xft.dpi carries GNOME's text
         // scaling (Settings › Accessibility › Large Text: 1.25 → 120 dpi), and
-        // Qt on X11 scales the whole window by it: everything 25% larger than
-        // the same build on Wayland, or the desktop's other Qt apps (measured:
-        // 1.25 device pixel ratio against 1.0). Qt on Wayland ignores text
-        // scaling: divide it out — the monitor's own scaling stays — so the
-        // AppImage looks as a build against the system's Qt does. A scale the
-        // user set (QT_SCALE_FACTOR) stands.
-        if (qgetenv("XDG_SESSION_TYPE") == QByteArrayLiteral("wayland") &&
-            qgetenv("XDG_CURRENT_DESKTOP").contains("GNOME") && qEnvironmentVariableIsEmpty("QT_SCALE_FACTOR")) {
-            if (FILE* in = popen("gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null", "r")) {
-                char line[64] = {};
-                const bool read = std::fgets(line, sizeof(line), in) != nullptr;
-                pclose(in);
-                bool ok = false;
-                const double text_scale = read ? QByteArray(line).trimmed().toDouble(&ok) : 0.0;
-                if (ok && text_scale >= 0.5 && text_scale <= 3.0 && std::abs(text_scale - 1.0) > 0.001) {
-                    qputenv("QT_SCALE_FACTOR", QByteArray::number(1.0 / text_scale, 'g', 6));
-                    scale_set_here = true;
+        // Qt on X11 scales the whole window by Xft.dpi: everything 25% larger
+        // than the same build on Wayland or the desktop's other Qt apps
+        // (measured: device pixel ratio 1.25 against 1.0). Qt on Wayland
+        // ignores text scaling: it is divided out of the DPI Qt is given
+        // (util::xwayland_font_dpi — the monitor's own scaling stays, and
+        // nothing changes when Xft.dpi doesn't carry it). Not when the user
+        // set any of Qt's scaling. Read once: a Large Text change applies at
+        // the next start.
+        const bool wayland_session = qgetenv("XDG_SESSION_TYPE") == QByteArrayLiteral("wayland") ||
+                                     !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY");
+        const bool user_scaling = !qEnvironmentVariableIsEmpty("QT_SCALE_FACTOR") ||
+                                  !qEnvironmentVariableIsEmpty("QT_FONT_DPI") ||
+                                  !qEnvironmentVariableIsEmpty("QT_SCREEN_SCALE_FACTORS") ||
+                                  !qEnvironmentVariableIsEmpty("QT_ENABLE_HIGHDPI_SCALING") ||
+                                  !qEnvironmentVariableIsEmpty("QT_USE_PHYSICAL_DPI");
+        if (wayland_session && qgetenv("XDG_CURRENT_DESKTOP").contains("GNOME") && !user_scaling) {
+            // The system's own tools, without the AppImage's libraries (its
+            // glib would load into gsettings), and never holding up the start.
+            const auto ask = [](const char* command) -> QByteArray {
+                QByteArray out;
+                const QByteArray line = QByteArrayLiteral("timeout 2 env -u LD_LIBRARY_PATH -u GSETTINGS_SCHEMA_DIR "
+                                                          "-u GIO_MODULE_DIR -u GIO_EXTRA_MODULES ") +
+                                        command + QByteArrayLiteral(" 2>/dev/null");
+                if (FILE* in = popen(line.constData(), "r")) {
+                    char buf[512];
+                    size_t n = 0;
+                    while ((n = std::fread(buf, 1, sizeof(buf), in)) > 0 && out.size() < 65536)
+                        out.append(buf, static_cast<qsizetype>(n));
+                    pclose(in);
                 }
+                return out;
+            };
+            bool scale_ok = false;
+            const double text_scale =
+                ask("gsettings get org.gnome.desktop.interface text-scaling-factor").trimmed().toDouble(&scale_ok);
+            double xft_dpi = 0;
+            for (const QByteArray& line : ask("xrdb -query").split('\n'))
+                if (line.startsWith("Xft.dpi:"))
+                    xft_dpi = line.mid(8).trimmed().toDouble();
+            if (const int dpi = scale_ok ? finterm::util::xwayland_font_dpi(xft_dpi, text_scale) : 0; dpi > 0) {
+                qputenv("QT_FONT_DPI", QByteArray::number(dpi));
+                scale_set_here = true;
             }
         }
     }
@@ -270,7 +295,7 @@ int main(int argc, char* argv[]) {
     if (platform_set_here)
         qunsetenv("QT_QPA_PLATFORM"); // chosen; not for the programs finterm starts
     if (scale_set_here)
-        qunsetenv("QT_SCALE_FACTOR"); // (likewise: read by Qt as the application started)
+        qunsetenv("QT_FONT_DPI"); // (likewise: read by Qt as the application started)
 
     // Handed over from the installer (or Start fresh): the
     // window that started this one is gone, and this one's first window

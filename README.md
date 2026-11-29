@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`66ceb07f9`](https://github.com/yumima/finterm/commit/66ceb07f9) Linux AppImage on GNOME Wayland: the size the desktop's other Qt apps have
 - [`eb3fbbb07`](https://github.com/yumima/finterm/commit/eb3fbbb07) Revert "Linux AppImage: on Wayland, natively — fonts the size of the desktop's own apps"
 - [`82008824f`](https://github.com/yumima/finterm/commit/82008824f) Linux AppImage: on Wayland, natively — fonts the size of the desktop's own apps
 - [`899b6746a`](https://github.com/yumima/finterm/commit/899b6746a) finterm 4.2.5
