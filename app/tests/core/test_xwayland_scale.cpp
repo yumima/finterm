@@ -16,6 +16,8 @@ class TestXWaylandScale : public QObject {
         QCOMPARE(xwayland_font_dpi(180, 1.25), 144); // 150% keeps its 1.5
         QCOMPARE(xwayland_font_dpi(105, 1.1), 96);   // rounded Xft.dpi: exactly 1.0, not 0.99
         QCOMPARE(xwayland_font_dpi(106, 1.1), 96);
+        QCOMPARE(xwayland_font_dpi(160, 1.25), 128); // a 133% monitor: exact, not refused
+        QCOMPARE(xwayland_font_dpi(192, 1.25), 154); // 160%: 153.6 → 154
     }
     void leaves_qt_alone_otherwise() {
         QCOMPARE(xwayland_font_dpi(96, 1.0), 0);   // no text scaling
