@@ -127,11 +127,9 @@ int main(int argc, char* argv[]) {
     // so this one becomes the primary instance (and its data is free).
     finterm::start_fresh::wait_for_parent(argc, argv);
 
-    // The AppImage carries Qt's Wayland and X11 platform plugins. On a Wayland
-    // desktop: Wayland, and X11 (XWayland) only when Wayland can't be had —
-    // as a build against the system's Qt runs. (Through XWayland, Qt sizes
-    // text by Xft.dpi, GNOME's text scaling: fonts came out larger than the
-    // desktop's own apps, 4.2.4 and before.) A choice the user made
+    // The AppImage carries Qt's X11 platform plugin only: on a Wayland desktop
+    // Qt would look for its Wayland plugin first and say it is missing before
+    // falling back. Ask for X11 (XWayland) directly. A choice the user made
     // (QT_QPA_PLATFORM set) stands; builds against the system's Qt are not
     // affected.
     // Unset again once Qt has chosen (below): programs finterm starts —
@@ -139,9 +137,7 @@ int main(int argc, char* argv[]) {
     bool platform_set_here = false;
 #ifdef Q_OS_LINUX
     if (!qEnvironmentVariableIsEmpty("APPIMAGE") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
-        const bool wayland_session = !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") ||
-                                     qgetenv("XDG_SESSION_TYPE") == QByteArrayLiteral("wayland");
-        qputenv("QT_QPA_PLATFORM", wayland_session ? QByteArrayLiteral("wayland;xcb") : QByteArrayLiteral("xcb"));
+        qputenv("QT_QPA_PLATFORM", "xcb");
         platform_set_here = true;
     }
 #endif
