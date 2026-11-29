@@ -916,34 +916,12 @@ jobs:
           # in addition to the core Qt libs. UPDATE_INFORMATION embeds the
           # zsync update URL so AppImageUpdate can fetch deltas later.
           export QMAKE="${QT_ROOT_DIR}/bin/qmake"
-
-          # ── Wayland, as well as X11 ──────────────────────────────────────
-          # The Qt plugin deploys the X11 platform plugin only. On a Wayland
-          # desktop finterm then ran through XWayland, where Qt sizes text by
-          # Xft.dpi — GNOME's text scaling (1.25 → every font 25% larger than
-          # a build against the system's Qt, which runs on Wayland). So the
-          # Wayland platform plugin(s) go in too, with what Qt needs to open a
-          # window there (shell integration, decorations, EGL buffers); their
-          # dependencies are resolved by linuxdeploy (--deploy-deps-only).
-          WAYLAND_PLATFORMS="$(cd "${QT_ROOT_DIR}/plugins/platforms" && ls libqwayland*.so 2>/dev/null | paste -sd ';' -)"
-          [ -n "${WAYLAND_PLATFORMS}" ] || { echo "::error::this Qt has no Wayland platform plugin"; exit 1; }
-          export EXTRA_PLATFORM_PLUGINS="${WAYLAND_PLATFORMS}"
-          WAYLAND_DEPS=()
-          for d in wayland-shell-integration wayland-decoration-client wayland-graphics-integration-client; do
-            [ -d "${QT_ROOT_DIR}/plugins/${d}" ] || { echo "::error::this Qt has no plugins/${d}"; exit 1; }
-            mkdir -p "${APPDIR}/usr/plugins/${d}"
-            cp "${QT_ROOT_DIR}/plugins/${d}"/*.so "${APPDIR}/usr/plugins/${d}/"
-            for f in "${APPDIR}/usr/plugins/${d}"/*.so; do WAYLAND_DEPS+=(--deploy-deps-only "${f}"); done
-          done
-          echo "Wayland: ${WAYLAND_PLATFORMS}; ${#WAYLAND_DEPS[@]} integration plugin arguments"
-
           export OUTPUT="finterm-${VERSION}-linux-x64.AppImage"
           export UPDATE_INFORMATION="gh-releases-zsync|yumima|finterm|latest|finterm-*-linux-x64.AppImage.zsync"
 
           ./linuxdeploy-x86_64.AppImage \
             --appdir "${APPDIR}" \
             --plugin qt \
-            "${WAYLAND_DEPS[@]}" \
             --output appimage \
             --desktop-file "${APPDIR}/usr/share/applications/finterm.desktop" \
             --icon-file "${ICON_DEST}" \
@@ -993,40 +971,6 @@ jobs:
       # ── Run it and prove it gets data ─────────────────────────────────────
       # The same check as the Windows job, on the file a Linux user downloads:
       # the AppImage itself, started the way they start it. See SelfTest.h.
-      # ── It runs on Wayland ────────────────────────────────────────────────
-      # As on a GNOME/KDE Wayland desktop: the Wayland plugins are in the
-      # image, and with Qt told to use Wayland only, the app starts on a
-      # (headless) Wayland compositor — not through XWayland, where fonts
-      # follow Xft.dpi and come out larger than the desktop's own apps.
-      - name: The AppImage runs on Wayland
-        timeout-minutes: 10
-        working-directory: app/build
-        run: |
-          set -euo pipefail
-          for f in AppDir/usr/plugins/platforms/libqxcb.so AppDir/usr/plugins/wayland-shell-integration/libxdg-shell.so; do
-            [ -f "${f}" ] || { echo "::error::the AppImage has no ${f#AppDir/usr/}"; ls -R AppDir/usr/plugins | head -60; exit 1; }
-          done
-          ls AppDir/usr/plugins/platforms/libqwayland*.so
-          sudo apt-get install -y weston -qq
-          export XDG_RUNTIME_DIR="$(mktemp -d)"; chmod 700 "${XDG_RUNTIME_DIR}"
-          weston --backend=headless-backend.so --socket=wl-finterm --idle-time=0 > "${RUNNER_TEMP}/weston.log" 2>&1 &
-          W=$!
-          for i in $(seq 1 50); do [ -S "${XDG_RUNTIME_DIR}/wl-finterm" ] && break; sleep 0.2; done
-          [ -S "${XDG_RUNTIME_DIR}/wl-finterm" ] || { echo "::error::weston did not start"; cat "${RUNNER_TEMP}/weston.log"; exit 1; }
-          APPIMAGE="$(ls finterm-*-linux-x64.AppImage | head -1)"
-          H="$(mktemp -d)"
-          CODE=0
-          OUT="$(env -i HOME="${H}" PATH=/usr/bin:/bin XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR}" WAYLAND_DISPLAY=wl-finterm \
-                 XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland \
-                 "./${APPIMAGE}" --appimage-extract-and-run --upgrade-data --check-only 2> "${RUNNER_TEMP}/wl.err")" || CODE=$?
-          kill "${W}" 2>/dev/null || true
-          echo "${OUT}"; cat "${RUNNER_TEMP}/wl.err" | tail -20
-          if [ "${CODE}" -ne 0 ] || grep -qiE 'platform plugin|could not connect|failed to create wl_display' "${RUNNER_TEMP}/wl.err"; then
-            echo "::error::the AppImage did not start on Wayland (exit ${CODE})"; exit 1
-          fi
-          echo "${OUT}" | jq -e '.ok == true' >/dev/null || { echo "::error::no answer from the AppImage on Wayland"; exit 1; }
-          echo "Wayland start OK"
-
       - name: Self-test the AppImage (Python setup, data daemon, one quote)
         timeout-minutes: 50
         working-directory: app/build
