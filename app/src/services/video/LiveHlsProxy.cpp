@@ -231,7 +231,7 @@ void LiveHlsProxy::on_upstream_finished() {
     const QByteArray raw = reply->readAll();
     reply->deleteLater();
 
-    const QByteArray trimmed = trim_playlist(raw, kEdgeSegmentsToKeep);
+    const QByteArray trimmed = trim_playlist(raw, kEdgeSegmentsToKeep, reply->url());
     if (trimmed.isEmpty()) {
         LOG_WARN("LiveHlsProxy", "trim returned empty; ignoring this refresh");
         return;
@@ -266,7 +266,32 @@ void LiveHlsProxy::on_upstream_finished() {
 // If the input doesn't look like an HLS playlist (no #EXTM3U on first
 // non-empty line) we return it unchanged so the caller sees the upstream
 // response verbatim and can decide what to do.
-QByteArray LiveHlsProxy::trim_playlist(const QByteArray& upstream, int keep_segments) {
+namespace {
+// A playlist's address, relative to the playlist it is in, made absolute: the
+// player reads the trimmed playlist from the relay (127.0.0.1), where a
+// relative name would point at the relay itself. YouTube's names are absolute
+// already; other HLS sources' are often not.
+QByteArray absolute(const QByteArray& uri, const QUrl& base) {
+    if (base.isEmpty())
+        return uri;
+    const QUrl u = QUrl::fromEncoded(uri);
+    return u.isRelative() ? base.resolved(u).toEncoded() : uri;
+}
+
+// The same for a tag's URI="…" attribute (#EXT-X-MAP, #EXT-X-KEY).
+QByteArray absolute_attribute(const QByteArray& line, const QUrl& base) {
+    const int at = line.indexOf("URI=\"");
+    if (base.isEmpty() || at < 0)
+        return line;
+    const int from = at + 5;
+    const int to = line.indexOf('"', from);
+    if (to < 0)
+        return line;
+    return line.left(from) + absolute(line.mid(from, to - from), base) + line.mid(to);
+}
+} // namespace
+
+QByteArray LiveHlsProxy::trim_playlist(const QByteArray& upstream, int keep_segments, const QUrl& base) {
     // Quick reject: not HLS at all.
     if (!upstream.startsWith("#EXTM3U")) {
         return upstream;
@@ -301,6 +326,7 @@ QByteArray LiveHlsProxy::trim_playlist(const QByteArray& upstream, int keep_segm
             continue;
         }
         if (line.startsWith('#')) {
+            line = absolute_attribute(line, base);
             if (!seen_first_extinf) {
                 header.append(line);
             } else {
@@ -313,7 +339,7 @@ QByteArray LiveHlsProxy::trim_playlist(const QByteArray& upstream, int keep_segm
         // Non-comment, non-empty line. If we have a pending #EXTINF, this
         // is the segment URI. Otherwise it's a stray line; ignore.
         if (!pending_extinf.isEmpty()) {
-            segments.append({pending_tags, pending_extinf, line});
+            segments.append({pending_tags, pending_extinf, absolute(line, base)});
             pending_tags.clear();
             pending_extinf.clear();
         }

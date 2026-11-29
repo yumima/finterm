@@ -176,6 +176,21 @@ class TestLiveHlsProxy : public QObject {
         // MEDIA-SEQUENCE incremented by drop count.
         QVERIFY(out.contains("#EXT-X-MEDIA-SEQUENCE:2"));
     }
+
+    // Relative names made absolute against the playlist's address (the player
+    // reads the trimmed playlist from 127.0.0.1); absolute ones untouched.
+    void resolves_relative_names() {
+        const QByteArray input = "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MAP:URI=\"init.mp4\"\n"
+                                 "#EXTINF:10,\nfileSequence0.ts\n#EXTINF:10,\n../b/seq1.ts\n"
+                                 "#EXTINF:10,\nhttps://cdn.example/abs.ts\n";
+        const QByteArray out =
+            LiveHlsProxy::trim_playlist(input, 3, QUrl("https://host.example/a/gear1/prog_index.m3u8"));
+        QVERIFY(out.contains("https://host.example/a/gear1/fileSequence0.ts\n"));
+        QVERIFY(out.contains("https://host.example/a/b/seq1.ts\n"));
+        QVERIFY(out.contains("\nhttps://cdn.example/abs.ts\n"));
+        QVERIFY(out.contains("URI=\"https://host.example/a/gear1/init.mp4\""));
+        QVERIFY(LiveHlsProxy::trim_playlist(input, 3).contains("\nfileSequence0.ts\n")); // no base: as is
+    }
 };
 
 QTEST_GUILESS_MAIN(TestLiveHlsProxy)
