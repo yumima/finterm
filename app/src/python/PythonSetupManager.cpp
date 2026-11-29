@@ -977,38 +977,60 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
     env << "UV_PREVIEW=1"; // --torch-backend is a preview option in uv 0.7
 #endif
 
+
+    // Linux: what PyTorch's CPU build replaced, removed once it is in place
+    // (never before: a failed install would leave the CUDA build without
+    // its libraries, and every torch import failing until the next run).
+    const auto remove_cuda_leftovers = [&]() {
 #ifdef Q_OS_LINUX
-    // Linux installs made before the locks had PyTorch's CUDA build: its
-    // nvidia-*, cuda-* and triton packages (~3 GB), and the default xgboost, which
-    // would share its files with the lock's xgboost-cpu. Removed — those
-    // that nothing but them needs, so a GPU package the user added keeps
-    // what it uses.
-    if (req_path.endsWith(QLatin1String(".lock")) && QFileInfo::exists(venv_python)) {
-        static const char* kLeftovers = R"PY(
+        // Linux installs made before the locks had PyTorch's CUDA build: its
+        // nvidia-*, cuda-* and triton packages (~3 GB). Removed — those that
+        // nothing but them needs, so a GPU package the user added keeps what
+        // it uses.
+        if (req_path.endsWith(QLatin1String(".lock")) && QFileInfo::exists(venv_python)) {
+            static const char* kLeftovers = R"PY(
 import importlib.metadata as md, re, sys
 norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
 lock = {norm(m) for m in re.findall(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==", open(sys.argv[1]).read(), re.M)}
 dists = {norm(d.metadata["Name"] or ""): d for d in md.distributions()}
-gone = {n for n in dists if (n.startswith(("nvidia-", "cuda-")) or n in ("triton", "xgboost")) and n not in lock}
+gone = {n for n in dists if (n.startswith(("nvidia-", "cuda-")) or n == "triton") and n not in lock}
 gpu = {"torch", "torchvision", "torchaudio"} | gone
 def needed_by(t):
-    return {n for n, d in dists.items() for r in (d.requires or []) if norm(re.match(r"[A-Za-z0-9._-]+", r).group(0)) == t}
+        return {n for n, d in dists.items() for r in (d.requires or []) if norm(re.match(r"[A-Za-z0-9._-]+", r).group(0)) == t}
 print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
 )PY";
-        QProcess probe;
-        probe.start(venv_python, {"-I", "-c", QString::fromUtf8(kLeftovers), req_path});
-        if (probe.waitForFinished(60'000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
-            const QStringList leftovers =
-                QString::fromUtf8(probe.readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
-            if (!leftovers.isEmpty()) {
-                LOG_INFO("PythonSetup", QString("[%1] removing what the CPU build replaces: %2")
-                                            .arg(venv_name, leftovers.join(", ")));
-                if (!run_command(uv_path(), QStringList{"pip", "uninstall", "--python", venv_python} + leftovers, env))
-                    LOG_WARN("PythonSetup", QString("[%1] could not remove %2").arg(venv_name, leftovers.join(", ")));
+            QProcess probe;
+            probe.start(venv_python, {"-I", "-c", QString::fromUtf8(kLeftovers), req_path});
+            if (probe.waitForFinished(60'000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
+                const QStringList leftovers =
+                    QString::fromUtf8(probe.readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
+                if (!leftovers.isEmpty()) {
+                    LOG_INFO("PythonSetup", QString("[%1] removing what the CPU build replaces: %2")
+                                                .arg(venv_name, leftovers.join(", ")));
+                    if (!run_command(uv_path(), QStringList{"pip", "uninstall", "--python", venv_python} + leftovers, env))
+                        LOG_WARN("PythonSetup", QString("[%1] could not remove %2").arg(venv_name, leftovers.join(", ")));
+                }
+            } else {
+                LOG_WARN("PythonSetup", QString("[%1] could not list the CUDA leftovers: %2")
+                                            .arg(venv_name, QString::fromUtf8(probe.readAllStandardError()).left(300)));
             }
-        } else {
-            LOG_WARN("PythonSetup", QString("[%1] could not list the CUDA leftovers: %2")
-                                        .arg(venv_name, QString::fromUtf8(probe.readAllStandardError()).left(300)));
+        }
+#endif
+    };
+
+#ifdef Q_OS_LINUX
+    // The default xgboost (pulling in NVIDIA's NCCL) gives way to the lock's
+    // xgboost-cpu first: both install the same files, so removing it after
+    // would take the new one's with it.
+    if (req_path.endsWith(QLatin1String(".lock")) && QFileInfo::exists(venv_python)) {
+        QFile lock(req_path);
+        if (lock.open(QIODevice::ReadOnly | QIODevice::Text) && lock.readAll().contains("\nxgboost-cpu==")) {
+            QProcess probe;
+            probe.start(venv_python, {"-I", "-c", "import importlib.metadata as m; m.version('xgboost')"});
+            if (probe.waitForFinished(30'000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
+                LOG_INFO("PythonSetup", QString("[%1] replacing xgboost with xgboost-cpu").arg(venv_name));
+                run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost"}, env);
+            }
         }
     }
 #endif
@@ -1026,6 +1048,7 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
 
     if (bulk_ok) {
         LOG_INFO("PythonSetup", QString("[%1] Bulk install succeeded").arg(venv_name));
+        remove_cuda_leftovers();
         // Write the requirements hash as the marker — future check_status() calls
         // compare this hash against the current requirements file to detect changes.
         write_marker_hash(venv_name, compute_requirements_hash(requirements_file));
@@ -1050,8 +1073,16 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
         return false;
     }
     QStringList extra = backend;
-    if (req_path.endsWith(QLatin1String(".lock")))
+    if (req_path.endsWith(QLatin1String(".lock"))) {
+        // The lock's "--only-binary <pkg>" lines, as flags: they hold for the
+        // unpinned retry too, so nothing compiled is built here.
+        QFile lock(req_path);
+        if (lock.open(QIODevice::ReadOnly | QIODevice::Text))
+            for (const QString& line : QString::fromUtf8(lock.readAll()).split('\n'))
+                if (line.startsWith(QLatin1String("--only-binary ")))
+                    extra << "--only-binary" << line.section(QLatin1Char(' '), 1, 1).trimmed();
         extra << "-c" << req_path;
+    }
 
     QStringList failed = install_packages_individually(venv_name, packages, env, step_key, extra);
     // A download that timed out once is not a package that cannot install. Many
@@ -1066,6 +1097,7 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
 
     if (failed.isEmpty()) {
         LOG_INFO("PythonSetup", QString("[%1] All packages installed individually").arg(venv_name));
+        remove_cuda_leftovers();
         // Write the requirements hash as the marker — all packages installed.
         write_marker_hash(venv_name, compute_requirements_hash(requirements_file));
         emit_progress(step_key, 100, "All packages installed");
@@ -1212,7 +1244,9 @@ QString PythonSetupManager::package_spec(const QString& venv_name) const {
         const QString lock = QStringLiteral("locks/%1-%2.lock").arg(QFileInfo(txt).completeBaseName(), platform);
         if (!find_requirements_file(lock).isEmpty())
             return lock;
-        LOG_WARN("PythonSetup", "No " + lock + " beside the app: installing from " + txt + " unpinned");
+        static std::atomic<bool> warned{false}; // (asked several times a start)
+        if (!warned.exchange(true))
+            LOG_WARN("PythonSetup", "No " + lock + " beside the app: installing from " + txt + " unpinned");
     }
     return txt;
 }

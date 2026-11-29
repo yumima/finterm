@@ -1107,6 +1107,12 @@ QStringList remove_runtime(const QString& root, bool* ok) {
     QStringList done;
     bool all = true;
     QStringList gone;
+    // First what says "ready" (PythonSetupManager: each venv's marker, the
+    // setup's sentinel): a removal that stops part-way then reads as not set
+    // up, never as a venv to run.
+    for (const QString& f : {QStringLiteral("venv-numpy1/.packages_installed"),
+                             QStringLiteral("venv-numpy2/.packages_installed"), QStringLiteral(".setup_complete")})
+        QFile::remove(QDir(root).filePath(f));
     for (const QString& name : runtime_folders()) {
         const QString dir = QDir(root).filePath(name);
         const QFileInfo fi(dir);

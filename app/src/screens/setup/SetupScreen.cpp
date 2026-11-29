@@ -91,8 +91,10 @@ void SetupScreen::build_ui() {
 
     // Brief plain-English explanation
     auto* intro = new QLabel(QStringLiteral("finterm downloads its own Python tools and data libraries once: %1 of "
-                                            "disk, %2, an internet connection.\nLater starts skip this.")
+                                            "disk (%2 free to start), %3, an internet connection.\nLater starts "
+                                            "skip this.")
                                  .arg(QLatin1String(python::PythonSetupManager::kSetupSizeText),
+                                      QLatin1String(python::PythonSetupManager::kSetupFreeText),
                                       QString::fromUtf8(python::PythonSetupManager::kSetupTimeText)),
                              center);
     intro->setAlignment(Qt::AlignCenter);

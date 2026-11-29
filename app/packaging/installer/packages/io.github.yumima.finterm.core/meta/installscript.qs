@@ -244,14 +244,16 @@ function onUninstallationStarted()
     // when an update removes the copy it replaces (FintermUpdate=true, from
     // the control script), and not while another install may use it.
     var updating = /^(1|true|yes)$/i.test(String(installer.value("FintermUpdate") || ""));
-    if (!updating && other === "")
-        removeRuntime();
+    var kept = updating ? "" : other !== "" ? "another finterm install may use them" : removeRuntime();
     console.log("[finterm] uninstallationStarted — prompting for user-data removal.");
 
     var answer = QMessageBox.question(
         "finterm.uninstall.data",
         "Also remove your data?",
-        unsure + "finterm is being removed, with the Python tools it downloaded.\n\nAlso remove your data — " +
+        unsure + (kept ? "finterm is being removed. The Python tools it downloaded stay in " +
+                         toWin(dataRoot()) + " (" + kept + ")."
+                       : "finterm is being removed, with the Python tools it downloaded.") +
+        "\n\nAlso remove your data — " +
         "accounts, portfolios, watchlists, workspaces, settings and saved keys, in every profile? This can't be " +
         "undone.\n\nChoose 'No' to keep it for a future reinstall.",
         QMessageBox.Yes | QMessageBox.No,
@@ -283,6 +285,7 @@ function dataRoot()
     return installer.environmentVariable("HOME") + "/.local/share/finterm";
 }
 
+// "" when they are gone; else why they stay.
 function removeRuntime()
 {
     var root = dataRoot();
@@ -299,10 +302,22 @@ function removeRuntime()
         if (r === null || r[1] !== 0) {
             console.log("[finterm] " + (r === null ? "could not check what runs from " : "something runs from ") +
                         root + " — its Python tools are kept");
-            return;
+            return r === null ? "what runs from there could not be checked" : "something still runs from there";
         }
     }
     console.log("[finterm] removing the Python tools and downloads from " + root);
+    // First what says "ready" (each venv's marker, the setup's sentinel): a
+    // removal that stops part-way then reads as not set up.
+    var ready = ["venv-numpy1/.packages_installed", "venv-numpy2/.packages_installed", ".setup_complete"];
+    for (var m = 0; m < ready.length; ++m) {
+        var f = root + "/" + ready[m];
+        if (!installer.fileExists(f))
+            continue;
+        if (systemInfo.kernelType === "winnt")
+            runAndLog(winTool("cmd.exe"), ["/c", "del /f /q \"" + toWin(f) + "\" 2>nul & exit /b 0"]);
+        else
+            runAndLog("/bin/rm", ["-f", f]);
+    }
     for (var i = 0; i < RUNTIME_FOLDERS.length; ++i) {
         var dir = root + "/" + RUNTIME_FOLDERS[i];
         try {
@@ -314,6 +329,7 @@ function removeRuntime()
             console.log("[finterm] could not remove " + dir + ": " + e);
         }
     }
+    return "";
 }
 
 function onUninstallationFinished()

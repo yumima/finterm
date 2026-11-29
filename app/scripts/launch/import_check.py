@@ -2,7 +2,8 @@
 
     python import_check.py numpy1|numpy2 [LOCK]
 
-Imports each library finterm relies on that holds compiled code — the kind a
+Imports a fixed list of the compiled libraries finterm relies on, and those a
+platform's lock takes an older wheel of — the kind a
 wrong wheel breaks at import (built for another NumPy, another processor,
 another macOS) while installing it said nothing. A library whose package is
 not in this environment is skipped when the lock for this platform (LOCK)
@@ -24,6 +25,7 @@ LIBRARIES = {
         ("numpy", "numpy"), ("pandas", "pandas"), ("numba", "numba"), ("vectorbt", "vectorbt"),
         ("backtesting", "backtesting"), ("zipline", "zipline-reloaded"), ("bt", "bt"), ("ffn", "ffn"),
         ("gluonts", "gluonts"), ("torch", "torch"), ("financepy", "financepy"), ("matplotlib", "matplotlib"),
+        ("bottleneck", "bottleneck"), ("cryptography", "cryptography"),
     ],
     "numpy2": [
         ("numpy", "numpy"), ("pandas", "pandas"), ("scipy", "scipy"), ("sklearn", "scikit-learn"),
@@ -32,6 +34,8 @@ LIBRARIES = {
         ("faiss", "faiss-cpu"), ("ctranslate2", "ctranslate2"), ("faster_whisper", "faster-whisper"),
         ("stable_baselines3", "stable-baselines3"), ("cryptography", "cryptography"), ("curl_cffi", "curl_cffi"),
         ("yfinance", "yfinance"), ("yt_dlp", "yt-dlp"), ("matplotlib", "matplotlib"),
+        # The compiled ones a platform takes an older wheel of (tools/lock_python.py).
+        ("fitz", "pymupdf"), ("scs", "scs"), ("av", "av"), ("argon2", "argon2-cffi"), ("ckzg", "ckzg"),
     ],
 }
 

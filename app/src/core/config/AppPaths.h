@@ -53,6 +53,9 @@ class AppPaths {
     /// lock held, and (Linux) a process running from it — the Python daemon
     /// and other children of an instance (their interpreter is in its venvs).
     static bool root_in_use(const QString& root);
+    /// What uses `root` (as root_in_use), said for a message: "process 123
+    /// (/…/venv-numpy2/bin/python3)"; empty when nothing does.
+    static QString root_user(const QString& root);
 
     /// <profile>/user — everything personal; nothing else is.
     static QString user();

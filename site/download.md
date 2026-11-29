@@ -39,7 +39,7 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 
 ## First start
 
-1. **Setup** — finterm downloads its own Python and libraries: about 8 GB, 10–20 minutes, internet required, once. It uses nothing installed on the computer and changes nothing outside its own folder.
+1. **Setup** — finterm downloads its own Python and libraries: about 8 GB (10 GB free to start), 10–20 minutes, internet required, once. It uses nothing installed on the computer and changes nothing outside its own folder.
 2. **Local account** — username and a 4–6 digit PIN, then a **recovery key**, shown once: it sets a new PIN if you forget yours. Both stay on this computer.
 3. **Dashboard** — the data process starts in the background. Later starts go to the PIN.
 

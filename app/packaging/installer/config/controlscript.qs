@@ -302,9 +302,14 @@ function checkTargetFolder()
         return cannotCheck("look into " + toWin(dir));
     if (r[1] === 0)
         return; // there, and empty
+    // finterm's program without its uninstaller: a removal that didn't finish.
+    var leftover = installer.fileExists(dir + "/finterm.exe");
     var answer = QMessageBox.question("finterm.install.not_empty", "The folder isn't empty",
-        toWin(dir) + " already holds files, and it is not a finterm installation.\n\nfinterm installs into a " +
-        "folder of its own: uninstalling it later removes that folder with everything in it. Install there anyway?",
+        toWin(dir) + (leftover
+            ? " holds what is left of an earlier finterm (its uninstaller is gone). Install there anyway? Its " +
+              "files are replaced."
+            : " already holds files, and it is not a finterm installation.\n\nfinterm installs into a folder of " +
+              "its own: uninstalling it later removes that folder with everything in it. Install there anyway?"),
         QMessageBox.Yes | QMessageBox.No, QMessageBox.No);
     if (answer !== QMessageBox.Yes)
         refuse("The folder " + toWin(dir) + " holds other files; nothing was installed. Empty or rename it, then " +

@@ -3,6 +3,7 @@
 #include "core/config/AppIdentity.h"
 #include "core/config/ProfileManager.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,7 +11,13 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
+#include <algorithm>
 #include <cstdio>
+#include <vector>
+
+#ifdef Q_OS_MACOS
+#    include <libproc.h>
+#endif
 
 namespace finterm {
 
@@ -46,9 +53,14 @@ void say(const QString& msg) {
 // Database locks a running instance holds, by the names old and new builds use.
 const char* const kDbLockNames[] = {"fincept.db.lock", "finterm.db.lock"};
 
-// True when any profile under `root` has a live instance: renaming a folder
-// out from under a running app splits its SQLite journals from the databases.
-bool any_instance_in(const QString& root) {
+// What runs on `root`, said (empty when nothing does): any profile's live
+// instance (renaming a folder out from under a running app splits its SQLite
+// journals from the databases; removing its venvs breaks it), and processes
+// running from the folder without a database lock — the yfinance daemon and
+// other Python children (their interpreter lives in the root's venvs, their
+// socket under its runtime/), or an instance that has not reached its lock yet.
+// Windows refuses to rename or delete a file in use, and checks for itself.
+QString who_uses(const QString& root) {
     QStringList profile_roots{root};
     const QDir profiles(root + "/profiles");
     for (const QString& name : profiles.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
@@ -56,26 +68,44 @@ bool any_instance_in(const QString& root) {
     for (const QString& proot : profile_roots)
         for (const QString& d : {proot + "/data", proot + "/user/data"})
             if (AppPaths::data_dir_in_use(d))
-                return true;
+                return QStringLiteral("finterm (its data in %1 is open)").arg(QDir::toNativeSeparators(proot));
+    const QString self = QString::number(QCoreApplication::applicationPid());
 #if defined(Q_OS_LINUX)
-    // Processes that run from the folder without holding a database lock: the
-    // yfinance daemon and other Python children (their interpreter lives in the
-    // root's venvs, their socket under its runtime/), or an instance that has
-    // not reached its lock yet. Windows refuses to rename a folder with open
-    // files, so only Linux needs this.
     const QByteArray needle = (root + "/").toUtf8();
     const QDir proc(QStringLiteral("/proc"));
     for (const QString& pid : proc.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (pid.isEmpty() || !pid.at(0).isDigit())
+        if (pid.isEmpty() || !pid.at(0).isDigit() || pid == self)
             continue;
-        if (QFileInfo(proc.filePath(pid) + "/exe").symLinkTarget().toUtf8().startsWith(needle))
-            return true;
+        const QString exe = QFileInfo(proc.filePath(pid) + "/exe").symLinkTarget();
+        if (exe.toUtf8().startsWith(needle))
+            return QStringLiteral("process %1 (%2)").arg(pid, exe);
         QFile cmd(proc.filePath(pid) + "/cmdline");
-        if (cmd.open(QIODevice::ReadOnly) && cmd.readAll().contains(needle))
-            return true;
+        if (cmd.open(QIODevice::ReadOnly)) {
+            QByteArray line = cmd.readAll();
+            if (line.contains(needle))
+                return QStringLiteral("process %1 (%2)").arg(pid, QString::fromUtf8(line.replace('\0', ' ')).trimmed().left(120));
+        }
     }
+#elif defined(Q_OS_MACOS)
+    // (The same, by each process's executable: macOS has no /proc.)
+    const QByteArray needle = (root + "/").toUtf8();
+    std::vector<pid_t> pids(static_cast<size_t>(std::max(proc_listallpids(nullptr, 0), 0) + 64));
+    const int n = proc_listallpids(pids.data(), static_cast<int>(pids.size() * sizeof(pid_t)));
+    for (int i = 0; i < n; ++i) {
+        if (pids[size_t(i)] <= 0 || QString::number(pids[size_t(i)]) == self)
+            continue;
+        char path[PROC_PIDPATHINFO_MAXSIZE];
+        if (proc_pidpath(pids[size_t(i)], path, sizeof(path)) > 0 && QByteArray(path).startsWith(needle))
+            return QStringLiteral("process %1 (%2)").arg(pids[size_t(i)]).arg(QString::fromUtf8(path));
+    }
+#else
+    Q_UNUSED(self);
 #endif
-    return false;
+    return {};
+}
+
+bool any_instance_in(const QString& root) {
+    return !who_uses(root).isEmpty();
 }
 
 // A venv names its interpreter by absolute path — the bin/python symlink,
@@ -261,6 +291,10 @@ bool AppPaths::migrate_root() {
 
 bool AppPaths::root_in_use(const QString& root) {
     return any_instance_in(root);
+}
+
+QString AppPaths::root_user(const QString& root) {
+    return who_uses(root);
 }
 
 bool AppPaths::data_dir_in_use(const QString& data_dir) {
