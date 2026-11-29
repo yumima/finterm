@@ -11,6 +11,8 @@
 #include <QPushButton>
 #include <QWidget>
 
+class QVBoxLayout; // global: `class QVBoxLayout*` in the namespace declared another one
+
 namespace finterm::screens {
 
 class VoiceConfigSection : public QWidget {
@@ -64,7 +66,7 @@ class VoiceConfigSection : public QWidget {
     QPushButton* tts_test_btn_ = nullptr;
     QLabel* tts_status_lbl_ = nullptr;
 
-    void build_tts_ui(class QVBoxLayout* parent_layout);
+    void build_tts_ui(QVBoxLayout* parent_layout);
     void load_tts_settings();
     void save_tts_settings();
     void test_tts();

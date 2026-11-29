@@ -27,6 +27,10 @@
 
 class QTimer;
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QLabel;
+
 namespace finterm::ui {
 class DataTable;
 }
@@ -79,7 +83,7 @@ class PmTableWidget : public BaseWidget {
   private:
     void rebuild();
     ui::DataTable* table_ = nullptr;
-    class QLabel* empty_ = nullptr;
+    QLabel* empty_ = nullptr;
     QTimer* coalesce_ = nullptr;
     QVector<Row> shown_;
 };
@@ -137,7 +141,7 @@ class PmC50Widget : public BaseWidget {
 
   private:
     void rebuild();
-    class QLabel* head_ = nullptr;
+    QLabel* head_ = nullptr;
     QWidget* chart_host_ = nullptr;
     int chart_points_ = -1;
     QDate chart_last_;

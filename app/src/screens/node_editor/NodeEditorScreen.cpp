@@ -20,6 +20,7 @@
 #include <QFileDialog>
 #include <QFrame>
 #include <QInputDialog>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QKeyEvent>
 #include <QMessageBox>
@@ -27,6 +28,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QSplitter>
+#include <QStyle>
 #include <QUuid>
 #include <QVBoxLayout>
 

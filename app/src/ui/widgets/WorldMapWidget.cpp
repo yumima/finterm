@@ -3,6 +3,7 @@
 
 #include "core/config/AppPaths.h"
 
+#include <QApplication>
 #include <QGeoView/QGVCamera.h>
 #include <QGeoView/QGVGlobal.h>
 #include <QGeoView/QGVLayer.h>

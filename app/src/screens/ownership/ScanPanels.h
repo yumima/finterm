@@ -24,6 +24,12 @@ class QPushButton;
 class QSpinBox;
 class QTableWidget;
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QLineEdit;
+class QListWidget;
+class QTimer;
+
 namespace finterm::ui {
 class LoadingOverlay;
 }
@@ -197,9 +203,9 @@ class LargestFundsPanel : public QWidget {
     // The last row: "＋ Add a fund…", which becomes a search field in place;
     // its suggestions drop down under it. Your funds carry a ★; clicking it,
     // or the row's right-click menu, removes them.
-    class QLineEdit* add_edit_ = nullptr;
-    class QListWidget* add_results_ = nullptr;
-    class QTimer* add_debounce_ = nullptr;
+    QLineEdit* add_edit_ = nullptr;
+    QListWidget* add_results_ = nullptr;
+    QTimer* add_debounce_ = nullptr;
     int add_row_ = -1;
     void begin_add();
     void end_add();

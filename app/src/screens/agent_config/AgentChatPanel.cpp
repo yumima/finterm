@@ -10,6 +10,7 @@
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
+#include <QAbstractItemView>
 #include <QCompleter>
 #include <QDateTime>
 #include <QEvent>
@@ -17,6 +18,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QResizeEvent>
 #include <QScrollBar>
 #include <QSizePolicy>

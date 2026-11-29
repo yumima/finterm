@@ -29,6 +29,10 @@
 #include <QStringList>
 #include <QVector>
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QTimer;
+
 namespace finterm::services {
 
 struct ClarityMember {
@@ -146,7 +150,7 @@ class ClarityService : public QObject {
     QSet<QString> inflight_slugs_;
     QSet<QString> unavailable_;   // the marketplace answered 404 — final for the session
     qint64 refresh_until_ms_ = 0; // a ↻ is in effect: pages read at a 1 h TTL until then
-    class QTimer* notify_timer_ = nullptr;
+    QTimer* notify_timer_ = nullptr;
 };
 
 } // namespace finterm::services

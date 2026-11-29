@@ -4,6 +4,10 @@
 class QLabel;
 class QTableWidget;
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QPushButton;
+
 namespace finterm::ui {
 class LoadingOverlay;
 }
@@ -41,7 +45,7 @@ class FirmDetailPanel : public QWidget {
     QString cik_;     // the book cache key: OwnershipService::book_key()
     QString raw_cik_; ///< the filer's CIK alone, for following it
     QString manager_; ///< its name, for the alert
-    class QPushButton* follow_ = nullptr;
+    QPushButton* follow_ = nullptr;
     void sync_follow();
     QLabel* status_ = nullptr;
     QLabel* book_title_ = nullptr;

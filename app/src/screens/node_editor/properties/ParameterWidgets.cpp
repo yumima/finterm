@@ -12,6 +12,7 @@
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QPushButton>
+#include <QStandardItemModel>
 
 namespace finterm::workflow {
 

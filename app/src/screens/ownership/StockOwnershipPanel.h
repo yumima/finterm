@@ -8,6 +8,10 @@ class QLabel;
 class QPushButton;
 class QScrollArea;
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QStackedWidget;
+
 namespace finterm::screens {
 
 class FirmDetailPanel;
@@ -67,7 +71,7 @@ class StockOwnershipPanel : public QWidget {
     QWidget* filer_page_ = nullptr;
     QPushButton* back_btn_ = nullptr;
     FirmDetailPanel* filer_ = nullptr;
-    class QStackedWidget* stack_ = nullptr;
+    QStackedWidget* stack_ = nullptr;
 };
 
 } // namespace finterm::screens

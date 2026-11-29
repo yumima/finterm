@@ -5,6 +5,7 @@
 #include "screens/portfolio/PortfolioTypes.h"
 
 #include <QHideEvent>
+#include <QLabel>
 #include <QPropertyAnimation>
 #include <QResizeEvent>
 #include <QSet>

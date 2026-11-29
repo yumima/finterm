@@ -3,6 +3,7 @@
 #include "core/logging/Logger.h"
 #include "storage/sqlite/Database.h"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QSqlError>
 #include <QSqlQuery>
