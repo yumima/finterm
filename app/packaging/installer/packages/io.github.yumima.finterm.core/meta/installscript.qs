@@ -313,10 +313,13 @@ function removeRuntime()
         var f = root + "/" + ready[m];
         if (!installer.fileExists(f))
             continue;
+        // Not through a link (a development tree's venv keeps its own marker).
         if (systemInfo.kernelType === "winnt")
-            runAndLog(winTool("cmd.exe"), ["/c", "del /f /q \"" + toWin(f) + "\" 2>nul & exit /b 0"]);
+            // (dir /al lists the folder's links and junctions.)
+            runAndLog(winTool("cmd.exe"), ["/c", "dir /al /b \"" + toWin(root) + "\" 2>nul | " + winTool("findstr.exe") +
+                " /i /x \"" + ready[m].split("/")[0] + "\" >nul || del /f /q \"" + toWin(f) + "\" 2>nul & exit /b 0"]);
         else
-            runAndLog("/bin/rm", ["-f", f]);
+            runAndLog("/bin/sh", ["-c", "d=\"$(dirname \"$0\")\"; [ -L \"$d\" ] || rm -f \"$0\"", f]);
     }
     for (var i = 0; i < RUNTIME_FOLDERS.length; ++i) {
         var dir = root + "/" + RUNTIME_FOLDERS[i];
@@ -329,7 +332,9 @@ function removeRuntime()
             console.log("[finterm] could not remove " + dir + ": " + e);
         }
     }
-    return "";
+    // (The removals say nothing when a file is held: what stayed is looked at.)
+    var left = RUNTIME_FOLDERS.filter(function(name) { return installer.fileExists(root + "/" + name); });
+    return left.length ? "some could not be removed: " + left.join(", ") : "";
 }
 
 function onUninstallationFinished()

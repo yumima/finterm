@@ -988,6 +988,23 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
         // nothing but them needs, so a GPU package the user added keeps what
         // it uses.
         if (req_path.endsWith(QLatin1String(".lock")) && QFileInfo::exists(venv_python)) {
+            // The default xgboost (it pulls in NVIDIA's NCCL) beside the lock's
+            // xgboost-cpu: both own the same files, so it goes, and xgboost-cpu
+            // is put back whole — only now, once the install has worked.
+            QFile lock(req_path);
+            if (lock.open(QIODevice::ReadOnly | QIODevice::Text) && lock.readAll().contains("\nxgboost-cpu==")) {
+                QProcess both;
+                both.start(venv_python, {"-I", "-c",
+                                         "import importlib.metadata as m; m.version('xgboost'); m.version('xgboost-cpu')"});
+                if (both.waitForFinished(30'000) && both.exitStatus() == QProcess::NormalExit && both.exitCode() == 0) {
+                    LOG_INFO("PythonSetup", QString("[%1] xgboost gives way to xgboost-cpu").arg(venv_name));
+                    run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost"}, env);
+                    run_command(uv_path(),
+                                QStringList{"pip", "install", "--python", venv_python, "xgboost-cpu", "--reinstall-package",
+                                            "xgboost-cpu", "-c", req_path} + backend,
+                                env);
+                }
+            }
             static const char* kLeftovers = R"PY(
 import importlib.metadata as md, re, sys
 norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
@@ -1017,23 +1034,6 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
         }
 #endif
     };
-
-#ifdef Q_OS_LINUX
-    // The default xgboost (pulling in NVIDIA's NCCL) gives way to the lock's
-    // xgboost-cpu first: both install the same files, so removing it after
-    // would take the new one's with it.
-    if (req_path.endsWith(QLatin1String(".lock")) && QFileInfo::exists(venv_python)) {
-        QFile lock(req_path);
-        if (lock.open(QIODevice::ReadOnly | QIODevice::Text) && lock.readAll().contains("\nxgboost-cpu==")) {
-            QProcess probe;
-            probe.start(venv_python, {"-I", "-c", "import importlib.metadata as m; m.version('xgboost')"});
-            if (probe.waitForFinished(30'000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
-                LOG_INFO("PythonSetup", QString("[%1] replacing xgboost with xgboost-cpu").arg(venv_name));
-                run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost"}, env);
-            }
-        }
-    }
-#endif
 
     // ── Pass 1: try installing everything at once (fast path) ────────────────
     // From the lock: every package at the version this release was tested
@@ -1244,9 +1244,14 @@ QString PythonSetupManager::package_spec(const QString& venv_name) const {
         const QString lock = QStringLiteral("locks/%1-%2.lock").arg(QFileInfo(txt).completeBaseName(), platform);
         if (!find_requirements_file(lock).isEmpty())
             return lock;
-        static std::atomic<bool> warned{false}; // (asked several times a start)
-        if (!warned.exchange(true))
+        // Once a start for each lock (asked several times a start).
+        static QMutex warned_mutex;
+        static QSet<QString> warned;
+        QMutexLocker guard(&warned_mutex);
+        if (!warned.contains(lock)) {
+            warned.insert(lock);
             LOG_WARN("PythonSetup", "No " + lock + " beside the app: installing from " + txt + " unpinned");
+        }
     }
     return txt;
 }

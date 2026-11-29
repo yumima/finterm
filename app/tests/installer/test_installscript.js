@@ -45,7 +45,7 @@ function stubs(o) {
     const values = { TargetDir: o.target || PU, ProductVersion: "4.2.3", HomeDir: "C:\\Users\\u" };
     if (o.update) values.UpdateExisting = "true";
     if (o.fintermUpdate) values.FintermUpdate = "true";
-    let inUse = (o.inUse || []).slice(), vbs = [], stranded = (o.stranded || []).slice();
+    let inUse = (o.inUse || []).slice(), vbs = [], stranded = (o.stranded || []).slice(), removedDirs = [];
     const inLine = (line, d) => norm(line).toLowerCase().includes(d.toLowerCase());
     const objects = {
         console: { log() {} },
@@ -62,12 +62,15 @@ function stubs(o) {
                 return installs.some(d => ci(q, d + "/FintermMaintenanceTool.exe")) || folders.some(d => ci(q, d)) ||
                        stranded.some(d => ci(q, d + ".finterm-check/FintermMaintenanceTool.exe")) ||
                        /AppData\/Local\/finterm$/i.test(q) ||
-                       (!!o.runtimeThere && /AppData\/Local\/finterm\/.+$/i.test(q));
+                       (!!o.runtimeThere && /AppData\/Local\/finterm\/.+$/i.test(q) &&
+                        !removedDirs.some(d => (q.toLowerCase() + "/").startsWith(d.toLowerCase() + "/")));
             },
             interrupt: () => { ++seen.interrupted; },
             execute: (p, a) => {
                 const line = p + " " + (a || []).join(" ");
                 seen.commands.push(line);
+                const rd = /rmdir \/s \/q "([^"]+)"/.exec(line);
+                if (rd) removedDirs.push(norm(rd[1]));
                 // Only what a broken PATH can't touch starts: Windows' tools by
                 // full path, and the installed copy's own uninstaller.
                 const win = /^C:\\Windows\\System32\\/i.test(p), own = /FintermMaintenanceTool\.exe$/i.test(p);
@@ -420,6 +423,9 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
           !rmdir(st, "finterm/venv-numpy1"));
     st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
     check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false });
+    check("a ready marker is not removed through a link (dir /al checked first)",
+          st.commands.some(c => /dir \/al \/b/.test(c) && /findstr\.exe/i.test(c) && /packages_installed/.test(c)));
     st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, runtimeInUse: true });
     check("something runs from the data folder (the Python daemon): the Python tools stay, and the question says so",
           !rmdir(st, "finterm/venv-numpy1") && /Python tools it downloaded stay/.test(st.questions[0] || ""));

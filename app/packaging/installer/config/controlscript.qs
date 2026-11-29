@@ -306,14 +306,15 @@ function checkTargetFolder()
     var leftover = installer.fileExists(dir + "/finterm.exe");
     var answer = QMessageBox.question("finterm.install.not_empty", "The folder isn't empty",
         toWin(dir) + (leftover
-            ? " holds what is left of an earlier finterm (its uninstaller is gone). Install there anyway? Its " +
-              "files are replaced."
+            ? " holds what is left of an earlier finterm (its uninstaller is gone), and may hold other files.\n\n" +
+              "finterm installs into a folder of its own: uninstalling it later removes that folder with everything " +
+              "in it. Install there anyway?"
             : " already holds files, and it is not a finterm installation.\n\nfinterm installs into a folder of " +
               "its own: uninstalling it later removes that folder with everything in it. Install there anyway?"),
         QMessageBox.Yes | QMessageBox.No, QMessageBox.No);
     if (answer !== QMessageBox.Yes)
-        refuse("The folder " + toWin(dir) + " holds other files; nothing was installed. Empty or rename it, then " +
-               "run this installer again.", "", "", true);
+        refuse("The folder " + toWin(dir) + (leftover ? " holds an earlier finterm's files" : " holds other files") +
+               "; nothing was installed. Empty or rename it, then run this installer again.", "", "", true);
 }
 
 // Every finterm installation found.

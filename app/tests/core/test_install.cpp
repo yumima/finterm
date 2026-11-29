@@ -580,6 +580,9 @@ class TestInstall : public QObject {
         QFile marker(elsewhere.filePath("keep"));
         QVERIFY(marker.open(QIODevice::WriteOnly));
         marker.close();
+        QFile theirs(elsewhere.filePath(".packages_installed")); // the linked tree's own marker
+        QVERIFY(theirs.open(QIODevice::WriteOnly));
+        theirs.close();
         QVERIFY(QFile::link(elsewhere.path(), root.filePath("venv-numpy2")));
         bool ok = false;
         const QStringList done = install::remove_runtime(root.path(), &ok);
@@ -590,6 +593,7 @@ class TestInstall : public QObject {
         for (const char* kept : {"user/data/x", "market_data/x", "profiles/work/user/x"})
             QVERIFY2(QFileInfo::exists(root.filePath(QString::fromLatin1(kept))), kept);
         QVERIFY(QFileInfo::exists(elsewhere.filePath("keep")));
+        QVERIFY(QFileInfo::exists(elsewhere.filePath(".packages_installed")));
         QVERIFY(!QFileInfo::exists(root.filePath(".setup_complete")));
         QVERIFY(done.join(" ").contains("venv-numpy1"));
         // Nothing there: nothing done, and fine.
