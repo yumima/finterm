@@ -2,7 +2,6 @@
 
 #include "core/config/AppPaths.h"
 #include "core/config/ProfileManager.h"
-#include "core/config/StartFresh.h"
 #include "core/logging/Logger.h"
 #include "core/setup/DataTransfer.h"
 #include "core/setup/Install.h"
@@ -30,6 +29,7 @@
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QStandardPaths>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
@@ -114,14 +114,29 @@ void eject_disk_image_later(const QString& package) {
 #endif
 }
 
+/// Linux: run from the Downloads folder (where a browser saves it), as a
+/// first install or an update — then, once installed, the downloaded file
+/// goes to the Trash (recoverable), as an app copied into place leaves
+/// nothing behind.
+bool installing_from_downloads(const install::Env& env, const install::State& st) {
+#if defined(Q_OS_LINUX)
+    if (st.found == install::Found::Same || st.found == install::Found::Newer || env.package.isEmpty())
+        return false;
+    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    return !downloads.isEmpty() && QFileInfo(env.package).absolutePath() == QFileInfo(downloads).absoluteFilePath();
+#else
+    Q_UNUSED(env);
+    Q_UNUSED(st);
+    return false;
+#endif
+}
+
 enum class Choice { Install, OpenInstalled, RunThis, Quit };
 
 struct Answer {
     Choice choice = Choice::Quit;
     bool favourite = true;
     bool favourite_offered = false; ///< the checkbox was shown
-    bool start_fresh = false;
-    bool dont_ask = false;
     QString import_file; ///< an exported data file to start with ("" = none)
 };
 
@@ -185,6 +200,8 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
         text += QStringLiteral("\n\nYour data is kept, and brought up to date (a copy is made first) when it needs "
                                "to be.");
 #if defined(Q_OS_LINUX)
+    if (installing_from_downloads(env, st))
+        text += QStringLiteral("\n\nOnce it is installed, the downloaded file goes to the Trash.");
     if (st.foreign_launcher && st.found != Found::Newer)
         text += QStringLiteral("\n\nThere is already a finterm launcher (from a source checkout). It is kept as "
                                "finterm.desktop.bak.");
@@ -206,11 +223,6 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
         favourite = new QCheckBox(favourite_label());
         favourite->setChecked(true);
         lay->addWidget(favourite);
-    }
-    QCheckBox* fresh = nullptr;
-    if (has_data() && st.found != Found::Newer) {
-        fresh = new QCheckBox(QStringLiteral("Start fresh: move my data to a backup folder and begin empty"));
-        lay->addWidget(fresh);
     }
     // A new computer: start from the data exported on the old one.
     QCheckBox* import = nullptr;
@@ -239,8 +251,6 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
             import->setText(QStringLiteral("Start with my data from %1").arg(QFileInfo(f).fileName()));
         });
     }
-    auto* dont_ask = new QCheckBox(QStringLiteral("Don't ask again when I run this file"));
-    lay->addWidget(dont_ask);
 
     auto* buttons = new QDialogButtonBox;
     QPushButton* main_btn = buttons->addButton(primary, QDialogButtonBox::AcceptRole);
@@ -270,17 +280,9 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
         dlg.accept();
     });
     QObject::connect(quit, &QPushButton::clicked, &dlg, &QDialog::reject);
-    // "Don't ask again" means: this file runs as it is.
-    QObject::connect(dont_ask, &QCheckBox::toggled, &dlg, [main_btn, reinstall](bool on) {
-        main_btn->setEnabled(!on);
-        if (reinstall)
-            reinstall->setEnabled(!on);
-    });
     dlg.exec();
     a.favourite = favourite && favourite->isChecked();
     a.favourite_offered = favourite != nullptr;
-    a.start_fresh = fresh && fresh->isChecked();
-    a.dont_ask = dont_ask->isChecked();
     a.import_file = import && import->isChecked() ? import_file : QString();
     return a;
 }
@@ -332,16 +334,8 @@ bool offer(bool another_running) {
         return true;
 
     const Answer a = ask(env, st, another_running);
-    if (a.dont_ask)
-        install::set_dont_ask(env.package);
     if (a.choice == Choice::Quit)
         return false;
-    if (a.start_fresh) {
-        QDir().mkpath(ProfileManager::instance().profile_root());
-        if (const QString err = start_fresh::schedule({}); !err.isEmpty())
-            QMessageBox::warning(nullptr, QStringLiteral("finterm"),
-                                 QStringLiteral("Could not ask for a fresh start: %1.\n\nYour data is kept.").arg(err));
-    }
     // Done by whichever copy starts next (this one, or the installed one),
     // before anything opens a database.
     if (!a.import_file.isEmpty())
@@ -385,6 +379,15 @@ bool offer(bool another_running) {
             if (!r.warning.isEmpty())
                 QMessageBox::warning(nullptr, QStringLiteral("finterm"),
                                      QStringLiteral("finterm is installed, but: %1.").arg(r.warning));
+            // (This process runs from the file still: a move to the Trash
+            // keeps it open for as long as this runs.)
+            if (installing_from_downloads(env, st)) {
+                QString trashed;
+                if (QFile::moveToTrash(env.package, &trashed))
+                    LOG_INFO("Install", "The downloaded " + env.package + " is in the Trash: " + trashed);
+                else
+                    LOG_WARN("Install", "Could not move the downloaded " + env.package + " to the Trash");
+            }
             break;
         }
     }

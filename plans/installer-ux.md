@@ -154,9 +154,17 @@ uncapped `/code-review` before the release.
   and "Start fresh" are removed from it.
 - "Starting finterm…" stays up until the installed copy reports its window, or 20 s.
 - Offer to delete the download from `~/Downloads` (macOS already ejects the disk image).
-- Launch script: check `/dev/fuse` and `fusermount3`/`fusermount` instead of test-mounting.
-- Also publish `finterm-<v>-linux-x64.AppImage` (the same bytes). Keep `.run` for old
-  updaters.
+- Launch script: **kept** (decided 2026-11-29 on a measurement). Its test mount
+  answers in about 11 ms, so mounting twice costs about 20 ms a start. A static check
+  (`/dev/fuse` and `fusermount`) can't tell a mount that will be refused (AppArmor,
+  containers, a non-setuid fusermount), and then the start would fail, where the test
+  mount falls back to unpacking.
+- The Linux download is named `finterm-<v>-linux-x64.AppImage` (it was
+  `-setup.run`). The in-app updater names its own download and old apps follow the
+  manifest's URL, so one file is enough. The manifest and the download counts know
+  both names.
+- Run from Downloads, the downloaded file goes to the Trash once installed (the
+  dialog says so; it can be restored from there).
 
 ### Phase 5: uninstall (23)
 - Settings › About › **Uninstall finterm…** on Linux and macOS, the same code as

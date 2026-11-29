@@ -6,7 +6,8 @@
 (function () {
   var el = document.getElementById("count"), counts = JSON.parse(el.dataset.counts);
   if (!counts) return;
-  var ext = { linux: ".run", windows: ".exe", macos: ".dmg" }, known = counts.total;
+  // How each system's download name ends (Linux: -setup.run until 4.2.4).
+  var ext = { linux: ["-setup.run", "-linux-x64.AppImage"], windows: ["-setup.exe"], macos: ["-setup.dmg"] }, known = counts.total;
   var day = 864e5, knownKey = "finterm-downloads-known", clickKey = "finterm-downloads-clicked";
 
   // (Without browser storage, what this page stored is kept in it.)
@@ -47,7 +48,9 @@
         releases.forEach(function (rel) {
           if (counts.kept_tags.indexOf(rel.tag_name) >= 0) return;
           rel.assets.forEach(function (a) {
-            Object.keys(ext).forEach(function (os) { if (a.name.endsWith("-setup" + ext[os])) n[os] += a.download_count; });
+            Object.keys(ext).forEach(function (os) {
+              if (ext[os].some(function (end) { return a.name.endsWith(end); })) n[os] += a.download_count;
+            });
           });
         });
         if (raise(n)) { store(knownKey, { at: Date.now(), n: known }); render(); }
