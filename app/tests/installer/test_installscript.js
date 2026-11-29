@@ -427,6 +427,11 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
     check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
     st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: ["uv-cache"] });
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: true,
+                     env: { LOCALAPPDATA: "C:\\Users\\a@b@c\\AppData\\Local" } });
+    check("a data folder with @ in its path: every command spells it [char]64 (none holds an @)",
+          st.commands.some(c => /\[char\]64/.test(c) && /rmdir \/s \/q/.test(c)));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: ["uv-cache"] });
     check("a held file keeps one folder: the question says most went and which stays",
           /with most of the Python tools/.test(st.questions[0] || "") && /uv-cache could not be removed/.test(st.questions[0] || ""));
     st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, linkedVenvs: ["venv-numpy2"] });

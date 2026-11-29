@@ -97,9 +97,10 @@ Result uninstall(const Env& env);
 /// are not the user's data. Names under the data root.
 QStringList runtime_folders();
 
-/// Removes runtime_folders() from `root` (any that are there). Lines for the
-/// report; `ok` false when one could not be removed (the rest still go).
-QStringList remove_runtime(const QString& root, bool* ok);
+/// Removes runtime_folders() from `root` (any that are there; never what a
+/// link or junction points to), but those in `keep`. Lines for the report;
+/// `ok` false when one could not be removed (the rest still go).
+QStringList remove_runtime(const QString& root, bool* ok, const QStringList& keep = {});
 
 /// Start the installed copy once this process has exited (it becomes the
 /// primary instance). `args` go to it.

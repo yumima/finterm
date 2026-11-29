@@ -1095,6 +1095,32 @@ Result uninstall(const Env& env) {
     return r;
 }
 
+namespace {
+/// `path` and everything in it, never following a link or (Windows) junction
+/// at any depth — each is removed itself, what it points to stays. (Qt's
+/// removeRecursively descends into a junction.) A read-only file is made
+/// writable first. False when something stayed.
+bool remove_tree(const QString& path) {
+    const QFileInfo fi(path);
+    if (fi.isSymLink())
+        return QFile::remove(path) || QDir().rmdir(path); // (a link to a folder, on Windows)
+    if (fi.isJunction())
+        return QDir().rmdir(path);
+    if (!fi.isDir()) {
+        if (!fi.exists() || QFile::remove(path))
+            return true;
+        QFile::setPermissions(path, fi.permissions() | QFileDevice::WriteOwner | QFileDevice::WriteUser);
+        return QFile::remove(path);
+    }
+    bool ok = true;
+    const QFileInfoList entries =
+        QDir(path).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+    for (const QFileInfo& e : entries)
+        ok = remove_tree(e.absoluteFilePath()) && ok;
+    return QDir().rmdir(path) && ok;
+}
+} // namespace
+
 QStringList runtime_folders() {
     // Kept with the data: market_data (the 13F and SEC index, hours to make
     // again) and everything in the profiles.
@@ -1103,7 +1129,7 @@ QStringList runtime_folders() {
             QStringLiteral("runtime"),     QStringLiteral("updates")};
 }
 
-QStringList remove_runtime(const QString& root, bool* ok) {
+QStringList remove_runtime(const QString& root, bool* ok, const QStringList& keep) {
     QStringList done;
     bool all = true;
     QStringList gone;
@@ -1118,13 +1144,13 @@ QStringList remove_runtime(const QString& root, bool* ok) {
         if (!linked(QFileInfo(QDir(root).filePath(venv))))
             QFile::remove(QDir(root).filePath(venv + QStringLiteral("/.packages_installed")));
     for (const QString& name : runtime_folders()) {
+        if (keep.contains(name))
+            continue;
         const QString dir = QDir(root).filePath(name);
         const QFileInfo fi(dir);
         if (!fi.exists() && !linked(fi))
             continue;
-        const bool removed = fi.isSymLink() ? QFile::remove(dir)
-                             : fi.isJunction() ? QDir().rmdir(dir) // the junction itself
-                                               : QDir(dir).removeRecursively();
+        const bool removed = remove_tree(dir);
         if (removed) {
             gone << name;
         } else {

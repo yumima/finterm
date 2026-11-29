@@ -162,7 +162,10 @@ function otherWindowsInstall(ownDir)
 
 function psQuote(s)
 {
-    return "'" + String(s).replace(/'/g, "''") + "'";
+    // An "@" as [char]64: IFW replaces "@...@" in installer.execute's
+    // arguments, and a path may hold two (a folder, a user name).
+    var parts = String(s).replace(/'/g, "''").split("@");
+    return parts.length === 1 ? "'" + parts[0] + "'" : "('" + parts.join("' + [char]64 + '") + "')";
 }
 
 function powershell(command)
@@ -253,10 +256,12 @@ function onUninstallationStarted()
         "Also remove your data?",
         unsure + (kept.indexOf("partial:") === 0
                       ? "finterm is being removed, with most of the Python tools it downloaded; " +
-                        kept.substring(8) + " could not be removed (a file in it is in use) and stays in " +
-                        toWin(dataRoot()) + "."
+                        kept.substring(8) + (kept.indexOf(",") > 0 ? " could not be removed and stay" :
+                                                                     " could not be removed and stays") +
+                        " in " + shown(dataRoot()) +
+                        (systemInfo.kernelType === "winnt" ? " (a file in use)." : " (not allowed to delete).")
                   : kept ? "finterm is being removed. The Python tools it downloaded stay in " +
-                           toWin(dataRoot()) + " (" + kept + ")."
+                           shown(dataRoot()) + " (" + kept + ")."
                          : "finterm is being removed, with the Python tools it downloaded.") +
         "\n\nAlso remove your data — " +
         "accounts, portfolios, watchlists, workspaces, settings and saved keys, in every profile? This can't be " +
@@ -280,6 +285,12 @@ function onUninstallationStarted()
 // The data root's rebuildable folders (as core/setup/Install.cpp's
 // runtime_folders(): keep the two lists the same).
 var RUNTIME_FOLDERS = ["venv-numpy1", "venv-numpy2", "python", "uv", "uv-cache", "models", "runtime", "updates"];
+
+// A path as the system writes it.
+function shown(path)
+{
+    return systemInfo.kernelType === "winnt" ? toWin(path) : path;
+}
 
 function dataRoot()
 {
@@ -316,8 +327,10 @@ function removeRuntime()
     // link or junction (a development tree's) keeps its own marker.
     var links = [];
     if (systemInfo.kernelType === "winnt") {
-        var listed = run(winTool("cmd.exe"), ["/c", "dir /al /b \"" + toWin(root) + "\" 2>nul & exit /b 0"]);
-        links = listed ? listed[0].split(/\r?\n/).map(function(l) { return l.trim().toLowerCase(); }) : [];
+        var listed = cmdOn("dir /al /b", toWin(root));
+        // Not listed: both treated as links (their markers stay).
+        links = listed ? listed[0].split(/\r?\n/).map(function(l) { return l.trim().toLowerCase(); })
+                       : ["venv-numpy1", "venv-numpy2"];
     }
     var ready = [".setup_complete", "venv-numpy1/.packages_installed", "venv-numpy2/.packages_installed"];
     for (var m = 0; m < ready.length; ++m) {
@@ -326,7 +339,7 @@ function removeRuntime()
         if (!installer.fileExists(f) || (folder && links.indexOf(folder) >= 0))
             continue;
         if (systemInfo.kernelType === "winnt")
-            runAndLog(winTool("cmd.exe"), ["/c", "del /f /q \"" + toWin(f) + "\" 2>nul & exit /b 0"]);
+            cmdOn("del /f /q", toWin(f));
         else if (folder)
             runAndLog("/bin/sh", ["-c", "[ -L \"$1\" ] || rm -f \"$1/.packages_installed\"", "sh", root + "/" + folder]);
         else
@@ -450,10 +463,8 @@ function cleanUserDataWindows()
     // 6. Temp files — single shell string so wildcards expand inside cmd.
     //    Covers: fincept_cell_*, fincept_arg_*, fincept_report_autosave.*,
     //            fincept_paste_*, fincept_chart_*, fincept_spark_*, UpdateService temp.
-    runAndLog(winTool("cmd.exe"), ["/c",
-        "del /q /f \"" + toWin(tempDir) + "\\fincept_*\" 2>nul & " +
-        "del /q /f \"" + toWin(tempDir) + "\\fincept-boot.log\" 2>nul & " +
-        "exit /b 0"]);
+    cmdOn("del /q /f", toWin(tempDir) + "\\fincept_*");
+    cmdOn("del /q /f", toWin(tempDir) + "\\fincept-boot.log");
 
     // 7. Screenshots saved under %USERPROFILE% by MainWindow "save screenshot"
     //    with the strict pattern fincept_YYYYMMDD_HHMMSS.png. Only match that
@@ -462,7 +473,7 @@ function cleanUserDataWindows()
     if (userProfile) {
         runAndLog(winTool("powershell.exe"), [
             "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command",
-            "Get-ChildItem -LiteralPath '" + toWin(userProfile) + "' -File " +
+            "Get-ChildItem -LiteralPath " + psQuote(toWin(userProfile)) + " -File " +
             "-Filter 'fincept_*.png' -ErrorAction SilentlyContinue | " +
             "Where-Object { $_.Name -match '^fincept_\\d{8}_\\d{6}\\.png$' } | " +
             "Remove-Item -Force -ErrorAction SilentlyContinue"
@@ -480,8 +491,7 @@ function removeDirWindows(pathFwd)
     var win = toWin(pathFwd);
     // Quote the path inside a single shell string so spaces in the path
     // survive argv splitting. `exit /b 0` ensures we never surface an error.
-    runAndLog(winTool("cmd.exe"), ["/c",
-        "rmdir /s /q \"" + win + "\" 2>nul & exit /b 0"]);
+    cmdOn("rmdir /s /q", win);
 }
 
 function removeDirIfEmptyWindows(pathFwd)
@@ -489,8 +499,18 @@ function removeDirIfEmptyWindows(pathFwd)
     if (!pathFwd || !installer.fileExists(pathFwd)) return;
     var win = toWin(pathFwd);
     // `rmdir` without /s fails if the directory isn't empty — which is what we want.
-    runAndLog(winTool("cmd.exe"), ["/c",
-        "rmdir \"" + win + "\" 2>nul & exit /b 0"]);
+    cmdOn("rmdir", win);
+}
+
+// cmd.exe's `verb` on one path, quoted; [stdout, code] as run() gives. A
+// path with an "@" in it goes through PowerShell, which spells it [char]64
+// (IFW would cut "@...@" out of a cmd argument).
+function cmdOn(verb, winPath)
+{
+    if (String(winPath).indexOf("@") < 0)
+        return run(winTool("cmd.exe"), ["/c", verb + " \"" + winPath + "\" 2>nul & exit /b 0"]);
+    return powershell("$p = " + psQuote(winPath) + "; & " + psQuote(winTool("cmd.exe")) + " /c " + verb +
+                      " $p 2>$null; exit 0");
 }
 
 function toWin(path)
