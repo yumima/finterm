@@ -250,9 +250,13 @@ function onUninstallationStarted()
     var answer = QMessageBox.question(
         "finterm.uninstall.data",
         "Also remove your data?",
-        unsure + (kept ? "finterm is being removed. The Python tools it downloaded stay in " +
-                         toWin(dataRoot()) + " (" + kept + ")."
-                       : "finterm is being removed, with the Python tools it downloaded.") +
+        unsure + (kept.indexOf("partial:") === 0
+                      ? "finterm is being removed, with most of the Python tools it downloaded; " +
+                        kept.substring(8) + " could not be removed (a file in it is in use) and stays in " +
+                        toWin(dataRoot()) + "."
+                  : kept ? "finterm is being removed. The Python tools it downloaded stay in " +
+                           toWin(dataRoot()) + " (" + kept + ")."
+                         : "finterm is being removed, with the Python tools it downloaded.") +
         "\n\nAlso remove your data — " +
         "accounts, portfolios, watchlists, workspaces, settings and saved keys, in every profile? This can't be " +
         "undone.\n\nChoose 'No' to keep it for a future reinstall.",
@@ -306,20 +310,26 @@ function removeRuntime()
         }
     }
     console.log("[finterm] removing the Python tools and downloads from " + root);
-    // First what says "ready" (each venv's marker, the setup's sentinel): a
-    // removal that stops part-way then reads as not set up.
-    var ready = ["venv-numpy1/.packages_installed", "venv-numpy2/.packages_installed", ".setup_complete"];
+    // First what says "ready" (the setup's sentinel, each venv's marker): a
+    // removal that stops part-way then reads as not set up. A venv that is a
+    // link or junction (a development tree's) keeps its own marker.
+    var links = [];
+    if (systemInfo.kernelType === "winnt") {
+        var listed = run(winTool("cmd.exe"), ["/c", "dir /al /b \"" + toWin(root) + "\" 2>nul & exit /b 0"]);
+        links = listed ? listed[0].split(/\r?\n/).map(function(l) { return l.trim().toLowerCase(); }) : [];
+    }
+    var ready = [".setup_complete", "venv-numpy1/.packages_installed", "venv-numpy2/.packages_installed"];
     for (var m = 0; m < ready.length; ++m) {
         var f = root + "/" + ready[m];
-        if (!installer.fileExists(f))
+        var folder = ready[m].indexOf("/") > 0 ? ready[m].split("/")[0] : "";
+        if (!installer.fileExists(f) || (folder && links.indexOf(folder) >= 0))
             continue;
-        // Not through a link (a development tree's venv keeps its own marker).
         if (systemInfo.kernelType === "winnt")
-            // (dir /al lists the folder's links and junctions.)
-            runAndLog(winTool("cmd.exe"), ["/c", "dir /al /b \"" + toWin(root) + "\" 2>nul | " + winTool("findstr.exe") +
-                " /i /x \"" + ready[m].split("/")[0] + "\" >nul || del /f /q \"" + toWin(f) + "\" 2>nul & exit /b 0"]);
+            runAndLog(winTool("cmd.exe"), ["/c", "del /f /q \"" + toWin(f) + "\" 2>nul & exit /b 0"]);
+        else if (folder)
+            runAndLog("/bin/sh", ["-c", "[ -L \"$1\" ] || rm -f \"$1/.packages_installed\"", "sh", root + "/" + folder]);
         else
-            runAndLog("/bin/sh", ["-c", "d=\"$(dirname \"$0\")\"; [ -L \"$d\" ] || rm -f \"$0\"", f]);
+            runAndLog("/bin/rm", ["-f", f]);
     }
     for (var i = 0; i < RUNTIME_FOLDERS.length; ++i) {
         var dir = root + "/" + RUNTIME_FOLDERS[i];
@@ -334,7 +344,7 @@ function removeRuntime()
     }
     // (The removals say nothing when a file is held: what stayed is looked at.)
     var left = RUNTIME_FOLDERS.filter(function(name) { return installer.fileExists(root + "/" + name); });
-    return left.length ? "some could not be removed: " + left.join(", ") : "";
+    return left.length ? "partial:" + left.join(", ") : "";
 }
 
 function onUninstallationFinished()

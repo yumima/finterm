@@ -70,7 +70,7 @@ function stubs(o) {
                 const line = p + " " + (a || []).join(" ");
                 seen.commands.push(line);
                 const rd = /rmdir \/s \/q "([^"]+)"/.exec(line);
-                if (rd) removedDirs.push(norm(rd[1]));
+                if (rd && !(o.held || []).some(h => norm(rd[1]).endsWith("/" + h))) removedDirs.push(norm(rd[1]));
                 // Only what a broken PATH can't touch starts: Windows' tools by
                 // full path, and the installed copy's own uninstaller.
                 const win = /^C:\\Windows\\System32\\/i.test(p), own = /FintermMaintenanceTool\.exe$/i.test(p);
@@ -97,6 +97,7 @@ function stubs(o) {
                     return ["", 0];
                 }
                 if (/Get-ChildItem -LiteralPath/.test(line)) return ["", o.targetHasFiles ? 1 : 0];
+                if (/dir \/al \/b/.test(line)) return [(o.linkedVenvs || []).join("\r\n"), 0];
                 if (/Get-Process/.test(line) && /StartsWith\(\$root/.test(line)) return ["", o.runtimeInUse ? 1 : 0];
                 if (/purge/.test(line) && o.purgeFails) return ["", 101];
                 if (/purge/.test(line)) {
@@ -268,8 +269,8 @@ c0 = install({ cli: true, installs: [], stranded: [PU] });
 check("command line, no UpdateExisting, a stranded copy: the install stops, says so",
       c0.stopped && /Rename it back/.test(c0.threw || ""));
 // Commands other than the Apps-list lookup (which only reads).
-// What changed something (the Apps lookup and the running-process check only read).
-const changes = s => s.commands.filter(c => !/CurrentVersion\\Uninstall/.test(c) && !/Get-Process/.test(c)).length;
+// What changed something (the Apps lookup, the running-process check and the links listing only read).
+const changes = s => s.commands.filter(c => !/CurrentVersion\\Uninstall/.test(c) && !/Get-Process/.test(c) && !/dir \/al \/b/.test(c)).length;
 
 // An install in a folder of its own, known from the Apps list.
 const D = "D:/Börse & Co/finterm"; // non-ASCII and a space survive the console
@@ -423,9 +424,14 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
           !rmdir(st, "finterm/venv-numpy1"));
     st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
     check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false });
-    check("a ready marker is not removed through a link (dir /al checked first)",
-          st.commands.some(c => /dir \/al \/b/.test(c) && /findstr\.exe/i.test(c) && /packages_installed/.test(c)));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: ["uv-cache"] });
+    check("a held file keeps one folder: the question says most went and which stays",
+          /with most of the Python tools/.test(st.questions[0] || "") && /uv-cache could not be removed/.test(st.questions[0] || ""));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, linkedVenvs: ["venv-numpy2"] });
+    const delOf = name => st.commands.some(c => /del \/f \/q/.test(c) && c.replace(/\\/g, "/").includes(name));
+    check("a venv that is a link keeps its marker; the other venv's and the sentinel go",
+          !delOf("venv-numpy2/.packages_installed") && delOf("venv-numpy1/.packages_installed") &&
+          delOf("finterm/.setup_complete"));
     st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, runtimeInUse: true });
     check("something runs from the data folder (the Python daemon): the Python tools stay, and the question says so",
           !rmdir(st, "finterm/venv-numpy1") && /Python tools it downloaded stay/.test(st.questions[0] || ""));

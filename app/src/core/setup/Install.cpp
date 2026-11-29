@@ -1110,18 +1110,21 @@ QStringList remove_runtime(const QString& root, bool* ok) {
     // First what says "ready" (PythonSetupManager: each venv's marker, the
     // setup's sentinel): a removal that stops part-way then reads as not set
     // up, never as a venv to run.
-    // (Not through a link: a development tree's venv keeps its own.)
-    for (const QString& f : {QStringLiteral("venv-numpy1/.packages_installed"),
-                             QStringLiteral("venv-numpy2/.packages_installed"), QStringLiteral(".setup_complete")})
-        if (!QFileInfo(QDir(root).filePath(f.section(QLatin1Char('/'), 0, 0))).isSymLink() || !f.contains('/'))
-            QFile::remove(QDir(root).filePath(f));
+    // A link or (Windows) junction in place of a folder: the link goes, never
+    // what it points to — a development tree's venv keeps its own contents.
+    const auto linked = [](const QFileInfo& fi) { return fi.isSymLink() || fi.isJunction(); };
+    QFile::remove(QDir(root).filePath(QStringLiteral(".setup_complete")));
+    for (const QString& venv : {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2")})
+        if (!linked(QFileInfo(QDir(root).filePath(venv))))
+            QFile::remove(QDir(root).filePath(venv + QStringLiteral("/.packages_installed")));
     for (const QString& name : runtime_folders()) {
         const QString dir = QDir(root).filePath(name);
         const QFileInfo fi(dir);
-        if (!fi.exists() && !fi.isSymLink())
+        if (!fi.exists() && !linked(fi))
             continue;
-        // A link (a development tree's venv, say) is removed, never followed.
-        const bool removed = fi.isSymLink() ? QFile::remove(dir) : QDir(dir).removeRecursively();
+        const bool removed = fi.isSymLink() ? QFile::remove(dir)
+                             : fi.isJunction() ? QDir().rmdir(dir) // the junction itself
+                                               : QDir(dir).removeRecursively();
         if (removed) {
             gone << name;
         } else {
