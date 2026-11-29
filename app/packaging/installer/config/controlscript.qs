@@ -11,7 +11,8 @@
 //   - IFW refuses a folder that holds its maintenance tool
 //     (installationAllowedToDirectory: TargetDirectoryInUse, whatever the
 //     answer). The command line checks it right after loading this script and
-//     before any component script; the GUI on the target page.
+//     before any component script; the GUI on the folder page (hidden: the
+//     wizard is Welcome → Ready → Installing → Finished, see Controller).
 //   - GUI: the update runs from the introduction page (the wizard is up, and
 //     the user is asked).
 //   - Command line: this script is loaded for every command (install, search,
@@ -56,7 +57,9 @@ function Controller()
         installer.setDefaultPageVisible(QInstaller.ComponentSelection, false);
         installer.setDefaultPageVisible(QInstaller.LicenseCheck, false);
         installer.setDefaultPageVisible(QInstaller.StartMenuSelection, false);
-        installer.setDefaultPageVisible(QInstaller.ReadyForInstallation, false);
+        // The ready page stays: entering it, IFW works out what to install
+        // and checks the free space. It goes on by itself; with too little
+        // space IFW says so there and its button stays off.
         return; // the update: from the introduction page
     }
     if (/^(1|true|yes)$/i.test(String(installer.value("UpdateExisting") || "")))
@@ -67,8 +70,17 @@ function Controller()
 
 Controller.prototype.IntroductionPageCallback = function()
 {
-    if (systemInfo.kernelType === "winnt" && installer.isInstaller() && !updateDone)
+    if (systemInfo.kernelType === "winnt" && installer.isInstaller() && !updateDone) {
         updateExisting();
+        if (!installer.value("FintermInstallRefused"))
+            checkTargetFolder();
+    }
+};
+
+Controller.prototype.ReadyForInstallationPageCallback = function()
+{
+    if (systemInfo.kernelType === "winnt" && installer.isInstaller() && !installer.isCommandLineInstance())
+        gui.clickButton(buttons.NextButton); // as the CI run does (ifw-gui-clicks.qs)
 };
 
 // ---------------------------------------------------------------------------
@@ -130,8 +142,11 @@ function busyWindow(text)
         "$l.SetBounds(16, 14, 408, 40); $b = New-Object Windows.Forms.ProgressBar; $b.Style = 'Marquee'; " +
         "$b.SetBounds(16, 60, 408, 18); $f.Controls.Add($l); $f.Controls.Add($b); " +
         "$t = New-Object Windows.Forms.Timer; $t.Interval = 400; " +
-        "$t.Add_Tick({ if (-not (Get-Process -Id @PID@ -ErrorAction SilentlyContinue)) { $f.Close() } }); " +
+        // The process held once (not looked up by its number each time: a
+        // number reused by another program would keep the window up).
+        "$t.Add_Tick({ if ($w.HasExited) { $f.Close() } }); " +
         "$t.Start(); [Windows.Forms.Application]::Run($f)";
+    window = "$w = Get-Process -Id @PID@ -ErrorAction SilentlyContinue; if (-not $w -or $w.HasExited) { exit }; " + window;
     return "if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { try { " +
         "$bw = " + psQuote(window) + ".Replace('@PID@', [string]$PID); " +
         "Start-Process -WindowStyle Hidden -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList " +
@@ -271,6 +286,29 @@ function installCandidates()
     return out;
 }
 
+// The folder page is hidden, and with it IFW's question about a folder that
+// already holds files: asked here. An uninstall removes the whole folder
+// (RemoveTargetDir), so files that are not finterm's would go with it.
+function checkTargetFolder()
+{
+    var dir = String(installer.value("TargetDir") || "");
+    if (!dir || !installer.fileExists(dir))
+        return;
+    var r = powershell("if (Get-ChildItem -LiteralPath " + psQuote(toWin(dir)) + " -Force -ErrorAction Stop | " +
+                       "Select-Object -First 1) { exit 1 } else { exit 0 }");
+    if (r === null)
+        return cannotCheck("look into " + toWin(dir));
+    if (r[1] === 0)
+        return; // there, and empty
+    var answer = QMessageBox.question("finterm.install.not_empty", "The folder isn't empty",
+        toWin(dir) + " already holds files, and it is not a finterm installation.\n\nfinterm installs into a " +
+        "folder of its own: uninstalling it later removes that folder with everything in it. Install there anyway?",
+        QMessageBox.Yes | QMessageBox.No, QMessageBox.No);
+    if (answer !== QMessageBox.Yes)
+        refuse("The folder " + toWin(dir) + " holds other files; nothing was installed. Empty or rename it, then " +
+               "run this installer again.", "", "", true);
+}
+
 // Every finterm installation found.
 function existingInstalls()
 {
@@ -373,9 +411,8 @@ function updateExisting()
         "finterm.install.update", "Update finterm",
         "finterm is already installed in:" + list + "\n\n" +
         "This installer replaces it with finterm " + installer.value("ProductVersion") + ": the installed copy " +
-        "is removed now, then this one is installed" +
-        (installer.isCommandLineInstance() ? " in its target folder" : " (you choose the folder next)") +
-        ". Your data, settings and saved keys are kept — if you stop " +
+        "is removed now, then this one is installed in its place (one in Program Files moves to your own " +
+        "programs folder). Your data, settings and saved keys are kept — if you stop " +
         "the installer after this, run it again to install finterm." +
         (anyProgramFiles ? "\n\nA copy in Program Files, shared by every user of this computer, is removed with " +
                            "Windows' permission." : ""),
@@ -450,7 +487,9 @@ function updateExisting()
     }
     // Into the folder the installed copy was in — unless that was Program
     // Files (finterm installs per user now) or a folder was asked for
-    // (TargetDir= differs from the default).
+    // (TargetDir= differs from the default). TargetDir= naming the default
+    // folder itself can't be told from no TargetDir= (IFW gives the script
+    // the value only): to move a copy back there, uninstall it first.
     var standard = (installer.value("HomeDir") + "/AppData/Local/Programs/finterm").replace(/\\/g, "/");
     var asked = String(installer.value("TargetDir") || "").replace(/\\/g, "/").replace(/\/+$/, "");
     if (asked.toLowerCase() === standard.toLowerCase()) {
