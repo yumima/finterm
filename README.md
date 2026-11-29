@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`22542b2b0`](https://github.com/yumima/finterm/commit/22542b2b0) Review fixes: a failed xgboost swap isn't marked ready; junctions; both path spellings
 - [`653c2604e`](https://github.com/yumima/finterm/commit/653c2604e) Review fixes: xgboost swapped only after a good install; markers never through a link
 - [`bcc1acab3`](https://github.com/yumima/finterm/commit/bcc1acab3) CI, Intel Mac: run the installed app on Cocoa, as a user's Mac does
 - [`103f5e5f7`](https://github.com/yumima/finterm/commit/103f5e5f7) Whole-branch review fixes: no torch left broken, 10 GB said as asked, nothing half-removed
