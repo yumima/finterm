@@ -286,7 +286,7 @@ jobs:
           FREE0="$(powershell -NoProfile -Command '(Get-PSDrive C).Free' | tr -d '\r')" || FREE0=0
           "${FINTERM_INSTALLED_EXE}" --profile selftest --selftest "$(cygpath -w "${REPORT}")" || CODE=$?
           echo "exit code: ${CODE}"
-          # What the first setup took on disk (the setup screen says "about 6 GB").
+          # What the first setup took on disk (the setup screen says "about 8 GB").
           FREE1="$(powershell -NoProfile -Command '(Get-PSDrive C).Free' | tr -d '\r')" || FREE1=0
           # (Numbers only: bash ends the step on a bad arithmetic expression.)
           case "${FREE0}${FREE1}" in ''|*[!0-9]*) echo "disk use not measured" ;;
@@ -975,7 +975,7 @@ jobs:
           CODE=0   # the shell runs with -e: a failure must not end the step unreported
           xvfb-run -a "./${APPIMAGE}" --appimage-extract-and-run --profile selftest --selftest "${REPORT}" || CODE=$?
           echo "exit code: ${CODE}"
-          # What the first setup took on disk (the setup screen says "about 6 GB").
+          # What the first setup took on disk (the setup screen says "about 8 GB").
           du -sh "${HOME}/.local/share/finterm" || true
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
@@ -1491,7 +1491,7 @@ jobs:
           # that would build from source fails here, not on a user's Mac.
           CC=/usr/bin/false CXX=/usr/bin/false "${EXE}" --profile selftest --selftest "${REPORT}" || CODE=$?
           echo "exit code: ${CODE}"
-          # What the first setup took on disk (the setup screen says "about 6 GB").
+          # What the first setup took on disk (the setup screen says "about 8 GB").
           du -sh "${HOME}/Library/Application Support/finterm" || true
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then

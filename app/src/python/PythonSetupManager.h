@@ -148,15 +148,17 @@ class PythonSetupManager : public QObject {
 
   public:
     /// What a first setup takes, as the setup screen and the docs say it:
-    /// both environments and the download cache, measured on the release
-    /// self-tests (Linux: numpy1 2.2 GB, numpy2 3.3 GB, cache 0.3 GB).
-    static constexpr const char* kSetupSizeText = "about 6 GB";
-    static constexpr const char* kSetupTimeText = "5–15 minutes";
+    /// both environments (bytecode compiled) and the download cache they
+    /// share files with, measured by a full --selftest on Linux 2026-11-29:
+    /// numpy1 2.7 GB, numpy2 5.2 GB, 7.9 GB in all; 17.5 minutes. The release
+    /// self-tests print each system's figure.
+    static constexpr const char* kSetupSizeText = "about 8 GB";
+    static constexpr const char* kSetupTimeText = "10–20 minutes";
     /// The free space a setup run asks for: each missing environment, with
     /// room to unpack, and a package update (a new PyTorch is ~1 GB).
     static constexpr qint64 kGiB = 1024LL * 1024 * 1024;
-    static constexpr qint64 kNumpy1DiskNeeded = 3 * kGiB;
-    static constexpr qint64 kNumpy2DiskNeeded = 4 * kGiB;
+    static constexpr qint64 kNumpy1DiskNeeded = 4 * kGiB;
+    static constexpr qint64 kNumpy2DiskNeeded = 6 * kGiB;
     static constexpr qint64 kSyncDiskNeeded = 2 * kGiB;
     /// The free-space check: empty when `need` bytes are free, else what to tell the user.
     QString disk_space_problem(qint64 need) const;

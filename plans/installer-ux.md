@@ -133,7 +133,7 @@ uncapped `/code-review` before the release.
 - Linux torch from the CPU index, and xgboost-cpu (the default build pulls in
   NVIDIA's NCCL). Intel Mac: no torch, torchvision or stable-baselines3 in the
   numpy2 venv — with them it can't be resolved there at all (measured: Linux
-  setup 10.8 GB → 5.7 GB).
+  environments 10.8 GB → 7.9 GB, measured with a full --selftest).
 - Self-test import check: every top-level module of each lock, in its venv.
 - `uv cache prune` after a successful setup; a free-space check against the lock's total,
   with the size shown.
