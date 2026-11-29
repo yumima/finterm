@@ -36,13 +36,13 @@ const norm = p => String(p).replace(/\\/g, "/").replace(/\/+$/, "");
 // registered (InstallLocation values in the Apps list), appsFails,
 // toolsBroken, uninstall.
 function stubs(o) {
-    const seen = { informed: [], questions: [], texts: [], purgedDirs: [], operations: 0, critical: [], warned: 0, asked: 0, rejected: 0, interrupted: 0, commands: [], unstarted: 0, hooks: {} };
+    const seen = { hiddenPages: [], informed: [], questions: [], texts: [], purgedDirs: [], operations: 0, critical: [], warned: 0, asked: 0, rejected: 0, interrupted: 0, commands: [], unstarted: 0, hooks: {} };
     const hook = n => ({ connect: f => { seen.hooks[n] = f; } });
     const env = Object.assign({ SystemRoot: "C:\\Windows", ProgramFiles: "C:\\Program Files",
                                 LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", APPDATA: "C:\\a", TEMP: "C:\\t",
                                 USERPROFILE: "C:\\Users\\u" }, o.env || {});
     let installs = (o.installs || []).slice(), folders = installs.slice();
-    const values = { TargetDir: o.target || PU, ProductVersion: "4.2.3" };
+    const values = { TargetDir: o.target || PU, ProductVersion: "4.2.3", HomeDir: "C:\\Users\\u" };
     if (o.update) values.UpdateExisting = "true";
     let inUse = (o.inUse || []).slice(), vbs = [], stranded = (o.stranded || []).slice();
     const inLine = (line, d) => norm(line).toLowerCase().includes(d.toLowerCase());
@@ -52,6 +52,7 @@ function stubs(o) {
         installer: {
             isInstaller: () => !o.uninstall, isUninstaller: () => !!o.uninstall, isUpdater: () => false,
             isPackageManager: () => false, isCommandLineInstance: () => !!o.cli,
+            setDefaultPageVisible: (page, visible) => { if (!visible) seen.hiddenPages.push(page); },
             value: k => values[k] || "", setValue: (k, v) => { values[k] = v; },
             environmentVariable: n => env[n] || "",
             fileExists: p => {
@@ -102,6 +103,8 @@ function stubs(o) {
             uninstallationStarted: hook("uninstall"), uninstallationFinished: hook("uninstalled"),
         },
         gui: { rejectWithoutPrompt: () => { ++seen.rejected; } },
+        QInstaller: { Introduction: 0, TargetDirectory: 1, ComponentSelection: 2, LicenseCheck: 3, StartMenuSelection: 4,
+                      ReadyForInstallation: 5, PerformInstallation: 6, InstallationFinished: 7 },
         component: { createOperations: () => { ++seen.operations; }, addOperation() {} },
         QMessageBox: { Yes: 1, No: 2, Ok: 4, critical: (id, title, text) => { seen.critical.push(id); seen.texts.push(String(text)); },
                        warning: () => {
@@ -220,7 +223,8 @@ for (const cli of [false, true]) {
     const removal = s.commands.find(c => /Directory\]::Move/.test(c)) || "";
     check(how + ": the per-user removal script: leftover check, the uninstaller waited for itself, a start failure caught",
           /Test-Path -LiteralPath \$t\) \{ exit 106/.test(removal) && /Process\]::Start\(\$si\); \$pr\.WaitForExit\(\)/.test(removal) &&
-          !/Start-Process/.test(removal) && /if \(\$failed -ne \$null\) \{ exit 105/.test(removal));
+          // never waited for through Start-Process -Wait (it would wait for the uninstall.vbs too)
+          !/Start-Process[^;]*-Wait/.test(removal) && /if \(\$failed -ne \$null\) \{ exit 105/.test(removal));
     s = install1({ installs: [], answerYes: true, stranded: [PU] });
     check(how + ": a copy stranded at .finterm-check: told to rename it back, nothing installed",
           s.stopped && /Rename it back/.test(s.texts.join(" ")));
@@ -349,6 +353,38 @@ const fn = (src, name) => (src.match(new RegExp("^function " + name + "\\([^]*?^
 for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registeredInstalls"])
     check("shared helper identical in both scripts: " + name,
           fn(componentSource, name) !== "" && fn(componentSource, name) === fn(controlSource, name));
+
+// The wizard asks nothing: Welcome → Installing → Finished.
+{
+    const CUSTOM = "D:/Apps/finterm";
+    let s = install({ installs: [] });
+    check("GUI: the target, component, licence, start-menu and ready pages are not shown",
+          [1, 2, 3, 4, 5].every(p => s.hiddenPages.includes(p)) && s.installed);
+    s = install({ cli: true, installs: [] });
+    check("command line: no page is touched", s.hiddenPages.length === 0 && s.installed);
+    // An update installs where the installed copy was.
+    let st = stubs({ installs: [CUSTOM], registered: [CUSTOM], answerYes: true });
+    vm.runInContext(controlSource, st.ctx);
+    vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
+    check("GUI update of a copy in a folder of its own: installs into that folder", norm(st.values.TargetDir) === CUSTOM);
+    st = stubs({ installs: [PF], answerYes: true });
+    vm.runInContext(controlSource, st.ctx);
+    vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
+    check("GUI update of a Program Files copy: installs per user", norm(st.values.TargetDir) === PU);
+    st = stubs({ cli: true, update: true, installs: [CUSTOM], registered: [CUSTOM], target: "E:/Other" });
+    vm.runInContext(controlSource, st.ctx);
+    vm.runInContext("new Controller()", st.ctx);
+    check("command line with TargetDir=: that folder stays", norm(st.values.TargetDir) === "E:/Other");
+    st = stubs({ installs: [PU], answerYes: true });
+    vm.runInContext(controlSource, st.ctx);
+    vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
+    check("GUI: the removal shows a window of its own (the wizard can't repaint meanwhile)",
+          st.seen.commands.some(c => /purge/.test(c) && /Windows\.Forms/.test(c) && /Get-Process -Id @PID@/.test(c)));
+    st = stubs({ cli: true, update: true, installs: [PU] });
+    vm.runInContext(controlSource, st.ctx);
+    vm.runInContext("new Controller()", st.ctx);
+    check("command line: no window", st.seen.commands.length > 0 && !st.seen.commands.some(c => /Windows\.Forms/.test(c)));
+}
 
 console.log(failures + " failure(s)");
 process.exit(failures ? 1 : 0);

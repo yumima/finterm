@@ -2608,8 +2608,12 @@ if(WIN32)
     # Windows: install exe + all DLLs beside it (windeployqt already copies them)
     install(TARGETS finterm RUNTIME DESTINATION "." COMPONENT core)
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/"
-            DESTINATION "scripts" COMPONENT scripts
+            DESTINATION "scripts" COMPONENT core
             REGEX "(\\.deleted\\.|\\.pytest_cache|\\.benchmarks|__pycache__|\\.pyc$|\\.db$|\\.sqlite$|\\.sqlite3$|\\.bak$|\\.orig$)" EXCLUDE)
+    # The licence beside the program (the wizard has no licence page: the AGPL
+    # asks nothing of someone who only runs finterm).
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/installer/packages/io.github.yumima.finterm.core/meta/license.txt"
+            DESTINATION "." RENAME "LICENSE.txt" COMPONENT core)
     # Requirements files — needed by PythonSetupManager at first run to install
     # Python packages. Must be deployed beside the exe so find_requirements_file()
     # can locate them at C:/Program Files/finterm/resources/*.txt.
@@ -2639,7 +2643,7 @@ else()
     # Python analytics scripts
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/"
             DESTINATION "share/finterm/scripts"
-            USE_SOURCE_PERMISSIONS COMPONENT scripts
+            USE_SOURCE_PERMISSIONS COMPONENT core
             REGEX "(\\.deleted\\.|\\.pytest_cache|\\.benchmarks|__pycache__|\\.pyc$|\\.db$|\\.sqlite$|\\.sqlite3$|\\.bak$|\\.orig$)" EXCLUDE)
 
     # App icon (PNG required for hicolor theme; convert .ico → .png in CI)
@@ -2693,7 +2697,7 @@ if(FINTERM_BUILD_INSTALLER)
         # PythonRunner / ExchangeService. Without this the Crypto tab and all
         # Python-backed screens crash on an installed build.
         install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/"
-                DESTINATION "scripts" COMPONENT scripts)
+                DESTINATION "scripts" COMPONENT core)
         # Full resources/ tree — icons, images, stylesheets, data files, etc.
         # Also catches requirements-*.txt. Without this, asset paths resolved
         # via AppPaths::resources_dir() return an empty dir and screens that
@@ -2868,27 +2872,14 @@ if(FINTERM_BUILD_INSTALLER)
         DESCRIPTION  "Core application executable and Qt runtime libraries"
         REQUIRED)
 
-    cpack_add_component(scripts
-        DISPLAY_NAME "Python Analytics Scripts"
-        DESCRIPTION  "1300+ CFA-level Python analytics scripts (equity, derivatives, portfolio, quant)"
-        DEPENDS core)
-
     # ── CPackIFW component configuration ─────────────────────────────────────
     cpack_ifw_configure_component(core
         NAME "io.github.yumima.finterm.core"
         VERSION "${CMAKE_PROJECT_VERSION}"
         SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/packaging/installer/packages/io.github.yumima.finterm.core/meta/installscript.qs"
-        LICENSES "AGPL-3.0" "${CMAKE_CURRENT_SOURCE_DIR}/packaging/installer/packages/io.github.yumima.finterm.core/meta/license.txt"
         SORTING_PRIORITY 100
         DEFAULT TRUE
         FORCED_INSTALLATION)
-
-    cpack_ifw_configure_component(scripts
-        NAME "io.github.yumima.finterm.scripts"
-        VERSION "${CMAKE_PROJECT_VERSION}"
-        SORTING_PRIORITY 50
-        DEFAULT TRUE
-        DEPENDS "io.github.yumima.finterm.core")
 
 endif() # FINTERM_BUILD_INSTALLER
 
