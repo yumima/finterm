@@ -266,13 +266,16 @@ bool PythonSetupManager::verify_packages_installed(const QString& venv_name, con
         return n;
     };
 
-    QSet<QString> installed;
+    QHash<QString, QString> installed; // name → version
     const QString output = QString::fromUtf8(proc.readAllStandardOutput());
     for (const QString& line : output.split('\n', Qt::SkipEmptyParts)) {
-        const QString name = line.split(' ', Qt::SkipEmptyParts).value(0);
-        if (!name.isEmpty())
-            installed.insert(normalise(name));
+        const QStringList cols = line.split(' ', Qt::SkipEmptyParts);
+        if (!cols.value(0).isEmpty())
+            installed.insert(normalise(cols.value(0)), cols.value(1));
     }
+    // From a lock, the version is part of it: a venv with every package at
+    // other versions (made from the loose requirements) is not the lock's.
+    const bool exact = req_path.endsWith(QLatin1String(".lock"));
 
     // Check each required package.  Strip version specifiers and extras before
     // comparing: "numpy>=1.26,<2.0" → "numpy", "scikit-learn>=1.4" → "scikit_learn".
@@ -284,8 +287,13 @@ bool PythonSetupManager::verify_packages_installed(const QString& venv_name, con
         base = normalise(base.trimmed());
         if (base.isEmpty())
             continue;
-        if (!installed.contains(base))
+        if (!installed.contains(base)) {
             missing << base;
+        } else if (exact && pkg.contains(QLatin1String("=="))) {
+            const QString want = pkg.section(QLatin1String("=="), 1).section(QLatin1Char(';'), 0, 0).trimmed();
+            if (installed.value(base) != want)
+                missing << base + " " + installed.value(base) + " (the lock has " + want + ")";
+        }
     }
 
     if (!missing.isEmpty()) {
@@ -550,9 +558,14 @@ void PythonSetupManager::run_setup() {
                                     .arg(status.venv_numpy2_ready ? "YES" : "NO"));
 
         // ── Room for it, before anything is downloaded ────────────────────────
-        // A first setup only: a package update needs a fraction of it.
-        if (!status.venv_numpy1_created || !status.venv_numpy2_created) {
-            if (const QString problem = self->disk_space_problem(); !problem.isEmpty()) {
+        // What is still to come: a whole environment, or a package update.
+        {
+            qint64 need = kSyncDiskNeeded;
+            if (!status.venv_numpy1_created)
+                need += kNumpy1DiskNeeded;
+            if (!status.venv_numpy2_created)
+                need += kNumpy2DiskNeeded;
+            if (const QString problem = self->disk_space_problem(need); !problem.isEmpty()) {
                 self->emit_progress("uv", 0, problem, true);
                 fail(problem);
                 return;
@@ -932,6 +945,42 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
     env << "UV_PREVIEW=1"; // --torch-backend is a preview option in uv 0.7
 #endif
 
+#ifdef Q_OS_LINUX
+    // Linux installs made before the locks had PyTorch's CUDA build: its
+    // nvidia-*, cuda-* and triton packages (~3 GB), and the default xgboost, which
+    // would share its files with the lock's xgboost-cpu. Removed — those
+    // that nothing but them needs, so a GPU package the user added keeps
+    // what it uses.
+    if (req_path.endsWith(QLatin1String(".lock")) && QFileInfo::exists(venv_python)) {
+        static const char* kLeftovers = R"PY(
+import importlib.metadata as md, re, sys
+norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
+lock = {norm(m) for m in re.findall(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==", open(sys.argv[1]).read(), re.M)}
+dists = {norm(d.metadata["Name"] or ""): d for d in md.distributions()}
+gone = {n for n in dists if (n.startswith(("nvidia-", "cuda-")) or n in ("triton", "xgboost")) and n not in lock}
+gpu = {"torch", "torchvision", "torchaudio"} | gone
+def needed_by(t):
+    return {n for n, d in dists.items() for r in (d.requires or []) if norm(re.match(r"[A-Za-z0-9._-]+", r).group(0)) == t}
+print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
+)PY";
+        QProcess probe;
+        probe.start(venv_python, {"-I", "-c", QString::fromUtf8(kLeftovers), req_path});
+        if (probe.waitForFinished(60'000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
+            const QStringList leftovers =
+                QString::fromUtf8(probe.readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
+            if (!leftovers.isEmpty()) {
+                LOG_INFO("PythonSetup", QString("[%1] removing what the CPU build replaces: %2")
+                                            .arg(venv_name, leftovers.join(", ")));
+                if (!run_command(uv_path(), QStringList{"pip", "uninstall", "--python", venv_python} + leftovers, env))
+                    LOG_WARN("PythonSetup", QString("[%1] could not remove %2").arg(venv_name, leftovers.join(", ")));
+            }
+        } else {
+            LOG_WARN("PythonSetup", QString("[%1] could not list the CUDA leftovers: %2")
+                                        .arg(venv_name, QString::fromUtf8(probe.readAllStandardError()).left(300)));
+        }
+    }
+#endif
+
     // ── Pass 1: try installing everything at once (fast path) ────────────────
     // From the lock: every package at the version this release was tested
     // with. Installed into, never synced: packages the user added in
@@ -1060,6 +1109,19 @@ QStringList PythonSetupManager::install_packages_individually(const QString& ven
         bool ok = run_command_capture(uv_path(), QStringList{"pip", "install", "--python", venv_python, pkg} + extra_args,
                                       env_vars, pkg_stderr);
 
+        // Held to the lock (-c) and still not installable (a pinned version
+        // withdrawn, or none for this computer): once more without it, said
+        // so — one package off the lock rather than every one that needs it.
+        const int c = extra_args.indexOf(QStringLiteral("-c"));
+        if (!ok && c >= 0) {
+            QStringList unpinned = extra_args;
+            unpinned.remove(c, 2);
+            LOG_WARN("PythonSetup", QString("[%1] %2 not installable at the lock's versions — trying unpinned: %3")
+                                        .arg(venv_name, pkg, pkg_stderr.left(200)));
+            ok = run_command_capture(uv_path(), QStringList{"pip", "install", "--python", venv_python, pkg} + unpinned,
+                                     env_vars, pkg_stderr);
+        }
+
         if (ok) {
             LOG_INFO("PythonSetup", QString("[%1] Installed: %2").arg(venv_name, pkg));
         } else {
@@ -1076,18 +1138,18 @@ QStringList PythonSetupManager::install_packages_individually(const QString& ven
 // Find requirements file
 // ─────────────────────────────────────────────────────────────────────────────
 
-QString PythonSetupManager::disk_space_problem() const {
+QString PythonSetupManager::disk_space_problem(qint64 need) const {
     QDir().mkpath(install_dir());
     const QStorageInfo disk(install_dir());
     if (!disk.isValid() || !disk.isReady())
         return {}; // can't tell: the install says if it runs out
     const qint64 free = disk.bytesAvailable();
-    if (free >= kSetupDiskNeeded)
+    if (free >= need)
         return {};
     const auto gb = [](qint64 b) { return QString::number(double(b) / (1024.0 * 1024 * 1024), 'f', 1); };
     return QStringLiteral("Not enough disk space: finterm's Python tools need %1 GB free on the disk that holds %2, "
                           "and it has %3 GB. Free some space, then try again.")
-        .arg(gb(kSetupDiskNeeded), QDir::toNativeSeparators(install_dir()), gb(free));
+        .arg(gb(need), QDir::toNativeSeparators(install_dir()), gb(free));
 }
 
 QString PythonSetupManager::requirements_for(const QString& venv_name) {
@@ -1098,7 +1160,8 @@ QString PythonSetupManager::requirements_for(const QString& venv_name) {
 QString PythonSetupManager::lock_platform() {
     const QString cpu = util::host_cpu_architecture();
 #if defined(Q_OS_WIN)
-    return cpu == QLatin1String("x86_64") ? QStringLiteral("windows-x64") : QString();
+    Q_UNUSED(cpu); // x64 only is published: an ARM PC runs it, and its x64 uv and Python, emulated
+    return QStringLiteral("windows-x64");
 #elif defined(Q_OS_MACOS)
     return cpu == QLatin1String("arm64") ? QStringLiteral("macos-arm64") : QStringLiteral("macos-x64");
 #elif defined(Q_OS_LINUX)
@@ -1124,11 +1187,18 @@ QString PythonSetupManager::package_spec(const QString& venv_name) const {
 
 QString PythonSetupManager::find_requirements_file(const QString& filename) const {
     // Return cached path — requirements files never move at runtime.
-    auto it = cached_req_paths_.find(filename);
-    if (it != cached_req_paths_.end()) {
-        LOG_DEBUG("PythonSetup", "find_requirements_file cache hit: " + filename + " → " + it.value());
-        return it.value();
+    // Both venvs install at once, on threads of their own: the caches are
+    // read and written under one lock (held only for that).
+    {
+        QMutexLocker lock(&cache_mutex_);
+        auto it = cached_req_paths_.find(filename);
+        if (it != cached_req_paths_.end())
+            return it.value();
     }
+    const auto remember = [this, &filename](const QString& resolved) {
+        QMutexLocker lock(&cache_mutex_);
+        cached_req_paths_.insert(filename, resolved);
+    };
 
     QString exe_dir = QCoreApplication::applicationDirPath();
     LOG_INFO("PythonSetup", "find_requirements_file: searching for " + filename + "  exe_dir=" + exe_dir);
@@ -1147,7 +1217,7 @@ QString PythonSetupManager::find_requirements_file(const QString& filename) cons
         if (QFileInfo::exists(c)) {
             QString resolved = QDir::cleanPath(c);
             LOG_INFO("PythonSetup", "find_requirements_file found (walk-up): " + resolved);
-            cached_req_paths_.insert(filename, resolved);
+            remember(resolved);
             return resolved;
         }
         if (dir.isRoot())
@@ -1160,7 +1230,7 @@ QString PythonSetupManager::find_requirements_file(const QString& filename) cons
         if (QFileInfo::exists(c)) {
             QString resolved = QDir::cleanPath(c);
             LOG_INFO("PythonSetup", "find_requirements_file found (candidate): " + resolved);
-            cached_req_paths_.insert(filename, resolved);
+            remember(resolved);
             return resolved;
         }
     }
@@ -1329,9 +1399,12 @@ QString PythonSetupManager::download_file(const QString& url, const QString& des
 
 QString PythonSetupManager::compute_requirements_hash(const QString& filename) const {
     // Return cached hash — requirements files never change at runtime.
-    auto it = cached_req_hashes_.find(filename);
-    if (it != cached_req_hashes_.end())
-        return it.value();
+    {
+        QMutexLocker lock(&cache_mutex_);
+        auto it = cached_req_hashes_.find(filename);
+        if (it != cached_req_hashes_.end())
+            return it.value();
+    }
 
     QString path = find_requirements_file(filename);
     if (path.isEmpty())
@@ -1343,6 +1416,7 @@ QString PythonSetupManager::compute_requirements_hash(const QString& filename) c
 
     QByteArray content = file.readAll();
     QString hash = QString(QCryptographicHash::hash(content, QCryptographicHash::Sha256).toHex());
+    QMutexLocker lock(&cache_mutex_);
     cached_req_hashes_.insert(filename, hash);
     return hash;
 }

@@ -6,7 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
-- [`1507b34ff`](https://github.com/yumima/finterm/commit/1507b34ff) macOS CI: read a universal binary's dependencies right; the gate's own check
+- [`01e3f2cfa`](https://github.com/yumima/finterm/commit/01e3f2cfa) macOS CI: read a universal binary's dependencies right; the gate's own check
 - [`69ca97990`](https://github.com/yumima/finterm/commit/69ca97990) Python setup: the packages each release was tested with, and less of them
 - [`86ba3c5ba`](https://github.com/yumima/finterm/commit/86ba3c5ba) macOS: one universal app for every Mac (Apple Silicon and Intel)
 - [`77b03ea8e`](https://github.com/yumima/finterm/commit/77b03ea8e) brief: 2026-W48

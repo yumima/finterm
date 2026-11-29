@@ -283,12 +283,14 @@ jobs:
           REPORT="${RUNNER_TEMP}/selftest.json"
           rm -f "${REPORT}"
           CODE=0   # the shell runs with -e: a failure must not end the step unreported
-          FREE0="$(powershell -NoProfile -Command '(Get-PSDrive C).Free')"
+          FREE0="$(powershell -NoProfile -Command '(Get-PSDrive C).Free' | tr -d '\r')" || FREE0=0
           "${FINTERM_INSTALLED_EXE}" --profile selftest --selftest "$(cygpath -w "${REPORT}")" || CODE=$?
           echo "exit code: ${CODE}"
           # What the first setup took on disk (the setup screen says "about 6 GB").
-          FREE1="$(powershell -NoProfile -Command '(Get-PSDrive C).Free')"
-          echo "Python setup used $(( (FREE0 - FREE1) / 1048576 )) MB of disk"
+          FREE1="$(powershell -NoProfile -Command '(Get-PSDrive C).Free' | tr -d '\r')" || FREE1=0
+          # (Numbers only: bash ends the step on a bad arithmetic expression.)
+          case "${FREE0}${FREE1}" in ''|*[!0-9]*) echo "disk use not measured" ;;
+            *) echo "Python setup used $(( (FREE0 - FREE1) / 1048576 )) MB of disk" ;; esac
           echo "=== report ==="
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then

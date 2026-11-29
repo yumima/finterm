@@ -8,8 +8,6 @@
 numpy>=2.2.3,<2.6
 pandas>=2.3.3,<3.0
 
-# Trading platform (requires NumPy 2.2+)
-vnpy==4.3.0
 
 # Data fetching
 ccxt>=4.5.44

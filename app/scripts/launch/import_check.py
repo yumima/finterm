@@ -1,18 +1,20 @@
 """Do the compiled libraries of this environment load? (`finterm --selftest`)
 
-    python import_check.py numpy1|numpy2
+    python import_check.py numpy1|numpy2 [LOCK]
 
 Imports each library finterm relies on that holds compiled code — the kind a
 wrong wheel breaks at import (built for another NumPy, another processor,
 another macOS) while installing it said nothing. A library whose package is
-not in this environment is skipped: the lock for this platform decides what
-is (an Intel Mac has no PyTorch in numpy2). Prints one JSON line:
+not in this environment is skipped when the lock for this platform (LOCK)
+doesn't have it either (an Intel Mac has no PyTorch in numpy2), and is a
+failure when the lock has it: it didn't install. Prints one JSON line:
 {"ok": bool, "checked": [...], "skipped": [...], "failed": {module: error}}.
 """
 
 import importlib
 import importlib.metadata
 import json
+import re
 import sys
 import warnings
 
@@ -42,8 +44,18 @@ def installed(dist: str) -> bool:
         return False
 
 
+def locked(path: str) -> set:
+    """The distributions a lock pins (names normalised)."""
+    if not path:
+        return set()
+    with open(path, encoding="utf-8") as f:
+        return {re.sub(r"[-_.]+", "-", m).lower()
+                for m in re.findall(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==", f.read(), re.M)}
+
+
 def main() -> int:
     which = sys.argv[1] if len(sys.argv) > 1 else ""
+    in_lock = locked(sys.argv[2] if len(sys.argv) > 2 else "")
     if which not in LIBRARIES:
         print(json.dumps({"ok": False, "failed": {"usage": "import_check.py numpy1|numpy2"}}))
         return 2
@@ -51,7 +63,10 @@ def main() -> int:
     warnings.simplefilter("ignore")
     for module, dist in LIBRARIES[which]:
         if not installed(dist):
-            skipped.append(dist)
+            if re.sub(r"[-_.]+", "-", dist).lower() in in_lock:
+                failed[module] = f"{dist} is in the lock but not installed"
+            else:
+                skipped.append(dist)
             continue
         try:
             importlib.import_module(module)

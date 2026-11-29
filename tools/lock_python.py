@@ -29,6 +29,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -44,16 +45,45 @@ LOCKS = RESOURCES / "locks"
 ENVIRONMENTS = ("requirements-numpy1.txt", "requirements-numpy2.txt")
 PYTHON = "3.12"
 
-# key -> (uv --python-platform, does a wheel file name fit, extra uv args)
+MACOS_MIN = (13, 0)   # LSMinimumSystemVersion
+GLIBC_MIN = (2, 28)   # the oldest supported Linux (Ubuntu 22.04 has 2.35; manylinux_2_28)
+LEGACY_MANYLINUX = {"manylinux1": (2, 5), "manylinux2010": (2, 12), "manylinux2014": (2, 17)}
+
+
+def platform_tags(wheel: str) -> list[str]:
+    """A wheel file name's platform tags (the last field; '.'-joined sets)."""
+    return wheel[:-len(".whl")].split("-")[-1].split(".")
+
+
+def mac_fits(arches):
+    def fits(wheel: str) -> bool:
+        for tag in platform_tags(wheel):
+            m = re.fullmatch(r"macosx_(\d+)_(\d+)_(\w+)", tag)
+            if m and (int(m.group(1)), int(m.group(2))) <= MACOS_MIN and m.group(3) in arches:
+                return True
+        return False
+    return fits
+
+
+def linux_fits(wheel: str) -> bool:
+    for tag in platform_tags(wheel):
+        m = re.fullmatch(r"manylinux_(\d+)_(\d+)_x86_64", tag)
+        if m and (int(m.group(1)), int(m.group(2))) <= GLIBC_MIN:
+            return True
+        m = re.fullmatch(r"(manylinux1|manylinux2010|manylinux2014)_x86_64", tag)
+        if m and LEGACY_MANYLINUX[m.group(1)] <= GLIBC_MIN:
+            return True
+    return False
+
+
+# key -> (uv --python-platform, does a wheel file name fit, extra uv args).
+# A wheel fits when this platform's oldest supported system can install it
+# (its macOS or glibc in the name); else uv would build the package there.
 PLATFORMS = {
-    "linux-x64": ("x86_64-manylinux_2_28",
-                  lambda f: "x86_64" in f and ("manylinux" in f or "musllinux" not in f and "linux" in f),
-                  ["--torch-backend", "cpu"]),
-    "windows-x64": ("x86_64-pc-windows-msvc", lambda f: "win_amd64" in f, []),
-    "macos-arm64": ("aarch64-apple-darwin",
-                    lambda f: "macosx" in f and ("arm64" in f or "universal2" in f), []),
-    "macos-x64": ("x86_64-apple-darwin",
-                  lambda f: "macosx" in f and ("x86_64" in f or "universal2" in f or "intel" in f), []),
+    "linux-x64": ("x86_64-manylinux_2_28", linux_fits, ["--torch-backend", "cpu"]),
+    "windows-x64": ("x86_64-pc-windows-msvc", lambda f: "win_amd64" in platform_tags(f), []),
+    "macos-arm64": ("aarch64-apple-darwin", mac_fits({"arm64", "universal2"}), []),
+    "macos-x64": ("x86_64-apple-darwin", mac_fits({"x86_64", "universal2", "intel"}), []),
 }
 
 PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?==([^\s;\\]+)")
@@ -98,7 +128,7 @@ def needs_building(lock_text: str, fits) -> list[str]:
         files = wheel_files(name, version)
         if not files:  # source only, everywhere: pure Python
             return None
-        if any(f.endswith("-none-any.whl") or fits(f) for f in files):
+        if any(platform_tags(f) == ["any"] or fits(f) for f in files):
             return None
         return name
 
@@ -117,8 +147,9 @@ def lock_one(uv: str, requirements: pathlib.Path, platform: str) -> str:
                    "--quiet", "-o", str(out), *extra]
             for name in only_binary:
                 cmd += ["--only-binary", name]
-            run = subprocess.run(cmd, capture_output=True, text=True,
-                                 env={**__import__("os").environ, "UV_PREVIEW": "1"})
+            # macOS: the oldest one finterm runs on, so no wheel for a newer one is chosen.
+            env = {**os.environ, "UV_PREVIEW": "1", "MACOSX_DEPLOYMENT_TARGET": "%d.%d" % MACOS_MIN}
+            run = subprocess.run(cmd, capture_output=True, text=True, env=env)
             if run.returncode != 0:
                 raise SystemExit(f"error: locking {requirements.name} for {platform} failed:\n{run.stderr}")
             text = out.read_text()

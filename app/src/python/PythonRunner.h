@@ -1,6 +1,7 @@
 #pragma once
 #include <QHash>
 #include <QObject>
+#include <QMutex>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QQueue>
@@ -144,6 +145,7 @@ class PythonRunner : public QObject {
 
     PythonRunner();
     QString find_python_sync() const;
+    bool have_python() const;
     void start_next();
     void queue_code(const QString& code, Callback cb, QQueue<QueuedRequest>& queue, int timeout_ms);
     /// A process running venv's Python, with what every one of them needs. Not started.
@@ -152,7 +154,8 @@ class PythonRunner : public QObject {
     /// arguments written to stdin once it runs. Not started.
     QProcess* make_process(const QString& script, const QStringList& args, const QProcessEnvironment& env);
 
-    QString python_path_;
+    mutable QString python_path_; ///< finterm's own Python (python_path() looks again while empty)
+    mutable QMutex python_path_mutex_;
     QString scripts_dir_;
     bool python_init_done_ = false;
 

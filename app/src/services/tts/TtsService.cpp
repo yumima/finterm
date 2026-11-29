@@ -587,7 +587,8 @@ bool TtsService::start_piper(const QString& text) {
     // never whichever python3 is on PATH.
     const QString python = python::PythonRunner::instance().python_path();
     if (python.isEmpty()) {
-        LOG_WARN(kTtsTag, "Piper voice: finterm's Python environment is not set up yet");
+        set_reading(false); // before fail(): see speak_via_engine
+        fail(QStringLiteral("The local voice needs finterm's Python tools, which are still being set up"));
         return false;
     }
     proc_ = new QProcess(this);

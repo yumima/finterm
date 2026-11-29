@@ -1,4 +1,4 @@
-# finterm lock: requirements-numpy2.txt sha256=fd5f2bf0ed05950c27f2238ca67bab6c5e5136db7f20e4c49fef169fcf38c6c5 platform=macos-x64
+# finterm lock: requirements-numpy2.txt sha256=0cff0d4c115d9c6666189cc476ecdc16a9bbec70bc65756c2a801f9d33bb4420 platform=macos-x64
 --only-binary argon2-cffi-bindings
 --only-binary ckzg
 --only-binary cryptography
@@ -185,7 +185,6 @@ cffi==2.0.0
     #   clarabel
     #   cryptography
     #   curl-cffi
-    #   moocore
     #   pycares
     #   weasyprint
 chardet==5.2.0
@@ -223,9 +222,7 @@ cody-special==1.0.0
 coincurve==21.0.0
     # via ccxt
 colorama==0.4.6
-    # via
-    #   griffe
-    #   pyqtgraph
+    # via griffe
 coloredlogs==15.0.1
     # via onnxruntime
 comm==0.2.3
@@ -293,8 +290,6 @@ dateparser==1.5.1
     #   prefect
 ddgs==9.16.1
     # via -r requirements-numpy2.txt
-deap==1.4.4
-    # via vnpy
 debugpy==1.8.22
     # via ipykernel
 deepagents==0.4.12
@@ -843,7 +838,6 @@ loguru==0.8.0
     #   -r requirements-numpy2.txt
     #   pyqlib
     #   rdagent
-    #   vnpy
 lxml==6.2.1
     # via
     #   akshare
@@ -914,8 +908,6 @@ mlflow-skinny==3.18.0
     #   mlflow
 mlflow-tracing==3.18.0
     # via mlflow
-moocore==0.3.2
-    # via deap
 more-itertools==11.2.1
     # via
     #   gs-quant
@@ -974,7 +966,6 @@ nbformat==5.11.1
     #   nbclient
     #   nbconvert
     #   rdagent
-    #   vnpy
 ndindex==1.10.1
     # via blosc2
 nest-asyncio==1.6.0
@@ -1004,7 +995,6 @@ numpy==2.5.5
     #   ctranslate2
     #   cvxpy
     #   databento
-    #   deap
     #   faiss-cpu
     #   finquant-enhanced
     #   formulaic
@@ -1018,7 +1008,6 @@ numpy==2.5.5
     #   lmfit
     #   matplotlib
     #   mlflow
-    #   moocore
     #   numexpr
     #   numpy-financial
     #   onnxruntime
@@ -1030,7 +1019,6 @@ numpy==2.5.5
     #   py-vollib
     #   pydeck
     #   pyqlib
-    #   pyqtgraph
     #   qdldl
     #   quandl
     #   quantstats
@@ -1047,10 +1035,8 @@ numpy==2.5.5
     #   statsmodels
     #   streamlit
     #   ta
-    #   ta-lib
     #   tables
     #   tsmoothie
-    #   vnpy
     #   xgboost
     #   yfinance
 numpy-financial==1.0.0
@@ -1132,7 +1118,6 @@ packaging==24.2
     #   pmdarima
     #   prefect
     #   pytest
-    #   qtpy
     #   setuptools-scm
     #   skops
     #   statsmodels
@@ -1169,7 +1154,6 @@ pandas==2.3.3
     #   statsmodels
     #   streamlit
     #   ta
-    #   vnpy
     #   yfinance
 pandocfilters==1.5.1
     # via nbconvert
@@ -1204,14 +1188,12 @@ platformdirs==4.5.0
     # via
     #   -r requirements-numpy2.txt
     #   jupyter-core
-    #   moocore
     #   yfinance
 plotly==7.2.0
     # via
     #   -r requirements-numpy2.txt
     #   catboost
     #   rdagent
-    #   vnpy
 pluggy==1.7.0
     # via pytest
 pmdarima==2.1.1
@@ -1395,20 +1377,10 @@ pypme==0.6.2
     # via -r requirements-numpy2.txt
 pyqlib==0.9.7
     # via -r requirements-numpy2.txt
-pyqtgraph==0.14.0
-    # via vnpy
 pyrate-limiter==4.6.0
     # via
     #   edgartools
     #   httpxthrottlecache
-pyside6==6.8.2.1
-    # via vnpy
-pyside6-addons==6.8.2.1
-    # via pyside6
-pyside6-essentials==6.8.2.1
-    # via
-    #   pyside6
-    #   pyside6-addons
 pysocks==1.7.1
     # via urllib3
 pytest==9.2.0
@@ -1490,13 +1462,8 @@ pyzmq==27.3.0
     #   jupyter-client
     #   jupyter-console
     #   jupyter-server
-    #   vnpy
-qdarkstyle==3.2.3
-    # via vnpy
 qdldl==0.1.9.post1
     # via cvxpy
-qtpy==2.4.3
-    # via qdarkstyle
 quandl==3.7.0
     # via finquant-enhanced
 quantstats==0.0.86
@@ -1676,11 +1643,6 @@ sgmllib3k==1.0.0
     #   feedparser
 shellingham==1.5.4
     # via typer
-shiboken6==6.8.2.1
-    # via
-    #   pyside6
-    #   pyside6-addons
-    #   pyside6-essentials
 simdkalman==1.0.4
     # via tsmoothie
 simplejson==4.3.0
@@ -1752,8 +1714,6 @@ sympy==1.14.0
     # via onnxruntime
 ta==0.11.0
     # via -r requirements-numpy2.txt
-ta-lib==0.8.3.post1
-    # via vnpy
 tables==3.11.1
     # via
     #   -r requirements-numpy2.txt
@@ -1827,7 +1787,6 @@ tqdm==4.70.1
     #   openai
     #   pyqlib
     #   rdagent
-    #   vnpy
 trafilatura==2.1.0
     # via -r requirements-numpy2.txt
 traitlets==5.16.1
@@ -1938,9 +1897,7 @@ tzdata==2025.2
     #   pandas
     #   pendulum
 tzlocal==5.4.5
-    # via
-    #   dateparser
-    #   vnpy
+    # via dateparser
 ujson==5.13.0
     # via prefect
 uncertainties==3.2.3
@@ -1979,8 +1936,6 @@ uvicorn==0.55.0
     #   streamlit
 vcs-versioning==2.2.2
     # via setuptools-scm
-vnpy==4.3.0
-    # via -r requirements-numpy2.txt
 wcmatch==12.0.4
     # via deepagents
 wcwidth==0.9.5
