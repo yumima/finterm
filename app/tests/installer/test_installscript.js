@@ -36,12 +36,12 @@ const norm = p => String(p).replace(/\\/g, "/").replace(/\/+$/, "");
 // registered (InstallLocation values in the Apps list), appsFails,
 // toolsBroken, uninstall.
 function stubs(o) {
-    const seen = { hiddenPages: [], informed: [], questions: [], texts: [], purgedDirs: [], operations: 0, critical: [], warned: 0, asked: 0, rejected: 0, interrupted: 0, commands: [], unstarted: 0, hooks: {} };
+    const seen = { hiddenPages: [], clicked: [], informed: [], questions: [], texts: [], purgedDirs: [], operations: 0, critical: [], warned: 0, asked: 0, rejected: 0, interrupted: 0, commands: [], unstarted: 0, hooks: {} };
     const hook = n => ({ connect: f => { seen.hooks[n] = f; } });
     const env = Object.assign({ SystemRoot: "C:\\Windows", ProgramFiles: "C:\\Program Files",
                                 LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", APPDATA: "C:\\a", TEMP: "C:\\t",
                                 USERPROFILE: "C:\\Users\\u" }, o.env || {});
-    let installs = (o.installs || []).slice(), folders = installs.slice();
+    let installs = (o.installs || []).slice(), folders = installs.concat(o.targetHasFiles ? [norm(o.target || PU)] : []);
     const values = { TargetDir: o.target || PU, ProductVersion: "4.2.3", HomeDir: "C:\\Users\\u" };
     if (o.update) values.UpdateExisting = "true";
     let inUse = (o.inUse || []).slice(), vbs = [], stranded = (o.stranded || []).slice();
@@ -91,6 +91,7 @@ function stubs(o) {
                     if (!/FintermMaintenanceTool\.exe/.test(line)) folders = folders.filter(d => !vbs.includes(d));
                     return ["", 0];
                 }
+                if (/Get-ChildItem -LiteralPath/.test(line)) return ["", o.targetHasFiles ? 1 : 0];
                 if (/purge/.test(line) && o.purgeFails) return ["", 101];
                 if (/purge/.test(line)) {
                     const gone = installs.filter(d => norm(line).includes(d));
@@ -102,7 +103,8 @@ function stubs(o) {
             },
             uninstallationStarted: hook("uninstall"), uninstallationFinished: hook("uninstalled"),
         },
-        gui: { rejectWithoutPrompt: () => { ++seen.rejected; } },
+        gui: { rejectWithoutPrompt: () => { ++seen.rejected; }, clickButton: b => { seen.clicked.push(b); } },
+        buttons: { NextButton: "next", CommitButton: "commit", FinishButton: "finish" },
         QInstaller: { Introduction: 0, TargetDirectory: 1, ComponentSelection: 2, LicenseCheck: 3, StartMenuSelection: 4,
                       ReadyForInstallation: 5, PerformInstallation: 6, InstallationFinished: 7 },
         component: { createOperations: () => { ++seen.operations; }, addOperation() {} },
@@ -299,9 +301,10 @@ check("the Apps lookup: not there is empty, can't open is unreadable, unreadable
       /if \(\$bad -gt 0 -and \$read -eq 0\) \{ 'UNREADABLE'; exit 1 \}; if \(\$bad -gt 0\) \{ 'PARTIAL' \}/.test(lookup) &&
       !/ErrorActionPreference|Test-Path/.test(lookup));
 a0 = install({ installs: [PU], answerYes: true });
-check("GUI update question: the folder is chosen next", /\(you choose the folder next\)/.test(a0.questions[0] || ""));
+check("GUI update question: installed in its place (no folder page to choose on)",
+      /installed in its place/.test(a0.questions[0] || "") && !/choose the folder/.test(a0.questions[0] || ""));
 a0 = install({ cli: true, update: true, installs: [PU], answerYes: true });
-check("command line update question: installed in its target folder", / in its target folder\./.test(a0.questions[0] || ""));
+check("command line update question: installed in its place", /installed in its place/.test(a0.questions[0] || ""));
 a0 = uninstall({ target: PU, installs: [PU, D], registered: [D], answerYes: true });
 check("uninstall beside an install in a folder of its own (Apps list): not asked, data stays",
       a0.asked === 0 && changes(a0) === 0);
@@ -358,8 +361,21 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
 {
     const CUSTOM = "D:/Apps/finterm";
     let s = install({ installs: [] });
-    check("GUI: the target, component, licence, start-menu and ready pages are not shown",
-          [1, 2, 3, 4, 5].every(p => s.hiddenPages.includes(p)) && s.installed);
+    check("GUI: the target, component, licence and start-menu pages are not shown; the ready page is",
+          [1, 2, 3, 4].every(p => s.hiddenPages.includes(p)) && !s.hiddenPages.includes(5) && s.installed);
+    {
+        const st = stubs({});
+        vm.runInContext(controlSource, st.ctx);
+        vm.runInContext("new Controller()", st.ctx).ReadyForInstallationPageCallback();
+        check("GUI: the ready page goes on by itself", st.seen.clicked.includes("next"));
+    }
+    s = install({ installs: [], targetHasFiles: true, answerYes: false });
+    check("GUI: a folder holding other files: asked, No by default, nothing installed",
+          s.questions.some(q => /already holds files/.test(q)) && s.stopped);
+    s = install({ installs: [], targetHasFiles: true, answerYes: true });
+    check("GUI: a folder holding other files, Yes: installs there", s.installed);
+    s = install({ installs: [] });
+    check("GUI: an empty or absent folder: nothing asked", s.asked === 0 && s.installed);
     s = install({ cli: true, installs: [] });
     check("command line: no page is touched", s.hiddenPages.length === 0 && s.installed);
     // An update installs where the installed copy was.
@@ -371,15 +387,17 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     vm.runInContext(controlSource, st.ctx);
     vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
     check("GUI update of a Program Files copy: installs per user", norm(st.values.TargetDir) === PU);
-    st = stubs({ cli: true, update: true, installs: [CUSTOM], registered: [CUSTOM], target: "E:/Other" });
+    st = stubs({ cli: true, update: true, installs: [CUSTOM], registered: [CUSTOM], target: "E:/Other", answerYes: true });
     vm.runInContext(controlSource, st.ctx);
     vm.runInContext("new Controller()", st.ctx);
-    check("command line with TargetDir=: that folder stays", norm(st.values.TargetDir) === "E:/Other");
+    check("command line with TargetDir=: the copy is removed, and the asked-for folder stays",
+          purged(st.seen, CUSTOM) && !st.values.FintermInstallRefused && norm(st.values.TargetDir) === "E:/Other");
     st = stubs({ installs: [PU], answerYes: true });
     vm.runInContext(controlSource, st.ctx);
     vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
     check("GUI: the removal shows a window of its own (the wizard can't repaint meanwhile)",
-          st.seen.commands.some(c => /purge/.test(c) && /Windows\.Forms/.test(c) && /Get-Process -Id @PID@/.test(c)));
+          st.seen.commands.some(c => /purge/.test(c) && /Windows\.Forms/.test(c) && /Get-Process -Id @PID@/.test(c) &&
+                                     /\$w\.HasExited/.test(c)));
     st = stubs({ cli: true, update: true, installs: [PU] });
     vm.runInContext(controlSource, st.ctx);
     vm.runInContext("new Controller()", st.ctx);

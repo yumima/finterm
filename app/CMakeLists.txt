@@ -2634,6 +2634,8 @@ elseif(APPLE)
             DESTINATION "finterm.app/Contents/Resources/resources" COMPONENT core)
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/locks"
             DESTINATION "finterm.app/Contents/Resources/resources" COMPONENT core)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/installer/packages/io.github.yumima.finterm.core/meta/license.txt"
+            DESTINATION "finterm.app/Contents/Resources" RENAME "LICENSE.txt" COMPONENT core)
 
 else()
     # Linux: FHS-compliant layout
@@ -2664,6 +2666,8 @@ else()
     # AppStream metadata
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/finterm.appdata.xml"
             DESTINATION "share/metainfo" COMPONENT core)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/installer/packages/io.github.yumima.finterm.core/meta/license.txt"
+            DESTINATION "share/doc/finterm" RENAME "LICENSE" COMPONENT core)
 
     # yt-dlp (if bundled)
     if(FINTERM_YTDLP_TO_BUNDLE AND EXISTS "${FINTERM_YTDLP_TO_BUNDLE}")
@@ -2693,11 +2697,8 @@ if(FINTERM_BUILD_INSTALLER)
                 COMPONENT core
                 FILES_MATCHING
                 PATTERN "*.dll")
-        # Python analytics scripts (4000+ files) — required at runtime by
-        # PythonRunner / ExchangeService. Without this the Crypto tab and all
-        # Python-backed screens crash on an installed build.
-        install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/"
-                DESTINATION "scripts" COMPONENT core)
+        # (The Python scripts are installed once, above, without caches and
+        # databases — a second rule here put them back.)
         # Full resources/ tree — icons, images, stylesheets, data files, etc.
         # Also catches requirements-*.txt. Without this, asset paths resolved
         # via AppPaths::resources_dir() return an empty dir and screens that

@@ -50,7 +50,8 @@ function GuiSetup([string]$file, [string]$what) {
     if ($reason) { throw "${what}: $reason" }
     if ($p.ExitCode -ne 0) { throw "$what failed ($($p.ExitCode))" }
     if (-not (Select-String -Path $out, $err -Pattern "\[ci\] finished" -Quiet)) { throw "$what did not reach the end" }
-    # The wizard is Welcome → Installing → Finished: none of the pages it hides.
-    $shown = Select-String -Path $out, $err -Pattern "\[ci\] (target|components|license|start menu|ready)" | Select-Object -First 1
+    # The wizard is Welcome → Ready (goes on by itself) → Installing → Finished:
+    # none of the pages it hides.
+    $shown = Select-String -Path $out, $err -Pattern "\[ci\] (target|components|license|start menu)" | Select-Object -First 1
     if ($shown) { throw "${what}: the wizard showed a page it hides ($($shown.Line.Trim()))" }
 }

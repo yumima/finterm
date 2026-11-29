@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`12ba4cdcf`](https://github.com/yumima/finterm/commit/12ba4cdcf) Python setup: the measured size and time
 - [`cc8a76ffe`](https://github.com/yumima/finterm/commit/cc8a76ffe) Windows installer: Welcome, Installing, Finished — and an update stays where it was
 - [`a4812569a`](https://github.com/yumima/finterm/commit/a4812569a) Python setup review fixes: no stale "no Python", old CUDA removed, exact versions
 - [`01e3f2cfa`](https://github.com/yumima/finterm/commit/01e3f2cfa) macOS CI: read a universal binary's dependencies right; the gate's own check

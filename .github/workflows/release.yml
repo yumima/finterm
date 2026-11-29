@@ -867,6 +867,10 @@ jobs:
           cp -r resources "${APPDIR}/usr/bin/resources" 2>/dev/null || true
           bash "${GITHUB_WORKSPACE}/.github/scripts/sync_scripts.sh" scripts "${APPDIR}/usr/bin/scripts"
 
+          # The licence with the program (AGPL §4).
+          mkdir -p "${APPDIR}/usr/share/doc/finterm"
+          cp packaging/installer/packages/io.github.yumima.finterm.core/meta/license.txt "${APPDIR}/usr/share/doc/finterm/LICENSE"
+
           # Requirements files — PythonSetupManager reads these at first run.
           mkdir -p "${APPDIR}/usr/bin/resources"
           cp resources/requirements-numpy1.txt "${APPDIR}/usr/bin/resources/" 2>/dev/null || true
@@ -1227,6 +1231,8 @@ jobs:
           # creates two trees for codesign to hash).
           mkdir -p "${APP_BUNDLE}/Contents/Resources"
           cp -r resources "${APP_BUNDLE}/Contents/Resources/" 2>/dev/null || true
+          # The licence with the program (AGPL §4).
+          cp packaging/installer/packages/io.github.yumima.finterm.core/meta/license.txt "${APP_BUNDLE}/Contents/Resources/LICENSE.txt"
 
           echo "Bundle staged at: ${APP_BUNDLE}"
           echo "Pre-sign size: $(du -sh "${APP_BUNDLE}" | cut -f1)"
