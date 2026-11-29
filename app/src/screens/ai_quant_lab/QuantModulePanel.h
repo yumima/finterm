@@ -17,6 +17,11 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QPlainTextEdit;
+class QProgressBar;
+
 namespace finterm::screens {
 
 /// Dynamic panel for a single AI Quant Lab module.
@@ -83,9 +88,9 @@ class QuantModulePanel : public QWidget {
     QTableWidget* rd_task_table_ = nullptr; // rd_agent task monitor
 
     // RL Trading subtab — live progress UI
-    class QProgressBar* rl_progress_bar_ = nullptr;
+    QProgressBar* rl_progress_bar_ = nullptr;
     QLabel* rl_progress_stats_ = nullptr;
-    class QPlainTextEdit* rl_log_console_ = nullptr;
+    QPlainTextEdit* rl_log_console_ = nullptr;
     QPushButton* rl_train_button_ = nullptr;
 
     QHash<QString, QDoubleSpinBox*> double_inputs_;

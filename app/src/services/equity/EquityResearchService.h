@@ -15,6 +15,10 @@
 
 #include <functional>
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QTimer;
+
 namespace finterm::services::equity {
 
 /// QueryStore errors are plain strings; an info fetch the vendor REFUSED
@@ -375,7 +379,7 @@ class EquityResearchService : public QObject {
         bool sec = true;       // false: no EDGAR filings to watch — refresh instead
         QDateTime next_at;
         QString next_why;
-        class QTimer* timer = nullptr;
+        QTimer* timer = nullptr;
     };
     QHash<QString, EarningsWatch> earnings_watch_;
     /// Keys whose next fetch must skip the disk copy and tell the daemon `fresh`.

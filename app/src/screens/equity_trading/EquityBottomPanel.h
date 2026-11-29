@@ -12,6 +12,10 @@
 #include <QVector>
 #include <QWidget>
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QPushButton;
+
 namespace finterm::screens::equity {
 
 class EquityBottomPanel : public QWidget {
@@ -61,7 +65,7 @@ class EquityBottomPanel : public QWidget {
     QLabel* holdings_pnl_label_ = nullptr;
     QLabel* holdings_pnl_pct_label_ = nullptr;
     QLabel* holdings_count_label_ = nullptr;
-    class QPushButton* holdings_import_btn_ = nullptr;
+    QPushButton* holdings_import_btn_ = nullptr;
     QVector<trading::BrokerHolding> last_holdings_;
     QTableWidget* orders_table_ = nullptr;
     QTableWidget* calendar_table_ = nullptr;

@@ -8,6 +8,7 @@
 
 #include <QDate>
 #include <QHBoxLayout>
+#include <QJsonArray>
 #include <QJsonObject>
 
 #include <algorithm>

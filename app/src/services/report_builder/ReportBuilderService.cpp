@@ -8,6 +8,7 @@
 #include "core/logging/Logger.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>

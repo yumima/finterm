@@ -3,6 +3,7 @@
 #include "core/symbol/SymbolRef.h"
 
 #include <QObject>
+#include <QPoint>
 
 #include <functional>
 

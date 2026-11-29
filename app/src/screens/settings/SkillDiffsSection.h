@@ -22,6 +22,10 @@
 #include <QTableWidget>
 #include <QWidget>
 
+// Global: an elaborated `class QProcess*` inside the namespace below would
+// declare finterm::screens::QProcess wherever Qt's hadn't been seen yet.
+class QProcess;
+
 namespace finterm::screens {
 
 class SkillDiffsSection : public QWidget {
@@ -46,8 +50,8 @@ class SkillDiffsSection : public QWidget {
     QTableWidget* table_ = nullptr;
     QLabel* status_lbl_ = nullptr;
     QLabel* hint_lbl_ = nullptr;
-    QJsonObject last_report_;             // raw output of vendor_skills_diff.py
-    class QProcess* diff_proc_ = nullptr; // null when no diff is running
+    QJsonObject last_report_;       // raw output of vendor_skills_diff.py
+    QProcess* diff_proc_ = nullptr; // null when no diff is running
 
     void build_ui();
     void load_upstream_path();

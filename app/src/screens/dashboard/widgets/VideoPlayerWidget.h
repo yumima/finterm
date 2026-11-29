@@ -38,6 +38,11 @@ class QMenu;
 #    include <QtWebEngineWidgets/QWebEngineView>
 #endif
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QProcess;
+class QTimer;
+
 namespace finterm::services::video {
 class LiveHlsProxy;
 }
@@ -312,9 +317,9 @@ class VideoPlayerWidget : public BaseWidget {
     /// paused" from "nothing is happening and nobody noticed".
     void set_playback_intent(bool want_playing);
 
-    class QTimer* stall_timer_ = nullptr;
+    QTimer* stall_timer_ = nullptr;
     /// Fires while want_playing_ to confirm pictures are still arriving.
-    class QTimer* watchdog_ = nullptr;
+    QTimer* watchdog_ = nullptr;
     int reconnect_attempts_ = 0;
     /// Give up: stop the player, say so, and leave PLAY as the way back.
     void give_up_on_stream(const QString& why);
@@ -399,7 +404,7 @@ class VideoPlayerWidget : public BaseWidget {
     /// slack, not a target, and exists so a hang cannot disable rotation.
     static constexpr int kSessionResolveTimeoutMs = 8000;
     /// The in-flight session-refresh resolve, if any. One at a time.
-    class QProcess* session_refresh_proc_ = nullptr;
+    QProcess* session_refresh_proc_ = nullptr;
     void set_loading(bool loading);
 
     void load_channels();                                    // pull from SettingsRepository (+ seed defaults)

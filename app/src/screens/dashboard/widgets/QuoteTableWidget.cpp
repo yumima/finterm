@@ -7,6 +7,7 @@
 #include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"
 
+#include <QEvent>
 #include <QHeaderView>
 #include <QTableWidgetItem>
 

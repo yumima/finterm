@@ -65,6 +65,10 @@ class QTabWidget;
 class QVBoxLayout;
 QT_FORWARD_DECLARE_CLASS(QChartView)
 
+// Qt classes at global scope: `class QX*` written inside the namespace
+// would declare a different, namespaced QX where Qt's isn't yet seen.
+class QTimer;
+
 namespace finterm::screens {
 class DashboardCanvas;
 }
@@ -379,7 +383,7 @@ class IpoWatchView : public QWidget {
     /// would fire one ~40-request read per row — thousands of SEC requests,
     /// and every Python slot in the app occupied for minutes, for companies
     /// nobody stopped on.
-    class QTimer* dossier_debounce_ = nullptr;
+    QTimer* dossier_debounce_ = nullptr;
     QString dossier_pending_id_;
 
     // Lazy fetchers fired from render_detail when their tab data is missing.

@@ -7,6 +7,7 @@
 #include "screens/economics/panels/EconPanelBase.h"
 
 #include <QComboBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QStackedWidget>
 
