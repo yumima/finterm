@@ -44,34 +44,46 @@ jobs:
           sudo apt-get install -y \
             clang-18 clang-tidy-18 \
             cmake ninja-build \
-            qt6-base-dev qt6-base-private-dev \
-            qt6-tools-dev qt6-tools-dev-tools \
-            qt6-charts-dev \
-            qt6-multimedia-dev libqt6multimediawidgets6 \
-            libqt6svg6-dev \
-            `# Sql, Concurrent and PrintSupport come with qt6-base-dev` \
-            libqt6websockets6-dev \
-            libgl1-mesa-dev
+            libgl1-mesa-dev libglu1-mesa-dev libegl-dev libxkbcommon-dev libssl-dev
           sudo update-alternatives --install /usr/bin/clang clang /usr/bin/clang-18 100
           sudo update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-18 100
           sudo update-alternatives --install /usr/bin/clang-tidy clang-tidy /usr/bin/clang-tidy-18 100
 
+      # The project needs Qt >= 6.8; ubuntu-24.04's packages are 6.4. The
+      # same Qt as release.yml's Linux build.
+      - name: Install Qt 6.8.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: linux_gcc_64
+          modules: "qtcharts qtwebsockets qtmultimedia"
+          cache: true
+          cache-key-prefix: qt-linux-x64-lint
+
+      # One compile command per .cpp (no unity batches, no precompiled
+      # header), and the generated moc/uic code clang-tidy includes.
       - name: Configure (generate compile_commands.json)
         working-directory: app
         run: |
           cmake -B build \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_PREFIX_PATH="${QT_ROOT_DIR}" \
             -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DFINTERM_UNITY_BUILD=OFF \
+            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
             -DFINTERM_BUILD_INSTALLER=OFF \
             -DDEPLOY_QT=OFF
+          cmake --build build --target finterm_autogen
 
+      # Fails on errors only (.clang-tidy: WarningsAsErrors is empty);
+      # warnings are printed for review.
       - name: Run clang-tidy
         working-directory: app
         run: |
           find src -name "*.cpp" | grep -v "/moc_" | grep -v "/qrc_" | sort | \
-            xargs clang-tidy \
+            xargs -P "$(nproc)" -n 4 clang-tidy \
               --config-file=.clang-tidy \
               -p build \
               --extra-arg=-std=c++20 \
