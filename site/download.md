@@ -1,6 +1,6 @@
 ---
 title: Download
-description: finterm installers for Linux (x86-64), Windows 10/11 (x64) and macOS 13+ (Apple Silicon).
+description: finterm installers for Linux (x86-64), Windows 10/11 (x64) and macOS 13+ (Apple Silicon or Intel).
 permalink: /download/
 ---
 {% assign r = site.data.release %}
@@ -25,7 +25,7 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 1. Run the installer. At SmartScreen: **More info → Run anyway**. No administrator rights; installs per user to `%LOCALAPPDATA%\Programs\finterm`, with Start Menu and Desktop shortcuts.
 2. Start **finterm** from the Start Menu.
 
-**macOS 13+ (Apple Silicon)**
+**macOS 13+ (Apple Silicon or Intel)**
 
 1. Open the disk image and start **finterm** from it. First launch: **right-click → Open → Open**, or System Settings → Privacy & Security → **Open Anyway** (macOS 15+).
 2. **Install** copies it to Applications, keeps it in the Dock and ejects the disk image.

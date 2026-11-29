@@ -1678,6 +1678,16 @@ endif()
 set_target_properties(test_pin_policy PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME pin_policy COMMAND test_pin_policy)
 
+# ── HOST CPU: downloads follow the hardware, not an emulated process ─────────
+add_executable(test_host_cpu
+    core/test_host_cpu.cpp
+    ../src/core/util/HostCpu.cpp
+)
+target_include_directories(test_host_cpu PRIVATE ../src)
+target_link_libraries(test_host_cpu PRIVATE Qt6::Core Qt6::Test)
+set_target_properties(test_host_cpu PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME host_cpu COMMAND test_host_cpu)
+
 # ── DATA FAILURE: what a failed load tells the user ─────────────────────────
 add_executable(test_data_failure
     core/test_data_failure.cpp

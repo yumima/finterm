@@ -2,6 +2,7 @@
 
 #include "core/config/BuildInfo.h"
 #include "core/logging/Logger.h"
+#include "core/util/HostCpu.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -93,8 +94,9 @@ QWidget* UpdateService::dialog_parent() {
 // ── Platform / arch detection ───────────────────────────────────────────────
 
 QString UpdateService::current_platform_key() {
-    const QString arch = QSysInfo::currentCpuArchitecture();
-    // QSysInfo returns "x86_64", "i386", "arm64", "arm" etc.
+    // The computer's processor (an app run under Rosetta is still offered
+    // the Apple Silicon download): "x86_64", "arm64", "i386", ...
+    const QString arch = util::host_cpu_architecture();
     const bool is_arm64 = arch.contains(QLatin1String("arm64")) || arch.contains(QLatin1String("aarch64"));
     const bool is_x64 = arch.contains(QLatin1String("x86_64")) || arch.contains(QLatin1String("x64"));
 

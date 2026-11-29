@@ -624,6 +624,7 @@ set(CORE_SOURCES
     src/core/components/PopularityTracker.cpp
     src/core/crash/CrashHandler.cpp
     src/core/util/AppLifecycle.cpp
+    src/core/util/HostCpu.cpp
     src/core/util/SecureRandom.cpp
 )
 
@@ -2206,7 +2207,7 @@ target_precompile_headers(finterm PRIVATE
     <span>
 )
 
-# ── OpenSSL — needed for Google Sheets JWT signing ────────────────────────────
+# ── OpenSSL — Qt's TLS backend on Windows and Linux ────────────────────────────
 # OPENSSL_ROOT_DIR can be set via:
 #   - cmake -DOPENSSL_ROOT_DIR=<path>          (CI: passed from workflow)
 #   - environment variable OPENSSL_ROOT_DIR    (CI: set by setup-openssl action)
@@ -2224,11 +2225,21 @@ if(OPENSSL_ROOT_DIR)
     message(STATUS "OPENSSL_ROOT_DIR: ${OPENSSL_ROOT_DIR}")
 endif()
 
-find_package(OpenSSL REQUIRED)
-message(STATUS "OpenSSL found: ${OPENSSL_VERSION} — include: ${OPENSSL_INCLUDE_DIR}")
+# No finterm code calls OpenSSL (its one user, the Sheets JWT signer, is
+# gone). Windows and Linux keep it for Qt's TLS backend, which loads the
+# libraries shipped beside finterm. macOS doesn't link it: Qt's TLS there is
+# Apple's, and the only OpenSSL a Mac build finds is Homebrew's, which is
+# built for one processor — it kept the app from being universal.
+if(APPLE)
+    set(FINTERM_OPENSSL_LIBS "")
+else()
+    find_package(OpenSSL REQUIRED)
+    message(STATUS "OpenSSL found: ${OPENSSL_VERSION} — include: ${OPENSSL_INCLUDE_DIR}")
+    set(FINTERM_OPENSSL_LIBS OpenSSL::SSL OpenSSL::Crypto)
+    target_include_directories(finterm PRIVATE "${OPENSSL_INCLUDE_DIR}")
+endif()
 
 target_include_directories(finterm PRIVATE
-    "${OPENSSL_INCLUDE_DIR}"
     "${md4c_SOURCE_DIR}/src"
 )
 # WebEngineWidgets: try find_package first; fall back to direct lib probe
@@ -2279,8 +2290,7 @@ target_link_libraries(finterm PRIVATE
     md4c-html
     SingleApplication::SingleApplication
     qtadvanceddocking-qt6
-    OpenSSL::SSL
-    OpenSSL::Crypto
+    ${FINTERM_OPENSSL_LIBS}
 )
 
 # macOS: link Security.framework + CoreFoundation for SecItem API in SecureStorage

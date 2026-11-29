@@ -1039,10 +1039,10 @@ jobs:
           retention-days: 30
 
 # ═════════════════════════════════════════════════════════════════════════════
-# JOB 3 — macOS arm64 Installer (DMG via QtIFW or hdiutil fallback)
+# JOB 3 — macOS Installer, universal: Apple Silicon + Intel (DMG via hdiutil)
 # ═════════════════════════════════════════════════════════════════════════════
   build-macos:
-    name: macOS arm64 Installer
+    name: macOS Installer (universal)
     runs-on: macos-15
 
     steps:
@@ -1055,7 +1055,7 @@ jobs:
       - name: Set up ccache
         uses: hendrikmuhs/ccache-action@v1
         with:
-          key: macos-arm64-release-${{ env.QT_VERSION }}
+          key: macos-universal-release-${{ env.QT_VERSION }}
           max-size: 500M
 
       - name: Install build tools
@@ -1069,10 +1069,7 @@ jobs:
           arch: clang_64
           modules: ${{ env.QT_MODULES }}
           cache: true
-          cache-key-prefix: qt-macos-arm64-release
-
-      - name: Install Python 3.12
-        run: brew install python@3.12 || brew upgrade python@3.12 || true
+          cache-key-prefix: qt-macos-universal-release
 
       # ── Icon ──────────────────────────────────────────────────────────────
       - name: Generate .icns icon
@@ -1117,7 +1114,7 @@ jobs:
             -DCMAKE_PREFIX_PATH="${QT_ROOT_DIR}" \
             -DFINTERM_QT_STRICT=ON \
             -DFINTERM_RELEASE_BUILD=ON \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -1142,11 +1139,11 @@ jobs:
           echo "Binary: $BINARY ($(du -sh "$BINARY" | cut -f1))"
           lipo -info "$BINARY"
 
-      # ── Stage .app bundle contents (Python + resources FIRST) ─────────────
-      # Order is critical: Python.framework and resources must be in the bundle
-      # BEFORE macdeployqt / codesign run. If we embed after signing, dyld on
-      # macOS 14+ kills the process with SIGKILL (Code Signature Invalid)
-      # because the added framework pages have no signature. See issue #139.
+      # ── Stage .app bundle contents (resources FIRST) ──────────────────────
+      # Order is critical: everything must be in the bundle BEFORE macdeployqt /
+      # codesign run. A file added after signing has no signature, and dyld on
+      # macOS 14+ kills the process with SIGKILL (Code Signature Invalid).
+      # See issue #139.
       - name: Stage .app bundle contents
         working-directory: app
         run: |
@@ -1186,166 +1183,8 @@ jobs:
           # PythonRunner::find_scripts_dir() searches paths relative to
           # applicationDirPath() (which is Contents/MacOS on macOS). Moving
           # scripts to Contents/Resources/ would break script discovery.
-          # codesign can handle files in MacOS/; what it CANNOT handle is a
-          # malformed framework (see the Python.framework block below).
-
-          # Embed Python framework (before codesign so it gets signed with the bundle).
-          # Root cause fixed here (issue #191): codesign --verify rejected the
-          # bundle with "embedded framework contains modified or invalid version"
-          # because `ditto` left the Versions/Current symlinks inside nested
-          # Tcl.framework / Tk.framework broken. We switch to rsync -a (which
-          # preserves symlinks as symlinks, unlike ditto under non-root) and
-          # then explicitly rebuild Versions/Current + the top-level convenience
-          # symlinks for Python.framework AND every nested framework inside it.
-          # Version pinned to match the Python runtime the C++ app is built
-          # and tested against. setup-python@v6 already provisions 3.12 into
-          # ${pythonLocation} and `brew install python@3.12` pours a clean
-          # single-version framework under $(brew --prefix python@3.12).
-          # Must be kept in sync with the PythonRunner/PythonSetupManager
-          # expectations in src/python/.
-          PY_VER_KEEP="3.12"
-
-          # Prefer the Homebrew-installed framework: on a fresh pour it holds
-          # exactly Versions/${PY_VER_KEEP} + Current, avoiding the multi-
-          # version mess that /Library/Frameworks/Python.framework carries on
-          # the macos-15-arm64 runner image (3.11/3.12/3.13/3.14 side-by-side).
-          # The extra-version pruning below is still done as a safety net.
-          PY_FRAMEWORK=""
-          for candidate in \
-            "$(brew --prefix python@3.12 2>/dev/null)/Frameworks/Python.framework" \
-            "/Library/Frameworks/Python.framework" \
-            "$(brew --prefix python3 2>/dev/null)/Frameworks/Python.framework"; do
-            [ -d "${candidate}/Versions" ] && { PY_FRAMEWORK="${candidate}"; break; }
-          done
-
-          BUNDLE_FRAMEWORKS="${APP_BUNDLE}/Contents/Frameworks"
-          mkdir -p "${BUNDLE_FRAMEWORKS}"
-
-          if [ -z "${PY_FRAMEWORK}" ]; then
-            echo "::warning::Python.framework not found — skipping embed step"
-          else
-            echo "Embedding Python.framework from: ${PY_FRAMEWORK}"
-            PYFW="${BUNDLE_FRAMEWORKS}/Python.framework"
-            rm -rf "${PYFW}"
-
-            # rsync -a == -rlptgoD; -l preserves symlinks as symlinks. The
-            # trailing slash on the source copies contents into the target
-            # directory. --safe-links would skip symlinks that point outside
-            # the source tree, which we want (dangling nested symlinks are
-            # cleaned separately below).
-            rsync -a "${PY_FRAMEWORK}/" "${PYFW}/"
-
-            # Strip every Python version except the one we ship. The
-            # macos-15-arm64 runner image preinstalls
-            # /Library/Frameworks/Python.framework with 3.11, 3.12, 3.13 and
-            # 3.14 side-by-side. Leaving more than one version inside the
-            # bundled framework trips `codesign --verify --strict` with
-            # "embedded framework contains modified or invalid version" —
-            # Apple's framework format expects exactly one active version
-            # plus Versions/Current. This must run BEFORE
-            # fix_framework_symlinks, otherwise Current could point at a
-            # version we are about to delete.
-            if [ ! -d "${PYFW}/Versions/${PY_VER_KEEP}" ]; then
-              echo "::error::Expected Python ${PY_VER_KEEP} under ${PYFW}/Versions/, found:"
-              ls -la "${PYFW}/Versions/" || true
-              exit 1
-            fi
-            for v in "${PYFW}/Versions/"*; do
-              name="$(basename "$v")"
-              [ "$name" = "Current" ] && continue
-              [ "$name" = "${PY_VER_KEEP}" ] && continue
-              [ -d "$v" ] || continue
-              echo "Pruning extra Python version from bundle: ${name}"
-              rm -rf "$v"
-            done
-            PY_VER="${PY_VER_KEEP}"
-            echo "Python framework version (kept): ${PY_VER}"
-
-            # Helper: rebuild the framework symlink layer for a framework dir.
-            # $1 = path to .framework; $2 = concrete version string inside
-            # Versions/. Rebuilds Versions/Current and the top-level name /
-            # Resources / Headers symlinks. Uses relative targets so the
-            # framework is relocatable.
-            fix_framework_symlinks() {
-              local fw="$1" ver="$2"
-              local fw_name
-              fw_name="$(basename "$fw" .framework)"
-              [ -d "${fw}/Versions/${ver}" ] || { echo "skip ${fw}: Versions/${ver} missing"; return 0; }
-              ( cd "${fw}/Versions" && rm -f Current && ln -s "${ver}" Current )
-              for link in "${fw_name}" Resources Headers; do
-                local target="Versions/Current/${link}"
-                if [ -e "${fw}/${target}" ] || [ -L "${fw}/${target}" ]; then
-                  ( cd "${fw}" && rm -f "${link}" && ln -s "${target}" "${link}" )
-                fi
-              done
-            }
-
-            # Fix Python.framework itself
-            fix_framework_symlinks "${PYFW}" "${PY_VER}"
-
-            # Fix any nested frameworks inside Python (Tcl, Tk, and anything
-            # else Homebrew ships). Codesign walks into these, and a broken
-            # symlink layer here is what produced the "modified or invalid
-            # version" error on the runner.
-            NESTED_ROOT="${PYFW}/Versions/${PY_VER}/Frameworks"
-            if [ -d "${NESTED_ROOT}" ]; then
-              for nested_fw in "${NESTED_ROOT}"/*.framework; do
-                [ -d "${nested_fw}" ] || continue
-                nested_ver=""
-                if [ -d "${nested_fw}/Versions" ]; then
-                  for v in "${nested_fw}/Versions/"*; do
-                    name="$(basename "$v")"
-                    [ "$name" = "Current" ] && continue
-                    [ -d "$v" ] || continue
-                    nested_ver="$name"
-                    break
-                  done
-                fi
-                [ -n "${nested_ver}" ] || { echo "skip ${nested_fw}: no version dir"; continue; }
-                fix_framework_symlinks "${nested_fw}" "${nested_ver}"
-              done
-            fi
-
-            # Strip dev-only files that shouldn't ship AND confuse codesign:
-            #   - .pyc / .pyo caches (regenerated at runtime, stale hashes fail seal)
-            #   - __pycache__ directories
-            # Run AFTER the symlink fix — otherwise find could race the rebuild.
-            find "${PYFW}" -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
-            find "${PYFW}" -name "*.pyc" -delete 2>/dev/null || true
-            find "${PYFW}" -name "*.pyo" -delete 2>/dev/null || true
-
-            # Remove dangling symlinks (e.g. Homebrew's PrivateHeaders often
-            # points to missing targets). `-exec test -e` resolves through
-            # symlinks, so a broken link matches `! -exec test -e`.
-            find "${PYFW}" -type l ! -exec test -e {} \; -delete 2>/dev/null || true
-
-            # Strip quarantine and extended attributes from the framework.
-            # Leftover com.apple.quarantine or com.apple.provenance xattrs on
-            # individual pages invalidate the ad-hoc signature when the DMG
-            # is copied to /Applications on macOS 14+ Apple Silicon — this is
-            # the root cause behind the SIGKILL "Code Signature Invalid"
-            # reports in issues #139, #173, #191.
-            xattr -cr "${PYFW}" 2>/dev/null || true
-
-            # Convenience symlink the C++ runtime uses to invoke the embedded
-            # python binary. Kept from the original block.
-            ln -sf "../Frameworks/Python.framework/Versions/${PY_VER}/bin/python${PY_VER}" \
-                   "${APP_BUNDLE}/Contents/MacOS/python3" 2>/dev/null || true
-            echo "Python ${PY_VER} embedded"
-
-            # Sanity-check every framework that codesign will walk into.
-            # Fail fast with a clear error here rather than blowing up 30
-            # seconds later inside `codesign --verify`.
-            for check_fw in "${PYFW}" "${NESTED_ROOT}"/*.framework; do
-              [ -d "${check_fw}" ] || continue
-              if [ ! -L "${check_fw}/Versions/Current" ]; then
-                echo "::error::${check_fw}/Versions/Current is not a symlink — codesign will reject"
-                ls -la "${check_fw}/Versions/" || true
-                exit 1
-              fi
-            done
-            echo "Python.framework structure OK"
-          fi
+          # (No Python is bundled: the app's own Python is downloaded at first
+          # start for the Mac's processor — see PythonSetupManager.)
 
           # Resources (icons, requirements-*.txt) go in Contents/Resources/ —
           # macOS convention for non-code assets, read via QStandardPaths.
@@ -1364,7 +1203,7 @@ jobs:
 
       # ── Run macdeployqt on the fully staged bundle ────────────────────────
       # macdeployqt copies Qt frameworks, fixes rpaths, and signs everything
-      # it touches. It must run AFTER Python.framework + resources are in place
+      # it touches. It must run AFTER the resources are in place
       # so those get correct rpath treatment.
       - name: Run macdeployqt
         working-directory: app
@@ -1445,9 +1284,9 @@ jobs:
       # on Apple Silicon this is what prevents dyld from killing the process
       # with SIGKILL Code Signature Invalid at launch.
       #
-      # Until Apple Developer ID cert + notarization is added (Tier 2),
-      # users will still see "unidentified developer" on first launch and
-      # must right-click → Open (or `xattr -d com.apple.quarantine`).
+      # finterm is free and not notarized (that needs a paid Apple Developer
+      # ID), so the first start asks the user to allow it once: System
+      # Settings → Privacy & Security → Open Anyway.
       - name: Deep ad-hoc codesign bundle
         working-directory: app
         run: |
@@ -1467,9 +1306,9 @@ jobs:
           echo "Removing existing signatures (leaves first)..."
           # Strip signatures from every Mach-O in the bundle. Must be done
           # leaf-to-root so nested frameworks are unsigned before we re-sign
-          # their parents. NOTE: site-packages .so files inside Python.framework
-          # ship as 0644 (not exec), so -perm +111 misses them — explicitly
-          # catch *.so via the filename predicate. Same for *.dylib nested in
+          # their parents. NOTE: a .so can ship as 0644 (not exec), so
+          # -perm +111 misses it — explicitly catch *.so via the filename
+          # predicate. Same for *.dylib nested in
           # frameworks. The `file ... Mach-O` check still gates actual action
           # so text files accidentally named .so (none today, but belt and
           # suspenders) won't trigger spurious codesign calls.
@@ -1500,6 +1339,39 @@ jobs:
 
           echo "Signature OK:"
           codesign --display --verbose=2 "${APP_BUNDLE}" 2>&1 | head -20
+
+      # ── Every Mac: each piece of code in the bundle for both processors ───
+      # One download runs natively on Apple Silicon and on Intel (Core i3–i9,
+      # any x86-64 Mac): macOS picks the matching half of each file. A single
+      # file built for one processor (a Homebrew library, say) would stop the
+      # app on the other one with "not supported on this Mac" — so none ships,
+      # and none may need a newer macOS than the app's minimum (13.0).
+      - name: Check every binary is universal and runs on macOS 13
+        working-directory: app
+        run: |
+          set -euo pipefail
+          APP_BUNDLE="build/${{ env.APP_NAME }}.app"
+          BAD=0; N=0
+          while IFS= read -r -d '' f; do
+            file -b "$f" | grep -q '^Mach-O' || continue
+            N=$((N + 1))
+            archs="$(lipo -archs "$f" 2>/dev/null || true)"
+            case " ${archs} " in
+              *" arm64 "*" x86_64 "*|*" x86_64 "*" arm64 "*) ;;
+              *) echo "::error::not universal (${archs:-unreadable}): ${f#${APP_BUNDLE}/}"; BAD=1; continue ;;
+            esac
+            for a in arm64 x86_64; do
+              # awk reads to the end: an early exit would kill otool with
+              # SIGPIPE, and pipefail would end the step without a word.
+              minos="$(otool -arch "$a" -l "$f" | awk '!m && /LC_BUILD_VERSION/{b=1} !m && b && /minos/{m=$2} !m && /LC_VERSION_MIN_MACOSX/{v=1} !m && v && /version/{m=$2} END{print m}')"
+              if [ -n "${minos}" ] && [ "$(printf '%s\n13.0\n' "${minos}" | sort -V | tail -1)" != "13.0" ]; then
+                echo "::error::${a} needs macOS ${minos} (the app supports 13.0): ${f#${APP_BUNDLE}/}"; BAD=1
+              fi
+            done
+          done < <(find "${APP_BUNDLE}" -type f -print0)
+          echo "${N} Mach-O files checked"
+          [ "${N}" -gt 0 ] || { echo "::error::no Mach-O files found in the bundle"; exit 1; }
+          [ "${BAD}" -eq 0 ]
 
       # Dictation: macOS ends an app that opens the microphone without saying
       # why, and Qt answers "denied" when its permission plugin is not linked.
@@ -1534,10 +1406,10 @@ jobs:
         run: |
           set -euo pipefail
           # Parse project() VERSION so the DMG filename matches the regex in
-          # update-manifest: finterm-<version>-macos-arm64-setup.dmg
+          # update-manifest: finterm-<version>-macos-universal-setup.dmg
           VERSION=$(grep -Eo 'project\(finterm VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | awk '{print $3}')
           [ -n "${VERSION}" ] || { echo "::error::Could not parse VERSION from CMakeLists.txt"; exit 1; }
-          DMG_NAME="finterm-${VERSION}-macos-arm64-setup.dmg"
+          DMG_NAME="finterm-${VERSION}-macos-universal-setup.dmg"
           echo "DMG target: ${DMG_NAME}"
 
           STAGING="$(mktemp -d)/dmg_staging"
@@ -1562,7 +1434,7 @@ jobs:
         working-directory: app
         run: |
           set -uo pipefail
-          DMG="$(ls build/finterm-*-macos-arm64-setup.dmg | head -1)"
+          DMG="$(ls build/finterm-*-macos-universal-setup.dmg | head -1)"
           MNT="${RUNNER_TEMP}/finterm-dmg"
           DEST="${RUNNER_TEMP}/finterm-install"
           REPORT="${RUNNER_TEMP}/selftest.json"
@@ -1594,7 +1466,7 @@ jobs:
           set -euo pipefail
           # A copy: the helper deletes the disk image it consumes, and this one
           # is the release asset uploaded below.
-          cp "$(ls build/finterm-*-macos-arm64-setup.dmg | head -1)" "${RUNNER_TEMP}/update-test.dmg"
+          cp "$(ls build/finterm-*-macos-universal-setup.dmg | head -1)" "${RUNNER_TEMP}/update-test.dmg"
           DMG="${RUNNER_TEMP}/update-test.dmg"
           DEST="${RUNNER_TEMP}/finterm-update-test"
           STATUS="${RUNNER_TEMP}/update-status.json"
@@ -1615,7 +1487,7 @@ jobs:
           cat "${STATUS}"
           grep -q '"ok":true' "${STATUS}" || { echo "::error::macapp rollback failed"; exit 1; }
           [ -e "${DEST}/finterm.app/Contents/MacOS/marker-old" ] || { echo "::error::rollback did not restore"; exit 1; }
-          ls build/finterm-*-macos-arm64-setup.dmg >/dev/null || { echo "::error::the release DMG is gone"; exit 1; }
+          ls build/finterm-*-macos-universal-setup.dmg >/dev/null || { echo "::error::the release DMG is gone"; exit 1; }
           echo "in-place update + rollback OK"
 
       # ── The app installs itself from the disk image ───────────────────────
@@ -1628,7 +1500,7 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          DMG="$(ls build/finterm-*-macos-arm64-setup.dmg | head -1)"
+          DMG="$(ls build/finterm-*-macos-universal-setup.dmg | head -1)"
           MNT="${RUNNER_TEMP}/finterm-install-dmg"; mkdir -p "${MNT}"
           hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}"
           trap 'hdiutil detach "${MNT}" -quiet || true' EXIT
@@ -1673,9 +1545,60 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: finterm-macOS-arm64-installer
-          path: app/build/finterm-*-macos-arm64-setup.dmg
+          name: finterm-macOS-universal-installer
+          path: app/build/finterm-*-macos-universal-setup.dmg
           retention-days: 30
+
+# ═════════════════════════════════════════════════════════════════════════════
+# JOB 3b — The same macOS download on an Intel Mac
+# ═════════════════════════════════════════════════════════════════════════════
+# What an Intel Mac user (Core i3–i9) does with the universal disk image:
+# install from it, start the installed app, and get data. The Python it then
+# downloads must be Intel's, run natively.
+  test-macos-intel:
+    name: macOS Intel — install and self-test
+    needs: build-macos
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - name: Download the macOS installer
+        uses: actions/download-artifact@v4
+        with:
+          name: finterm-macOS-universal-installer
+          path: dmg
+
+      - name: Install from the disk image, then self-test the installed app
+        timeout-minutes: 60
+        run: |
+          set -uo pipefail
+          [ "$(uname -m)" = x86_64 ] || { echo "::error::not an Intel runner: $(uname -m)"; exit 1; }
+          DMG="$(ls dmg/finterm-*-macos-universal-setup.dmg | head -1)"
+          MNT="${RUNNER_TEMP}/finterm-dmg"; mkdir -p "${MNT}"
+          hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}" || exit 1
+          FROM="${MNT}/finterm.app/Contents/MacOS/finterm"
+          lipo -archs "${FROM}"
+          OUT="$(QT_QPA_PLATFORM=offscreen "${FROM}" --install --no-favourite)"; echo "${OUT}"
+          hdiutil detach "${MNT}" -quiet || true
+          echo "${OUT}" | jq -e '.ok == true' >/dev/null || { echo "::error::install failed"; exit 1; }
+          APP="$(echo "${OUT}" | jq -r .installed)"
+          codesign --verify --deep --strict "${APP}" || { echo "::error::the installed app fails codesign"; exit 1; }
+          REPORT="${RUNNER_TEMP}/selftest.json"
+          CODE=0
+          "${APP}/Contents/MacOS/finterm" --profile selftest --selftest "${REPORT}" || CODE=$?
+          echo "exit code: ${CODE}"
+          cat "${REPORT}" 2>/dev/null || echo "(no report written)"
+          if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
+            find "${HOME}/Library/Application Support/finterm" -name 'finterm.log' 2>/dev/null \
+              | while read -r f; do echo "--- $f"; tail -n 150 "$f"; done
+            echo "::error::the app failed its self-test on Intel: $(jq -r '.stage + ": " + .detail' "${REPORT}" 2>/dev/null || echo "no report")"
+            exit 1
+          fi
+          # The Python it set up is Intel's (native), not Apple Silicon's.
+          PY="$(find "${HOME}/Library/Application Support/finterm" -path '*venv-numpy2/bin/python3' | head -1)"
+          [ -n "${PY}" ] || { echo "::error::no venv-numpy2 python"; exit 1; }
+          file -L "${PY}"
+          file -L "${PY}" | grep -q x86_64 || { echo "::error::the Python set up is not Intel's"; exit 1; }
+          echo "Intel install + self-test OK"
 
 # ═════════════════════════════════════════════════════════════════════════════
 # JOB 4 — Create GitHub Release and attach all installers
@@ -1683,7 +1606,7 @@ jobs:
 # ═════════════════════════════════════════════════════════════════════════════
   release:
     name: Create GitHub Release
-    needs: [tests, build-windows, build-linux, build-macos]
+    needs: [tests, build-windows, build-linux, build-macos, test-macos-intel]
     runs-on: ubuntu-latest
     if: >-
       !cancelled() &&
@@ -1691,6 +1614,7 @@ jobs:
       needs.build-windows.result == 'success' &&
       needs.build-linux.result == 'success' &&
       needs.build-macos.result == 'success' &&
+      needs.test-macos-intel.result == 'success' &&
       startsWith(github.ref, 'refs/tags/')
     permissions:
       contents: write
@@ -1717,7 +1641,7 @@ jobs:
       - name: Download macOS installer
         uses: actions/download-artifact@v4
         with:
-          name: finterm-macOS-arm64-installer
+          name: finterm-macOS-universal-installer
           path: dist/macos
 
       - name: List release assets
@@ -1757,7 +1681,7 @@ jobs:
             |----------|------|-------|
             | **Windows x64** | `finterm-*-setup.exe` | Run the installer → `finterm.exe` |
             | **Linux x64** | `finterm-*-linux-x64-setup.run` | `chmod +x` and run it, then **Install** (to `~/Applications`, with a menu entry) |
-            | **macOS Apple Silicon** | `finterm-*.dmg` | Open it, start finterm, then **Install** (to Applications, with a Dock tile) |
+            | **macOS** (Apple Silicon and Intel) | `finterm-*.dmg` | Open it, start finterm, then **Install** (to Applications, with a Dock tile) |
 
             These builds are free and **not code-signed by a paid certificate**, so the
             first launch needs one extra click:
@@ -1776,7 +1700,7 @@ jobs:
             ### Requirements
             - Windows 10/11 x64
             - Ubuntu 22.04+ / Debian 12+ / Fedora 38+ (x86-64)
-            - macOS 13+ (Apple Silicon)
+            - macOS 13+ (Apple Silicon or Intel)
 
             See the [README](https://github.com/yumima/finterm#install) for details.
           files: |
@@ -1922,7 +1846,7 @@ jobs:
           |---|---|---|
           | **Linux** x86-64 | [AppImage (.run)](${LIN_URL}) | \`chmod +x finterm-*.run && ./finterm-*.run\`, then **Install** |
           | **Windows** 10/11 x64 | [Installer (.exe)](${WIN_URL}) | Run it. At SmartScreen: **More info → Run anyway** |
-          | **macOS** 13+ Apple Silicon | [Disk image (.dmg)](${MAC_URL}) | Open it, **right-click finterm → Open → Open**, then **Install** |
+          | **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](${MAC_URL}) | Open it, **right-click finterm → Open → Open**, then **Install** |
 
           Current release: [${TAG}](${RELEASE_URL}) · [all releases](https://github.com/yumima/finterm/releases)
           ${END_MARKER}"
