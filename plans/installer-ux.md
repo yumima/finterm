@@ -134,9 +134,14 @@ uncapped `/code-review` before the release.
   NVIDIA's NCCL). Intel Mac: no torch, torchvision or stable-baselines3 in the
   numpy2 venv — with them it can't be resolved there at all (measured: Linux
   environments 10.8 GB → 7.9 GB, measured with a full --selftest).
-- Self-test import check: every top-level module of each lock, in its venv.
-- `uv cache prune` after a successful setup; a free-space check against the lock's total,
-  with the size shown.
+- Self-test import check: **as built**, a fixed list of the compiled libraries finterm
+  relies on, plus those a lock takes an older wheel of (`scripts/launch/import_check.py`).
+  A library the lock has but that didn't install fails it. (Every top-level module of
+  each lock would also import servers, notebooks and GUI toolkits, which have side
+  effects.)
+- `uv cache prune` after a successful setup. Free space checked first: 10 GB for a first
+  setup (3.5 + 5.5 + 1: the measured 2.7 / 5.2 GB and room), less for what is missing;
+  shown with the size ("about 8 GB, 10 GB free to start").
 - Setup starts by itself. One time estimate, measured in CI, shared by the screen and
   the docs.
 - With no venv: "setup needed", never PATH's Python.
@@ -146,7 +151,12 @@ uncapped `/code-review` before the release.
 - No License, Start Menu or Target pages. The wizard is Welcome → Installing → Finished
   ("Run finterm now" ticked). An update installs into the folder of the copy it removes.
   `TargetDir=` still works on the command line.
-- Removal through `executeDetached` and a poll, with "Removing finterm <old>…" on the page.
+- Removal: **as built**, a small window of its own says "Removing the installed finterm
+  from …" while it runs (a hidden PowerShell that closes once the removal's PowerShell
+  has exited). IFW scripts have no timer or event loop (`installer.execute` waits with
+  `waitForFinished`), so the wizard itself can't show progress. Under Constrained
+  Language mode (AppLocker/WDAC) .NET is blocked and there is no window: the wizard is
+  still for up to about a minute there.
 
 ### Phase 4: Linux and macOS assistant (18–22)
 - The dialog has Install (Update / Open) · Run Without Installing · Quit, plus the Dock or

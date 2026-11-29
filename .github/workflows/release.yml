@@ -1768,7 +1768,7 @@ jobs:
             - **Linux** — the AppImage mounts itself with FUSE (`fusermount3`, part of Ubuntu 22.04+);
               without it, it still runs, unpacking itself each start (Ubuntu: `sudo apt install fuse3`).
 
-            The first start sets up finterm's own Python and libraries (about 8 GB, 10–20 minutes, once).
+            The first start sets up finterm's own Python and libraries (about 8 GB, 10 GB free to start, 10–20 minutes, once).
 
             **Already installed?** Run the new download the same way: it offers to update
             the installed finterm and keeps your data (backed up first when its format

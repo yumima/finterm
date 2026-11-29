@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`58706887b`](https://github.com/yumima/finterm/commit/58706887b) Uninstall and OpenMP review fixes: the right venv's library, nothing half-removed
 - [`62f29d454`](https://github.com/yumima/finterm/commit/62f29d454) Docs: every Mac, the short Windows wizard, Open Anyway first, fuse3, 8 GB, uninstall in the app
 - [`e7be77930`](https://github.com/yumima/finterm/commit/e7be77930) Uninstall: in the app on Linux and macOS; the Python tools always go, the data when asked
 - [`42a458212`](https://github.com/yumima/finterm/commit/42a458212) macOS: xgboost and lightgbm load without Homebrew; locks checked on Windows
@@ -62,7 +63,7 @@ A newer download started the same way offers to **update** the installed one. Th
 
 **Then, on every system**
 
-1. **First start only: setup.** finterm downloads its own Python and libraries — about 8 GB of disk and 10–20 minutes, with internet. It starts by itself and shows its progress. It uses nothing installed on the computer and changes nothing outside its own folder.
+1. **First start only: setup.** finterm downloads its own Python and libraries — about 8 GB of disk (10 GB free to start) and 10–20 minutes, with internet. It starts by itself and shows its progress. It uses nothing installed on the computer and changes nothing outside its own folder.
 2. **Create a local account:** a username and a 4–6 digit PIN, which signs you in and unlocks the terminal. finterm then shows a **recovery key** once — keep it: it sets a new PIN if you forget yours. Both stay on your machine.
 3. **The dashboard opens with live data.** finterm starts its own data process in the background and restarts it if it stops; there is nothing else to launch.
 
@@ -71,7 +72,7 @@ Later starts skip setup and go straight to the PIN.
 | | Windows | macOS | Linux |
 |---|---|---|---|
 | Your data | `%LOCALAPPDATA%\finterm` | `~/Library/Application Support/finterm` | `~/.local/share/finterm` |
-| Uninstall | Settings → Apps → **finterm** | About → **Uninstall finterm…** | About → **Uninstall finterm…** |
+| Uninstall | Settings → Apps → **finterm** (installs before 4.2.2: `io.github.yumima.finterm`) | About → **Uninstall finterm…** | About → **Uninstall finterm…** |
 | Move to another computer | Settings → Storage & Data → **Export…** there, **Import…** here (or tick *Start with my data* when installing) | same | same |
 
 Uninstalling removes finterm, its launcher and the Python tools it downloaded, and asks whether to delete your data too — by default it stays. From a terminal: `finterm --uninstall` (Linux; macOS: `/Applications/finterm.app/Contents/MacOS/finterm --uninstall`), with `--remove-data` to delete the data as well. Dragging the macOS app to the Bin leaves its Python tools in the data folder. An export holds your accounts and everything in them, sign-in details included: keep it as private as the data folder. API keys and service passwords stay in the system keyring and are not part of it: enter them again on the new computer.

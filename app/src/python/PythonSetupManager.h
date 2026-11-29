@@ -169,11 +169,14 @@ class PythonSetupManager : public QObject {
     static constexpr const char* kSetupSizeText = "about 8 GB";
     static constexpr const char* kSetupTimeText = "10–20 minutes";
     /// The free space a setup run asks for: each missing environment, with
-    /// room to unpack, and a package update (a new PyTorch is ~1 GB).
+    /// room to unpack, and a package update (a new PyTorch is ~1 GB). A
+    /// first setup: 10 GB — what the setup screen and the docs say.
     static constexpr qint64 kGiB = 1024LL * 1024 * 1024;
-    static constexpr qint64 kNumpy1DiskNeeded = 4 * kGiB;
-    static constexpr qint64 kNumpy2DiskNeeded = 6 * kGiB;
-    static constexpr qint64 kSyncDiskNeeded = 2 * kGiB;
+    static constexpr qint64 kNumpy1DiskNeeded = 7 * kGiB / 2; // 2.7 GB measured
+    static constexpr qint64 kNumpy2DiskNeeded = 11 * kGiB / 2; // 5.2 GB measured
+    static constexpr qint64 kSyncDiskNeeded = 1 * kGiB;
+    /// What a first setup asks to have free (the three above), as said.
+    static constexpr const char* kSetupFreeText = "10 GB";
     /// The free-space check: empty when `need` bytes are free, else what to tell the user.
     QString disk_space_problem(qint64 need) const;
     /// Where package_spec(venv) is on disk; empty when it isn't there.

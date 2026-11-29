@@ -62,7 +62,7 @@ function stubs(o) {
                 return installs.some(d => ci(q, d + "/FintermMaintenanceTool.exe")) || folders.some(d => ci(q, d)) ||
                        stranded.some(d => ci(q, d + ".finterm-check/FintermMaintenanceTool.exe")) ||
                        /AppData\/Local\/finterm$/i.test(q) ||
-                       (!!o.runtimeThere && /AppData\/Local\/finterm\/[^/]+$/i.test(q));
+                       (!!o.runtimeThere && /AppData\/Local\/finterm\/.+$/i.test(q));
             },
             interrupt: () => { ++seen.interrupted; },
             execute: (p, a) => {
@@ -421,8 +421,13 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
     check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
     st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, runtimeInUse: true });
-    check("something runs from the data folder (the Python daemon): the Python tools stay",
-          !rmdir(st, "finterm/venv-numpy1"));
+    check("something runs from the data folder (the Python daemon): the Python tools stay, and the question says so",
+          !rmdir(st, "finterm/venv-numpy1") && /Python tools it downloaded stay/.test(st.questions[0] || ""));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false });
+    const del = st.commands.findIndex(c => /del \/f \/q/.test(c) && /packages_installed/.test(c));
+    const rm = st.commands.findIndex(c => /rmdir \/s \/q/.test(c) && /venv-numpy1/.test(c));
+    check("the venvs' ready markers go before the venvs (a removal stopped part-way reads as not set up)",
+          del >= 0 && rm > del && /with the Python tools it downloaded\./.test(st.questions[0] || ""));
 }
 
 console.log(failures + " failure(s)");

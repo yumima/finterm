@@ -118,11 +118,11 @@ void eject_disk_image_later(const QString& package) {
 #endif
 }
 
-/// Anything of finterm runs on its data: a profile's database lock, or (Linux)
-/// a process running from the data folder — the Python daemon and other
-/// children of an instance.
-bool data_in_use() {
-    return AppPaths::root_in_use(AppPaths::root());
+/// What runs on finterm's data, said: a profile's database lock, or a process
+/// running from the data folder — the Python daemon and other children of an
+/// instance (AppPaths::root_user). Empty when nothing does.
+QString data_user() {
+    return AppPaths::root_user(AppPaths::root());
 }
 
 QString ai_chat_engine_program() {
@@ -410,9 +410,11 @@ int handle_command_line() {
             r.ok = false;
             r.error += (r.error.isEmpty() ? QString() : QStringLiteral("; ")) + bad.join(QStringLiteral("; "));
         };
-        if (data_in_use()) {
+        if (const QString user = data_user(); !user.isEmpty()) {
             // (The in-app uninstall waited for its own window: --wait-for-pid.)
-            r.error = QStringLiteral("finterm is running — quit it (every window and profile), then uninstall again");
+            r.error = QStringLiteral("%1 still uses finterm's data — quit it (every finterm window and profile), "
+                                     "then uninstall again")
+                          .arg(user);
         } else {
             r = install::uninstall(install::current_env());
             // The rest only once the program is gone: an install left in place
@@ -435,6 +437,8 @@ int handle_command_line() {
                     r.done << data;
                     failed(data);
                     data_removed = ok;
+                } else if (remove_data) {
+                    r.error += QStringLiteral("; your data was not deleted (it goes once the Python tools have)");
                 }
             }
         }

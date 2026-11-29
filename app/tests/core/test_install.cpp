@@ -572,6 +572,10 @@ class TestInstall : public QObject {
         for (const char* d : {"venv-numpy1/lib", "python/bin", "uv", "uv-cache/archive-v0", "models", "runtime",
                                  "updates", "user/data", "market_data", "profiles/work/user"})
             make(QString::fromLatin1(d));
+        {
+            QFile sentinel(root.filePath(".setup_complete"));
+            QVERIFY(sentinel.open(QIODevice::WriteOnly));
+        }
         // A link (a development tree's environment): the link goes, never what it points at.
         QFile marker(elsewhere.filePath("keep"));
         QVERIFY(marker.open(QIODevice::WriteOnly));
@@ -586,6 +590,7 @@ class TestInstall : public QObject {
         for (const char* kept : {"user/data/x", "market_data/x", "profiles/work/user/x"})
             QVERIFY2(QFileInfo::exists(root.filePath(QString::fromLatin1(kept))), kept);
         QVERIFY(QFileInfo::exists(elsewhere.filePath("keep")));
+        QVERIFY(!QFileInfo::exists(root.filePath(".setup_complete")));
         QVERIFY(done.join(" ").contains("venv-numpy1"));
         // Nothing there: nothing done, and fine.
         QVERIFY(install::remove_runtime(root.path(), &ok).isEmpty() && ok);
