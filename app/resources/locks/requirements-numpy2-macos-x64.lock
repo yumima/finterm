@@ -1,0 +1,2064 @@
+# finterm lock: requirements-numpy2.txt sha256=fd5f2bf0ed05950c27f2238ca67bab6c5e5136db7f20e4c49fef169fcf38c6c5 platform=macos-x64
+--only-binary argon2-cffi-bindings
+--only-binary ckzg
+--only-binary cryptography
+--only-binary pymupdf
+--only-binary scs
+
+aenum==3.1.17
+    # via gs-quant
+agno==3.2.1
+    # via -r requirements-numpy2.txt
+agnoctl==0.2.1
+    # via agno
+aiodns==4.0.4
+    # via ccxt
+aiofiles==25.1.0
+    # via httpxthrottlecache
+aiohappyeyeballs==2.6.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   aiohttp
+aiohttp==3.13.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   ccxt
+    #   databento
+    #   langchain-community
+    #   litellm
+    #   mlflow
+aiosignal==1.4.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   aiohttp
+aiosqlite==0.22.1
+    # via prefect
+akshare==1.20.70
+    # via -r requirements-numpy2.txt
+alembic==1.20.1
+    # via
+    #   mlflow
+    #   prefect
+altair==6.3.0
+    # via streamlit
+annotated-doc==0.0.7
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anthropic==0.125.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   langchain-anthropic
+anyio==4.14.2
+    # via
+    #   anthropic
+    #   fastapi
+    #   google-genai
+    #   httpx
+    #   httpx2
+    #   jupyter-server
+    #   langsmith
+    #   mcp
+    #   mlflow-skinny
+    #   openai
+    #   prefect
+    #   sse-starlette
+    #   starlette
+    #   streamlit
+appnope==1.0.0
+    # via ipykernel
+apprise==1.13.1
+    # via prefect
+argon2-cffi==25.1.0
+    # via jupyter-server
+argon2-cffi-bindings==25.1.0
+    # via argon2-cffi
+arrow==1.4.0
+    # via isoduration
+asgi-lifespan==2.1.0
+    # via prefect
+asteval==1.0.10
+    # via lmfit
+asttokens==3.0.2
+    # via stack-data
+async-lru==2.4.0
+    # via jupyterlab
+asyncpg==0.32.0
+    # via prefect
+attrs==25.4.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   aiohttp
+    #   jsonschema
+    #   outcome
+    #   referencing
+    #   trio
+av==19.0.2
+    # via faster-whisper
+azure-ai-formrecognizer==3.3.3
+    # via rdagent
+azure-ai-inference==1.0.0b9
+    # via rdagent
+azure-common==1.1.28
+    # via
+    #   azure-ai-formrecognizer
+    #   azureml-mlflow
+azure-core==1.41.0
+    # via
+    #   azure-ai-formrecognizer
+    #   azure-ai-inference
+    #   azure-identity
+    #   azure-mgmt-core
+    #   azure-storage-blob
+    #   azureml-mlflow
+    #   msrest
+azure-identity==1.27.0
+    # via
+    #   azureml-mlflow
+    #   rdagent
+azure-mgmt-core==1.6.0
+    # via azureml-mlflow
+azure-storage-blob==12.27.1
+    # via azureml-mlflow
+azureml-mlflow==1.62.0.post7
+    # via rdagent
+babel==2.19.0
+    # via
+    #   courlan
+    #   jupyterlab-server
+backoff==2.2.1
+    # via gs-quant
+beautifulsoup4==4.14.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   akshare
+    #   edgartools
+    #   gnews
+    #   nbconvert
+    #   wikipedia
+    #   yfinance
+bitarray==3.12.4
+    # via eth-account
+bleach==6.4.0
+    # via
+    #   kaggle
+    #   nbconvert
+blinker==1.9.0
+    # via flask
+blosc2==4.17.0
+    # via tables
+bracex==3.2.4
+    # via wcmatch
+brotli==1.2.1
+    # via
+    #   fonttools
+    #   yt-dlp
+cachetools==5.5.2
+    # via
+    #   gs-quant
+    #   mlflow-skinny
+    #   mlflow-tracing
+    #   prefect
+catboost==1.2.10
+    # via -r requirements-numpy2.txt
+ccxt==4.5.64
+    # via -r requirements-numpy2.txt
+certifi==2025.11.12
+    # via
+    #   -r requirements-numpy2.txt
+    #   apprise
+    #   ccxt
+    #   curl-cffi
+    #   gs-quant
+    #   httpcore
+    #   httpx
+    #   langchain-openai
+    #   msrest
+    #   requests
+    #   selenium
+    #   trafilatura
+    #   yt-dlp
+cffi==2.0.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   argon2-cffi-bindings
+    #   clarabel
+    #   cryptography
+    #   curl-cffi
+    #   moocore
+    #   pycares
+    #   weasyprint
+chardet==5.2.0
+    # via readability-lxml
+charset-normalizer==3.4.4
+    # via
+    #   -r requirements-numpy2.txt
+    #   htmldate
+    #   requests
+    #   trafilatura
+ckzg==2.1.5
+    # via eth-account
+clarabel==0.11.1
+    # via cvxpy
+click==8.1.8
+    # via
+    #   apprise
+    #   ddgs
+    #   flask
+    #   litellm
+    #   mlflow-skinny
+    #   prefect
+    #   streamlit
+    #   typer
+    #   uvicorn
+cloudpickle==3.1.3
+    # via
+    #   gym
+    #   gymnasium
+    #   joblib
+    #   mlflow-skinny
+    #   prefect
+cody-special==1.0.0
+    # via py-lets-be-rational
+coincurve==21.0.0
+    # via ccxt
+colorama==0.4.6
+    # via
+    #   griffe
+    #   pyqtgraph
+coloredlogs==15.0.1
+    # via onnxruntime
+comm==0.2.3
+    # via
+    #   ipykernel
+    #   ipywidgets
+contourpy==1.4.0
+    # via matplotlib
+coolname==2.2.0
+    # via prefect
+courlan==1.4.0
+    # via trafilatura
+cryptography==48.0.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   azure-identity
+    #   azure-storage-blob
+    #   azureml-mlflow
+    #   ccxt
+    #   google-auth
+    #   mlflow
+    #   msal
+    #   prefect
+    #   pyjwt
+cssselect==1.3.0
+    # via readability-lxml
+cssselect2==0.10.1
+    # via weasyprint
+ctranslate2==4.9.1
+    # via faster-whisper
+curl-cffi==0.13.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   akshare
+    #   yfinance
+cvxopt==1.3.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   fortitudo-tech
+cvxpy==1.9.4
+    # via
+    #   -r requirements-numpy2.txt
+    #   pyqlib
+cycler==0.12.1
+    # via matplotlib
+cython==3.3.2
+    # via pmdarima
+cytoolz==1.2.0
+    # via eth-utils
+databento==0.66.0
+    # via -r requirements-numpy2.txt
+databento-dbn==0.44.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   databento
+databricks-sdk==0.156.0
+    # via
+    #   mlflow-skinny
+    #   mlflow-tracing
+dataclasses-json==0.6.7
+    # via gs-quant
+dateparser==1.5.1
+    # via
+    #   htmldate
+    #   prefect
+ddgs==9.16.1
+    # via -r requirements-numpy2.txt
+deap==1.4.4
+    # via vnpy
+debugpy==1.8.22
+    # via ipykernel
+deepagents==0.4.12
+    # via -r requirements-numpy2.txt
+defusedxml==0.7.1
+    # via nbconvert
+deprecation==2.1.0
+    # via gs-quant
+dill==0.4.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   lmfit
+    #   pandarallel
+    #   pyqlib
+distro==1.9.0
+    # via
+    #   anthropic
+    #   google-genai
+    #   langsmith
+    #   openai
+dnspython==2.8.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   gnews
+    #   pymongo
+docker==7.2.0
+    # via
+    #   mlflow
+    #   prefect
+    #   rdagent
+docstring-parser==0.18.0
+    # via
+    #   agno
+    #   anthropic
+edgartools==5.45.1
+    # via -r requirements-numpy2.txt
+et-xmlfile==2.0.0
+    # via openpyxl
+eth-abi==6.0.0
+    # via eth-account
+eth-account==0.14.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   py-clob-client
+    #   py-order-utils
+eth-hash==0.8.0
+    # via eth-utils
+eth-keyfile==0.10.0
+    # via eth-account
+eth-keys==0.8.0
+    # via
+    #   eth-account
+    #   eth-keyfile
+eth-rlp==3.0.0
+    # via eth-account
+eth-typing==6.0.0
+    # via
+    #   eth-abi
+    #   eth-keys
+    #   eth-utils
+    #   py-ecc
+eth-utils==6.0.0
+    # via
+    #   eth-abi
+    #   eth-account
+    #   eth-keyfile
+    #   eth-keys
+    #   eth-rlp
+    #   poly-eip712-structs
+    #   py-clob-client
+    #   py-ecc
+    #   py-order-utils
+    #   rlp
+exceptiongroup==1.3.2
+    # via prefect
+executing==2.3.0
+    # via stack-data
+faiss-cpu==1.12.0
+    # via -r requirements-numpy2.txt
+farama-notifications==0.0.6
+    # via gymnasium
+fastapi==0.165.0
+    # via
+    #   mlflow-skinny
+    #   prefect
+faster-whisper==1.2.1
+    # via -r requirements-numpy2.txt
+fastjsonschema==2.22.3
+    # via nbformat
+fastuuid==0.14.0
+    # via litellm
+feedparser==6.0.12
+    # via
+    #   -r requirements-numpy2.txt
+    #   gnews
+filelock==4.3.2
+    # via
+    #   httpxthrottlecache
+    #   huggingface-hub
+    #   pyqlib
+    #   rdagent
+filetype==1.2.0
+    # via langchain-google-genai
+finquant-enhanced==0.7.1
+    # via -r requirements-numpy2.txt
+fire==0.7.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   pyqlib
+    #   randomname
+    #   rdagent
+flask==3.1.3
+    # via
+    #   flask-cors
+    #   mlflow
+    #   rdagent
+flask-cors==6.0.5
+    # via
+    #   mlflow
+    #   rdagent
+flatbuffers==25.12.19
+    # via onnxruntime
+fonttools==4.69.1
+    # via
+    #   matplotlib
+    #   weasyprint
+formulaic==1.2.2
+    # via statsmodels
+fortitudo-tech==1.2
+    # via -r requirements-numpy2.txt
+fqdn==1.6.0
+    # via jsonschema
+frozendict==2.4.7
+    # via
+    #   -r requirements-numpy2.txt
+    #   yfinance
+frozenlist==1.8.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   aiohttp
+    #   aiosignal
+fsspec==2026.9.0
+    # via
+    #   huggingface-hub
+    #   prefect
+fuzzywuzzy==0.18.0
+    # via rdagent
+genai-prices==0.2.5
+    # via pydantic-ai-slim
+genson==1.4.0
+    # via rdagent
+geographiclib==2.1
+    # via geopy
+geopy==2.5.0
+    # via -r requirements-numpy2.txt
+gitdb==4.0.12
+    # via gitpython
+gitpython==3.2.1
+    # via mlflow-skinny
+gnews==0.4.2
+    # via -r requirements-numpy2.txt
+google-ai-generativelanguage==0.6.15
+    # via google-generativeai
+google-api-core==2.30.3
+    # via
+    #   google-ai-generativelanguage
+    #   google-api-python-client
+    #   google-generativeai
+google-api-python-client==2.202.0
+    # via google-generativeai
+google-auth==2.63.1
+    # via
+    #   databricks-sdk
+    #   google-ai-generativelanguage
+    #   google-api-core
+    #   google-api-python-client
+    #   google-auth-httplib2
+    #   google-auth-oauthlib
+    #   google-genai
+    #   google-generativeai
+    #   gspread
+google-auth-httplib2==0.4.4
+    # via google-api-python-client
+google-auth-oauthlib==1.5.0
+    # via gspread
+google-genai==2.34.0
+    # via langchain-google-genai
+google-generativeai==0.8.6
+    # via -r requirements-numpy2.txt
+googleapis-common-protos==1.75.0
+    # via
+    #   google-api-core
+    #   grpcio-status
+googletrans==4.0.2
+    # via -r requirements-numpy2.txt
+graphene==3.4.3
+    # via mlflow
+graphql-core==3.2.14
+    # via
+    #   graphene
+    #   graphql-relay
+graphql-relay==3.2.0
+    # via graphene
+graphviz==0.21
+    # via
+    #   catboost
+    #   prefect
+greenlet==3.5.6
+    # via sqlalchemy
+griffe==1.15.0
+    # via
+    #   prefect
+    #   pydantic-ai-slim
+grpcio==1.85.4
+    # via
+    #   google-api-core
+    #   grpcio-status
+grpcio-status==1.71.2
+    # via google-api-core
+gs-quant==1.4.67
+    # via -r requirements-numpy2.txt
+gspread==6.2.1
+    # via -r requirements-numpy2.txt
+gunicorn==26.2.0
+    # via mlflow
+gym==0.26.2
+    # via pyqlib
+gym-notices==0.1.0
+    # via gym
+gymnasium==1.4.0
+    # via -r requirements-numpy2.txt
+h11==0.16.0
+    # via
+    #   agno
+    #   httpcore
+    #   httpcore2
+    #   uvicorn
+    #   wsproto
+h2==4.4.1
+    # via httpx
+hexbytes==2.0.0
+    # via
+    #   eth-account
+    #   eth-rlp
+hf-xet==1.8.0
+    # via huggingface-hub
+highspy==1.16.0
+    # via cvxpy
+hpack==4.2.0
+    # via h2
+html5lib==1.1
+    # via
+    #   akshare
+    #   weasyprint
+htmldate==1.10.0
+    # via trafilatura
+httpcore==1.0.9
+    # via
+    #   httpx
+    #   prefect
+httpcore2==2.3.0
+    # via httpx2
+httplib2==0.32.1
+    # via
+    #   google-api-python-client
+    #   google-auth-httplib2
+httpx==0.29.0
+    # via
+    #   agno
+    #   agnoctl
+    #   anthropic
+    #   blosc2
+    #   edgartools
+    #   google-genai
+    #   googletrans
+    #   gs-quant
+    #   httpxthrottlecache
+    #   huggingface-hub
+    #   jupyterlab
+    #   langchain-core
+    #   langgraph-sdk
+    #   litellm
+    #   mcp
+    #   openai
+    #   prefect
+    #   py-clob-client
+    #   pydantic-ai-slim
+    #   pydantic-graph
+httpx-sse==0.4.3
+    # via
+    #   langchain-community
+    #   mcp
+httpx2==2.3.0
+    # via
+    #   genai-prices
+    #   langsmith
+httpxthrottlecache==0.3.5
+    # via edgartools
+huey==3.5.4
+    # via mlflow
+huggingface-hub==1.13.0
+    # via
+    #   faster-whisper
+    #   tokenizers
+humanfriendly==10.0
+    # via coloredlogs
+humanize==4.17.0
+    # via
+    #   edgartools
+    #   jinja2-humanize-extension
+    #   prefect
+    #   rdagent
+hyperframe==6.1.0
+    # via h2
+idna==3.11
+    # via
+    #   -r requirements-numpy2.txt
+    #   anyio
+    #   httpx
+    #   httpx2
+    #   jsonschema
+    #   requests
+    #   trio
+    #   yarl
+importlib-metadata==10.2.0
+    # via
+    #   litellm
+    #   mlflow-skinny
+inflection==0.5.1
+    # via
+    #   gs-quant
+    #   quandl
+iniconfig==2.3.1
+    # via pytest
+interface-meta==2.0.1
+    # via formulaic
+ipykernel==7.4.0
+    # via
+    #   jupyter
+    #   jupyter-console
+    #   jupyterlab
+ipython==9.19.1
+    # via
+    #   ipykernel
+    #   ipywidgets
+    #   jupyter-console
+ipython-pygments-lexers==1.1.1
+    # via ipython
+ipywidgets==8.1.9
+    # via jupyter
+isodate==0.7.2
+    # via
+    #   azure-ai-inference
+    #   azure-storage-blob
+    #   msrest
+isoduration==20.11.0
+    # via jsonschema
+itsdangerous==2.2.0
+    # via
+    #   flask
+    #   streamlit
+jedi==0.20.1
+    # via ipython
+jinja2==3.1.3
+    # via
+    #   -r requirements-numpy2.txt
+    #   altair
+    #   edgartools
+    #   flask
+    #   jinja2-humanize-extension
+    #   jupyter-server
+    #   jupyterlab
+    #   jupyterlab-server
+    #   litellm
+    #   nbconvert
+    #   osqp
+    #   prefect
+    #   pydeck
+jinja2-humanize-extension==0.4.1
+    # via prefect
+jiter==0.19.0
+    # via
+    #   anthropic
+    #   openai
+joblib==1.6.0
+    # via
+    #   osqp
+    #   pmdarima
+    #   pyqlib
+    #   scikit-learn
+json5==0.17.3
+    # via jupyterlab-server
+jsonpatch==1.48
+    # via
+    #   langchain-core
+    #   prefect
+jsonpickle==4.1.4
+    # via azureml-mlflow
+jsonpointer==3.12
+    # via
+    #   jsonpatch
+    #   jsonschema
+jsonschema==4.26.0
+    # via
+    #   altair
+    #   jupyter-events
+    #   jupyterlab-server
+    #   litellm
+    #   mcp
+    #   nbformat
+    #   prefect
+jsonschema-specifications==2025.9.1
+    # via jsonschema
+jupyter==1.1.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   pyqlib
+jupyter-builder==1.3.1
+    # via
+    #   jupyterlab
+    #   notebook
+jupyter-client==8.10.0
+    # via
+    #   ipykernel
+    #   jupyter-console
+    #   jupyter-server
+    #   nbclient
+jupyter-console==6.6.3
+    # via jupyter
+jupyter-core==5.9.1
+    # via
+    #   ipykernel
+    #   jupyter-builder
+    #   jupyter-client
+    #   jupyter-console
+    #   jupyter-server
+    #   jupyterlab
+    #   nbclient
+    #   nbconvert
+    #   nbformat
+jupyter-events==0.12.1
+    # via jupyter-server
+jupyter-lsp==2.3.1
+    # via jupyterlab
+jupyter-server==2.21.1
+    # via
+    #   jupyter-lsp
+    #   jupyterlab
+    #   jupyterlab-server
+    #   notebook
+    #   notebook-shim
+jupyter-server-terminals==0.5.4
+    # via jupyter-server
+jupyterlab==4.6.6
+    # via
+    #   jupyter
+    #   notebook
+jupyterlab-pygments==0.3.0
+    # via nbconvert
+jupyterlab-server==2.28.1
+    # via
+    #   jupyterlab
+    #   notebook
+jupyterlab-widgets==3.0.17
+    # via ipywidgets
+jupytext==1.19.7
+    # via kaggle
+justext==3.0.2
+    # via trafilatura
+kaggle==2.2.4
+    # via rdagent
+kagglesdk==0.1.37
+    # via kaggle
+kiwisolver==1.5.1
+    # via matplotlib
+langchain==1.4.7
+    # via
+    #   -r requirements-numpy2.txt
+    #   deepagents
+    #   rdagent
+langchain-anthropic==1.7.7
+    # via deepagents
+langchain-classic==1.1.0
+    # via langchain-community
+langchain-community==0.4.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   rdagent
+langchain-core==1.7.2
+    # via
+    #   deepagents
+    #   langchain
+    #   langchain-anthropic
+    #   langchain-classic
+    #   langchain-community
+    #   langchain-google-genai
+    #   langchain-openai
+    #   langchain-text-splitters
+    #   langgraph
+    #   langgraph-checkpoint
+    #   langgraph-prebuilt
+    #   langgraph-sdk
+langchain-google-genai==4.4.2
+    # via deepagents
+langchain-openai==1.7.3
+    # via -r requirements-numpy2.txt
+langchain-protocol==0.0.22
+    # via
+    #   langchain-core
+    #   langgraph-sdk
+langchain-text-splitters==1.2.0
+    # via langchain-classic
+langgraph==1.2.24
+    # via langchain
+langgraph-checkpoint==4.3.2
+    # via
+    #   langgraph
+    #   langgraph-prebuilt
+langgraph-prebuilt==1.1.3
+    # via langgraph
+langgraph-sdk==0.4.14
+    # via langgraph
+langsmith==0.16.3
+    # via
+    #   langchain-classic
+    #   langchain-community
+    #   langchain-core
+lark==1.3.1
+    # via rfc3987-syntax
+lazy-importer==0.1.0
+    # via importlib-metadata
+levenshtein==0.27.5
+    # via python-levenshtein
+lightgbm==4.7.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   pyqlib
+litellm==1.83.0
+    # via rdagent
+lmfit==1.3.4
+    # via gs-quant
+logfire-api==6.0.1
+    # via pydantic-graph
+loguru==0.8.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   pyqlib
+    #   rdagent
+    #   vnpy
+lxml==6.2.1
+    # via
+    #   akshare
+    #   ddgs
+    #   edgartools
+    #   htmldate
+    #   justext
+    #   lxml-html-clean
+    #   readability-lxml
+    #   trafilatura
+lxml-html-clean==0.4.7
+    # via lxml
+mako==1.4.3
+    # via alembic
+markdown==3.11.4
+    # via apprise
+markdown-it-py==4.3.0
+    # via
+    #   jupytext
+    #   mdit-py-plugins
+    #   rich
+markupsafe==3.0.4
+    # via
+    #   flask
+    #   jinja2
+    #   mako
+    #   nbconvert
+    #   werkzeug
+marshmallow==3.26.2
+    # via dataclasses-json
+matplotlib==3.11.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   catboost
+    #   finquant-enhanced
+    #   fortitudo-tech
+    #   mlflow
+    #   mplfinance
+    #   pyqlib
+    #   quantstats
+    #   rdagent
+    #   seaborn
+    #   tessa
+matplotlib-inline==0.2.2
+    # via
+    #   ipykernel
+    #   ipython
+mcp==1.30.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   pydantic-ai-slim
+mdit-py-plugins==0.7.0
+    # via jupytext
+mdurl==0.1.2
+    # via markdown-it-py
+mini-racer==0.14.1
+    # via akshare
+mistune==3.4.0
+    # via nbconvert
+mlflow==3.18.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   pyqlib
+    #   rdagent
+mlflow-skinny==3.18.0
+    # via
+    #   azureml-mlflow
+    #   mlflow
+mlflow-tracing==3.18.0
+    # via mlflow
+moocore==0.3.2
+    # via deap
+more-itertools==11.2.1
+    # via
+    #   gs-quant
+    #   quandl
+mplfinance==0.12.10b0
+    # via -r requirements-numpy2.txt
+mpmath==1.3.0
+    # via sympy
+msal==1.39.0
+    # via
+    #   azure-identity
+    #   msal-extensions
+msal-extensions==1.3.1
+    # via azure-identity
+msgpack==1.2.4
+    # via
+    #   blosc2
+    #   gs-quant
+msrest==0.7.1
+    # via
+    #   azure-ai-formrecognizer
+    #   azureml-mlflow
+multidict==6.7.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   aiohttp
+    #   yarl
+multitasking==0.0.12
+    # via
+    #   -r requirements-numpy2.txt
+    #   yfinance
+mutagen==1.48.1
+    # via yt-dlp
+mypy-extensions==1.2.0
+    # via typing-inspect
+narwhals==2.29.0
+    # via
+    #   altair
+    #   formulaic
+    #   lightgbm
+    #   plotly
+    #   river
+nbclient==0.11.0
+    # via nbconvert
+nbconvert==7.17.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   jupyter
+    #   jupyter-server
+    #   pyqlib
+nbformat==5.11.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   jupyter-server
+    #   jupytext
+    #   nbclient
+    #   nbconvert
+    #   rdagent
+    #   vnpy
+ndindex==1.10.1
+    # via blosc2
+nest-asyncio==1.6.0
+    # via
+    #   edgartools
+    #   gs-quant
+    #   rdagent
+nest-asyncio2==1.7.4
+    # via ipykernel
+networkx==3.7
+    # via rdagent
+notebook==7.6.5
+    # via jupyter
+notebook-shim==0.2.4
+    # via
+    #   jupyterlab
+    #   notebook
+numexpr==2.14.2
+    # via tables
+numpy==2.5.5
+    # via
+    #   -r requirements-numpy2.txt
+    #   blosc2
+    #   catboost
+    #   clarabel
+    #   contourpy
+    #   ctranslate2
+    #   cvxpy
+    #   databento
+    #   deap
+    #   faiss-cpu
+    #   finquant-enhanced
+    #   formulaic
+    #   fortitudo-tech
+    #   gs-quant
+    #   gym
+    #   gymnasium
+    #   highspy
+    #   langchain-community
+    #   lightgbm
+    #   lmfit
+    #   matplotlib
+    #   mlflow
+    #   moocore
+    #   numexpr
+    #   numpy-financial
+    #   onnxruntime
+    #   osqp
+    #   pandas
+    #   patsy
+    #   pmdarima
+    #   py-lets-be-rational
+    #   py-vollib
+    #   pydeck
+    #   pyqlib
+    #   pyqtgraph
+    #   qdldl
+    #   quandl
+    #   quantstats
+    #   rank-bm25
+    #   rdagent
+    #   river
+    #   scikit-learn
+    #   scipy
+    #   scs
+    #   seaborn
+    #   simdkalman
+    #   skops
+    #   sparsediffpy
+    #   statsmodels
+    #   streamlit
+    #   ta
+    #   ta-lib
+    #   tables
+    #   tsmoothie
+    #   vnpy
+    #   xgboost
+    #   yfinance
+numpy-financial==1.0.0
+    # via pypme
+oauthlib==4.0.1
+    # via requests-oauthlib
+onnxruntime==1.23.2
+    # via faster-whisper
+openai==2.54.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   langchain-openai
+    #   litellm
+    #   pydantic-ai-slim
+    #   rdagent
+openpyxl==3.1.5
+    # via
+    #   -r requirements-numpy2.txt
+    #   akshare
+opentelemetry-api==1.45.2
+    # via
+    #   fastapi
+    #   gs-quant
+    #   mlflow-skinny
+    #   mlflow-tracing
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+    #   prefect
+    #   pydantic-ai-slim
+opentelemetry-proto==1.45.2
+    # via
+    #   mlflow-skinny
+    #   mlflow-tracing
+opentelemetry-sdk==1.45.2
+    # via
+    #   gs-quant
+    #   mlflow-skinny
+    #   mlflow-tracing
+opentelemetry-semantic-conventions==0.66b2
+    # via opentelemetry-sdk
+orjson==3.13.0
+    # via
+    #   edgartools
+    #   langgraph-sdk
+    #   langsmith
+    #   prefect
+ormsgpack==1.13.1
+    # via langgraph-checkpoint
+osqp==1.1.3
+    # via cvxpy
+outcome==1.3.0.post0
+    # via
+    #   trio
+    #   trio-websocket
+packaging==24.2
+    # via
+    #   agno
+    #   altair
+    #   deprecation
+    #   faiss-cpu
+    #   huggingface-hub
+    #   ipykernel
+    #   jupyter-events
+    #   jupyter-server
+    #   jupyterlab
+    #   jupyterlab-server
+    #   jupytext
+    #   kaggle
+    #   langchain-core
+    #   langsmith
+    #   marshmallow
+    #   matplotlib
+    #   mlflow-skinny
+    #   mlflow-tracing
+    #   nbconvert
+    #   onnxruntime
+    #   patsy
+    #   plotly
+    #   pmdarima
+    #   prefect
+    #   pytest
+    #   qtpy
+    #   setuptools-scm
+    #   skops
+    #   statsmodels
+    #   streamlit
+    #   tables
+    #   vcs-versioning
+    #   webdriver-manager
+pandarallel==1.6.5
+    # via
+    #   -r requirements-numpy2.txt
+    #   rdagent
+pandas==2.3.3
+    # via
+    #   -r requirements-numpy2.txt
+    #   akshare
+    #   catboost
+    #   databento
+    #   edgartools
+    #   finquant-enhanced
+    #   formulaic
+    #   fortitudo-tech
+    #   gs-quant
+    #   mlflow
+    #   mplfinance
+    #   pandarallel
+    #   pmdarima
+    #   py-vollib
+    #   pypme
+    #   pyqlib
+    #   quandl
+    #   quantstats
+    #   rdagent
+    #   seaborn
+    #   statsmodels
+    #   streamlit
+    #   ta
+    #   vnpy
+    #   yfinance
+pandocfilters==1.5.1
+    # via nbconvert
+parsimonious==0.10.0
+    # via eth-abi
+parso==0.8.7
+    # via jedi
+pathspec==1.1.1
+    # via prefect
+patsy==1.0.3
+    # via statsmodels
+peewee==4.5.3
+    # via yfinance
+pendulum==3.3.0
+    # via
+    #   prefect
+    #   tessa
+pexpect==4.9.0
+    # via ipython
+piecewise-rational==1.0.0
+    # via py-lets-be-rational
+pillow==13.0.0
+    # via
+    #   matplotlib
+    #   streamlit
+    #   weasyprint
+pip==26.3
+    # via pip-system-certs
+pip-system-certs==5.3
+    # via -r requirements-numpy2.txt
+platformdirs==4.5.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   jupyter-core
+    #   moocore
+    #   yfinance
+plotly==7.2.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   catboost
+    #   rdagent
+    #   vnpy
+pluggy==1.7.0
+    # via pytest
+pmdarima==2.1.1
+    # via -r requirements-numpy2.txt
+poly-eip712-structs==0.0.1
+    # via
+    #   py-clob-client
+    #   py-order-utils
+prefect==3.3.1
+    # via rdagent
+prettytable==3.19.0
+    # via skops
+primp==2.0.1
+    # via ddgs
+prometheus-client==0.26.0
+    # via
+    #   jupyter-server
+    #   prefect
+prompt-toolkit==3.0.53
+    # via
+    #   ipython
+    #   jupyter-console
+    #   questionary
+propcache==0.4.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   aiohttp
+    #   yarl
+proto-plus==1.28.2
+    # via
+    #   google-ai-generativelanguage
+    #   google-api-core
+protobuf==5.29.6
+    # via
+    #   -r requirements-numpy2.txt
+    #   databricks-sdk
+    #   google-ai-generativelanguage
+    #   google-api-core
+    #   google-generativeai
+    #   googleapis-common-protos
+    #   grpcio-status
+    #   kaggle
+    #   kagglesdk
+    #   mlflow-skinny
+    #   mlflow-tracing
+    #   onnxruntime
+    #   opentelemetry-proto
+    #   proto-plus
+    #   streamlit
+    #   yfinance
+psutil==7.2.2
+    # via
+    #   ipython
+    #   pandarallel
+ptyprocess==0.7.0
+    # via
+    #   pexpect
+    #   terminado
+pure-eval==0.2.4
+    # via stack-data
+py-builder-signing-sdk==0.0.2
+    # via py-clob-client
+py-clob-client==0.34.6
+    # via -r requirements-numpy2.txt
+py-cpuinfo==9.0.0
+    # via tables
+py-ecc==8.0.0
+    # via eth-keyfile
+py-lets-be-rational==1.1.2
+    # via py-vollib
+py-order-utils==0.3.2
+    # via py-clob-client
+py-vollib==1.0.1
+    # via -r requirements-numpy2.txt
+pyarrow==26.0.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   databento
+    #   edgartools
+    #   mlflow
+    #   pyqlib
+    #   rdagent
+    #   streamlit
+pyasn1==0.6.5
+    # via pyasn1-modules
+pyasn1-modules==0.4.2
+    # via google-auth
+pycares==5.2.1
+    # via aiodns
+pycoingecko==3.2.0
+    # via tessa
+pycparser==2.23
+    # via
+    #   -r requirements-numpy2.txt
+    #   cffi
+pycryptodome==3.24.1
+    # via
+    #   eth-keyfile
+    #   poly-eip712-structs
+pycryptodomex==3.24.2
+    # via yt-dlp
+pydantic==2.13.5
+    # via
+    #   agno
+    #   anthropic
+    #   blosc2
+    #   edgartools
+    #   eth-account
+    #   eth-utils
+    #   fastapi
+    #   genai-prices
+    #   google-genai
+    #   google-generativeai
+    #   langchain
+    #   langchain-anthropic
+    #   langchain-classic
+    #   langchain-core
+    #   langchain-google-genai
+    #   langgraph
+    #   langsmith
+    #   litellm
+    #   mcp
+    #   mlflow-skinny
+    #   mlflow-tracing
+    #   openai
+    #   prefect
+    #   pydantic-ai-slim
+    #   pydantic-extra-types
+    #   pydantic-graph
+    #   pydantic-settings
+pydantic-ai-slim==1.0.18
+    # via rdagent
+pydantic-core==2.46.5
+    # via
+    #   prefect
+    #   pydantic
+pydantic-extra-types==2.11.1
+    # via prefect
+pydantic-graph==1.0.18
+    # via pydantic-ai-slim
+pydantic-settings==2.16.3
+    # via
+    #   -r requirements-numpy2.txt
+    #   agno
+    #   langchain-community
+    #   mcp
+    #   prefect
+    #   pyqlib
+    #   rdagent
+pydash==6.0.2
+    # via gs-quant
+pydeck==0.9.3
+    # via streamlit
+pydyf==0.13.0
+    # via weasyprint
+pygments==2.21.0
+    # via
+    #   ipython
+    #   ipython-pygments-lexers
+    #   jupyter-console
+    #   nbconvert
+    #   pytest
+    #   rich
+pyjwt==2.15.1
+    # via
+    #   mcp
+    #   msal
+pymongo==4.20.2
+    # via pyqlib
+pymupdf==1.28.2
+    # via rdagent
+pyparsing==3.3.3
+    # via
+    #   httplib2
+    #   matplotlib
+pypdf==7.2.0
+    # via rdagent
+pyphen==0.18.1
+    # via weasyprint
+pypme==0.6.2
+    # via -r requirements-numpy2.txt
+pyqlib==0.9.7
+    # via -r requirements-numpy2.txt
+pyqtgraph==0.14.0
+    # via vnpy
+pyrate-limiter==4.6.0
+    # via
+    #   edgartools
+    #   httpxthrottlecache
+pyside6==6.8.2.1
+    # via vnpy
+pyside6-addons==6.8.2.1
+    # via pyside6
+pyside6-essentials==6.8.2.1
+    # via
+    #   pyside6
+    #   pyside6-addons
+pysocks==1.7.1
+    # via urllib3
+pytest==9.2.0
+    # via
+    #   poly-eip712-structs
+    #   py-order-utils
+python-dateutil==2.9.0.post0
+    # via
+    #   -r requirements-numpy2.txt
+    #   arrow
+    #   azureml-mlflow
+    #   dateparser
+    #   graphene
+    #   gs-quant
+    #   htmldate
+    #   jupyter-client
+    #   kaggle
+    #   matplotlib
+    #   pandas
+    #   pendulum
+    #   prefect
+    #   quandl
+    #   quantstats
+python-dotenv==1.2.4
+    # via
+    #   kaggle
+    #   litellm
+    #   mlflow-skinny
+    #   py-builder-signing-sdk
+    #   py-clob-client
+    #   pydantic-settings
+    #   rdagent
+    #   webdriver-manager
+python-json-logger==4.2.0
+    # via jupyter-events
+python-levenshtein==0.27.5
+    # via rdagent
+python-multipart==0.0.34
+    # via
+    #   mcp
+    #   mlflow-skinny
+    #   streamlit
+python-redis-lock==4.0.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   pyqlib
+python-slugify==8.0.4
+    # via
+    #   kaggle
+    #   prefect
+python-socks==2.8.2
+    # via prefect
+pytz==2025.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   azureml-mlflow
+    #   dateparser
+    #   pandas
+    #   prefect
+    #   yfinance
+pyyaml==6.0.4
+    # via
+    #   agno
+    #   apprise
+    #   ctranslate2
+    #   huggingface-hub
+    #   jupyter-events
+    #   jupytext
+    #   langchain-classic
+    #   langchain-community
+    #   langchain-core
+    #   mlflow-skinny
+    #   prefect
+    #   pyqlib
+    #   tessa
+pyzmq==27.3.0
+    # via
+    #   ipykernel
+    #   jupyter-client
+    #   jupyter-console
+    #   jupyter-server
+    #   vnpy
+qdarkstyle==3.2.3
+    # via vnpy
+qdldl==0.1.9.post1
+    # via cvxpy
+qtpy==2.4.3
+    # via qdarkstyle
+quandl==3.7.0
+    # via finquant-enhanced
+quantstats==0.0.86
+    # via -r requirements-numpy2.txt
+questionary==2.1.1
+    # via agnoctl
+randomname==0.2.1
+    # via rdagent
+rank-bm25==0.2.2
+    # via edgartools
+rapidfuzz==3.14.6
+    # via
+    #   edgartools
+    #   levenshtein
+rdagent==0.8.0
+    # via -r requirements-numpy2.txt
+readability-lxml==0.9
+    # via -r requirements-numpy2.txt
+readchar==4.2.2
+    # via prefect
+redis==8.2.0
+    # via
+    #   pyqlib
+    #   python-redis-lock
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
+    #   jupyter-events
+regex==2026.11.25
+    # via
+    #   dateparser
+    #   parsimonious
+    #   tiktoken
+requests==2.32.5
+    # via
+    #   -r requirements-numpy2.txt
+    #   akshare
+    #   apprise
+    #   azure-core
+    #   ccxt
+    #   databento
+    #   databricks-sdk
+    #   docker
+    #   gnews
+    #   google-api-core
+    #   google-auth
+    #   google-genai
+    #   gs-quant
+    #   jupyterlab-server
+    #   kaggle
+    #   kagglesdk
+    #   langchain-classic
+    #   langchain-community
+    #   langsmith
+    #   mlflow-skinny
+    #   msal
+    #   msrest
+    #   py-builder-signing-sdk
+    #   pycoingecko
+    #   quandl
+    #   requests-oauthlib
+    #   requests-toolbelt
+    #   streamlit
+    #   tiktoken
+    #   webdriver-manager
+    #   wikipedia
+    #   yfinance
+    #   yt-dlp
+requests-oauthlib==2.0.0
+    # via
+    #   apprise
+    #   google-auth-oauthlib
+    #   msrest
+requests-toolbelt==1.0.0
+    # via langsmith
+rfc3339-validator==0.1.4
+    # via
+    #   jsonschema
+    #   jupyter-events
+    #   prefect
+rfc3986-validator==0.1.1
+    # via
+    #   jsonschema
+    #   jupyter-events
+rfc3987-syntax==1.1.0
+    # via jsonschema
+rich==14.3.4
+    # via
+    #   -r requirements-numpy2.txt
+    #   agno
+    #   agnoctl
+    #   blosc2
+    #   edgartools
+    #   prefect
+    #   rdagent
+    #   typer
+river==0.27.0
+    # via -r requirements-numpy2.txt
+rlp==5.0.0
+    # via
+    #   eth-account
+    #   eth-rlp
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
+ruamel-yaml==0.17.40
+    # via
+    #   -r requirements-numpy2.txt
+    #   prefect
+    #   pyqlib
+ruamel-yaml-clib==0.2.15
+    # via ruamel-yaml
+scikit-learn==1.6.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   finquant-enhanced
+    #   mlflow
+    #   pmdarima
+    #   rdagent
+    #   skops
+scipy==1.16.3
+    # via
+    #   -r requirements-numpy2.txt
+    #   catboost
+    #   clarabel
+    #   cvxpy
+    #   finquant-enhanced
+    #   formulaic
+    #   fortitudo-tech
+    #   gs-quant
+    #   lightgbm
+    #   lmfit
+    #   mlflow
+    #   osqp
+    #   pmdarima
+    #   py-vollib
+    #   qdldl
+    #   quantstats
+    #   river
+    #   scikit-learn
+    #   scs
+    #   skops
+    #   sparsediffpy
+    #   statsmodels
+    #   tsmoothie
+    #   xgboost
+    #   xirr
+scs==3.2.8
+    # via cvxpy
+seaborn==0.13.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   quantstats
+    #   rdagent
+    #   tessa
+selenium==4.39.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   rdagent
+send2trash==2.2.0
+    # via jupyter-server
+setuptools==84.2.1
+    # via
+    #   ccxt
+    #   osqp
+    #   pmdarima
+    #   setuptools-scm
+setuptools-scm==10.2.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   rdagent
+sgmllib3k==1.0.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   feedparser
+shellingham==1.5.4
+    # via typer
+shiboken6==6.8.2.1
+    # via
+    #   pyside6
+    #   pyside6-addons
+    #   pyside6-essentials
+simdkalman==1.0.4
+    # via tsmoothie
+simplejson==4.3.0
+    # via py-vollib
+six==1.17.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   catboost
+    #   html5lib
+    #   python-dateutil
+    #   quandl
+    #   rfc3339-validator
+skops==0.16.0
+    # via mlflow
+smmap==5.0.3
+    # via gitdb
+sniffio==1.3.1
+    # via
+    #   anthropic
+    #   asgi-lifespan
+    #   google-genai
+    #   langsmith
+    #   openai
+    #   prefect
+    #   trio
+sortedcontainers==2.4.0
+    # via trio
+soupsieve==2.8
+    # via
+    #   -r requirements-numpy2.txt
+    #   beautifulsoup4
+sparsediffpy==0.10.0
+    # via cvxpy
+sqlalchemy==2.1.9
+    # via
+    #   alembic
+    #   langchain-classic
+    #   langchain-community
+    #   mlflow
+    #   prefect
+sqlparse==0.6.1
+    # via mlflow-skinny
+sse-starlette==3.7.1
+    # via mcp
+st-theme==1.2.3
+    # via rdagent
+stack-data==0.6.3
+    # via ipython
+stamina==26.2.0
+    # via edgartools
+starlette==1.10.0
+    # via
+    #   fastapi
+    #   mcp
+    #   mlflow-skinny
+    #   sse-starlette
+    #   streamlit
+statsmodels==0.15.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   gs-quant
+    #   pmdarima
+streamlit==1.67.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   rdagent
+    #   st-theme
+sympy==1.14.0
+    # via onnxruntime
+ta==0.11.0
+    # via -r requirements-numpy2.txt
+ta-lib==0.8.3.post1
+    # via vnpy
+tables==3.11.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   rdagent
+tabulate==0.10.0
+    # via
+    #   edgartools
+    #   quantstats
+talipp==2.7.0
+    # via -r requirements-numpy2.txt
+tenacity==9.1.4
+    # via
+    #   google-genai
+    #   langchain-community
+    #   langchain-core
+    #   stamina
+termcolor==3.3.0
+    # via fire
+terminado==0.18.1
+    # via
+    #   jupyter-server
+    #   jupyter-server-terminals
+tessa==0.9.0
+    # via pypme
+text-unidecode==1.3
+    # via python-slugify
+textdistance==4.6.3
+    # via edgartools
+threadpoolctl==3.8.0
+    # via
+    #   blosc2
+    #   scikit-learn
+tiktoken==0.14.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   langchain-openai
+    #   litellm
+    #   rdagent
+tinycss2==1.5.1
+    # via
+    #   bleach
+    #   cssselect2
+    #   weasyprint
+tld==0.13.2
+    # via courlan
+tokenizers==0.23.3
+    # via
+    #   faster-whisper
+    #   litellm
+toml==0.10.2
+    # via prefect
+toolz==1.2.0
+    # via cytoolz
+tornado==6.6.1
+    # via
+    #   ipykernel
+    #   jupyter-client
+    #   jupyter-server
+    #   jupyterlab
+    #   notebook
+    #   terminado
+tqdm==4.70.1
+    # via
+    #   akshare
+    #   edgartools
+    #   faster-whisper
+    #   google-generativeai
+    #   gs-quant
+    #   huggingface-hub
+    #   kaggle
+    #   openai
+    #   pyqlib
+    #   rdagent
+    #   vnpy
+trafilatura==2.1.0
+    # via -r requirements-numpy2.txt
+traitlets==5.16.1
+    # via
+    #   ipykernel
+    #   ipython
+    #   ipywidgets
+    #   jupyter-builder
+    #   jupyter-client
+    #   jupyter-console
+    #   jupyter-core
+    #   jupyter-events
+    #   jupyter-server
+    #   jupyterlab
+    #   matplotlib-inline
+    #   nbclient
+    #   nbconvert
+    #   nbformat
+tree-sitter==0.27.0
+    # via rdagent
+tree-sitter-python==0.25.0
+    # via rdagent
+trio==0.35.0
+    # via
+    #   selenium
+    #   trio-websocket
+trio-websocket==0.12.2
+    # via selenium
+truststore==0.10.5
+    # via
+    #   edgartools
+    #   httpcore2
+    #   httpx2
+tsmoothie==1.0.5
+    # via -r requirements-numpy2.txt
+typer==0.15.4
+    # via
+    #   -r requirements-numpy2.txt
+    #   agnoctl
+    #   huggingface-hub
+    #   prefect
+    #   rdagent
+types-pytz==2026.6.0.20261122
+    # via rdagent
+typing-extensions==4.15.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   agno
+    #   aiosignal
+    #   alembic
+    #   altair
+    #   anthropic
+    #   anyio
+    #   azure-ai-formrecognizer
+    #   azure-ai-inference
+    #   azure-core
+    #   azure-identity
+    #   azure-storage-blob
+    #   beautifulsoup4
+    #   ccxt
+    #   eth-typing
+    #   exceptiongroup
+    #   fastapi
+    #   formulaic
+    #   google-genai
+    #   google-generativeai
+    #   graphene
+    #   grpcio
+    #   gymnasium
+    #   huggingface-hub
+    #   jupyter-client
+    #   langchain-core
+    #   langchain-protocol
+    #   langsmith
+    #   mcp
+    #   mlflow-skinny
+    #   openai
+    #   opentelemetry-api
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+    #   prefect
+    #   pydantic
+    #   pydantic-core
+    #   pydantic-extra-types
+    #   pydantic-settings
+    #   referencing
+    #   selenium
+    #   sqlalchemy
+    #   starlette
+    #   streamlit
+    #   typer
+    #   typing-inspect
+    #   typing-inspection
+typing-inspect==0.9.0
+    # via dataclasses-json
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   mcp
+    #   pydantic
+    #   pydantic-ai-slim
+    #   pydantic-graph
+    #   pydantic-settings
+tzdata==2025.2
+    # via
+    #   -r requirements-numpy2.txt
+    #   arrow
+    #   pandas
+    #   pendulum
+tzlocal==5.4.5
+    # via
+    #   dateparser
+    #   vnpy
+ujson==5.13.0
+    # via prefect
+uncertainties==3.2.3
+    # via lmfit
+unidecode==1.4.0
+    # via edgartools
+uri-template==1.3.0
+    # via jsonschema
+uritemplate==4.2.0
+    # via google-api-python-client
+urllib3==2.5.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   akshare
+    #   courlan
+    #   databricks-sdk
+    #   docker
+    #   htmldate
+    #   kaggle
+    #   pmdarima
+    #   requests
+    #   selenium
+    #   trafilatura
+    #   yt-dlp
+uuid-utils==0.20.0
+    # via
+    #   langchain-core
+    #   langsmith
+uv==0.13.10
+    # via prefect
+uvicorn==0.55.0
+    # via
+    #   mcp
+    #   mlflow-skinny
+    #   prefect
+    #   streamlit
+vcs-versioning==2.2.2
+    # via setuptools-scm
+vnpy==4.3.0
+    # via -r requirements-numpy2.txt
+wcmatch==12.0.4
+    # via deepagents
+wcwidth==0.9.5
+    # via
+    #   prettytable
+    #   prompt-toolkit
+weasyprint==62.3
+    # via -r requirements-numpy2.txt
+webcolors==25.10.0
+    # via jsonschema
+webdriver-manager==4.1.2
+    # via rdagent
+webencodings==0.6.1
+    # via
+    #   bleach
+    #   cssselect2
+    #   html5lib
+    #   tinycss2
+webrtcvad-wheels==2.0.14.post1
+    # via -r requirements-numpy2.txt
+websocket-client==1.9.2
+    # via
+    #   jupyter-server
+    #   selenium
+websockets==15.0.1
+    # via
+    #   -r requirements-numpy2.txt
+    #   google-genai
+    #   gs-quant
+    #   langgraph-sdk
+    #   langsmith
+    #   prefect
+    #   streamlit
+    #   yfinance
+    #   yt-dlp
+werkzeug==3.1.9
+    # via
+    #   flask
+    #   flask-cors
+widgetsnbextension==4.0.16
+    # via ipywidgets
+wikipedia==1.4.0
+    # via -r requirements-numpy2.txt
+wrapt==2.5.2
+    # via formulaic
+wsproto==1.3.2
+    # via trio-websocket
+xgboost==2.1.4
+    # via -r requirements-numpy2.txt
+xirr==0.1.9
+    # via pypme
+xlrd==2.0.2
+    # via akshare
+xxhash==4.1.0
+    # via
+    #   langgraph
+    #   langsmith
+yarl==1.22.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   aiohttp
+    #   ccxt
+yfinance==0.2.66
+    # via
+    #   -r requirements-numpy2.txt
+    #   finquant-enhanced
+    #   quantstats
+    #   tessa
+yt-dlp==2026.8.19
+    # via -r requirements-numpy2.txt
+yt-dlp-ejs==0.8.0
+    # via yt-dlp
+zipp==4.1.2
+    # via importlib-metadata
+zopfli==0.4.3
+    # via fonttools
+zstandard==0.25.0
+    # via
+    #   -r requirements-numpy2.txt
+    #   databento
+    #   langsmith

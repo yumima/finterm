@@ -98,8 +98,12 @@ PythonRunner::PythonRunner() {
         python_init_done_ = true;
         LOG_INFO("Python", "Python: " + python_path_);
     } else {
-        // System python detection requires a process spawn — do it async
-        find_python_async();
+        // finterm's own Python only, never one from PATH: a system Python has
+        // none of finterm's packages, and on a Mac without Apple's developer
+        // tools `python3` is a stub that opens their installer. Until setup
+        // has made the environments, a script says that setup is needed.
+        python_init_done_ = true;
+        LOG_WARN("Python", "finterm's Python environment is not set up yet");
     }
 }
 
@@ -245,47 +249,6 @@ QString PythonRunner::find_python_sync() const {
     }
 
     return {}; // No venv found — need async system python check
-}
-
-// Async detection: spawns `python --version` without blocking the UI thread
-void PythonRunner::find_python_async() {
-#ifdef _WIN32
-    QString sys_python = "python";
-#else
-    QString sys_python = "python3";
-#endif
-
-    auto* proc = new QProcess(this);
-
-#ifdef _WIN32
-    proc->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* cpa) {
-        cpa->flags |= 0x08000000; // CREATE_NO_WINDOW
-    });
-#endif
-
-    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
-            [this, proc, sys_python](int exit_code, QProcess::ExitStatus) {
-                proc->deleteLater();
-                if (exit_code == 0) {
-                    python_path_ = sys_python;
-                    LOG_INFO("Python", "System Python found: " + sys_python);
-                } else {
-                    LOG_WARN("Python", "No Python interpreter found");
-                }
-                python_init_done_ = true;
-
-                // Drain any requests that were queued while we were detecting
-                start_next();
-            });
-
-    connect(proc, &QProcess::errorOccurred, this, [this, proc](QProcess::ProcessError) {
-        proc->deleteLater();
-        LOG_WARN("Python", "No Python interpreter found (process error)");
-        python_init_done_ = true;
-        start_next(); // answers what was queued meanwhile: there is no Python
-    });
-
-    proc->start(sys_python, {"--version"});
 }
 
 // ── Find Scripts Directory ───────────────────────────────────────────────────

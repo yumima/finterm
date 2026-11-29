@@ -46,7 +46,7 @@ SetupScreen::SetupScreen(QWidget* parent) : QWidget(parent) {
     connect(timeout_timer_, &QTimer::timeout, this, &SetupScreen::on_setup_timeout);
 
     // Liveness: system-wide network throughput meter (starts when user clicks
-    // BEGIN SETUP, stops on completion/skip/timeout).
+    // setup starts, stops on completion/skip/timeout).
     net_meter_ = new finterm::net::NetSpeedMeter(this);
     connect(net_meter_, &finterm::net::NetSpeedMeter::speed_changed, this, &SetupScreen::on_net_speed);
 
@@ -88,8 +88,10 @@ void SetupScreen::build_ui() {
     cl->addWidget(subtitle_lbl_);
 
     // Brief plain-English explanation
-    auto* intro = new QLabel("We need to download a few tools and data libraries once.\n"
-                             "This only happens the first time — future launches are instant.",
+    auto* intro = new QLabel(QStringLiteral("finterm downloads its own Python tools and data libraries once: %1 of "
+                                            "disk, %2, an internet connection.\nLater starts skip this.")
+                                 .arg(QLatin1String(python::PythonSetupManager::kSetupSizeText),
+                                      QString::fromUtf8(python::PythonSetupManager::kSetupTimeText)),
                              center);
     intro->setAlignment(Qt::AlignCenter);
     intro->setWordWrap(true);
@@ -119,7 +121,10 @@ void SetupScreen::build_ui() {
     cl->addSpacing(16);
 
     // ── Action buttons ────────────────────────────────────────────────────────
-    begin_btn_ = new QPushButton("BEGIN SETUP", center);
+    // Not a question: setup starts by itself once it has checked what is
+    // there (prefill_completed_steps). Clickable again only to retry.
+    begin_btn_ = new QPushButton("STARTING...", center);
+    begin_btn_->setEnabled(false);
     begin_btn_->setFixedHeight(46);
     begin_btn_->setCursor(Qt::PointingHandCursor);
     begin_btn_->setStyleSheet(
@@ -140,7 +145,7 @@ void SetupScreen::build_ui() {
     cl->addWidget(status_label_);
 
     // ── Liveness row: elapsed time + ↓/↑ network speed + sparkline ───────────
-    // Hidden until BEGIN SETUP is pressed so it doesn't clutter the idle view.
+    // Hidden until setup starts so it doesn't clutter the idle view.
     live_row_ = new QWidget(center);
     live_row_->setVisible(false);
     auto* live_hl = new QHBoxLayout(live_row_);
@@ -355,7 +360,8 @@ void SetupScreen::on_begin_setup() {
 
     if (timeout_timer_)
         timeout_timer_->start();
-    python::PythonSetupManager::instance().run_setup();
+    if (!python::PythonSetupManager::instance().is_running())
+        python::PythonSetupManager::instance().run_setup();
 }
 
 void SetupScreen::on_net_speed(qint64 down_bps, qint64 up_bps) {
@@ -456,7 +462,12 @@ void SetupScreen::on_setup_done(bool success, const QString& error) {
 
         begin_btn_->setEnabled(true);
         begin_btn_->setText("RETRY SETUP");
-        status_label_->setText("Something went wrong during setup. Check your internet connection and try again.");
+        // What stopped it, in its own words where it has them (no room on the
+        // disk), else the likely cause.
+        status_label_->setText(error.startsWith(QLatin1String("Not enough disk space"))
+                                   ? error
+                                   : QStringLiteral("Setup stopped (%1). Check your internet connection and try again.")
+                                         .arg(error.isEmpty() ? QStringLiteral("no reason given") : error));
         status_label_->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; margin-top:6px;")
                                          .arg(colors::RED(), fonts::DATA_FAMILY));
         LOG_ERROR("SetupScreen", "Setup failed: " + error);
@@ -535,15 +546,12 @@ void SetupScreen::prefill_completed_steps() {
                     self->begin_btn_->setEnabled(false);
                     self->begin_btn_->setText("ALREADY COMPLETE");
                     self->status_label_->setText("Everything is installed and ready to go.");
-                } else if (any_done) {
-                    self->subtitle_lbl_->setText("Finishing your workspace setup");
-                    self->begin_btn_->setText("CONTINUE SETUP");
-                    self->status_label_->setText(
-                        "Only the missing pieces will be downloaded. Needs an internet connection.");
                 } else {
-                    self->subtitle_lbl_->setText("Getting your workspace ready");
-                    self->begin_btn_->setText("BEGIN SETUP");
-                    self->status_label_->setText("Takes about 3–5 minutes. Needs an internet connection.");
+                    // Nothing to decide: the setup starts by itself (the button
+                    // comes back as RETRY SETUP if it stops).
+                    self->subtitle_lbl_->setText(any_done ? "Finishing your workspace setup"
+                                                          : "Getting your workspace ready");
+                    self->on_begin_setup();
                 }
             },
             Qt::QueuedConnection);

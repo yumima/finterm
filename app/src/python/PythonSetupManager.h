@@ -78,6 +78,14 @@ class PythonSetupManager : public QObject {
 
     /// Get Python executable path for a given venv
     QString python_path(const QString& venv_name = "venv-numpy2") const;
+    /// What a venv is installed from: the lock for this computer
+    /// ("locks/requirements-numpy1-macos-x64.lock"), or the requirements file
+    /// where no lock is made for the platform. Its hash is the venv's marker.
+    QString package_spec(const QString& venv_name) const;
+    /// "requirements-numpy1.txt" / "requirements-numpy2.txt".
+    static QString requirements_for(const QString& venv_name);
+    /// "linux-x64", "windows-x64", "macos-arm64", "macos-x64"; empty elsewhere.
+    static QString lock_platform();
 
     /// Get the UV-managed Python executable (not venv)
     QString base_python_path() const;
@@ -118,7 +126,8 @@ class PythonSetupManager : public QObject {
     // Two-pass resilient package install helpers
     QStringList read_packages_from_file(const QString& req_path) const;
     QStringList install_packages_individually(const QString& venv_name, const QStringList& packages,
-                                              const QStringList& env_vars, const QString& step_key);
+                                              const QStringList& env_vars, const QString& step_key,
+                                              const QStringList& extra_args = {});
 
     // Hash-based marker helpers — marker stores the SHA-256 of the requirements
     // file used for the last successful install; stale or absent → reinstall.
@@ -136,6 +145,19 @@ class PythonSetupManager : public QObject {
     // to confusion during crash triage (see issue #215).
     static constexpr const char* kPythonVersion = "3.12.7";
     static constexpr const char* kUvVersion = "0.7.12"; // with its hashes: download_uv()
+
+  public:
+    /// What a first setup takes, as the setup screen and the docs say it:
+    /// both environments and the download cache, measured on the release
+    /// self-tests (Linux 5.7 GB). Setup doesn't start with less free space
+    /// than kSetupDiskNeeded (that, and room to unpack).
+    static constexpr const char* kSetupSizeText = "about 6 GB";
+    static constexpr const char* kSetupTimeText = "5–15 minutes";
+    static constexpr qint64 kSetupDiskNeeded = 8LL * 1024 * 1024 * 1024;
+    /// The free-space check: empty when there is room, else what to tell the user.
+    QString disk_space_problem() const;
+
+  private:
 
     std::atomic<int> runs_{0};        ///< run_setup() calls not yet complete
     std::atomic<int> numpy2_runs_{0}; ///< those still to install venv-numpy2

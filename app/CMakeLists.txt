@@ -2533,6 +2533,10 @@ add_custom_command(TARGET finterm POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/resources/requirements-numpy2.txt"
         "$<TARGET_FILE_DIR:finterm>/resources/requirements-numpy2.txt"
+    # The per-platform locks setup installs from (tools/lock_python.py).
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/locks"
+        "$<TARGET_FILE_DIR:finterm>/resources/locks"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/resources/component_catalog.json"
         "$<TARGET_FILE_DIR:finterm>/resources/component_catalog.json"
@@ -2613,6 +2617,8 @@ if(WIN32)
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/requirements-numpy1.txt"
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/requirements-numpy2.txt"
             DESTINATION "resources" COMPONENT core)
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/locks"
+            DESTINATION "resources" COMPONENT core)
 
 elseif(APPLE)
     # macOS: install the .app bundle
@@ -2621,6 +2627,8 @@ elseif(APPLE)
     install(FILES
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/requirements-numpy1.txt"
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/requirements-numpy2.txt"
+            DESTINATION "finterm.app/Contents/Resources/resources" COMPONENT core)
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/resources/locks"
             DESTINATION "finterm.app/Contents/Resources/resources" COMPONENT core)
 
 else()
