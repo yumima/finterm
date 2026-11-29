@@ -6,6 +6,9 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`eb3fbbb07`](https://github.com/yumima/finterm/commit/eb3fbbb07) Revert "Linux AppImage: on Wayland, natively — fonts the size of the desktop's own apps"
+- [`82008824f`](https://github.com/yumima/finterm/commit/82008824f) Linux AppImage: on Wayland, natively — fonts the size of the desktop's own apps
+- [`899b6746a`](https://github.com/yumima/finterm/commit/899b6746a) finterm 4.2.5
 - [`8e5f9d50a`](https://github.com/yumima/finterm/commit/8e5f9d50a) macOS uninstall: the Dock tile stays removed
 - [`171175bed`](https://github.com/yumima/finterm/commit/171175bed) Review nits: the removal question by how much went; hidden venv-* folders
 - [`89ccca4b3`](https://github.com/yumima/finterm/commit/89ccca4b3) Review fixes: one "@" is fine, the uninstall paths share one list, cmd /v:off

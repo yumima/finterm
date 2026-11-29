@@ -86,6 +86,7 @@
 #include <QUuid>
 #include <QWidget>
 
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <singleapplication.h>
@@ -135,10 +136,33 @@ int main(int argc, char* argv[]) {
     // Unset again once Qt has chosen (below): programs finterm starts —
     // hearth, a PDF viewer through xdg-open — run on their own platform.
     bool platform_set_here = false;
+    bool scale_set_here = false;
 #ifdef Q_OS_LINUX
     if (!qEnvironmentVariableIsEmpty("APPIMAGE") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "xcb");
         platform_set_here = true;
+        // On GNOME's Wayland session, XWayland's Xft.dpi carries GNOME's text
+        // scaling (Settings › Accessibility › Large Text: 1.25 → 120 dpi), and
+        // Qt on X11 scales the whole window by it: everything 25% larger than
+        // the same build on Wayland, or the desktop's other Qt apps (measured:
+        // 1.25 device pixel ratio against 1.0). Qt on Wayland ignores text
+        // scaling: divide it out — the monitor's own scaling stays — so the
+        // AppImage looks as a build against the system's Qt does. A scale the
+        // user set (QT_SCALE_FACTOR) stands.
+        if (qgetenv("XDG_SESSION_TYPE") == QByteArrayLiteral("wayland") &&
+            qgetenv("XDG_CURRENT_DESKTOP").contains("GNOME") && qEnvironmentVariableIsEmpty("QT_SCALE_FACTOR")) {
+            if (FILE* in = popen("gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null", "r")) {
+                char line[64] = {};
+                const bool read = std::fgets(line, sizeof(line), in) != nullptr;
+                pclose(in);
+                bool ok = false;
+                const double text_scale = read ? QByteArray(line).trimmed().toDouble(&ok) : 0.0;
+                if (ok && text_scale >= 0.5 && text_scale <= 3.0 && std::abs(text_scale - 1.0) > 0.001) {
+                    qputenv("QT_SCALE_FACTOR", QByteArray::number(1.0 / text_scale, 'g', 6));
+                    scale_set_here = true;
+                }
+            }
+        }
     }
 #endif
 
@@ -245,6 +269,8 @@ int main(int argc, char* argv[]) {
                           profile_key.toUtf8());
     if (platform_set_here)
         qunsetenv("QT_QPA_PLATFORM"); // chosen; not for the programs finterm starts
+    if (scale_set_here)
+        qunsetenv("QT_SCALE_FACTOR"); // (likewise: read by Qt as the application started)
 
     // Handed over from the installer (or Start fresh): the
     // window that started this one is gone, and this one's first window
