@@ -334,15 +334,27 @@ int main(int argc, char* argv[]) {
             app.sendMessage(QByteArray("--quit"));
         return 0;
     }
+    // Asked while still starting (a PIN or setup dialog's own loop): quit()
+    // would end only that loop, so it is remembered and acted on before the
+    // main loop runs (run_main_loop, at each app.exec()).
+    static bool quit_asked = false;
     QObject::connect(&app, &SingleApplication::receivedMessage, &app, [](quint32, const QByteArray& message) {
         if (message != QByteArrayLiteral("--quit"))
             return;
         LOG_INFO("App", "Quitting: asked by another finterm (--quit)");
+        quit_asked = true;
         QTimer::singleShot(0, qApp, []() {
             QApplication::closeAllWindows();
             QCoreApplication::quit();
         });
     });
+    const auto run_main_loop = [&app]() -> int {
+        if (quit_asked) {
+            QApplication::closeAllWindows();
+            return 0;
+        }
+        return app.exec();
+    };
 
     // Handed over from the installer (or Start fresh): the
     // window that started this one is gone, and this one's first window
@@ -1007,7 +1019,7 @@ int main(int argc, char* argv[]) {
         // quit — installed only now, at the main loop: during startup's own
         // dialogs a quit would end just that dialog and startup would carry on.
         finterm::lifecycle::quit_on_terminate_signals();
-        return app.exec();
+        return run_main_loop();
     }
 
     // Ensure KeyConfigManager is initialized before MainWindow registers shortcuts
@@ -1097,5 +1109,5 @@ int main(int argc, char* argv[]) {
     LOG_INFO("App", "Application ready");
     // Same as the first-run path above: installed only at the main loop.
     finterm::lifecycle::quit_on_terminate_signals();
-    return app.exec();
+    return run_main_loop();
 }

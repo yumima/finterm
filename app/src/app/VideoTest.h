@@ -8,7 +8,9 @@
 // same ways, for a few seconds each, and reports what arrived: frames, the
 // first frame's format and whether it converts to an image (what the tile
 // draws), the player's states and errors, and the Qt media backend in use. No
-// window, no account. Exit code: 0 every way gave pictures · 5 one did not.
+// window, no account. Exit code: 0 every way gave pictures · 5 one did not ·
+// 6 the stream could not be fetched at all (the relay never got its playlist:
+// the test stream's host, not this install).
 
 #include "core/logging/Logger.h"
 #include "services/video/LiveHlsProxy.h"
@@ -59,11 +61,13 @@ inline int run(QCoreApplication& app, const QString& report_path, const QString&
     };
     auto results = std::make_shared<QJsonArray>();
     auto all_ok = std::make_shared<bool>(true);
+    auto relay_fetched = std::make_shared<bool>(false);
     auto next = std::make_shared<std::function<void(int)>>();
 
-    *next = [&app, url, trials, results, all_ok, next, say, report_path](int i) {
+    *next = [&app, url, trials, results, all_ok, relay_fetched, next, say, report_path](int i) {
         if (i >= trials.size()) {
-            QJsonObject report{{"ok", *all_ok}, {"url", url.toString()}, {"trials", *results},
+            QJsonObject report{{"ok", *all_ok}, {"stream_fetched", *relay_fetched}, {"url", url.toString()},
+                               {"trials", *results},
                                {"version", QCoreApplication::applicationVersion()}};
             const QByteArray json = QJsonDocument(report).toJson(QJsonDocument::Indented);
             if (!report_path.isEmpty()) {
@@ -73,7 +77,7 @@ inline int run(QCoreApplication& app, const QString& report_path, const QString&
             }
             std::fprintf(stdout, "%s\n", json.constData());
             std::fflush(stdout);
-            app.exit(*all_ok ? 0 : 5);
+            app.exit(*all_ok ? 0 : *relay_fetched ? 5 : 6);
             return;
         }
         const Trial t = trials.at(i);
@@ -124,7 +128,11 @@ inline int run(QCoreApplication& app, const QString& report_path, const QString&
         // (VideoPlayerWidget::stop_hls_proxy): the player closing its source
         // may still read from it, on this thread.
         auto relay = std::make_shared<QPointer<services::video::LiveHlsProxy>>();
-        auto finish = [player, relay, r, frames, events, results, all_ok, next, i, t, say]() {
+        auto finished = std::make_shared<bool>(false);
+        auto finish = [player, relay, r, frames, events, results, all_ok, next, i, t, say, finished]() {
+            if (*finished)
+                return;
+            *finished = true;
             (*r)["trial"] = t.name;
             (*r)["frames"] = *frames;
             (*r)["position_ms"] = player->position();
@@ -152,10 +160,13 @@ inline int run(QCoreApplication& app, const QString& report_path, const QString&
         if (t.via_relay) {
             auto* proxy = new services::video::LiveHlsProxy(qApp);
             *relay = proxy;
-            QObject::connect(proxy, &services::video::LiveHlsProxy::ready, player, [player, proxy, note]() {
+            QObject::connect(proxy, &services::video::LiveHlsProxy::ready, player,
+                             [player, proxy, note, relay_fetched, finish]() {
                 note("relay ready: " + proxy->local_url().toString());
+                *relay_fetched = true;
                 player->setSource(proxy->local_url());
                 player->play();
+                QTimer::singleShot(kPlayMs, player, finish);
             });
             QObject::connect(proxy, &services::video::LiveHlsProxy::upstream_error, player,
                              [note](const QString& e) { note("relay error " + e); });
@@ -164,8 +175,9 @@ inline int run(QCoreApplication& app, const QString& report_path, const QString&
         } else {
             player->setSource(url);
             player->play();
+            QTimer::singleShot(kPlayMs, player, finish);
         }
-        QTimer::singleShot(kPlayMs, player, finish);
+        QTimer::singleShot(2 * kPlayMs, player, finish); // a relay that never got ready
     };
 
     say(QStringLiteral("backend: QT_MEDIA_BACKEND=%1").arg(qEnvironmentVariable("QT_MEDIA_BACKEND", "(default)")));

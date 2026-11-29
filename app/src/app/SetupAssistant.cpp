@@ -512,7 +512,8 @@ void offer_uninstall(QWidget* parent) {
 
 bool offer(bool another_running) {
     if (QCoreApplication::arguments().contains(QStringLiteral("--portable")) ||
-        QCoreApplication::arguments().contains(QStringLiteral("--selftest")))
+        QCoreApplication::arguments().contains(QStringLiteral("--selftest")) ||
+        QCoreApplication::arguments().contains(QStringLiteral("--videotest")))
         return true;
     // An update (or rollback) being put in place: not now — the package may
     // be half replaced; the updater's own start check says what is going on.
