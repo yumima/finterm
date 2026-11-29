@@ -32,7 +32,7 @@ def github_base() -> str | None:
     try:
         url = subprocess.check_output(
             ["git", "remote", "get-url", "origin"],
-            cwd=REPO_ROOT, text=True,
+            cwd=REPO_ROOT, text=True, encoding="utf-8",
         ).strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
         return None
@@ -50,7 +50,7 @@ def _changed_files(sha: str) -> list[str]:
     try:
         out = subprocess.check_output(
             ["git", "show", "--pretty=", "--name-only", sha],
-            cwd=REPO_ROOT, text=True,
+            cwd=REPO_ROOT, text=True, encoding="utf-8",
         ).strip()
     except subprocess.CalledProcessError:
         return []
@@ -79,7 +79,7 @@ def todays_commits() -> list[tuple[str, str]]:
         out = subprocess.check_output(
             ["git", "log", f"--since={today} 00:00",
              "--no-merges", "--pretty=format:%h|%s"],
-            cwd=REPO_ROOT, text=True,
+            cwd=REPO_ROOT, text=True, encoding="utf-8",
         ).strip()
     except subprocess.CalledProcessError:
         return []
@@ -139,7 +139,7 @@ INSERT_RE = re.compile(
 
 def update_readme(new_section: str) -> bool:
     """Replace or insert the section. Return True iff the file changed."""
-    text = README.read_text()
+    text = README.read_text(encoding="utf-8")
     if SECTION_RE.search(text):
         new_text = SECTION_RE.sub(new_section, text, count=1)
     elif INSERT_RE.search(text):
@@ -150,7 +150,7 @@ def update_readme(new_section: str) -> bool:
         return False
     if new_text == text:
         return False
-    README.write_text(new_text)
+    README.write_text(new_text, encoding="utf-8")
     return True
 
 
@@ -167,7 +167,7 @@ def main() -> int:
         # (different date) so the README date advances to today on the first
         # commit of a new day. Leave file untouched if today's header is
         # already present (nothing new to say).
-        text = README.read_text()
+        text = README.read_text(encoding="utf-8")
         m = re.search(
             r"^## Today's commits \((\d{4}-\d{2}-\d{2})\)",
             text, re.MULTILINE,

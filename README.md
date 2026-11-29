@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`8bdb8e6b3`](https://github.com/yumima/finterm/commit/8bdb8e6b3) Review fixes: --quit while starting, data kept safe, video test bounded
 - [`2db528262`](https://github.com/yumima/finterm/commit/2db528262) Video self-test on the installed Windows app; the relay resolves relative names; uninstall quits finterm whole
 - [`f6639d533`](https://github.com/yumima/finterm/commit/f6639d533) Windows uninstall: finterm closed first, so its folder goes in full
 - [`3ae7822fa`](https://github.com/yumima/finterm/commit/3ae7822fa) XWayland scale: a factor from the checked Xft.dpi — follows monitor changes
