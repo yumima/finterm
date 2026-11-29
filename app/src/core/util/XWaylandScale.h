@@ -1,0 +1,27 @@
+// src/core/util/XWaylandScale.h
+#pragma once
+
+#include <cmath>
+
+namespace finterm::util {
+
+/// The font DPI that gives Qt on X11 the scale a Wayland Qt app has, when
+/// XWayland's Xft.dpi carries GNOME's text scaling (Large Text): Qt on X11
+/// takes its whole-window scale from Xft.dpi (96 → 1.0, 120 → 1.25), while Qt
+/// on Wayland ignores text scaling. `xft_dpi` = 96 × monitor scale × text
+/// scale, rounded; the result is that without the text scale, snapped to the
+/// monitor's quarter steps (scale exactly 1.0, 1.25, …: no fractional seams).
+/// 0 = leave Qt alone: no text scaling, or an Xft.dpi that doesn't carry it
+/// (one the user set in ~/.Xresources, say), or one below 96 once divided.
+inline int xwayland_font_dpi(double xft_dpi, double text_scale) {
+    if (!(xft_dpi > 0) || !(text_scale >= 0.5 && text_scale <= 3.0) || std::abs(text_scale - 1.0) < 0.001)
+        return 0;
+    const double snapped = std::round(xft_dpi / text_scale / 24.0) * 24.0;
+    if (snapped < 96.0 || std::abs(snapped * text_scale - xft_dpi) > 2.0)
+        return 0;
+    if (std::abs(snapped - xft_dpi) < 0.5)
+        return 0;
+    return static_cast<int>(snapped);
+}
+
+} // namespace finterm::util
