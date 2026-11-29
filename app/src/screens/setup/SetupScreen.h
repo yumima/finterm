@@ -1,6 +1,6 @@
 // src/screens/setup/SetupScreen.h
 // First-run setup screen — shown when Python environment is not installed.
-// Displays setup steps with progress bars and a BEGIN SETUP button.
+// Displays setup steps with progress bars; setup starts by itself (RETRY SETUP if it stops).
 #pragma once
 
 #include <QLabel>

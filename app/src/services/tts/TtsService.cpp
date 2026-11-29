@@ -3,6 +3,7 @@
 #include "ai_chat/HearthService.h"
 #include "ai_chat/LlmService.h"
 #include "core/logging/Logger.h"
+#include "python/PythonRunner.h"
 #include "services/tts/SpeechText.h"
 #include "storage/repositories/SettingsRepository.h"
 
@@ -582,9 +583,16 @@ bool TtsService::start_piper(const QString& text) {
     if (!noise.isEmpty())
         env.insert("FINTERM_TTS_NOISE", noise);
 
+    // finterm's own Python (the script needs only the standard library),
+    // never whichever python3 is on PATH.
+    const QString python = python::PythonRunner::instance().python_path();
+    if (python.isEmpty()) {
+        LOG_WARN(kTtsTag, "Piper voice: finterm's Python environment is not set up yet");
+        return false;
+    }
     proc_ = new QProcess(this);
     proc_->setProcessEnvironment(env);
-    proc_->setProgram("python3");
+    proc_->setProgram(python);
 #if defined(Q_OS_UNIX)
     // Run python3 as its own session/group leader so stop() can group-kill the
     // whole piper→player pipeline (its grandchildren) atomically — signalling

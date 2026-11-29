@@ -90,14 +90,18 @@ ddgs>=6.0.0
 wikipedia>=1.4.0
 
 # ML/DL (NumPy 2.x compatible)
-# PyTorch 2.3.1+ doesn't support macOS Intel, use 2.2.2 for compatibility
-torch==2.2.2; platform_machine == "x86_64" and sys_platform == "darwin"
+# Not on an Intel Mac: PyTorch's last Intel Mac build (2.2.2) is built for
+# NumPy 1, and stable-baselines3 needs 2.3+, so with them this environment
+# can't be resolved there at all. Intel Macs have torch 2.2.2 in the NumPy 1
+# environment. Linux installs the CPU build (tools/lock_python.py).
 torch>=2.3.1; platform_machine != "x86_64" or sys_platform != "darwin"
-torchvision>=0.17.0
+torchvision>=0.17.0; platform_machine != "x86_64" or sys_platform != "darwin"
 scikit-learn>=1.4.2,<1.7.0
 scipy>=1.13.0,<1.17.0
 lightgbm>=4.6.0,<5.0.0
-xgboost>=2.1.0,<2.2.0
+# Linux: the CPU-only build (the default one pulls in NVIDIA's NCCL library).
+xgboost>=2.1.0,<2.2.0; sys_platform != "linux"
+xgboost-cpu>=2.1.0,<2.2.0; sys_platform == "linux"
 catboost>=1.2.0,<1.3.0
 
 # Time series and forecasting (NumPy 2.x compatible)
@@ -171,8 +175,8 @@ pyarrow>=16.0.0
 pandarallel>=1.6.0
 gymnasium>=1.0.0
 
-# RL libraries
-stable-baselines3>=2.7.0
+# RL libraries (needs PyTorch: not on an Intel Mac, see ML/DL above)
+stable-baselines3>=2.7.0; platform_machine != "x86_64" or sys_platform != "darwin"
 
 # MLflow
 mlflow>=2.0.0

@@ -662,6 +662,17 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(sec_statement_overlay PROPERTIES TIMEOUT 60)
 endif()
 
+# ── Python locks ─────────────────────────────────────────────────────────────
+# Each user installs the packages a release was tested with: the per-platform
+# locks are remade (tools/lock_python.py) whenever a requirements file changes.
+if(Python3_Interpreter_FOUND)
+    add_test(
+        NAME python_locks
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_python_locks.py
+    )
+    set_tests_properties(python_locks PROPERTIES TIMEOUT 60)
+endif()
+
 # ── User files ───────────────────────────────────────────────────────────────
 # What finterm writes for the user is never beside the scripts: an update
 # replaces the program's folder.

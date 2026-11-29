@@ -283,8 +283,12 @@ jobs:
           REPORT="${RUNNER_TEMP}/selftest.json"
           rm -f "${REPORT}"
           CODE=0   # the shell runs with -e: a failure must not end the step unreported
+          FREE0="$(powershell -NoProfile -Command '(Get-PSDrive C).Free')"
           "${FINTERM_INSTALLED_EXE}" --profile selftest --selftest "$(cygpath -w "${REPORT}")" || CODE=$?
           echo "exit code: ${CODE}"
+          # What the first setup took on disk (the setup screen says "about 6 GB").
+          FREE1="$(powershell -NoProfile -Command '(Get-PSDrive C).Free')"
+          echo "Python setup used $(( (FREE0 - FREE1) / 1048576 )) MB of disk"
           echo "=== report ==="
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
@@ -943,6 +947,8 @@ jobs:
           CODE=0   # the shell runs with -e: a failure must not end the step unreported
           xvfb-run -a "./${APPIMAGE}" --appimage-extract-and-run --profile selftest --selftest "${REPORT}" || CODE=$?
           echo "exit code: ${CODE}"
+          # What the first setup took on disk (the setup screen says "about 6 GB").
+          du -sh "${HOME}/.local/share/finterm" || true
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
             find "${HOME}/.local/share/finterm" -name 'finterm.log' 2>/dev/null \
@@ -1445,8 +1451,12 @@ jobs:
           EXE="${DEST}/${{ env.APP_NAME }}.app/Contents/MacOS/${{ env.APP_NAME }}"
           [ -x "${EXE}" ] || { echo "::error::the disk image has no runnable app"; ls -R "${DEST}" | head -40; exit 1; }
           CODE=0   # the shell runs with -e: a failure must not end the step unreported
-          "${EXE}" --profile selftest --selftest "${REPORT}" || CODE=$?
+          # No compiler, as on a Mac without Apple's developer tools: a package
+          # that would build from source fails here, not on a user's Mac.
+          CC=/usr/bin/false CXX=/usr/bin/false "${EXE}" --profile selftest --selftest "${REPORT}" || CODE=$?
           echo "exit code: ${CODE}"
+          # What the first setup took on disk (the setup screen says "about 6 GB").
+          du -sh "${HOME}/Library/Application Support/finterm" || true
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
             find "${HOME}/Library/Application Support" "${HOME}/.local/share" -name 'finterm.log' 2>/dev/null \
@@ -1584,8 +1594,10 @@ jobs:
           codesign --verify --deep --strict "${APP}" || { echo "::error::the installed app fails codesign"; exit 1; }
           REPORT="${RUNNER_TEMP}/selftest.json"
           CODE=0
-          "${APP}/Contents/MacOS/finterm" --profile selftest --selftest "${REPORT}" || CODE=$?
+          # No compiler, as on a Mac without Apple's developer tools.
+          CC=/usr/bin/false CXX=/usr/bin/false "${APP}/Contents/MacOS/finterm" --profile selftest --selftest "${REPORT}" || CODE=$?
           echo "exit code: ${CODE}"
+          du -sh "${HOME}/Library/Application Support/finterm" || true
           cat "${REPORT}" 2>/dev/null || echo "(no report written)"
           if [ "${CODE}" -ne 0 ] || ! grep -q '"ok": true' "${REPORT}" 2>/dev/null; then
             find "${HOME}/Library/Application Support/finterm" -name 'finterm.log' 2>/dev/null \

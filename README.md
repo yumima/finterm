@@ -6,7 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
-- [`d2a6bba89`](https://github.com/yumima/finterm/commit/d2a6bba89) macOS: one universal app for every Mac (Apple Silicon and Intel)
+- [`86ba3c5ba`](https://github.com/yumima/finterm/commit/86ba3c5ba) macOS: one universal app for every Mac (Apple Silicon and Intel)
 - [`77b03ea8e`](https://github.com/yumima/finterm/commit/77b03ea8e) brief: 2026-W48
 
 [See all commits →](https://github.com/yumima/finterm/commits/main)

@@ -12,20 +12,24 @@
 // a user's desktop could notice. The release workflow now installs the built
 // Windows installer and runs this before publishing.
 //
-// Exit code: 0 data fetched · 2 Python setup failed or incomplete · 3 no data from the
+// Exit code: 0 data fetched · 2 Python setup failed or incomplete, or a compiled
+// library of it doesn't load · 3 no data from the
 // daemon · 4 timed out. The report (stdout, and the file if a path is given)
 // says which stage, and why.
 
 #include "core/logging/Logger.h"
+#include "python/PythonRunner.h"
 #include "python/PythonSetupManager.h"
 #include "python/PythonWorker.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QTimer>
 
 #include <cmath>
@@ -81,7 +85,36 @@ inline int run(QCoreApplication& app, const QString& report_path) {
     // The whole chain, bounded: a first-run setup is minutes, never hours.
     QTimer::singleShot(40 * 60 * 1000, &app, [finish]() { finish(4, "timeout", "no result within 40 minutes"); });
 
-    auto ask_for_data = [say, finish]() {
+    // Each environment's compiled libraries load (scripts/launch/import_check.py):
+    // a wheel built for another NumPy, processor or macOS installs without a
+    // word and fails only here. Empty when all load; else what failed, and why.
+    auto import_problems = [say]() -> QJsonObject {
+        QJsonObject problems;
+        const QString script = QDir(python::PythonRunner::find_scripts_dir()).filePath("launch/import_check.py");
+        for (const QString which : {QStringLiteral("numpy1"), QStringLiteral("numpy2")}) {
+            QProcess p;
+            p.setProgram(python::PythonSetupManager::instance().python_path("venv-" + which));
+            p.setArguments({QStringLiteral("-I"), script, which});
+            p.start();
+            const bool ended = p.waitForFinished(300'000);
+            const QByteArray out = p.readAllStandardOutput().trimmed();
+            const QJsonObject r = QJsonDocument::fromJson(out.split('\n').last()).object();
+            if (ended && p.exitCode() == 0 && r.value("ok").toBool()) {
+                say(QStringLiteral("imports %1: %2 load").arg(which).arg(r.value("checked").toArray().size()));
+                continue;
+            }
+            problems[which] = r.contains("failed") ? r.value("failed")
+                                                   : QJsonValue(QString::fromUtf8(out + p.readAllStandardError()).left(400));
+        }
+        return problems;
+    };
+
+    auto ask_for_data = [say, finish, import_problems]() {
+        if (const QJsonObject bad = import_problems(); !bad.isEmpty()) {
+            finish(2, "imports", "libraries that don't load: " + QString::fromUtf8(QJsonDocument(bad).toJson(QJsonDocument::Compact)).left(600),
+                   QJsonObject{{"import_failures", bad}});
+            return;
+        }
         say("starting the data daemon and asking for one quote (AAPL)…");
         python::PythonWorker::instance().submit(
             QStringLiteral("quote"), QJsonObject{{"symbol", "AAPL"}},
@@ -106,6 +139,15 @@ inline int run(QCoreApplication& app, const QString& report_path) {
     };
 
     auto& setup = python::PythonSetupManager::instance();
+    // Installed from the lock for this computer, as every user's is: a
+    // package without its lock beside the app would install unpinned.
+    if (!python::PythonSetupManager::lock_platform().isEmpty())
+        for (const QString venv : {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2")})
+            if (const QString spec = setup.package_spec(venv); !spec.endsWith(QLatin1String(".lock"))) {
+                finish(2, "setup", "no lock for " + python::PythonSetupManager::lock_platform() + " beside the app (" +
+                                       venv + " would install from " + spec + ")");
+                return 2;
+            }
     const python::SetupStatus st = setup.check_status();
     say(QStringLiteral("python environment: uv=%1 python=%2 venv1=%3 venv2=%4 (data root %5)")
             .arg(st.uv_installed)

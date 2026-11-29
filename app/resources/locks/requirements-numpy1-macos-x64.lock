@@ -1,0 +1,536 @@
+# finterm lock: requirements-numpy1.txt sha256=938d59251e5a4a9d6ce1a83f57476fc236c472d9fff7550814e9ea57f912ecb7 platform=macos-x64
+--only-binary bottleneck
+--only-binary bt
+--only-binary cryptography
+
+aiohappyeyeballs==2.7.1
+    # via aiohttp
+aiohttp==3.14.5
+    # via fsspec
+aiosignal==1.4.0
+    # via aiohttp
+alembic==1.20.1
+    # via zipline-reloaded
+annotated-doc==0.0.7
+    # via typer
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.16.0
+    # via httpx
+asttokens==3.0.2
+    # via stack-data
+attrs==26.1.0
+    # via aiohttp
+backtesting==0.6.5
+    # via -r requirements-numpy1.txt
+bcolz-zipline==1.13.0
+    # via zipline-reloaded
+beautifulsoup4==4.15.0
+    # via yfinance
+blosc2==4.17.0
+    # via tables
+bokeh==3.10.2
+    # via backtesting
+bottleneck==1.3.8
+    # via
+    #   empyrical-reloaded
+    #   zipline-reloaded
+bt==1.2.2
+    # via -r requirements-numpy1.txt
+certifi==2026.11.20
+    # via
+    #   curl-cffi
+    #   httpcore
+    #   httpx
+    #   requests
+cffi==2.1.1
+    # via
+    #   cryptography
+    #   curl-cffi
+charset-normalizer==3.5.3
+    # via requests
+click==8.5.1
+    # via zipline-reloaded
+cloudpickle==3.1.3
+    # via joblib
+comm==0.2.3
+    # via ipywidgets
+contourpy==1.3.3
+    # via matplotlib
+cryptography==48.0.1
+    # via google-auth
+curl-cffi==0.17.0
+    # via yfinance
+cycler==0.12.1
+    # via matplotlib
+dateparser==1.5.1
+    # via vectorbt
+decorator==5.3.2
+    # via ffn
+dill==0.4.1
+    # via vectorbt
+empyrical-reloaded==0.5.9
+    # via zipline-reloaded
+et-xmlfile==2.0.0
+    # via openpyxl
+exchange-calendars==4.11.1
+    # via
+    #   -r requirements-numpy1.txt
+    #   zipline-reloaded
+executing==2.3.0
+    # via stack-data
+ffn==1.4.1
+    # via
+    #   -r requirements-numpy1.txt
+    #   bt
+filelock==4.3.2
+    # via torch
+financepy==1.0.1
+    # via -r requirements-numpy1.txt
+fonttools==4.69.1
+    # via matplotlib
+formulaic==1.2.2
+    # via statsmodels
+frozenlist==1.8.0
+    # via
+    #   aiohttp
+    #   aiosignal
+fsspec==2025.12.0
+    # via
+    #   lightning
+    #   pytorch-lightning
+    #   torch
+functime==0.1.10
+    # via -r requirements-numpy1.txt
+gluonts==0.16.2
+    # via -r requirements-numpy1.txt
+google-auth==2.63.1
+    # via
+    #   google-auth-oauthlib
+    #   gspread
+google-auth-oauthlib==1.5.0
+    # via gspread
+gspread==6.2.1
+    # via -r requirements-numpy1.txt
+h11==0.16.0
+    # via httpcore
+h2==4.4.1
+    # via httpx
+h5py==3.16.0
+    # via zipline-reloaded
+holidays==0.109
+    # via functime
+hpack==4.2.0
+    # via h2
+httpcore==1.0.9
+    # via httpx
+httpx==0.29.0
+    # via
+    #   blosc2
+    #   functime
+hyperframe==6.1.0
+    # via h2
+idna==3.20
+    # via
+    #   anyio
+    #   httpx
+    #   requests
+    #   yarl
+imageio==2.38.2
+    # via vectorbt
+interface-meta==2.0.1
+    # via formulaic
+intervaltree==3.2.1
+    # via zipline-reloaded
+ipython==9.19.1
+    # via ipywidgets
+ipython-pygments-lexers==1.1.1
+    # via ipython
+ipywidgets==8.1.9
+    # via vectorbt
+iso3166==3.0.0
+    # via zipline-reloaded
+iso4217==1.16.20260101
+    # via zipline-reloaded
+jedi==0.20.1
+    # via ipython
+jinja2==3.1.6
+    # via
+    #   bokeh
+    #   torch
+joblib==1.6.0
+    # via scikit-learn
+jupyterlab-widgets==3.0.17
+    # via ipywidgets
+kiwisolver==1.5.1
+    # via matplotlib
+korean-lunar-calendar==0.4.0
+    # via exchange-calendars
+lightning==2.4.0
+    # via gluonts
+lightning-utilities==0.15.3
+    # via
+    #   lightning
+    #   pytorch-lightning
+    #   torchmetrics
+llvmlite==0.43.0
+    # via
+    #   -r requirements-numpy1.txt
+    #   financepy
+    #   numba
+lru-dict==1.4.1
+    # via zipline-reloaded
+lxml==6.2.1
+    # via
+    #   pandas-datareader
+    #   yfinance
+mako==1.4.3
+    # via alembic
+markdown-it-py==4.3.0
+    # via rich
+markupsafe==3.0.4
+    # via
+    #   jinja2
+    #   mako
+matplotlib==3.9.4
+    # via
+    #   -r requirements-numpy1.txt
+    #   ffn
+    #   vectorbt
+matplotlib-inline==0.2.2
+    # via ipython
+mdurl==0.1.2
+    # via markdown-it-py
+mpmath==1.3.0
+    # via sympy
+msgpack==1.2.4
+    # via blosc2
+multidict==7.2.1
+    # via
+    #   aiohttp
+    #   yarl
+multipledispatch==1.0.0
+    # via zipline-reloaded
+mypy-extensions==1.2.0
+    # via vectorbt
+narwhals==2.29.0
+    # via
+    #   bokeh
+    #   formulaic
+    #   scikit-learn
+ndindex==1.10.1
+    # via blosc2
+networkx==3.7
+    # via
+    #   torch
+    #   zipline-reloaded
+numba==0.60.0
+    # via
+    #   -r requirements-numpy1.txt
+    #   financepy
+    #   vectorbt
+numexpr==2.14.2
+    # via
+    #   tables
+    #   zipline-reloaded
+numpy==1.26.4
+    # via
+    #   -r requirements-numpy1.txt
+    #   backtesting
+    #   bcolz-zipline
+    #   blosc2
+    #   bokeh
+    #   bottleneck
+    #   contourpy
+    #   empyrical-reloaded
+    #   exchange-calendars
+    #   ffn
+    #   financepy
+    #   formulaic
+    #   functime
+    #   gluonts
+    #   h5py
+    #   imageio
+    #   matplotlib
+    #   numba
+    #   numexpr
+    #   pandas
+    #   patsy
+    #   scikit-learn
+    #   scipy
+    #   statsmodels
+    #   tables
+    #   torchmetrics
+    #   vectorbt
+    #   yfinance
+    #   zipline-reloaded
+oauthlib==4.0.1
+    # via requests-oauthlib
+openpyxl==3.1.5
+    # via -r requirements-numpy1.txt
+packaging==24.2
+    # via
+    #   bcolz-zipline
+    #   bokeh
+    #   lightning
+    #   lightning-utilities
+    #   matplotlib
+    #   patsy
+    #   plotly
+    #   pytorch-lightning
+    #   statsmodels
+    #   tables
+    #   torchmetrics
+pandas==2.2.3
+    # via
+    #   -r requirements-numpy1.txt
+    #   backtesting
+    #   empyrical-reloaded
+    #   exchange-calendars
+    #   ffn
+    #   formulaic
+    #   functime
+    #   gluonts
+    #   pandas-datareader
+    #   statsmodels
+    #   vectorbt
+    #   yfinance
+    #   zipline-reloaded
+pandas-datareader==0.11.1
+    # via empyrical-reloaded
+parso==0.8.7
+    # via jedi
+patsy==1.0.3
+    # via
+    #   statsmodels
+    #   zipline-reloaded
+peewee==4.5.3
+    # via
+    #   -r requirements-numpy1.txt
+    #   yfinance
+pexpect==4.9.0
+    # via ipython
+pillow==13.0.0
+    # via
+    #   bokeh
+    #   imageio
+    #   matplotlib
+platformdirs==4.14.9
+    # via yfinance
+plotly==5.24.1
+    # via
+    #   -r requirements-numpy1.txt
+    #   vectorbt
+polars==2.2.0
+    # via functime
+polars-runtime-32==2.2.0
+    # via polars
+prompt-toolkit==3.0.53
+    # via ipython
+propcache==0.5.4
+    # via
+    #   aiohttp
+    #   yarl
+protobuf==7.36.2
+    # via yfinance
+psutil==7.2.2
+    # via ipython
+ptyprocess==0.7.0
+    # via pexpect
+pure-eval==0.2.4
+    # via stack-data
+py-cpuinfo==9.0.0
+    # via tables
+pyarrow==26.0.1
+    # via functime
+pyasn1==0.6.5
+    # via pyasn1-modules
+pyasn1-modules==0.4.2
+    # via google-auth
+pycparser==3.12
+    # via cffi
+pydantic==2.14.4
+    # via
+    #   blosc2
+    #   gluonts
+    #   typer
+pydantic-core==2.50.5
+    # via pydantic
+pygments==2.21.0
+    # via
+    #   ipython
+    #   ipython-pygments-lexers
+    #   rich
+pyluach==2.3.0
+    # via exchange-calendars
+pyparsing==3.3.3
+    # via matplotlib
+pyprind==2.11.3
+    # via bt
+python-dateutil==2.9.0.post0
+    # via
+    #   dateparser
+    #   holidays
+    #   matplotlib
+    #   pandas
+    #   zipline-reloaded
+pytorch-lightning==2.4.0
+    # via
+    #   gluonts
+    #   lightning
+pytz==2026.6
+    # via
+    #   dateparser
+    #   pandas
+    #   vectorbt
+    #   yfinance
+    #   zipline-reloaded
+pyyaml==6.0.4
+    # via
+    #   bokeh
+    #   lightning
+    #   pytorch-lightning
+regex==2026.11.25
+    # via dateparser
+requests==2.34.2
+    # via
+    #   pandas-datareader
+    #   requests-oauthlib
+    #   vectorbt
+    #   yfinance
+    #   zipline-reloaded
+requests-oauthlib==2.0.0
+    # via google-auth-oauthlib
+rich==15.0.0
+    # via
+    #   blosc2
+    #   functime
+    #   typer
+schedule==1.2.2
+    # via vectorbt
+scikit-learn==1.9.1
+    # via
+    #   ffn
+    #   vectorbt
+scipy==1.15.3
+    # via
+    #   empyrical-reloaded
+    #   ffn
+    #   financepy
+    #   formulaic
+    #   functime
+    #   gluonts
+    #   scikit-learn
+    #   statsmodels
+    #   vectorbt
+    #   zipline-reloaded
+setuptools==84.2.1
+    # via pandas-datareader
+shellingham==1.5.4
+    # via typer
+six==1.17.0
+    # via
+    #   python-dateutil
+    #   zipline-reloaded
+sortedcontainers==2.4.0
+    # via intervaltree
+soupsieve==4.1.3
+    # via beautifulsoup4
+sqlalchemy==2.1.9
+    # via
+    #   alembic
+    #   zipline-reloaded
+stack-data==0.6.3
+    # via ipython
+statsmodels==0.15.0
+    # via zipline-reloaded
+sympy==1.14.0
+    # via torch
+tables==3.11.1
+    # via zipline-reloaded
+tabulate==0.10.0
+    # via ffn
+tenacity==9.2.1
+    # via plotly
+threadpoolctl==3.8.0
+    # via
+    #   blosc2
+    #   scikit-learn
+toml==0.10.2
+    # via functime
+toolz==0.12.1
+    # via
+    #   exchange-calendars
+    #   gluonts
+    #   zipline-reloaded
+torch==2.2.2
+    # via
+    #   gluonts
+    #   lightning
+    #   pytorch-lightning
+    #   torchmetrics
+torchmetrics==1.9.0
+    # via
+    #   lightning
+    #   pytorch-lightning
+tornado==6.6.1
+    # via bokeh
+tqdm==4.70.1
+    # via
+    #   bt
+    #   gluonts
+    #   lightning
+    #   pytorch-lightning
+    #   vectorbt
+traitlets==5.16.1
+    # via
+    #   ipython
+    #   ipywidgets
+    #   matplotlib-inline
+typer==0.29.3
+    # via functime
+typing-extensions==4.16.0
+    # via
+    #   aiohttp
+    #   aiosignal
+    #   alembic
+    #   anyio
+    #   beautifulsoup4
+    #   formulaic
+    #   gluonts
+    #   lightning
+    #   lightning-utilities
+    #   pydantic
+    #   pydantic-core
+    #   pytorch-lightning
+    #   sqlalchemy
+    #   torch
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via pydantic
+tzdata==2026.6
+    # via
+    #   exchange-calendars
+    #   pandas
+tzlocal==5.4.5
+    # via dateparser
+urllib3==2.8.0
+    # via requests
+vectorbt==0.28.2
+    # via -r requirements-numpy1.txt
+wcwidth==0.9.5
+    # via prompt-toolkit
+websockets==17.4
+    # via yfinance
+widgetsnbextension==4.0.16
+    # via ipywidgets
+wrapt==2.5.2
+    # via formulaic
+xyzservices==2026.9.1
+    # via bokeh
+yarl==1.25.1
+    # via aiohttp
+yfinance==1.8.0
+    # via empyrical-reloaded
+zipline-reloaded==3.2.1
+    # via -r requirements-numpy1.txt

@@ -144,7 +144,6 @@ class PythonRunner : public QObject {
 
     PythonRunner();
     QString find_python_sync() const;
-    void find_python_async();
     void start_next();
     void queue_code(const QString& code, Callback cb, QQueue<QueuedRequest>& queue, int timeout_ms);
     /// A process running venv's Python, with what every one of them needs. Not started.

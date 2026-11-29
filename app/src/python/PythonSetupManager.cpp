@@ -20,6 +20,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStorageInfo>
 #include <QSysInfo>
 #include <QThread>
 #include <QtConcurrent>
@@ -323,19 +324,21 @@ SetupStatus PythonSetupManager::check_status() const {
     // ── Compute current requirements hashes ───────────────────────────────────
     // If a file is not found the hash is empty — treated as "not current",
     // which forces reinstall (correct) rather than silently skipping.
-    const QString req_hash1 = compute_requirements_hash("requirements-numpy1.txt");
-    const QString req_hash2 = compute_requirements_hash("requirements-numpy2.txt");
+    const QString spec1 = package_spec("venv-numpy1");
+    const QString spec2 = package_spec("venv-numpy2");
+    const QString req_hash1 = compute_requirements_hash(spec1);
+    const QString req_hash2 = compute_requirements_hash(spec2);
 
     LOG_INFO("PythonSetup", QString("Requirements hashes — numpy1: %1  numpy2: %2")
                                 .arg(req_hash1.isEmpty() ? "(file not found)" : req_hash1.left(16) + "...")
                                 .arg(req_hash2.isEmpty() ? "(file not found)" : req_hash2.left(16) + "..."));
 
     if (req_hash1.isEmpty())
-        LOG_WARN("PythonSetup", "requirements-numpy1.txt NOT FOUND — find_requirements_file() returned empty. "
-                                "Check that resources/ folder is deployed beside the exe.");
+        LOG_WARN("PythonSetup", spec1 + " NOT FOUND — find_requirements_file() returned empty. "
+                                        "Check that resources/ folder is deployed beside the exe.");
     if (req_hash2.isEmpty())
-        LOG_WARN("PythonSetup", "requirements-numpy2.txt NOT FOUND — find_requirements_file() returned empty. "
-                                "Check that resources/ folder is deployed beside the exe.");
+        LOG_WARN("PythonSetup", spec2 + " NOT FOUND — find_requirements_file() returned empty. "
+                                        "Check that resources/ folder is deployed beside the exe.");
 
     // A venv is "ready" only when its marker content equals the current hash.
     // Empty stored hash  → old "ok\n" marker or absent file → not current.
@@ -451,7 +454,7 @@ SetupStatus PythonSetupManager::check_status() const {
     // use the fast path.  If it fails we leave needs_setup=true → full install.
     if (status.venv_numpy1_created && !pkg1_current) {
         LOG_INFO("PythonSetup", "venv-numpy1: marker stale/absent — running uv pip list verification");
-        if (!req_hash1.isEmpty() && verify_packages_installed("venv-numpy1", "requirements-numpy1.txt")) {
+        if (!req_hash1.isEmpty() && verify_packages_installed("venv-numpy1", spec1)) {
             write_marker_hash("venv-numpy1", req_hash1);
             status.venv_numpy1_ready = true;
             LOG_INFO("PythonSetup", "venv-numpy1: verification passed — marker written");
@@ -464,7 +467,7 @@ SetupStatus PythonSetupManager::check_status() const {
 
     if (status.venv_numpy2_created && !pkg2_current) {
         LOG_INFO("PythonSetup", "venv-numpy2: marker stale/absent — running uv pip list verification");
-        if (!req_hash2.isEmpty() && verify_packages_installed("venv-numpy2", "requirements-numpy2.txt")) {
+        if (!req_hash2.isEmpty() && verify_packages_installed("venv-numpy2", spec2)) {
             write_marker_hash("venv-numpy2", req_hash2);
             status.venv_numpy2_ready = true;
             LOG_INFO("PythonSetup", "venv-numpy2: verification passed — marker written");
@@ -545,6 +548,16 @@ void PythonSetupManager::run_setup() {
                                     .arg(status.python_installed ? "YES" : "NO")
                                     .arg(status.venv_numpy1_ready ? "YES" : "NO")
                                     .arg(status.venv_numpy2_ready ? "YES" : "NO"));
+
+        // ── Room for it, before anything is downloaded ────────────────────────
+        // A first setup only: a package update needs a fraction of it.
+        if (!status.venv_numpy1_created || !status.venv_numpy2_created) {
+            if (const QString problem = self->disk_space_problem(); !problem.isEmpty()) {
+                self->emit_progress("uv", 0, problem, true);
+                fail(problem);
+                return;
+            }
+        }
 
         // ── Step 1: Download UV standalone binary (~13MB) ────────────────────
         if (!status.uv_installed) {
@@ -632,7 +645,7 @@ void PythonSetupManager::run_setup() {
         QFuture<void> pf1, pf2;
         if (need_pkg1) {
             pf1 = QtConcurrent::run([self, &p1_ok]() {
-                p1_ok = self && self->install_packages("venv-numpy1", "requirements-numpy1.txt");
+                p1_ok = self && self->install_packages("venv-numpy1", self->package_spec("venv-numpy1"));
                 // On success install_packages has said how it went, failures included.
                 if (self && !p1_ok)
                     self->emit_progress("packages-numpy1", 0, "NumPy 1.x package install failed", true);
@@ -640,7 +653,7 @@ void PythonSetupManager::run_setup() {
         }
         if (need_pkg2) {
             pf2 = QtConcurrent::run([self, &p2_ok]() {
-                p2_ok = self && self->install_packages("venv-numpy2", "requirements-numpy2.txt");
+                p2_ok = self && self->install_packages("venv-numpy2", self->package_spec("venv-numpy2"));
                 // On success install_packages has said how it went, failures included.
                 if (self && !p2_ok)
                     self->emit_progress("packages-numpy2", 0, "NumPy 2.x package install failed", true);
@@ -670,6 +683,11 @@ void PythonSetupManager::run_setup() {
 
         // ── Done ────────────────────────────────────────────────────────────
         const QStringList missing = self->failed_packages();
+        // The download cache keeps every version it ever fetched: what the
+        // environments no longer use goes (uv's own prune; what they use is
+        // shared with them through hard links and stays).
+        if (missing.isEmpty() && !self->run_command(self->uv_path(), {"cache", "prune"}, self->uv_env_extra()))
+            LOG_WARN("PythonSetup", "uv cache prune failed (the cache is only larger than it needs to be)");
         self->emit_progress("complete", 100,
                             missing.isEmpty() ? QStringLiteral("Setup complete! All environments ready.")
                                               : QString("Setup done without %1").arg(missing.join(", ").left(120)));
@@ -905,15 +923,25 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
     // to build its C extension under the embedded Python on some platforms).
     QStringList env = uv_env_extra();
     env << "PEEWEE_NO_SQLITE_EXTENSIONS=1" << "PEEWEE_NO_C_EXTENSION=1";
+    // Linux: PyTorch's CPU build, from PyTorch's own index (the lock pins
+    // its "+cpu" versions). Nothing in finterm uses a GPU, and the CUDA build
+    // is about 3 GB more per environment.
+    QStringList backend;
+#ifdef Q_OS_LINUX
+    backend << "--torch-backend" << "cpu";
+    env << "UV_PREVIEW=1"; // --torch-backend is a preview option in uv 0.7
+#endif
 
     // ── Pass 1: try installing everything at once (fast path) ────────────────
-    // This succeeds on most machines and is 10-100x faster than one-by-one.
+    // From the lock: every package at the version this release was tested
+    // with. Installed into, never synced: packages the user added in
+    // Settings › Python Env stay.
     LOG_INFO("PythonSetup", QString("[%1] Pass 1: bulk install from %2").arg(venv_name, requirements_file));
     emit_progress(step_key, 5, "Installing packages (bulk)...");
 
     QString bulk_stderr;
-    bool bulk_ok =
-        run_command_capture(uv_path(), {"pip", "install", "--python", venv_python, "-r", req_path}, env, bulk_stderr);
+    bool bulk_ok = run_command_capture(
+        uv_path(), QStringList{"pip", "install", "--python", venv_python, "-r", req_path} + backend, env, bulk_stderr);
 
     if (bulk_ok) {
         LOG_INFO("PythonSetup", QString("[%1] Bulk install succeeded").arg(venv_name));
@@ -931,13 +959,20 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
                                 .arg(venv_name, uv_path(), venv_python, req_path, bulk_stderr.left(600)));
     emit_progress(step_key, 10, "Bulk install failed — retrying package by package...");
 
-    QStringList packages = read_packages_from_file(req_path);
+    // One by one: the packages finterm asks for (the requirements file), each
+    // held to the lock's versions (-c) where there is one — so a package that
+    // can't be had leaves the rest as tested.
+    const QString direct_path = find_requirements_file(requirements_for(venv_name));
+    QStringList packages = read_packages_from_file(direct_path.isEmpty() ? req_path : direct_path);
     if (packages.isEmpty()) {
         LOG_ERROR("PythonSetup", "No packages parsed from: " + req_path);
         return false;
     }
+    QStringList extra = backend;
+    if (req_path.endsWith(QLatin1String(".lock")))
+        extra << "-c" << req_path;
 
-    QStringList failed = install_packages_individually(venv_name, packages, env, step_key);
+    QStringList failed = install_packages_individually(venv_name, packages, env, step_key, extra);
     // A download that timed out once is not a package that cannot install. Many
     // failures are no network, and going through them all again would not help.
     if (!failed.isEmpty() && failed.size() <= kRetryAtMost) {
@@ -945,7 +980,7 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
                                     .arg(venv_name)
                                     .arg(failed.size())
                                     .arg(failed.join(", ").left(300)));
-        failed = install_packages_individually(venv_name, failed, env, step_key);
+        failed = install_packages_individually(venv_name, failed, env, step_key, extra);
     }
 
     if (failed.isEmpty()) {
@@ -1009,7 +1044,8 @@ QStringList PythonSetupManager::read_packages_from_file(const QString& req_path)
 // ─────────────────────────────────────────────────────────────────────────────
 
 QStringList PythonSetupManager::install_packages_individually(const QString& venv_name, const QStringList& packages,
-                                                              const QStringList& env_vars, const QString& step_key) {
+                                                              const QStringList& env_vars, const QString& step_key,
+                                                              const QStringList& extra_args) {
     QString venv_python = python_path(venv_name);
     QStringList failed;
     int total = packages.size();
@@ -1021,8 +1057,8 @@ QStringList PythonSetupManager::install_packages_individually(const QString& ven
         emit_progress(step_key, pct, QString("Installing %1/%2: %3").arg(i + 1).arg(total).arg(pkg));
 
         QString pkg_stderr;
-        bool ok =
-            run_command_capture(uv_path(), {"pip", "install", "--python", venv_python, pkg}, env_vars, pkg_stderr);
+        bool ok = run_command_capture(uv_path(), QStringList{"pip", "install", "--python", venv_python, pkg} + extra_args,
+                                      env_vars, pkg_stderr);
 
         if (ok) {
             LOG_INFO("PythonSetup", QString("[%1] Installed: %2").arg(venv_name, pkg));
@@ -1039,6 +1075,52 @@ QStringList PythonSetupManager::install_packages_individually(const QString& ven
 // ─────────────────────────────────────────────────────────────────────────────
 // Find requirements file
 // ─────────────────────────────────────────────────────────────────────────────
+
+QString PythonSetupManager::disk_space_problem() const {
+    QDir().mkpath(install_dir());
+    const QStorageInfo disk(install_dir());
+    if (!disk.isValid() || !disk.isReady())
+        return {}; // can't tell: the install says if it runs out
+    const qint64 free = disk.bytesAvailable();
+    if (free >= kSetupDiskNeeded)
+        return {};
+    const auto gb = [](qint64 b) { return QString::number(double(b) / (1024.0 * 1024 * 1024), 'f', 1); };
+    return QStringLiteral("Not enough disk space: finterm's Python tools need %1 GB free on the disk that holds %2, "
+                          "and it has %3 GB. Free some space, then try again.")
+        .arg(gb(kSetupDiskNeeded), QDir::toNativeSeparators(install_dir()), gb(free));
+}
+
+QString PythonSetupManager::requirements_for(const QString& venv_name) {
+    return venv_name.contains(QLatin1String("numpy1")) ? QStringLiteral("requirements-numpy1.txt")
+                                                       : QStringLiteral("requirements-numpy2.txt");
+}
+
+QString PythonSetupManager::lock_platform() {
+    const QString cpu = util::host_cpu_architecture();
+#if defined(Q_OS_WIN)
+    return cpu == QLatin1String("x86_64") ? QStringLiteral("windows-x64") : QString();
+#elif defined(Q_OS_MACOS)
+    return cpu == QLatin1String("arm64") ? QStringLiteral("macos-arm64") : QStringLiteral("macos-x64");
+#elif defined(Q_OS_LINUX)
+    return cpu == QLatin1String("x86_64") ? QStringLiteral("linux-x64") : QString();
+#else
+    return {};
+#endif
+}
+
+QString PythonSetupManager::package_spec(const QString& venv_name) const {
+    // The lock for this computer (tools/lock_python.py); the requirements file
+    // itself on a platform no lock is made for.
+    const QString txt = requirements_for(venv_name);
+    const QString platform = lock_platform();
+    if (!platform.isEmpty()) {
+        const QString lock = QStringLiteral("locks/%1-%2.lock").arg(QFileInfo(txt).completeBaseName(), platform);
+        if (!find_requirements_file(lock).isEmpty())
+            return lock;
+        LOG_WARN("PythonSetup", "No " + lock + " beside the app: installing from " + txt + " unpinned");
+    }
+    return txt;
+}
 
 QString PythonSetupManager::find_requirements_file(const QString& filename) const {
     // Return cached path — requirements files never move at runtime.
