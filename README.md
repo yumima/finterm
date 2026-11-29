@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`87d8b2453`](https://github.com/yumima/finterm/commit/87d8b2453) XWayland scale: only monitor scales GNOME offers; the no-xrdb path only without xrdb
 - [`affd8c4b8`](https://github.com/yumima/finterm/commit/affd8c4b8) XWayland scale review fixes: no xrdb, 133% monitors, the session as said
 - [`df3828bd4`](https://github.com/yumima/finterm/commit/df3828bd4) Linux AppImage on GNOME Wayland: the scale from the DPI Qt reads
 - [`66ceb07f9`](https://github.com/yumima/finterm/commit/66ceb07f9) Linux AppImage on GNOME Wayland: the size the desktop's other Qt apps have
