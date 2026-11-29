@@ -249,7 +249,9 @@ int main(int argc, char* argv[]) {
     // Handed over from the installer (or Start fresh): the
     // window that started this one is gone, and this one's first window
     // takes a few seconds. Until it shows (20 s at most), say so.
-    if (QCoreApplication::arguments().contains(QStringLiteral("--wait-for-pid"))) {
+    // (Not the in-app uninstall's helper, which waits the same way.)
+    if (QCoreApplication::arguments().contains(QStringLiteral("--wait-for-pid")) &&
+        !QCoreApplication::arguments().contains(QStringLiteral("--uninstall"))) {
         // (Not on top of everything: a question asked at start, the next
         // window, comes up over it.)
         auto* starting = new QLabel(QStringLiteral("Starting finterm…"));

@@ -1,8 +1,11 @@
 #pragma once
 // SetupAssistant — what the downloaded package offers when it is started from
 // anywhere but its install location (core/setup/Install.h): install, update,
-// open the installed one, or run this copy once; optionally start fresh. And
-// the command-line forms (--install, --uninstall) for scripts and CI.
+// open the installed one, or run this copy once. The in-app uninstall. And
+// the command-line forms (--install, --uninstall [--remove-data]
+// [--remove-hearth] [--notify]) for scripts, CI and the in-app uninstall.
+
+class QWidget;
 
 namespace finterm::setup_assistant {
 
@@ -16,5 +19,12 @@ int handle_command_line();
 /// An install running from its place has its launcher brought up to date.
 /// `another_running`: finterm already runs (this is a secondary instance).
 bool offer(bool another_running);
+
+/// About › Uninstall finterm… (Linux and macOS, the installed copy only):
+/// asks, then quits; the installed copy, started with --uninstall once this
+/// process has gone, removes the program, its launcher and its Python tools
+/// (and the data, or hearth, when ticked) and says what it did. Nothing
+/// happens when this isn't the installed copy.
+void offer_uninstall(QWidget* parent);
 
 } // namespace finterm::setup_assistant

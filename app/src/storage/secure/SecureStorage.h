@@ -61,6 +61,12 @@ class SecureStorage {
     /// not be searched or an entry would not go.
     Result<int> remove_all_in_profile(const QString& backup_tag = {});
 
+    /// Remove every secret finterm has in the system keyring — every profile,
+    /// Start fresh's backups, and any left under the old identity (an
+    /// uninstall that deletes the data). The number removed, or an error
+    /// when the keyring could not be searched or an entry would not go.
+    Result<int> remove_everything();
+
     /// Run every known legacy-id migration once. Called at startup so
     /// Settings › Credentials shows the value services actually use.
     void migrate_legacy_ids();

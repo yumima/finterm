@@ -44,6 +44,7 @@ function stubs(o) {
     let installs = (o.installs || []).slice(), folders = installs.concat(o.targetHasFiles ? [norm(o.target || PU)] : []);
     const values = { TargetDir: o.target || PU, ProductVersion: "4.2.3", HomeDir: "C:\\Users\\u" };
     if (o.update) values.UpdateExisting = "true";
+    if (o.fintermUpdate) values.FintermUpdate = "true";
     let inUse = (o.inUse || []).slice(), vbs = [], stranded = (o.stranded || []).slice();
     const inLine = (line, d) => norm(line).toLowerCase().includes(d.toLowerCase());
     const objects = {
@@ -60,7 +61,8 @@ function stubs(o) {
                 const ci = (a, b) => a.toLowerCase() === b.toLowerCase(); // Windows: case-insensitive
                 return installs.some(d => ci(q, d + "/FintermMaintenanceTool.exe")) || folders.some(d => ci(q, d)) ||
                        stranded.some(d => ci(q, d + ".finterm-check/FintermMaintenanceTool.exe")) ||
-                       /AppData\/Local\/finterm$/i.test(q);
+                       /AppData\/Local\/finterm$/i.test(q) ||
+                       (!!o.runtimeThere && /AppData\/Local\/finterm\/[^/]+$/i.test(q));
             },
             interrupt: () => { ++seen.interrupted; },
             execute: (p, a) => {
@@ -158,9 +160,9 @@ function uninstall(o) {
     return seen;
 }
 
-// Removed by its uninstaller, run as `purge --default-answer --confirm-command`.
+// Removed by its uninstaller, run as `purge FintermUpdate=true --default-answer --confirm-command`.
 const purged = (s, dir) => s.purgedDirs.includes(dir) &&
-    s.commands.some(c => /purge --default-answer --confirm-command/.test(c) && norm(c).includes(dir));
+    s.commands.some(c => /purge FintermUpdate=true --default-answer --confirm-command/.test(c) && norm(c).includes(dir));
 const fullPaths = s => s.unstarted === 0 &&
     s.commands.every(c => /^C:\\Windows\\System32\\|FintermMaintenanceTool\.exe /i.test(c));
 
@@ -402,6 +404,20 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
     vm.runInContext(controlSource, st.ctx);
     vm.runInContext("new Controller()", st.ctx);
     check("command line: no window", st.seen.commands.length > 0 && !st.seen.commands.some(c => /Windows\.Forms/.test(c)));
+}
+
+// Uninstalling: the Python tools go with the program; the data only when asked.
+{
+    const rmdir = (st, name) => st.commands.some(c => /rmdir \/s \/q/.test(c) && c.replace(/\\/g, "/").includes(name));
+    let st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false });
+    check("uninstall, data kept: the Python tools (venvs, python, uv-cache) are removed, the data folder is not",
+          rmdir(st, "finterm/venv-numpy1") && rmdir(st, "finterm/uv-cache") && rmdir(st, "finterm/python") &&
+          !st.commands.some(c => /rmdir/.test(c) && /AppData.Local.finterm"/.test(c)));
+    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, fintermUpdate: true });
+    check("an update's removal of the copy it replaces (FintermUpdate=true): the Python tools stay",
+          !rmdir(st, "finterm/venv-numpy1"));
+    st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
+    check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
 }
 
 console.log(failures + " failure(s)");

@@ -1,6 +1,8 @@
 #include "screens/about/AboutScreen.h"
 
+#include "app/SetupAssistant.h"
 #include "core/config/BuildInfo.h"
+#include "core/setup/Install.h"
 #include "services/updater/UpdateService.h"
 #include "ui/theme/Theme.h"
 
@@ -182,6 +184,20 @@ AboutScreen::AboutScreen(QWidget* parent) : QWidget(parent) {
         connect(auto_box, &QCheckBox::toggled, this,
                 [](bool on) { services::UpdateService::instance().set_auto_check(on); });
         right->addWidget(auto_box, 0, Qt::AlignRight);
+
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+        // The installed copy only (Windows: Settings › Apps, its own uninstaller).
+        if (install::state(install::current_env()).running_installed) {
+            auto* uninstall_btn = new QPushButton(QStringLiteral("Uninstall finterm…"));
+            uninstall_btn->setStyleSheet(LINK_BTN());
+            uninstall_btn->setCursor(Qt::PointingHandCursor);
+            uninstall_btn->setToolTip(QStringLiteral("Removes finterm, its launcher and its Python tools; asks "
+                                                     "whether to delete your data too."));
+            connect(uninstall_btn, &QPushButton::clicked, this,
+                    [this]() { setup_assistant::offer_uninstall(window()); });
+            right->addWidget(uninstall_btn, 0, Qt::AlignRight);
+        }
+#endif
         bhl->addLayout(right);
 
         pvl->addWidget(body);

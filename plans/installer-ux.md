@@ -167,10 +167,19 @@ uncapped `/code-review` before the release.
   dialog says so; it can be restored from there).
 
 ### Phase 5: uninstall (23)
-- Settings › About › **Uninstall finterm…** on Linux and macOS, the same code as
-  `--uninstall`.
-- All systems remove the runtime (python, venv-*, uv, uv-cache, cache, voice models) and
-  keep the personal data. Windows asks only "Also remove my personal data?", default No.
+- About › **Uninstall finterm…** on Linux and macOS (the installed copy only). It asks
+  two questions, both unticked: delete my data (every profile, saved keys), and remove
+  the local AI engine (hearth: an app of its own that others may use; `hearth uninstall
+  --yes`). Then it quits; the installed copy, started with `--uninstall --notify` once
+  the window has gone, does the work and says what it did.
+- Every uninstall removes the rebuildable folders (venv-numpy1/2, python, uv, uv-cache,
+  models, runtime, updates; ~8 GB) and keeps the data: profiles, settings, market_data
+  (hours to rebuild), backups. `--remove-data` removes those too: every saved key (all
+  profiles, Start fresh's backups, the old identity), the data root, its backups and
+  the settings.
+- Windows: the uninstaller removes the same folders, except when an update removes the
+  copy it replaces (`purge FintermUpdate=true`) or another install may use them. Its one
+  question is "Also remove your data?", default No.
 
 ### Phase 6: docs (17, 24)
 - README, site and design doc: every Mac, the macOS 15 "Open Anyway" path first, the

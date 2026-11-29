@@ -1095,6 +1095,40 @@ Result uninstall(const Env& env) {
     return r;
 }
 
+QStringList runtime_folders() {
+    // Kept with the data: market_data (the 13F and SEC index, hours to make
+    // again) and everything in the profiles.
+    return {QStringLiteral("venv-numpy1"), QStringLiteral("venv-numpy2"), QStringLiteral("python"),
+            QStringLiteral("uv"),          QStringLiteral("uv-cache"),    QStringLiteral("models"),
+            QStringLiteral("runtime"),     QStringLiteral("updates")};
+}
+
+QStringList remove_runtime(const QString& root, bool* ok) {
+    QStringList done;
+    bool all = true;
+    QStringList gone;
+    for (const QString& name : runtime_folders()) {
+        const QString dir = QDir(root).filePath(name);
+        const QFileInfo fi(dir);
+        if (!fi.exists() && !fi.isSymLink())
+            continue;
+        // A link (a development tree's venv, say) is removed, never followed.
+        const bool removed = fi.isSymLink() ? QFile::remove(dir) : QDir(dir).removeRecursively();
+        if (removed) {
+            gone << name;
+        } else {
+            all = false;
+            done << QStringLiteral("could not remove ") + QDir::toNativeSeparators(dir);
+        }
+    }
+    if (!gone.isEmpty())
+        done.prepend(QStringLiteral("removed the Python tools and downloads (%1) from %2")
+                         .arg(gone.join(QStringLiteral(", ")), QDir::toNativeSeparators(root)));
+    if (ok)
+        *ok = all;
+    return done;
+}
+
 bool launch_installed(const QString& installed, const QStringList& args) {
     QStringList all{QStringLiteral("--wait-for-pid"), QString::number(QCoreApplication::applicationPid())};
     all << args;

@@ -252,7 +252,9 @@ function removeInstall(dir, grace)
         "if (Test-Path -LiteralPath $t) { exit " + c.checkInTheWay + " }; " +
         tryMove("$d", "$t", grace * 4) + "if (-not $ok) { exit " + c.inUse + " }; " +
         tryMove("$t", "$d", 40) + "if (-not $ok) { exit " + c.notBack + " }; " +
-        psStart(psQuote(tool), "'purge --default-answer --confirm-command'", "") +
+        // FintermUpdate=true: the uninstaller keeps the Python tools (an
+        // update, not an uninstall — installscript.qs).
+        psStart(psQuote(tool), "'purge FintermUpdate=true --default-answer --confirm-command'", "") +
         "if ($failed -ne $null) { exit " + c.toolNotStarted + " }; if ($code -ne 0) { exit " + c.purgeFailed + " }; " +
         "exit 0";
     var busy = busyWindow("Removing the installed finterm from " + d + " (your data is kept)…");
