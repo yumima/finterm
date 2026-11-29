@@ -69,10 +69,13 @@
 #include "ui/theme/ThemeManager.h"
 #include "ui/theme/Tooltips.h"
 
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
 #include <QLockFile>
 #include <QMessageBox>
 #include <QPointer>
@@ -80,6 +83,7 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUuid>
+#include <QWidget>
 
 #include <cstdio>
 #include <memory>
@@ -240,6 +244,38 @@ int main(int argc, char* argv[]) {
                           profile_key.toUtf8());
     if (platform_set_here)
         qunsetenv("QT_QPA_PLATFORM"); // chosen; not for the programs finterm starts
+
+    // Handed over from the installer (or Start fresh): the
+    // window that started this one is gone, and this one's first window
+    // takes a few seconds. Until it shows (20 s at most), say so.
+    if (QCoreApplication::arguments().contains(QStringLiteral("--wait-for-pid"))) {
+        auto* starting = new QLabel(QStringLiteral("Starting finterm…"));
+        starting->setWindowFlags(Qt::SplashScreen | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+        starting->setAttribute(Qt::WA_DeleteOnClose);
+        starting->setAlignment(Qt::AlignCenter);
+        starting->setStyleSheet(QStringLiteral("QLabel { background: #1c1917; color: #f5f5f4; font-size: 15px; "
+                                               "padding: 22px 40px; border: 1px solid #44403c; }"));
+        starting->adjustSize();
+        starting->show();
+        QPointer<QLabel> guard(starting);
+        auto* watch = new QTimer(&app);
+        auto* shown_at = new QElapsedTimer;
+        shown_at->start();
+        QObject::connect(watch, &QTimer::timeout, &app, [guard, watch, shown_at]() {
+            bool other = false;
+            for (QWidget* w : QApplication::topLevelWidgets())
+                other = other || (w != guard.data() && w->isVisible() && !w->isMinimized() &&
+                                  (w->windowType() == Qt::Window || w->windowType() == Qt::Dialog));
+            if (other || shown_at->elapsed() > 20'000) {
+                if (guard)
+                    guard->close();
+                watch->stop();
+                watch->deleteLater();
+                delete shown_at;
+            }
+        });
+        watch->start(150);
+    }
 
 #ifdef Q_OS_MACOS
     // TLS through Apple's own library on every Mac. Qt tries its OpenSSL

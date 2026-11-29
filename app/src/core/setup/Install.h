@@ -99,7 +99,9 @@ bool launch_installed(const QString& installed, const QStringList& args);
 /// offered again, even after an uninstall).
 bool favourite_offered();
 
-/// "Don't ask again" for this package file.
+/// "Don't ask again" for this package file. The dialog no longer offers it
+/// (Run Without Installing does that for one run); a file someone chose it
+/// for before 4.2.5 stays as they chose (should_offer reads it).
 void set_dont_ask(const QString& package);
 
 /// The install this process runs as: note its version and build (the in-app

@@ -13,7 +13,8 @@ import json
 import sys
 from pathlib import Path
 
-ENDS = {"linux": "-setup.run", "windows": "-setup.exe", "macos": "-setup.dmg"}
+# Each system's download, by how its file name ends (Linux: -setup.run until 4.2.4).
+ENDS = {"linux": ("-setup.run", "-linux-x64.AppImage"), "windows": ("-setup.exe",), "macos": ("-setup.dmg",)}
 
 
 def counts(assets: list) -> dict:

@@ -42,7 +42,8 @@ def main() -> int:
     platforms = [
         ("windows-x64",     re.compile(rf"finterm-{re.escape(version)}-windows-x64-setup\.exe$")),
         ("windows-arm64",   re.compile(rf"finterm-{re.escape(version)}-windows-arm64-setup\.exe$")),
-        ("linux-x64",       re.compile(rf"finterm-{re.escape(version)}-linux-x64-setup\.run$")),
+        # .AppImage from 4.2.5; -setup.run before.
+        ("linux-x64",       re.compile(rf"finterm-{re.escape(version)}-linux-x64(\.AppImage|-setup\.run)$")),
         ("linux-arm64",     re.compile(rf"finterm-{re.escape(version)}-linux-arm64-setup\.run$")),
         ("macos-arm64",     re.compile(rf"finterm-{re.escape(version)}-macos-arm64-setup\.(dmg|exe)$")),
         ("macos-x64",       re.compile(rf"finterm-{re.escape(version)}-macos-x64-setup\.(dmg|exe)$")),

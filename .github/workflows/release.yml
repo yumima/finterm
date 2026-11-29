@@ -693,7 +693,7 @@ jobs:
           retention-days: 30
 
 # ═════════════════════════════════════════════════════════════════════════════
-# JOB 2 — Linux x64 Installer (self-contained AppImage, served as .run)
+# JOB 2 — Linux x64 Installer (self-contained AppImage)
 # ═════════════════════════════════════════════════════════════════════════════
   build-linux:
     name: Linux x64 Installer
@@ -794,11 +794,11 @@ jobs:
       # an AppImage instead: linuxdeploy walks the binary's needed-libraries
       # list, pulls in every transitive .so (Qt + XCB + ICU + OpenSSL + GL),
       # patchelfs the RPATH, and bakes it all into one executable file the
-      # auto-updater can chmod+launch like a .run.
+      # auto-updater can chmod+launch.
       #
-      # Filename keeps the `-linux-x64-setup.run` suffix so it matches the
-      # regex in update-manifest (AppImage is just a self-mounting executable
-      # — the updater's "chmod +x and launch" path works identically).
+      # Named finterm-<version>-linux-x64.AppImage (until 4.2.4 -setup.run, which
+      # hid from AppImage tools and file managers what it is); the manifest
+      # (generate_updates_manifest.py) and the download counts know both.
       - name: Build AppImage
         working-directory: app
         run: |
@@ -900,7 +900,7 @@ jobs:
           fi
 
           # Filename must match the regex in update-manifest:
-          #   finterm-<version>-linux-x64-setup.run
+          #   finterm-<version>-linux-x64.AppImage
           # where <version> is CMAKE_PROJECT_VERSION (e.g. 4.0.2), NOT the
           # tag (v4.0.2). Parse project() VERSION from CMakeLists.txt so we
           # stay in sync even when triggered via workflow_dispatch (no tag).
@@ -916,8 +916,8 @@ jobs:
           # in addition to the core Qt libs. UPDATE_INFORMATION embeds the
           # zsync update URL so AppImageUpdate can fetch deltas later.
           export QMAKE="${QT_ROOT_DIR}/bin/qmake"
-          export OUTPUT="finterm-${VERSION}-linux-x64-setup.run"
-          export UPDATE_INFORMATION="gh-releases-zsync|yumima|finterm|latest|finterm-*-linux-x64-setup.run.zsync"
+          export OUTPUT="finterm-${VERSION}-linux-x64.AppImage"
+          export UPDATE_INFORMATION="gh-releases-zsync|yumima|finterm|latest|finterm-*-linux-x64.AppImage.zsync"
 
           ./linuxdeploy-x86_64.AppImage \
             --appdir "${APPDIR}" \
@@ -971,7 +971,7 @@ jobs:
         run: |
           set -uo pipefail
           sudo apt-get install -y xvfb -qq
-          APPIMAGE="$(ls finterm-*-linux-x64-setup.run | head -1)"
+          APPIMAGE="$(ls finterm-*-linux-x64.AppImage | head -1)"
           REPORT="${RUNNER_TEMP}/selftest.json"
           rm -f "${REPORT}"
           # No FUSE on the runner: extract-and-run is the documented fallback
@@ -997,7 +997,7 @@ jobs:
           set -euo pipefail
           sh tests/updater/test_apply_update.sh src/services/updater/scripts/apply-update.sh
           node tests/installer/test_installscript.js packaging/installer/packages/io.github.yumima.finterm.core/meta/installscript.qs packaging/installer/config/controlscript.qs
-          BUILT="$(ls build/finterm-*-linux-x64-setup.run | head -1)"
+          BUILT="$(ls build/finterm-*-linux-x64.AppImage | head -1)"
           D="${RUNNER_TEMP}/appimage-update"; STATUS="${RUNNER_TEMP}/update-status.json"
           rm -rf "${D}"; mkdir -p "${D}"
           printf '#!/bin/sh\necho old\n' > "${D}/finterm.AppImage"; chmod +x "${D}/finterm.AppImage"
@@ -1014,7 +1014,7 @@ jobs:
           echo "in-place update + rollback OK"
 
       # ── The download installs itself: install, update, uninstall ──────────
-      # What a user's first run of the .run offers, by its command-line form,
+      # What a user's first run of the AppImage offers, by its command-line form,
       # in a throwaway home: the image goes to ~/Applications/finterm.AppImage
       # with a launcher and a command; run again from elsewhere it updates in
       # one rename and keeps the previous; --uninstall removes what it added
@@ -1024,13 +1024,13 @@ jobs:
         working-directory: app
         run: |
           set -euo pipefail
-          BUILT="$(pwd)/$(ls build/finterm-*-linux-x64-setup.run | head -1)"
+          BUILT="$(pwd)/$(ls build/finterm-*-linux-x64.AppImage | head -1)"
           H="${RUNNER_TEMP}/install-home"; rm -rf "${H}"; mkdir -p "${H}/Downloads" "${H}/.local/share/finterm/user"
           echo mine > "${H}/.local/share/finterm/user/ci-mark.txt"
-          cp "${BUILT}" "${H}/Downloads/finterm-setup.run"
+          cp "${BUILT}" "${H}/Downloads/finterm-setup.AppImage"
           fin() { env -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="${H}" QT_QPA_PLATFORM=offscreen \
                     "$1" --appimage-extract-and-run "${@:2}"; }
-          OUT="$(fin "${H}/Downloads/finterm-setup.run" --install --no-favourite)"; echo "${OUT}"
+          OUT="$(fin "${H}/Downloads/finterm-setup.AppImage" --install --no-favourite)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true' >/dev/null
           APP="${H}/Applications/finterm.AppImage"
           cmp "${BUILT}" "${APP}"
@@ -1047,8 +1047,8 @@ jobs:
           [ "$(readlink "${H}/.local/bin/finterm")" = "${H}/Applications/.finterm-launch" ]
           # Again, from another copy (the same version): put in place again,
           # in one rename; no "previous" made of it (that is a rollback's).
-          cp "${BUILT}" "${H}/Downloads/finterm-again.run"
-          OUT="$(fin "${H}/Downloads/finterm-again.run" --install --no-favourite)"; echo "${OUT}"
+          cp "${BUILT}" "${H}/Downloads/finterm-again.AppImage"
+          OUT="$(fin "${H}/Downloads/finterm-again.AppImage" --install --no-favourite)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true and (.done | any(test("installed:")))' >/dev/null
           cmp "${BUILT}" "${APP}"
           [ ! -e "${H}/Applications/.finterm-previous.AppImage" ]
@@ -1072,8 +1072,8 @@ jobs:
         with:
           name: finterm-Linux-x64-installer
           path: |
-            app/build/finterm-*-linux-x64-setup.run
-            app/build/finterm-*-linux-x64-setup.run.zsync
+            app/build/finterm-*-linux-x64.AppImage
+            app/build/finterm-*-linux-x64.AppImage.zsync
           retention-days: 30
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -1734,7 +1734,7 @@ jobs:
             | Platform | File | Notes |
             |----------|------|-------|
             | **Windows x64** | `finterm-*-setup.exe` | Run the installer → `finterm.exe` |
-            | **Linux x64** | `finterm-*-linux-x64-setup.run` | `chmod +x` and run it, then **Install** (to `~/Applications`, with a menu entry) |
+            | **Linux x64** | `finterm-*-linux-x64.AppImage` | `chmod +x` and run it, then **Install** (to `~/Applications`, with a menu entry) |
             | **macOS** (Apple Silicon and Intel) | `finterm-*.dmg` | Open it, start finterm, then **Install** (to Applications, with a Dock tile) |
 
             These builds are free and **not code-signed by a paid certificate**, so the
@@ -1848,7 +1848,7 @@ jobs:
             --jq '.assets[] | select(.name | test("(?i)windows.*\\.exe$|setup.*\\.exe$")) | .url' \
             | head -1)
           LIN_URL=$(gh release view "${TAG}" --json assets \
-            --jq '.assets[] | select(.name | test("\\.run$|linux.*setup")) | .url' \
+            --jq '.assets[] | select(.name | test("\\.AppImage$|\\.run$|linux.*setup")) | .url' \
             | head -1)
           MAC_URL=$(gh release view "${TAG}" --json assets \
             --jq '.assets[] | select(.name | test("\\.dmg$|macos.*setup")) | .url' \
@@ -1859,7 +1859,7 @@ jobs:
             --jq '.assets[] | select(.name | test("(?i)windows.*\\.exe$|setup.*\\.exe$")) | .browserDownloadUrl' \
             | head -1) || true
           [ -z "$LIN_URL" ] && LIN_URL=$(gh release view "${TAG}" --json assets \
-            --jq '.assets[] | select(.name | test("\\.run$|linux.*setup")) | .browserDownloadUrl' \
+            --jq '.assets[] | select(.name | test("\\.AppImage$|\\.run$|linux.*setup")) | .browserDownloadUrl' \
             | head -1) || true
           [ -z "$MAC_URL" ] && MAC_URL=$(gh release view "${TAG}" --json assets \
             --jq '.assets[] | select(.name | test("\\.dmg$|macos.*setup")) | .browserDownloadUrl' \
@@ -1898,7 +1898,7 @@ jobs:
           NEW_BLOCK="${START_MARKER}
           | System | Download | First launch |
           |---|---|---|
-          | **Linux** x86-64 | [AppImage (.run)](${LIN_URL}) | \`chmod +x finterm-*.run && ./finterm-*.run\`, then **Install** |
+          | **Linux** x86-64 | [AppImage](${LIN_URL}) | \`chmod +x finterm-*.AppImage && ./finterm-*.AppImage\`, then **Install** |
           | **Windows** 10/11 x64 | [Installer (.exe)](${WIN_URL}) | Run it. At SmartScreen: **More info → Run anyway** |
           | **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](${MAC_URL}) | Open it, **right-click finterm → Open → Open**, then **Install** |
 
