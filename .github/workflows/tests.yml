@@ -35,7 +35,7 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     name: ctest ${{ matrix.platform }}
-    timeout-minutes: 120
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
@@ -84,6 +84,22 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install ninja cmake || brew upgrade ninja cmake || true
 
+      # (What vcpkg built is kept, as in release.yml: the same key, one cache.)
+      - name: vcpkg's version (Windows)
+        if: runner.os == 'Windows'
+        id: vcpkg
+        shell: bash
+        run: |
+          VCPKG_ROOT="${VCPKG_INSTALLATION_ROOT:-C:/vcpkg}"
+          echo "commit=$(git -C "$VCPKG_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" >> "$GITHUB_OUTPUT"
+          mkdir -p "${RUNNER_TEMP}/vcpkg-archives"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$(cygpath -w "${RUNNER_TEMP}/vcpkg-archives")" >> "$GITHUB_ENV"
+      - name: What vcpkg built before (Windows)
+        if: runner.os == 'Windows' && steps.vcpkg.outputs.commit != 'unknown'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-archives
+          key: vcpkg-openssl-x64-windows-${{ steps.vcpkg.outputs.commit }}
       - name: Install OpenSSL (Windows)
         if: runner.os == 'Windows'
         shell: bash
