@@ -547,23 +547,19 @@ void SetupScreen::prefill_completed_steps() {
                 const bool any_done = status.uv_installed || status.python_installed || status.venv_numpy1_created ||
                                       status.venv_numpy2_created || status.venv_numpy1_ready ||
                                       status.venv_numpy2_ready;
-                const bool all_done = status.uv_installed && status.python_installed && status.venv_numpy1_ready &&
-                                      status.venv_numpy2_ready;
 
                 self->summary_lbl_->setText({});
 
-                if (all_done) {
-                    self->subtitle_lbl_->setText("Your workspace is fully configured");
-                    self->begin_btn_->setEnabled(false);
-                    self->begin_btn_->setText("ALREADY COMPLETE");
-                    self->status_label_->setText("Everything is installed and ready to go.");
-                } else {
-                    // Nothing to decide: the setup starts by itself (the button
-                    // comes back as RETRY SETUP if it stops).
-                    self->subtitle_lbl_->setText(any_done ? "Finishing your workspace setup"
-                                                          : "Getting your workspace ready");
-                    self->on_begin_setup();
-                }
+                // Nothing to decide: the setup starts by itself (the button
+                // comes back as RETRY SETUP if it stops). Also when this check
+                // finds all of it in place — the one at start, which sent us
+                // here, can differ (its Python probe has 5 s: a cold disk, a
+                // scanner). The run then finds nothing to do, records that,
+                // and opens finterm. Stopping here instead ("ALREADY
+                // COMPLETE", a disabled button) left no way on but to quit.
+                self->subtitle_lbl_->setText(any_done ? "Finishing your workspace setup"
+                                                      : "Getting your workspace ready");
+                self->on_begin_setup();
             },
             Qt::QueuedConnection);
     });

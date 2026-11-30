@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`f5a994485`](https://github.com/yumima/finterm/commit/f5a994485) CI runs only when asked for: by hand, or by a release tag — never by a push
 - [`4a0fb56dd`](https://github.com/yumima/finterm/commit/4a0fb56dd) Linux: the AppImage carries the offscreen display plugin, and its checks run it as a user has it
 - [`35d24a79b`](https://github.com/yumima/finterm/commit/35d24a79b) The install journey: what a user goes through today, what proves each step, and the decisions to take
 - [`5df1db091`](https://github.com/yumima/finterm/commit/5df1db091) One finterm per profile, whatever folder it was started from
