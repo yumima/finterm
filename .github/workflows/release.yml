@@ -468,6 +468,8 @@ jobs:
           $env:PATH = "$sys;$env:SystemRoot;$sys\Wbem;$sys\WindowsPowerShell\v1.0;$env:ProgramFiles\nodejs"
           $setup = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
           . ./.github/ci/ifw-setup.ps1
+          # A failure's line and message as an annotation (readable without the log).
+          trap { Write-Host ("::error::line " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.Exception.Message); break }
           Setup $setup "default install"
           $dir = Join-Path $env:LOCALAPPDATA "Programs\finterm"
           if (-not (Test-Path (Join-Path $dir "finterm.exe"))) {
@@ -626,6 +628,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path (Split-Path -Parent $mark) | Out-Null
           Set-Content -Path $mark -Value "mine"
           . ./.github/ci/ifw-setup.ps1
+          # A failure's line and message as an annotation (readable without the log).
+          trap { Write-Host ("::error::line " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.Exception.Message); break }
           GuiSetup $new "updating $tag in the wizard"
           Start-Sleep -Seconds 15
           foreach ($f in @("finterm.exe", "FintermMaintenanceTool.exe")) {
@@ -657,6 +661,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           . ./.github/ci/ifw-setup.ps1
+          # A failure's line and message as an annotation (readable without the log).
+          trap { Write-Host ("::error::line " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.Exception.Message); break }
           $new = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
           $own = Join-Path $env:RUNNER_TEMP "finterm own folder"
           $pu = Join-Path $env:LOCALAPPDATA "Programs\finterm"
@@ -677,11 +683,15 @@ jobs:
               -RedirectStandardOutput $out -RedirectStandardError $err -ArgumentList @(
               "--verbose", "purge", "--default-answer", "--confirm-command")
           Show-SetupOutput "removing it" $t.ExitCode $out $err
+          # The uninstall's own account, as annotations (readable without the log).
+          Get-Content $out -ErrorAction SilentlyContinue | Select-String "\[finterm\]" | Select-Object -Last 8 |
+              ForEach-Object { Write-Host "::notice::$($_.Line.Trim())" }
           if ($t.ExitCode -ne 0) { throw "removing it failed ($($t.ExitCode))" }
           for ($i = 0; (Test-Path $own) -and $i -lt 60; $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path $own) {
-              FromOwn | ForEach-Object { Write-Host "still running from it: $($_.ProcessName) $($_.Id) '$($_.MainWindowTitle)'" }
+              FromOwn | ForEach-Object { Write-Host "::warning::still running from it: $($_.ProcessName) $($_.Id) '$($_.MainWindowTitle)'" }
               Get-ChildItem -Recurse -Force $own | Select-Object -First 30 | ForEach-Object { Write-Host "left: $($_.FullName)" }
+              Get-ChildItem -Recurse -Force $own | Select-Object -First 6 | ForEach-Object { Write-Host "::warning::left: $($_.FullName)" }
               # finterm's own account of the quit it was asked for.
               $log = Join-Path $env:LOCALAPPDATA "finterm\logs\finterm.log"
               if (Test-Path $log) { Write-Host "=== finterm.log (last 60 lines) ==="; Get-Content $log -Tail 60 | Write-Host }
@@ -703,6 +713,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           . ./.github/ci/ifw-setup.ps1
+          # A failure's line and message as an annotation (readable without the log).
+          trap { Write-Host ("::error::line " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.Exception.Message); break }
           $new = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
           $pf = Join-Path $env:ProgramFiles "finterm"
           $pu = Join-Path $env:LOCALAPPDATA "Programs\finterm"
@@ -758,6 +770,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           . ./.github/ci/ifw-setup.ps1
+          # A failure's line and message as an annotation (readable without the log).
+          trap { Write-Host ("::error::line " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.Exception.Message); break }
           $new = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
           $pu = Join-Path $env:LOCALAPPDATA "Programs\finterm"
           $norm = { param($p) ([string]$p).Trim('"').Replace('/', '\').TrimEnd('\') }

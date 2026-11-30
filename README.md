@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`098a1e355`](https://github.com/yumima/finterm/commit/098a1e355) Review fixes: the Start-menu path only when known, a close wait by the clock, one --quit
 - [`baeb0c3cb`](https://github.com/yumima/finterm/commit/baeb0c3cb) Windows installer: the Start-menu shortcut where Windows looks; uninstall removes what it says
 - [`c39fc0e85`](https://github.com/yumima/finterm/commit/c39fc0e85) Windows uninstall: in the control script, which the maintenance tool loads — finterm closed, data asked
 - [`01be01901`](https://github.com/yumima/finterm/commit/01be01901) Weekly brief progress: a step's state is never dropped on Windows; its test waits for what it checks
