@@ -57,12 +57,21 @@ else()
     if(NOT EXISTS "${_ffp_src}/libavutil/version.h")
         set(_ffp_tar "${CMAKE_CURRENT_BINARY_DIR}/ffmpeg-${FINTERM_FFMPEG_VERSION}.tar.xz")
         message(STATUS "finterm ffmpeg plugin: downloading FFmpeg ${FINTERM_FFMPEG_VERSION} headers")
+        # The hash is checked here, not by EXPECTED_HASH, whose mismatch is a
+        # hard configure error: a bad download skips the plugin like any other.
         file(DOWNLOAD "https://ffmpeg.org/releases/ffmpeg-${FINTERM_FFMPEG_VERSION}.tar.xz" "${_ffp_tar}"
-             EXPECTED_HASH SHA256=${FINTERM_FFMPEG_SHA256} TLS_VERIFY ON STATUS _ffp_dl)
+             TLS_VERIFY ON STATUS _ffp_dl)
         list(GET _ffp_dl 0 _ffp_dl_rc)
         if(NOT _ffp_dl_rc EQUAL 0)
+            file(REMOVE "${_ffp_tar}")
             _ffp_skip("FFmpeg download failed (${_ffp_dl}); FINTERM_FFMPEG_INCLUDE_DIR can point at an "
                       "FFmpeg ${FINTERM_FFMPEG_VERSION} source tree instead")
+        endif()
+        file(SHA256 "${_ffp_tar}" _ffp_sha)
+        if(NOT _ffp_sha STREQUAL FINTERM_FFMPEG_SHA256)
+            file(REMOVE "${_ffp_tar}")
+            _ffp_skip("FFmpeg ${FINTERM_FFMPEG_VERSION} download has SHA-256 ${_ffp_sha}, "
+                      "expected ${FINTERM_FFMPEG_SHA256}")
         endif()
         file(ARCHIVE_EXTRACT INPUT "${_ffp_tar}" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}"
              PATTERNS "ffmpeg-${FINTERM_FFMPEG_VERSION}/lib*/*.h")
@@ -77,6 +86,10 @@ file(WRITE "${_ffp_gen}/libavutil/avconfig.h"
      "#endif /* AVUTIL_AVCONFIG_H */\n")
 
 # Headers and DLLs must be one FFmpeg: compare avutil's major with the DLL's name.
+if(NOT EXISTS "${_ffp_ffmpeg_inc}/libavutil/version.h")
+    _ffp_skip("no libavutil/version.h under ${_ffp_ffmpeg_inc} (FINTERM_FFMPEG_INCLUDE_DIR is the source "
+              "root holding libavutil/, libavcodec/, …)")
+endif()
 file(STRINGS "${_ffp_ffmpeg_inc}/libavutil/version.h" _ffp_major REGEX "^#define LIBAVUTIL_VERSION_MAJOR +[0-9]+")
 string(REGEX MATCH "[0-9]+$" _ffp_major "${_ffp_major}")
 set(_ffp_qt_bin "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}")
