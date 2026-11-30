@@ -18,6 +18,11 @@
 #ifdef Q_OS_MACOS
 #    include <libproc.h>
 #endif
+#ifdef Q_OS_WIN
+#    include <qt_windows.h>
+
+#    include <tlhelp32.h>
+#endif
 
 namespace finterm {
 
@@ -59,7 +64,6 @@ const char* const kDbLockNames[] = {"fincept.db.lock", "finterm.db.lock"};
 // running from the folder without a database lock — the yfinance daemon and
 // other Python children (their interpreter lives in the root's venvs, their
 // socket under its runtime/), or an instance that has not reached its lock yet.
-// Windows refuses to rename or delete a file in use, and checks for itself.
 QString who_uses(const QString& root) {
     QStringList profile_roots{root};
     const QDir profiles(root + "/profiles");
@@ -104,6 +108,35 @@ QString who_uses(const QString& root) {
         if (proc_pidpath(pids[size_t(i)], path, sizeof(path)) > 0 &&
             (QByteArray(path).startsWith(needle) || QByteArray(path).startsWith(typed)))
             return QStringLiteral("process %1 (%2)").arg(pids[size_t(i)]).arg(QString::fromUtf8(path));
+    }
+#elif defined(Q_OS_WIN)
+    // (The same, by each process's executable. One of another user's can't be
+    // asked, and is not counted: it runs on that user's data.)
+    const QString prefix = QDir::toNativeSeparators(real) + QLatin1Char('\\');
+    const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W entry{};
+        entry.dwSize = sizeof(entry);
+        std::vector<wchar_t> path(32768);
+        QString found;
+        for (BOOL more = Process32FirstW(snapshot, &entry); more && found.isEmpty();
+             more = Process32NextW(snapshot, &entry)) {
+            if (QString::number(entry.th32ProcessID) == self)
+                continue;
+            const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
+            if (!process)
+                continue;
+            DWORD size = static_cast<DWORD>(path.size());
+            if (QueryFullProcessImageNameW(process, 0, path.data(), &size)) {
+                const QString exe = QString::fromWCharArray(path.data(), static_cast<int>(size));
+                if (exe.startsWith(prefix, Qt::CaseInsensitive))
+                    found = QStringLiteral("process %1 (%2)").arg(entry.th32ProcessID).arg(exe);
+            }
+            CloseHandle(process);
+        }
+        CloseHandle(snapshot);
+        if (!found.isEmpty())
+            return found;
     }
 #else
     Q_UNUSED(self);

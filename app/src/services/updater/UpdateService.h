@@ -3,6 +3,7 @@
 #include "services/updater/UpdateInstaller.h"
 #include "services/updater/UpdatePolicy.h"
 
+#include <atomic>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFile>
@@ -91,9 +92,13 @@ class UpdateService : public QObject {
     /// its workspace) and the app quits.
     void restart_now();
 
-    /// Quit without applying the staged update: another finterm was just
-    /// started from this install (a profile switch). It stays staged.
-    void hold_apply() { hold_apply_ = true; }
+    /// This quit does not put the staged update in place (it stays staged):
+    /// another finterm was just started from this install (a profile switch),
+    /// or an installer or uninstaller asked for the quit (--quit) and is
+    /// about to replace or remove the install itself — the update's helper
+    /// would be at work in the same folder. Static: a --quit can come before
+    /// the service exists.
+    static void hold_apply() { hold_apply_ = true; }
 
     /// What the last update did, reported once by the launch after it
     /// ("Updated to 4.0.11" / why it failed); empty when there is nothing.
@@ -189,7 +194,7 @@ class UpdateService : public QObject {
     int failed_tries_ = 0;
     bool download_quiet_ = false;
     bool download_in_place_ = false;
-    bool hold_apply_ = false;                        ///< a profile switch: this quit must not start the helper
+    static inline std::atomic<bool> hold_apply_{false}; ///< this quit must not start the helper (hold_apply)
     bool applied_ = false;                           ///< the helper has been started (no second one at quit)
     std::optional<update_install::Target> target_;   ///< what this build can replace
     std::optional<update_install::Target> in_place_; ///< … and the offer has the package for

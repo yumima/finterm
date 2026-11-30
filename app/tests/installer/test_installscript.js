@@ -1,138 +1,156 @@
-// tests/installer/test_installscript.js — the Windows rules of finterm's QtIFW
-// scripts, run with IFW's objects stubbed:
-//   - controlscript.qs: installing over an installed finterm (its own folder,
-//     an old Program Files one, or one in a folder of its own that Windows'
-//     Apps list knows) updates it — the old one is removed by its
-//     own uninstaller (elevated for Program Files) and the installer waits
-//     until its folder is gone; declined, failed or unverifiable, nothing
-//     installs (createOperations throws on the recorded refusal). The GUI from
-//     the introduction page; the command line only with UpdateExisting=true —
-//     without it, nothing is removed and an installed finterm stops the install.
-//   - controlscript.qs, in the maintenance tool: an uninstall (the control
-//     script's — IFW's maintenance tool never loads installscript.qs) closes
-//     a running finterm, offers to remove the user's data only when no other
-//     install shares it — warned, No by default, when that can't be told (the
-//     Apps list unreadable) — and removes it only on Yes.
-//   - installscript.qs: the install's operations, and no uninstall hooks.
-//   - The Apps lookup's PowerShell is checked by its structure here (its
-//     failure branches need a registry to run); the Windows release job runs
-//     it for real, in its usual case. Every PowerShell script parses in
-//     Windows PowerShell 5.1 (Windows only).
-//   - both: Windows' tools only by full path (the stub starts nothing else,
-//     as a broken PATH wouldn't).
+// tests/installer/test_installscript.js — the rules of finterm's QtIFW scripts
+// (Windows), run with IFW's objects stubbed:
+//   - controlscript.qs, the wizard: nothing is run or asked before the
+//     wizard is on screen (IFW calls the introduction page's callback before
+//     it shows it); the installed copy is updated when the install begins, by
+//     programs run on IFW's thread (performOperation — never the blocking
+//     installer.execute), and never from a newer version down.
+//   - the command line: only with UpdateExisting=true — without it, nothing is
+//     removed and an installed finterm stops the install.
+//   - a refusal is recorded, and createOperations throws on it: the one stop.
+//     The script never closes the wizard itself.
+//   - the maintenance tool: the data question comes first, then finterm does
+//     its own clean-up (finterm.exe --uninstall-support), and what stayed is
+//     said. Data and Python tools are kept when another install shares them,
+//     or that can't be ruled out.
+//   - installscript.qs: the install's shortcuts, and no uninstall hooks.
+//   - both: Windows' tools only by full path; no "@" in an argument (IFW cuts
+//     "@...@"); every PowerShell script parses in Windows PowerShell 5.1
+//     (Windows only), and the Apps lookup is run for real by the Windows
+//     release job.
 // Usage: node test_installscript.js <installscript.qs> <controlscript.qs>
+
 const fs = require("fs"), vm = require("vm");
 const componentSource = fs.readFileSync(process.argv[2], "utf8");
 const controlSource = fs.readFileSync(process.argv[3], "utf8");
 let failures = 0;
-const withAt = []; // commands given to installer.execute holding "@" (IFW substitutes @...@)
+const withAt = []; // arguments given to IFW holding "@"
 const psScripts = new Set(); // every PowerShell -Command script the scripts run
 function check(name, ok) { console.log((ok ? "ok   - " : "FAIL - ") + name); if (!ok) ++failures; }
 
 const PF = "C:/Program Files/finterm", PU = "C:/Users/u/AppData/Local/Programs/finterm";
 const norm = p => String(p).replace(/\\/g, "/").replace(/\/+$/, "");
 
-// o: installs (folders with a maintenance tool), kernel, cli, update
-// (UpdateExisting=true), answerYes, inUse (folders something runs from: the
-// rename test fails), closedOnAsk (closed when the user is asked), vbsOnAsk
-// (an uninstaller left open, closed when asked: its tool goes at once, its
-// folder during the wait), purgeFails, removeCode (what the removal script
-// exits with instead: its own codes), stranded (folders whose copy an
-// interrupted update left at <folder>.finterm-check), folderStays,
-// registered (InstallLocation values in the Apps list), appsFails,
-// toolsBroken, uninstall.
+// o: installs (folders with a maintenance tool), cli, update
+// (UpdateExisting=true), inUse (folders something runs from: the rename test
+// fails), retry (the in-use question's answer: closes what was open),
+// purgeFails, removeCode (what the removal script ends with instead),
+// stranded (folders whose copy an interrupted update left at
+// <folder>.finterm-check), folderStays, registered ([{dir, version}] in the
+// Apps list), appsFails, appsPartial, toolsBroken (PowerShell does not
+// start), targetHasFiles, answerYes, uninstall, fintermUpdate, support (what
+// finterm.exe --uninstall-support reports; null: it did not run), stillOpen
+// (a finterm that does not close: until Retry, with retry).
 function stubs(o) {
-    const seen = { hiddenPages: [], clicked: [], informed: [], questions: [], texts: [], purgedDirs: [], operations: 0, critical: [], warned: 0, asked: 0, rejected: 0, interrupted: 0, commands: [], unstarted: 0, hooks: {} };
+    const seen = { hiddenPages: [], clicked: [], questions: [], informed: [], said: [], purgedDirs: [], operations: 0,
+                   asked: 0, warned: 0, rejected: 0, executed: 0, threaded: 0, commands: [], unstarted: 0, hooks: {},
+                   support: [] };
     const hook = n => ({ connect: f => { seen.hooks[n] = f; } });
     const env = Object.assign({ SystemRoot: "C:\\Windows", ProgramFiles: "C:\\Program Files",
-                                LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", APPDATA: "C:\\a", TEMP: "C:\\t",
-                                USERPROFILE: "C:\\Users\\u" }, o.env || {});
+                                LOCALAPPDATA: "C:\\Users\\u\\AppData\\Local", APPDATA: "C:\\Users\\u\\AppData\\Roaming",
+                                TEMP: "C:\\t", USERPROFILE: "C:\\Users\\u" }, o.env || {});
     let installs = (o.installs || []).slice(), folders = installs.concat(o.targetHasFiles ? [norm(o.target || PU)] : []);
-    const values = { TargetDir: o.target || PU, ProductVersion: "4.2.3", HomeDir: "C:\\Users\\u" };
+    const values = Object.assign({ TargetDir: o.target || PU, ProductVersion: "4.2.6", HomeDir: "C:\\Users\\u",
+                                   StartMenuDir: "finterm" }, o.values || {});
     if (o.update) values.UpdateExisting = "true";
     if (o.fintermUpdate) values.FintermUpdate = "true";
-    let inUse = (o.inUse || []).slice(), vbs = [], stranded = (o.stranded || []).slice(), removedDirs = [];
+    let inUse = (o.inUse || []).slice(), stranded = (o.stranded || []).slice(), closed = false;
+    const files = {}; // what the programs wrote, by path
     const inLine = (line, d) => norm(line).toLowerCase().includes(d.toLowerCase());
+    const ci = (a, b) => a.toLowerCase() === b.toLowerCase(); // Windows: case-insensitive
+
+    // A PowerShell script, as the control script hands it over: what it would
+    // Say and the code it would be Done with.
+    function powershell(script) {
+        script = script.replace(/' \+ \[char\]64 \+ '/g, "@"); // (as PowerShell reads a path with an @)
+        if (/CurrentVersion\\Uninstall'/.test(script)) {
+            if (o.appsFails) return ["", 1];
+            const lines = (o.registered || []).map(e => "L " + encodeURIComponent(e.dir.replace(/\//g, "\\")) + " " +
+                                                        encodeURIComponent(e.version || ""));
+            return [lines.join("\r\n"), o.appsPartial ? 2 : 0];
+        }
+        if (/IO\.Directory\]::Move/.test(script)) { // the rename test, then the uninstaller
+            if (inUse.some(d => inLine(script, d))) return ["", 103];
+            if (o.removeCode) {
+                if (o.removeCode === 104) { // moved aside, not back
+                    const aside = installs.filter(d => inLine(script, d));
+                    installs = installs.filter(d => !aside.includes(d));
+                    stranded.push(...aside);
+                }
+                return ["", o.removeCode];
+            }
+            if (o.purgeFails) return ["", 101];
+            const gone = installs.filter(d => inLine(script, d));
+            seen.purgedDirs.push(...gone);
+            installs = installs.filter(d => !gone.includes(d));
+            if (!o.folderStays) folders = folders.filter(d => !gone.includes(d));
+            return ["", 0];
+        }
+        if (/Get-ChildItem -LiteralPath .* -Force/.test(script)) return ["", o.targetHasFiles ? 1 : 0];
+        if (/--uninstall-support/.test(script)) { // finterm's own clean-up
+            seen.support.push(script);
+            if (o.support === null) return ["", 1];
+            const open = o.stillOpen && !closed;
+            return [(open ? ["in-use"] : o.support || []).join("\r\n"), 0];
+        }
+        if (/CloseMainWindow/.test(script)) return ["", o.stillOpen && !closed ? 1 : 0]; // closing finterm
+        return ["", 0];
+    }
+    // A program started, however: by installer.execute or the Execute operation.
+    function started(program, args) {
+        const line = program + " " + args.join(" ");
+        seen.commands.push(line);
+        [program].concat(args).forEach(a => { if (String(a).includes("@")) withAt.push(line.slice(0, 120)); });
+        // Only what a broken PATH can't touch starts: Windows' tools by full path.
+        if (!/^C:\\Windows\\System32\\/i.test(program) || o.toolsBroken) { ++seen.unstarted; return; }
+        const at = args.findIndex(x => /^-Command$/i.test(String(x)));
+        const script = String(args[at + 1]);
+        psScripts.add(script);
+        const fo = /\$fo = '([^']+)'/.exec(script), fc = /\$fc = '([^']+)'/.exec(script);
+        const [said, code] = powershell(script);
+        if (said) files[fo[1]] = said;
+        files[fc[1]] = String(code);
+    }
     const objects = {
         console: { log() {} },
         systemInfo: { kernelType: o.kernel || "winnt" },
         installer: {
-            isInstaller: () => !o.uninstall, isUninstaller: () => !!o.uninstall, isUpdater: () => false,
-            isPackageManager: () => false, isCommandLineInstance: () => !!o.cli,
+            isInstaller: () => !o.uninstall, isCommandLineInstance: () => !!o.cli,
             setDefaultPageVisible: (page, visible) => { if (!visible) seen.hiddenPages.push(page); },
             value: k => values[k] || "", setValue: (k, v) => { values[k] = v; },
             environmentVariable: n => env[n] || "",
             fileExists: p => {
                 const q = norm(p);
-                const ci = (a, b) => a.toLowerCase() === b.toLowerCase(); // Windows: case-insensitive
-                return installs.some(d => ci(q, d + "/FintermMaintenanceTool.exe")) || folders.some(d => ci(q, d)) ||
-                       stranded.some(d => ci(q, d + ".finterm-check/FintermMaintenanceTool.exe")) ||
-                       /AppData\/Local\/finterm$/i.test(q) ||
-                       (!!o.runtimeThere && /AppData\/Local\/finterm\/.+$/i.test(q) &&
-                        !removedDirs.some(d => (q.toLowerCase() + "/").startsWith(d.toLowerCase() + "/")));
+                return Object.keys(files).some(f => ci(norm(f), q)) ||
+                       installs.some(d => ci(q, d + "/FintermMaintenanceTool.exe")) || folders.some(d => ci(q, d)) ||
+                       (!!o.targetHasExe && ci(q, norm(values.TargetDir) + "/finterm.exe")) ||
+                       stranded.some(d => ci(q, d + ".finterm-check/FintermMaintenanceTool.exe"));
             },
-            interrupt: () => { ++seen.interrupted; },
-            execute: (p, a) => {
-                const line = p + " " + (a || []).join(" ");
-                seen.commands.push(line);
-                const ci = (a || []).findIndex(x => /^-(Command|c)$/i.test(String(x)));
-                if (/powershell(\.exe)?$/i.test(p) && ci >= 0 && ci + 1 < a.length) psScripts.add(String(a[ci + 1]));
-                if ((a || []).some(x => String(x).includes("@"))) withAt.push(line.slice(0, 120));
-                // cmdOn hands cmd the path in %FINTERM_P% (set through PowerShell).
-                const viaEnv = /FINTERM_P = '((?:[^']|'')+)'.*rmdir \/s \/q/.exec(line);
-                const rd = viaEnv ? [viaEnv[0], viaEnv[1].replace(/''/g, "'")] : /rmdir \/s \/q "([^"]+)"/.exec(line);
-                if (rd && !(o.held || []).some(h => norm(rd[1]).endsWith("/" + h))) removedDirs.push(norm(rd[1]));
-                // Only what a broken PATH can't touch starts: Windows' tools by
-                // full path, and the installed copy's own uninstaller.
-                const win = /^C:\\Windows\\System32\\/i.test(p), own = /FintermMaintenanceTool\.exe$/i.test(p);
-                if (!(win || own) || (win && o.toolsBroken)) { ++seen.unstarted; return []; }
-                // The rename test, then the uninstaller (one script; elevated
-                // through RunAs for Program Files): its tool goes, then — its
-                // uninstall.vbs — the folder.
-                // The Apps list, as PowerShell prints it: each location escaped.
-                if (/CurrentVersion\\Uninstall/.test(line))
-                    return o.appsFails ? ["UNREADABLE", 1]
-                                       : [(o.registered || []).map(d => "L " + encodeURIComponent(d.replace(/\//g, "\\")))
-                                              .concat(o.appsPartial ? ["PARTIAL"] : []).join("\r\n"), 0];
-                if (/IO\.Directory\]::Move/.test(line) && inUse.some(d => inLine(line, d))) return ["", 103];
-                if (/IO\.Directory\]::Move/.test(line) && o.removeCode) {
-                    if (o.removeCode === 104) { // moved aside, not back
-                        const aside = installs.filter(d => inLine(line, d));
-                        installs = installs.filter(d => !aside.includes(d));
-                        stranded.push(...aside);
-                    }
-                    return ["", o.removeCode];
-                }
-                if (/Test-Path/.test(line) && !/Directory\]::Move/.test(line)) { // a wait: for a folder, or a tool
-                    if (!/FintermMaintenanceTool\.exe/.test(line)) folders = folders.filter(d => !vbs.includes(d));
-                    return ["", 0];
-                }
-                if (/Get-ChildItem -LiteralPath/.test(line)) return ["", o.targetHasFiles ? 1 : 0];
-                if (/dir \/al \/b/.test(line)) return [(o.linkedVenvs || []).join("\r\n"), 0];
-                if (/Get-Process/.test(line) && /StartsWith\(\$root/.test(line)) return ["", o.runtimeInUse ? 1 : 0];
-                if (/purge/.test(line) && o.purgeFails) return ["", 101];
-                if (/purge/.test(line)) {
-                    const gone = installs.filter(d => norm(line).includes(d));
-                    seen.purgedDirs.push(...gone);
-                    installs = installs.filter(d => !gone.includes(d));
-                    if (!o.folderStays) folders = folders.filter(d => !gone.includes(d));
-                }
-                return ["", 0];
+            readFile: p => { const k = Object.keys(files).find(f => ci(norm(f), norm(p))); return k ? files[k] : ""; },
+            versionMatches: (version, requirement) => { // ">x": newer than x; ">=x": x or newer
+                const n = v => v.split(".").map(Number), a = n(version), b = n(requirement.replace(/^[<=>]+/, ""));
+                for (let i = 0; i < 3; ++i) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+                return /=/.test(requirement);
             },
+            execute: (p, a) => { ++seen.executed; started(p, a || []); return ["", 0]; },
+            performOperation: (name, a) => { ++seen.threaded; if (name === "Execute") started(a[0], a.slice(1)); return true; },
+            installationStarted: hook("install"),
             uninstallationStarted: hook("uninstall"), uninstallationFinished: hook("uninstalled"),
         },
-        gui: { rejectWithoutPrompt: () => { ++seen.rejected; }, clickButton: b => { seen.clicked.push(b); } },
+        gui: { rejectWithoutPrompt: () => { ++seen.rejected; }, clickButton: b => { seen.clicked.push(b); },
+               currentPageWidget: () => ({}),
+               findChild: () => ({ set text(t) { seen.said.push(t); } }) },
         buttons: { NextButton: "next", CommitButton: "commit", FinishButton: "finish" },
         QInstaller: { Introduction: 0, TargetDirectory: 1, ComponentSelection: 2, LicenseCheck: 3, StartMenuSelection: 4,
                       ReadyForInstallation: 5, PerformInstallation: 6, InstallationFinished: 7 },
         component: { createOperations: () => { ++seen.operations; }, addOperation() {} },
-        QMessageBox: { Yes: 1, No: 2, Ok: 4, critical: (id, title, text) => { seen.critical.push(id); seen.texts.push(String(text)); },
+        QMessageBox: { Yes: 1, No: 2, Ok: 4, Retry: 8, Cancel: 16,
                        warning: () => {
                            ++seen.warned;
-                           if (o.closedOnAsk) inUse = [];
-                           if (o.vbsOnAsk) { vbs = inUse.slice(); installs = installs.filter(d => !vbs.includes(d)); inUse = []; }
+                           if (o.retry) { inUse = []; closed = true; }
+                           return o.retry ? 8 : 16;
                        },
-                       information: (id, title, text) => { seen.informed.push(id); seen.texts.push(String(text)); },
+                       information: (id, title, text) => { seen.informed.push(String(text)); },
                        question: (id, title, text) => { ++seen.asked; seen.questions.push(String(text)); return o.answerYes ? 1 : 2; } },
     };
     // IFW gives each script its own engine; they share the installer (and
@@ -141,376 +159,250 @@ function stubs(o) {
     return { ctx: engine(), engine, seen, left: () => installs, values };
 }
 
-// The installer starting: the control script, as IFW runs it.
-// Then, unless the wizard was closed, the install itself (createOperations).
+// The installer, as IFW runs it: the control script loads; the wizard shows
+// its first page (whose callback, if any, IFW calls BEFORE the wizard is
+// visible); the install begins (installationStarted), then the component's
+// operations are created.
 function install(o) {
     const { ctx, engine, seen, left, values } = stubs(o);
     vm.runInContext(controlSource, ctx);
     const c = vm.runInContext("new Controller()", ctx);
-    if (!o.cli && typeof c.IntroductionPageCallback === "function") {
+    if (!o.cli && typeof c.IntroductionPageCallback === "function")
         c.IntroductionPageCallback();
-        c.IntroductionPageCallback(); // shown again (Back): asked once
-    }
+    seen.beforeShown = { commands: seen.commands.length, asked: seen.asked + seen.warned };
+    if (!o.cli && seen.hooks.install)
+        seen.hooks.install();
     seen.left = left();
-    // IFW's own check next (installationAllowedToDirectory): a target folder
-    // holding a maintenance tool is refused before any component script.
-    seen.ifwRefused = !seen.rejected && seen.left.includes(norm(values.TargetDir));
-    if (!seen.rejected && !seen.ifwRefused) {
+    // On the command line IFW's own check comes next (installationAllowedToDirectory):
+    // a target folder holding a maintenance tool is refused before any component script.
+    seen.ifwRefused = !!o.cli && seen.left.includes(norm(values.TargetDir));
+    if (!seen.ifwRefused) {
         const comp = engine();
         vm.runInContext(componentSource, comp);
         try { vm.runInContext("new Component()", comp).createOperations(); } catch (e) { seen.threw = String(e); }
     }
     seen.installed = seen.operations === 1;
-    seen.refused = !!values.FintermInstallRefused;
-    // Stopped: nothing installed, and refused — by the control script, or by
-    // IFW over the folder it left.
-    seen.stopped = !seen.installed && (seen.refused || seen.ifwRefused);
+    seen.refused = String(values.FintermInstallRefused || "");
+    seen.target = norm(values.TargetDir);
+    seen.values = values;
     return seen;
 }
 
 // The maintenance tool uninstalling: it loads the control script, never the
-// component script (no "[finterm] Component()" in its verbose log), so the
-// uninstall is the control script's Controller() and the hooks it connects.
+// component script.
 function uninstall(o) {
     const { ctx, seen } = stubs(Object.assign({ uninstall: true }, o));
     vm.runInContext(controlSource, ctx);
     vm.runInContext("new Controller()", ctx);
     seen.hooks.uninstall();
+    seen.hooks.uninstalled();
     return seen;
 }
 
-// Removed by its uninstaller, run as `purge FintermUpdate=true --default-answer --confirm-command`.
-const purged = (s, dir) => s.purgedDirs.includes(dir) &&
-    s.commands.some(c => /purge FintermUpdate=true --default-answer --confirm-command/.test(c) && norm(c).includes(dir));
-const fullPaths = s => s.unstarted === 0 &&
-    s.commands.every(c => /^C:\\Windows\\System32\\|FintermMaintenanceTool\.exe /i.test(c));
+const purged = (s, dir) => s.purgedDirs.includes(dir);
+const ranAs = (s, re) => s.commands.some(c => re.test(c));
 
-for (const cli of [false, true]) {
-    const how = cli ? "command line (UpdateExisting)" : "GUI";
-    const install1 = o => install(Object.assign({ cli, update: cli }, o));
-    let s = install1({ installs: [PU], answerYes: true });
-    check(how + ": over its own install, Yes: removed by its uninstaller, then goes ahead",
-          s.asked === 1 && purged(s, PU) && s.left.length === 0 && s.installed && s.critical.length === 0);
-    check(how + ": every Windows tool by full path", fullPaths(s));
-    s = install1({ installs: [PF], answerYes: true });
-    check(how + ": over Program Files: removed elevated, then goes ahead",
-          purged(s, PF) && s.commands.some(c => /runas/i.test(c)) && s.installed);
-    s = install1({ installs: [PU, PF], answerYes: true });
-    check(how + ": per-user and Program Files: both removed, asked once",
-          s.asked === 1 && purged(s, PU) && purged(s, PF) && s.installed);
-    s = install1({ installs: [PU], answerYes: false });
-    check(how + ": No: stopped, nothing removed", s.stopped && s.refused && !purged(s, PU) && s.left.length === 1);
-    s = install1({ installs: [PF], answerYes: true, purgeFails: true });
-    check(how + ": the uninstaller fails: told, stopped, no wait",
-          s.critical.includes("finterm.install.update_failed") && s.stopped && s.refused &&
-          !s.commands.some(c => /Test-Path/.test(c) && !/Directory\]::Move|CurrentVersion\\Uninstall/.test(c)));
-    s = install1({ installs: [PU], answerYes: true, folderStays: true });
-    check(how + ": uninstalled but its folder stays: told, stopped (nothing installs under its uninstall.vbs)",
-          s.critical.includes("finterm.install.update_incomplete") && s.stopped && s.refused);
-    s = install1({ installs: [PU], answerYes: true, toolsBroken: true });
-    check(how + ": a Windows tool won't start: told it can't check, stopped, nothing removed",
-          s.critical.includes("finterm.install.cannot_check") && s.stopped && s.refused && !purged(s, PU));
-    s = install1({ installs: [PU], answerYes: true, inUse: [PU] });
-    check(how + ": something runs from it: told, stopped, nothing removed",
-          s.critical.includes("finterm.install.in_use") && s.stopped && s.refused && !purged(s, PU) &&
-          s.warned === (cli ? 0 : 2));
-    if (!cli) {
-        s = install1({ installs: [PU], answerYes: true, inUse: [PU], closedOnAsk: true });
-        check(how + ": in use, closed when asked: removed, then goes ahead", s.warned === 1 && purged(s, PU) && s.installed);
-        const moves = s.commands.filter(c => /Directory\]::Move/.test(c)).map(c => (c.match(/\$i -lt (\d+)/) || [])[1]);
-        check(how + ": two seconds' grace at the first try, ten when tried again", moves[0] === "8" && moves[1] === "40");
-        s = install1({ installs: [PU], answerYes: true, inUse: [PU], vbsOnAsk: true });
-        check(how + ": an uninstaller left open, closed when asked: not purged again, its folder waited for, goes ahead",
-              s.warned === 1 && !purged(s, PU) && s.installed &&
-              s.commands.some(c => /Test-Path/.test(c) && !/Directory\]::Move|FintermMaintenanceTool/.test(c)));
-    }
-    for (const [where, code, says] of [
-            [PF, 104, /left finterm in .*finterm-check\. Rename it back.*as an administrator/],
-            [PU, 104, /left finterm in .*finterm-check\. Rename it back/], [PU, 105, /uninstaller did not start/],
-            [PU, 106, /finterm-check.*in the way/], [PF, 107, /permission was not given/],
-            [PF, 108, /error 108/], [PF, 109, /could not be run with Windows' permission/], [PU, 1, /error 1\)/],
-            [PU, 110, /PowerShell is restricted/], [PF, 110, /PowerShell is restricted/]]) {
-        s = install1({ installs: [where], answerYes: true, removeCode: code });
-        check(how + ": the removal script's " + code + (where === PF ? " (Program Files)" : "") +
-              ": said as such, stopped, nothing removed",
-              s.critical.includes("finterm.install.update_failed") && s.stopped && !purged(s, where) &&
-              says.test(s.texts.join(" ")));
-    }
-    s = install1({ installs: [PF], answerYes: true });
-    const elevated = s.commands.find(c => /runas/i.test(c)) || "";
-    check(how + ": restricted PowerShell checked before the elevation wrapper's own .NET calls",
-          (c => c.startsWith("if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { exit 110 }; ") &&
-                c.indexOf("exit 110") < c.indexOf("New-Object Diagnostics.ProcessStartInfo"))
-              (elevated.replace(/^\S+ -NoProfile -ExecutionPolicy Bypass -Command /, "")));
-    s = install1({ installs: [PU], answerYes: true });
-    const removal = s.commands.find(c => /Directory\]::Move/.test(c)) || "";
-    check(how + ": the per-user removal script: leftover check, the uninstaller waited for itself, a start failure caught",
-          /Test-Path -LiteralPath \$t\) \{ exit 106/.test(removal) && /Process\]::Start\(\$si\); \$pr\.WaitForExit\(\)/.test(removal) &&
-          // never waited for through Start-Process -Wait (it would wait for the uninstall.vbs too)
-          !/Start-Process[^;]*-Wait/.test(removal) && /if \(\$failed -ne \$null\) \{ exit 105/.test(removal));
-    s = install1({ installs: [], answerYes: true, stranded: [PU] });
-    check(how + ": a copy stranded at .finterm-check: told to rename it back, nothing installed",
-          s.stopped && /Rename it back/.test(s.texts.join(" ")));
-    s = install1({ installs: [PU], answerYes: true, stranded: [PU] });
-    check(how + ": stranded, and installed there again since: told to delete the old copy, nothing removed",
-          s.stopped && !purged(s, PU) && /old copy.*Delete it/.test(s.texts.join(" ")));
-    s = install1({ installs: [PU, PF], answerYes: true, inUse: [PF] });
-    check(how + ": Program Files in use beside a per-user copy: stopped before the per-user one is touched",
-          s.stopped && !purged(s, PU) && !purged(s, PF));
-    s = install1({ installs: [PF], answerYes: true, inUse: [PF] });
-    check(how + ": Program Files in use: the rename test runs elevated with the purge, nothing removed",
-          s.critical.includes("finterm.install.in_use") && !purged(s, PF) &&
-          s.commands.some(c => /runas/i.test(c) && /IO\.Directory\]::Move/.test(c)));
-    s = install1({ installs: [] });
-    check(how + ": first install: goes ahead, nothing asked", s.installed && s.asked === 0 && s.critical.length === 0);
-}
-// The command line without UpdateExisting (any command — install, search,
-// create-offline — loads the control script): nothing is removed.
-let c0 = install({ cli: true, installs: [PU], answerYes: true });
-check("command line, no UpdateExisting, over an install: nothing removed, IFW refuses the folder",
-      !purged(c0, PU) && c0.ifwRefused && !c0.installed && c0.asked === 0);
-c0 = install({ cli: true, installs: [PF], answerYes: true });
-check("command line, no UpdateExisting, Program Files copy: nothing installs beside it, says how",
-      !purged(c0, PF) && c0.stopped && !c0.ifwRefused && /UpdateExisting=true/.test(c0.threw || ""));
-c0 = install({ cli: true, installs: [] });
-check("command line, no UpdateExisting, first install: goes ahead", c0.installed && !c0.refused);
-c0 = install({ cli: true, update: true, installs: ["D:/finterm"], target: "D:/finterm", answerYes: true });
-check("command line, a custom folder given as TargetDir=: updated there", purged(c0, "D:/finterm") && c0.installed);
-c0 = install({ cli: true, update: true, installs: [PU], answerYes: true });
-check("command line: ten seconds' grace (it can't ask)",
-      ((c0.commands.find(c => /Directory\]::Move/.test(c)) || "").match(/\$i -lt (\d+)/) || [])[1] === "40");
-c0 = install({ cli: true, installs: [], stranded: [PU] });
-check("command line, no UpdateExisting, a stranded copy: the install stops, says so",
-      c0.stopped && /Rename it back/.test(c0.threw || ""));
-// Commands other than the Apps-list lookup (which only reads).
-// What changed something (the Apps lookup, the running-process check and the links listing only read).
-const changes = s => s.commands.filter(c => !/CurrentVersion\\Uninstall/.test(c) && !/Get-Process/.test(c) && !/dir \/al \/b/.test(c)).length;
+// ── The wizard ──────────────────────────────────────────────────────────────
+let s = install({});
+check("a first install: nothing in the way, installed", s.installed && !s.refused && s.purgedDirs.length === 0);
+check("the wizard hides the pages that ask nothing (folder, components, licence, start menu)",
+      [1, 2, 3, 4].every(p => s.hiddenPages.includes(p)) && !s.hiddenPages.includes(5));
+check("the Start-menu folder is a full path", /Start Menu\/Programs\/finterm$/.test(norm(s.values.StartMenuDir)));
+s = install({ values: { UserStartMenuProgramsPath: "C:\\Users\\u\\SM\\Programs" } });
+check("… IFW's own when it has one", norm(s.values.StartMenuDir) === "C:/Users/u/SM/Programs/finterm");
 
-// An install in a folder of its own, known from the Apps list.
-const D = "D:/Börse & Co/finterm"; // non-ASCII and a space survive the console
-let a0 = install({ installs: [D], registered: [D], answerYes: true });
-check("GUI: an install in a folder of its own (Apps list): asked, removed, goes ahead",
-      a0.asked === 1 && purged(a0, D) && a0.installed);
-a0 = install({ cli: true, installs: [D], registered: [D] });
-check("command line, no UpdateExisting: an install in a folder of its own stops the install",
-      a0.stopped && !purged(a0, D) && (a0.threw || "").includes("D:\\Börse & Co\\finterm"));
-a0 = install({ cli: true, installs: [], registered: ["D:/gone"] });
-check("an Apps entry whose folder holds no install: ignored", a0.installed && !a0.refused);
-a0 = install({ cli: true, installs: [PU], appsFails: true });
-check("the Apps list unreadable: the usual folders still checked", a0.ifwRefused && !purged(a0, PU));
-a0 = uninstall({ target: PU, installs: [PU], appsFails: true, answerYes: true });
-check("uninstall, the Apps list unreadable: asked, warned; Yes removes the data",
-      a0.asked === 1 && /can't be ruled out/.test(a0.questions[0] || "") && a0.commands.some(c => /rmdir/.test(c)));
-a0 = uninstall({ target: PU, installs: [PU], appsFails: true, answerYes: false });
-check("uninstall, the Apps list unreadable, No: the data stays", a0.asked === 1 && changes(a0) === 0);
-a0 = uninstall({ target: PU, installs: [PU], registered: [PU], appsPartial: true, answerYes: false });
-check("uninstall, some Apps entries unreadable: warned too", a0.asked === 1 && /can't be ruled out/.test(a0.questions[0] || ""));
-a0 = install({ installs: [D], registered: [D], appsPartial: true, answerYes: true });
-check("install, some Apps entries unreadable: the ones read still count", purged(a0, D) && a0.installed);
-a0 = uninstall({ target: PU, installs: [PU], answerYes: true });
-check("uninstall, the Apps list read: asked without the warning", a0.asked === 1 && !/ruled out/.test(a0.questions[0] || ""));
-const lookup = a0.commands.find(c => /CurrentVersion\\Uninstall/.test(c)) || "";
-check("the Apps lookup: not there is empty, can't open is unreadable, unreadable entries counted (none read: unreadable; some: partial)",
-      /-not \(\$_\.FullyQualifiedErrorId -like 'PathNotFound\*'\) \} \| Measure-Object\)\.Count\) \{ 'UNREADABLE'; exit 1 \}; exit 0 \}/.test(lookup) &&
-      // Restricted-safe, as an early warning (CI runs the lookup locked down
-      // for real, the actual guard): no type literal but [uri]/[string] (any
-      // case, with or without System.), no type by name, no method call on a
-      // variable, no compiled or evaluated code.
-      !/\[\s*(?!(?:system\.)?(?:uri|string)\s*\])[A-Za-z][\w.`+]*\s*[\]\[,`]/i.test(lookup) &&
-      !/New-Object|Add-Type|Invoke-Expression|\biex\b|::new\(|-(as|is|isnot)\b|InvokeCommand|\.Invoke\(/i.test(lookup) &&
-      !/\$[\w:]+(\.\w+)*\.\w+\(/.test(lookup) &&
-      /-ErrorAction SilentlyContinue -ErrorVariable ev/.test(lookup) && /catch \{ \$bad\+\+ \}/.test(lookup) &&
-      /if \(\$bad -gt 0 -and \$read -eq 0\) \{ 'UNREADABLE'; exit 1 \}; if \(\$bad -gt 0\) \{ 'PARTIAL' \}/.test(lookup) &&
-      !/ErrorActionPreference|Test-Path/.test(lookup));
-a0 = install({ installs: [PU], answerYes: true });
-check("GUI update question: installed in its place (no folder page to choose on)",
-      /installed in its place/.test(a0.questions[0] || "") && !/choose the folder/.test(a0.questions[0] || ""));
-a0 = install({ cli: true, update: true, installs: [PU], answerYes: true });
-check("command line update question: installed in its place", /installed in its place/.test(a0.questions[0] || ""));
-a0 = uninstall({ target: PU, installs: [PU, D], registered: [D], answerYes: true });
-check("uninstall beside an install in a folder of its own (Apps list): not asked, data stays",
-      a0.asked === 0 && changes(a0) === 0);
-for (const [own, entry] of [[PU, PU], [PU.replace(/\//g, "\\") + "\\", PU], [D, D], [D + "/", D.toUpperCase()]]) {
-    a0 = uninstall({ target: own, installs: [norm(own)], registered: [entry], answerYes: true });
-    check("uninstall alone, its own Apps entry (" + own + "): still asked, the data goes on Yes",
-          a0.asked === 1 && a0.commands.some(c => /rmdir/.test(c)));
-}
-
-let s = install({ installs: [PU], answerYes: true, env: { ProgramFiles: "" } });
-check("no ProgramFiles in the environment: a per-user install is not taken for one (no elevation)",
-      purged(s, PU) && !s.commands.some(c => /runas/i.test(c)));
-s = install({ kernel: "linux", target: "/home/u/finterm", installs: [PF] });
-check("not a Windows rule elsewhere", s.installed && s.commands.length === 0 && s.asked === 0);
-
-const removed = s => s.commands.some(c => /rmdir/.test(c) && /AppData.Local.finterm/.test(c));
-s = uninstall({ target: PU, installs: [PU], answerYes: true });
-check("uninstall, alone, Yes: the data goes", s.asked === 1 && removed(s));
-check("uninstall's data removal: full paths", fullPaths(s));
-s = uninstall({ target: PU, installs: [PU], answerYes: false });
-check("uninstall, alone, No: the data stays", s.asked === 1 && changes(s) === 0);
-s = uninstall({ target: PU, installs: [PU, PF], answerYes: true });
-check("uninstall beside Program Files: not asked, data stays", s.asked === 0 && changes(s) === 0);
-s = uninstall({ target: PF.replace(/\//g, "\\"), installs: [PU, PF], answerYes: true });
-check("uninstall of Program Files beside per-user: not asked, data stays", s.asked === 0 && changes(s) === 0);
-
-// The updater's copies beside the install go with the program, whatever the
-// data answer — they are a whole finterm, not the user's data.
-s = uninstall({ target: PU, installs: [PU], answerYes: false });
-s.hooks.uninstalled();
-const leftovers = s.commands.filter(c => /previous/.test(c));
-check("uninstall removes the updater's copies (data kept)",
-      leftovers.length === 1 && /AppData\\Local\\Programs'/.test(leftovers[0]) && fullPaths(s));
+s = install({ installs: [PU], registered: [{ dir: PU, version: "4.2.5" }] });
+check("nothing runs and nothing is asked before the wizard is on screen",
+      s.beforeShown.commands === 0 && s.beforeShown.asked === 0);
+check("an installed copy is updated when the install begins: removed by its own uninstaller, then installed",
+      purged(s, PU) && s.installed && !s.refused);
+check("… without a question (the installer was started to install; the data is kept)", s.asked === 0);
+check("… finterm is asked to quit first, in every profile",
+      s.commands.findIndex(c => /--quit/.test(c) && /profiles\.json/.test(c)) >= 0 &&
+      s.commands.findIndex(c => /--quit/.test(c)) < s.commands.findIndex(c => /purge FintermUpdate=true/.test(c)));
 {
-    const { ctx } = stubs({});
+    // 4.2.4 and before take any argument as "open a window" (and start a
+    // whole finterm for a profile that isn't running): never sent --quit.
+    const old = install({ installs: [PU], registered: [{ dir: PU, version: "4.2.4" }] });
+    const unknown = install({ installs: [PU] });
+    check("a finterm older than --quit (or of unknown version) is asked by its windows only, never sent --quit",
+          purged(old, PU) && !ranAs(old, /--quit/) && ranAs(old, /CloseMainWindow/) && !ranAs(unknown, /--quit/));
+}
+check("… the uninstaller keeps the data and asks nothing (FintermUpdate=true --default-answer)",
+      ranAs(s, /purge FintermUpdate=true --default-answer --confirm-command/));
+check("… and opens no window of its own", ranAs(s, /\$si\.WindowStyle = 'Hidden'/));
+check("the wizard's programs run on IFW's thread (the window stays live), never by installer.execute",
+      s.threaded > 0 && s.executed === 0);
+check("what is going on is said on the page", s.said.some(t => /Removing the installed finterm/.test(t)));
+check("the script never closes the wizard itself", s.rejected === 0);
+check("no hidden helper window, no encoded command",
+      !ranAs(s, /EncodedCommand/) && !ranAs(s, /Windows\.Forms/) && !/busyWindow/.test(controlSource));
+
+// A Program Files copy (4.0.10 and before): removed elevated, installed per user.
+s = install({ installs: [PF] });
+check("a Program Files copy is removed with Windows' permission, and finterm installs per user",
+      purged(s, PF) && s.installed && s.target === PU && ranAs(s, /\$si\.Verb = 'runas'/));
+s = install({ installs: [PF], removeCode: 107 });
+check("permission declined: nothing installs, and it is said", !s.installed && /permission was not given/.test(s.threw || ""));
+
+// A copy in a folder of its own, known from the Apps list.
+const D = "D:/Börse & Co/finterm"; // non-ASCII and a space survive
+s = install({ installs: [D], registered: [{ dir: D, version: "4.2.5" }] });
+check("a copy in a folder of its own is found by the Apps list and updated in place",
+      purged(s, D) && s.installed && s.target === D);
+s = install({ installs: [PU], appsFails: true });
+check("the Apps list unreadable: the usual folders are still checked", purged(s, PU) && s.installed);
+s = install({ installs: [PU], toolsBroken: true });
+check("PowerShell does not start: nothing installs, and it is said (never read as an answer)",
+      !s.installed && s.purgedDirs.length === 0 && /could not/.test(s.threw || ""));
+
+// Never down.
+s = install({ installs: [PU], registered: [{ dir: PU, version: "4.3.0" }] });
+check("a newer finterm is not replaced by an older installer: nothing changed, and it is said",
+      !purged(s, PU) && !s.installed && /4\.3\.0, newer than this installer's 4\.2\.6/.test(s.threw || ""));
+s = install({ installs: [PU], registered: [{ dir: PU, version: "4.2.6" }] });
+check("the same version is installed again (a repair)", purged(s, PU) && s.installed);
+
+// In use.
+s = install({ installs: [PU], inUse: [PU], retry: true });
+check("in use: the user is asked, and Retry goes on once it is closed", s.warned === 1 && purged(s, PU) && s.installed);
+s = install({ installs: [PU], inUse: [PU] });
+check("in use, Cancel: nothing changed, and it is said",
+      s.warned === 1 && !purged(s, PU) && !s.installed && /is in use/.test(s.threw || "") && /Nothing was changed/.test(s.threw || ""));
+
+// What can go wrong removing it.
+for (const [code, text] of [[101, /uninstaller failed/], [105, /did not start/], [106, /finterm-check/], [110, /restricted/],
+                            [109, /could not be run with Windows' permission/], [42, /error 42/]]) {
+    s = install({ installs: [PU], removeCode: code });
+    check("removal ends with " + code + ": nothing installs, the reason said", !s.installed && text.test(s.threw || ""));
+}
+s = install({ installs: [PU], removeCode: 104 });
+check("the copy could not be moved back: said where it is", !s.installed && /Rename it back/.test(s.threw || ""));
+s = install({ stranded: [PU] });
+check("a copy an interrupted update left aside stops the install before anything", !s.installed && /interrupted update/.test(s.threw || ""));
+s = install({ installs: [PU], folderStays: true });
+check("uninstalled but its folder stays: nothing installs into it", !s.installed && /is still there/.test(s.threw || ""));
+check("a refusal names the log", /finterm-setup\.log/.test(s.threw || ""));
+
+// A folder that is not finterm's.
+s = install({ targetHasFiles: true });
+check("a folder with other files: asked, No by default — nothing installs", s.asked === 1 && !s.installed && /holds other files/.test(s.threw || ""));
+s = install({ targetHasFiles: true, answerYes: true });
+check("… Yes installs", s.asked === 1 && s.installed);
+s = install({ targetHasFiles: true, targetHasExe: true });
+check("… what is left of an earlier finterm is named as such", /earlier finterm/.test(s.questions[0] || ""));
+
+// ── The command line ────────────────────────────────────────────────────────
+s = install({ cli: true, installs: [PU] });
+check("the command line without UpdateExisting: nothing removed, the install stopped by IFW's folder check",
+      !purged(s, PU) && s.ifwRefused && !s.installed);
+s = install({ cli: true, installs: [PF] });
+check("… a copy elsewhere: refused by finterm, said how to update",
+      !purged(s, PF) && !s.installed && /UpdateExisting=true/.test(s.threw || ""));
+s = install({ cli: true, update: true, installs: [PU], registered: [{ dir: PU, version: "4.2.5" }] });
+check("UpdateExisting=true updates", purged(s, PU) && s.installed && s.asked === 0);
+check("the command line runs its programs directly", s.executed > 0 && s.threaded === 0);
+s = install({ cli: true, update: true, installs: [PU], inUse: [PU] });
+check("… in use: refused without asking (nobody to ask)", s.warned === 0 && !s.installed && /is in use/.test(s.refused));
+s = install({ cli: true, update: true, installs: [PU], registered: [{ dir: PU, version: "9.0.0" }] });
+check("… never down, there either", !purged(s, PU) && !s.installed);
+s = install({ kernel: "linux", installs: [PU] });
+check("not Windows: the script does nothing", s.commands.length === 0 && s.hiddenPages.length === 0);
+
+// ── The uninstall ───────────────────────────────────────────────────────────
+const support = st => st.support[0] || "";
+let st = uninstall({ installs: [PU] });
+check("uninstall: the data question comes first, No by default",
+      st.asked === 1 && st.support.length === 1 && /Also remove your data/.test(st.questions[0]) &&
+      /can't be undone/.test(st.questions[0]));
+check("… then finterm does its own clean-up, keeping the data, and is waited for",
+      /Start-Process -FilePath \$exe -Wait/.test(support(st)) && /'--uninstall-support'/.test(support(st)) &&
+      !/--remove-data/.test(support(st)) && /Programs\\finterm\\finterm\.exe'/.test(support(st)));
+check("… all done: nothing more is said", st.informed.length === 0);
+st = uninstall({ installs: [PU], answerYes: true });
+check("uninstall, Yes: the data goes too", /'--remove-data'/.test(support(st)));
+st = uninstall({ installs: [PU], fintermUpdate: true });
+check("an update's uninstall asks nothing, keeps everything and only closes its own finterm",
+      st.asked === 0 && st.support.length === 0 && ranAs(st, /--quit/) && st.informed.length === 0);
+st = uninstall({ installs: [PU, PF], target: PU, answerYes: true });
+check("another install shares the data: not asked, all kept, the other install's finterm left running",
+      st.asked === 0 && st.support.length === 0 && ranAs(st, /RunningFrom \$dir/) && st.informed.length === 0);
+st = uninstall({ installs: [PU], appsFails: true, answerYes: true });
+check("another install can't be ruled out (the Apps list unreadable): kept as well — and said, with where",
+      st.asked === 0 && st.support.length === 0 && st.informed.length === 1 &&
+      /can't be ruled out/.test(st.informed[0]) && /AppData\\Local\\finterm/.test(st.informed[0]));
+st = uninstall({ installs: [PU], support: ["runtime-stayed"] });
+check("Python tools that could not be removed: said, with where they are",
+      st.informed.length === 1 && /could not be removed/.test(st.informed[0]) && /AppData\\Local\\finterm/.test(st.informed[0]));
+st = uninstall({ installs: [PU], answerYes: true, support: ["data-stayed"] });
+check("data that could not be removed: said", st.informed.length === 1 && /your data could not be removed/.test(st.informed[0]));
+st = uninstall({ installs: [PU], stillOpen: true, retry: true });
+check("a finterm still open: the user is asked to close it, and Retry does the clean-up",
+      st.warned === 1 && st.support.length === 2 && st.informed.length === 0);
+st = uninstall({ installs: [PU], stillOpen: true });
+check("… Ignore goes on, and what stays is said", st.warned === 1 && st.informed.length === 1 && /still open/.test(st.informed[0]));
+st = uninstall({ installs: [PU], cli: true, stillOpen: true });
+check("… the command line asks nobody", st.warned === 0 && st.support.length === 1);
+st = uninstall({ installs: [PU], support: null });
+check("finterm.exe did not run: said — never read as done", st.informed.length === 1 && /did not run/.test(st.informed[0]));
+check("what the in-app updater kept beside the install, and its sign-in recovery, go with the program",
+      ranAs(st, /RunOnce/) && ranAs(st, /previous/));
+{
+    const { ctx } = stubs({ uninstall: true });
     vm.runInContext(controlSource, ctx);
     const re = new RegExp(vm.runInContext('updaterLeftoverPattern("finterm")', ctx));
-    const yes = ["finterm.previous", "finterm.previous.old", "finterm.new", "finterm.ready-20261127120000",
-                 "finterm.failed", "FINTERM.previous".toLowerCase()];
+    const yes = ["finterm.previous", "finterm.previous.old", "finterm.new", "finterm.ready-20261127120000", "finterm.failed"];
     const no = ["finterm", "finterm-backups", "finterm.previousX", "finterm.previous.bak", "otherfinterm.previous",
                 "finterm.new-123"];
-    check("leftover names matched", yes.every(n => re.test(n)));
-    check("nothing else matched", no.every(n => !re.test(n)));
+    check("the updater's leftover names are matched, nothing else", yes.every(n => re.test(n)) && no.every(n => !re.test(n)));
 }
 
-// The uninstall is the control script's alone. Hooked from the component
-// script, it never ran: IFW's maintenance tool does not load that script, so
-// a running finterm was not closed (its folder stayed, or its exe went to
-// %TEMP%) and the data question was never asked (2026-11-29).
+// ── The scripts themselves ──────────────────────────────────────────────────
 {
     const code = componentSource.replace(/\/\/.*$/gm, "");
     check("the component script hooks nothing to the uninstall (the maintenance tool never loads it)",
-          !/uninstallation(Started|Finished)/.test(code) &&
-          !/function (closeFinterm|cleanUserData|removeRuntime)\(/.test(code));
-    const { ctx, seen } = stubs({ uninstall: true });
-    vm.runInContext(controlSource, ctx);
-    vm.runInContext("new Controller()", ctx);
-    check("the maintenance tool's control script connects the uninstall",
-          typeof seen.hooks.uninstall === "function" && typeof seen.hooks.uninstalled === "function");
+          !/uninstallation(Started|Finished)/.test(code));
+    const control = controlSource.replace(/\/\/.*$/gm, "");
+    check("the control script does its work when the install begins, not on the introduction page",
+          !/IntroductionPageCallback/.test(control) && /installationStarted\.connect/.test(control));
+    check("the uninstall's work is finterm's own: none of it is written into the maintenance tool",
+          !/rmdir|cmdkey|reg\.exe|venv-numpy/.test(control));
+    check("finterm.exe is started through PowerShell, which spells its path (IFW would cut an @...@ out of it)",
+          !/start\(toWin\(dir/.test(control));
+    check("Windows only: no macOS or Linux branches", !/darwin|\/bin\/|Library\/Application Support/.test(control));
 }
-
-// The wizard asks nothing: Welcome → Installing → Finished.
+// The Apps lookup, by its structure (its branches need a registry: the
+// Windows release job runs it for real, restricted too).
 {
-    const CUSTOM = "D:/Apps/finterm";
-    let s = install({ installs: [] });
-    check("GUI: the target, component, licence and start-menu pages are not shown; the ready page is",
-          [1, 2, 3, 4].every(p => s.hiddenPages.includes(p)) && !s.hiddenPages.includes(5) && s.installed);
-    {
-        const st = stubs({});
-        vm.runInContext(controlSource, st.ctx);
-        vm.runInContext("new Controller()", st.ctx).ReadyForInstallationPageCallback();
-        check("GUI: the ready page goes on by itself", st.seen.clicked.includes("next"));
-    }
-    s = install({ installs: [], targetHasFiles: true, answerYes: false });
-    check("GUI: a folder holding other files: asked, No by default, nothing installed",
-          s.questions.some(q => /already holds files/.test(q)) && s.stopped);
-    s = install({ installs: [], targetHasFiles: true, answerYes: true });
-    check("GUI: a folder holding other files, Yes: installs there", s.installed);
-    s = install({ installs: [] });
-    check("GUI: an empty or absent folder: nothing asked", s.asked === 0 && s.installed);
-    s = install({ cli: true, installs: [] });
-    check("command line: no page is touched", s.hiddenPages.length === 0 && s.installed);
-    // The hidden start-menu page is what makes @StartMenuDir@ a full path: hidden,
-    // the shortcut went to "finterm/finterm.lnk" — "Error during installation
-    // process" in the wizard (2026-11-29). The controller makes it full itself.
-    {
-        const PROGRAMS = "C:/Users/u/AppData/Roaming/Microsoft/Windows/Start Menu/Programs";
-        const gui = stubs({ installs: [] });
-        Object.assign(gui.values, { StartMenuDir: "finterm", UserStartMenuProgramsPath: PROGRAMS });
-        vm.runInContext(controlSource, gui.ctx);
-        vm.runInContext("new Controller()", gui.ctx);
-        check("GUI: the Start-menu folder is a full path in the user's Start menu",
-              gui.values.StartMenuDir === PROGRAMS + "/finterm");
-        const cli = stubs({ cli: true, installs: [] });
-        Object.assign(cli.values, { StartMenuDir: "finterm", UserStartMenuProgramsPath: PROGRAMS });
-        vm.runInContext(controlSource, cli.ctx);
-        vm.runInContext("new Controller()", cli.ctx);
-        check("command line: the Start-menu folder is left to IFW", cli.values.StartMenuDir === "finterm");
-    }
-    // An update installs where the installed copy was.
-    let st = stubs({ installs: [CUSTOM], registered: [CUSTOM], answerYes: true });
-    vm.runInContext(controlSource, st.ctx);
-    vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
-    check("GUI update of a copy in a folder of its own: installs into that folder", norm(st.values.TargetDir) === CUSTOM);
-    st = stubs({ installs: [PF], answerYes: true });
-    vm.runInContext(controlSource, st.ctx);
-    vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
-    check("GUI update of a Program Files copy: installs per user", norm(st.values.TargetDir) === PU);
-    st = stubs({ cli: true, update: true, installs: [CUSTOM], registered: [CUSTOM], target: "E:/Other", answerYes: true });
-    vm.runInContext(controlSource, st.ctx);
-    vm.runInContext("new Controller()", st.ctx);
-    check("command line with TargetDir=: the copy is removed, and the asked-for folder stays",
-          purged(st.seen, CUSTOM) && !st.values.FintermInstallRefused && norm(st.values.TargetDir) === "E:/Other");
-    st = stubs({ installs: [PU], answerYes: true });
-    vm.runInContext(controlSource, st.ctx);
-    vm.runInContext("new Controller()", st.ctx).IntroductionPageCallback();
-    check("GUI: the removal shows a window of its own (the wizard can't repaint meanwhile)",
-          st.seen.commands.some(c => /purge/.test(c) && /Windows\.Forms/.test(c) && /Get-Process -Id FINTERMPID/.test(c) &&
-                                     /\$w\.HasExited/.test(c)));
-    st = stubs({ cli: true, update: true, installs: [PU] });
-    vm.runInContext(controlSource, st.ctx);
-    vm.runInContext("new Controller()", st.ctx);
-    check("command line: no window", st.seen.commands.length > 0 && !st.seen.commands.some(c => /Windows\.Forms/.test(c)));
+    const all = install({ installs: [PU], registered: [{ dir: PU, version: "4.2.5" }] });
+    const lookup = all.commands.find(c => /CurrentVersion\\Uninstall'/.test(c)) || "";
+    check("the Apps lookup: this user's entries, both names finterm has had, folder and version escaped",
+          /HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall'/.test(lookup) &&
+          /'finterm', 'io\.github\.yumima\.finterm'/.test(lookup) &&
+          (lookup.match(/\[uri\]::EscapeDataString/g) || []).length === 2);
+    check("… asked once", all.commands.filter(c => /CurrentVersion\\Uninstall'/.test(c)).length === 1);
+    check("every script ends by saying how (Done), and logs it",
+          all.commands.filter(c => /powershell\.exe/.test(c)).every(c => /; Done 0$/.test(c) && /finterm-setup\.log/.test(c)));
+    check("Windows' tools only by full path", all.unstarted === 0);
 }
 
-// Uninstalling: the Python tools go with the program; the data only when asked.
+// IFW replaces "@<text>@" in the arguments it is given with that installer
+// value (empty for none): none may carry an "@" (PowerShell's @(...) arrays
+// were cut out of the Apps-list lookup that way). A path with one is spelled
+// [char]64.
 {
-    const rmdir = (st, name) => st.commands.some(c => /rmdir \/s \/q/.test(c) && c.replace(/\\/g, "/").includes(name));
-    let st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false });
-    check("uninstall, data kept: the Python tools (venvs, python, uv-cache) are removed, the data folder is not",
-          rmdir(st, "finterm/venv-numpy1") && rmdir(st, "finterm/uv-cache") && rmdir(st, "finterm/python") &&
-          !st.commands.some(c => /rmdir/.test(c) && /AppData.Local.finterm"/.test(c)));
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, fintermUpdate: true });
-    check("an update's removal of the copy it replaces (FintermUpdate=true): the Python tools stay",
-          !rmdir(st, "finterm/venv-numpy1"));
-    st = uninstall({ target: PU, installs: [PU, D], registered: [D], runtimeThere: true, answerYes: false });
-    check("another install uses the data: the Python tools stay", !rmdir(st, "finterm/venv-numpy1"));
-    for (const user of ["a@b@c", "a@b,c&d"]) {
-        const home = "C:\\Users\\" + user;
-        st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: true,
-                         env: { LOCALAPPDATA: home + "\\AppData\\Local", APPDATA: home + "\\AppData\\Roaming",
-                                TEMP: home + "\\AppData\\Local\\Temp", USERPROFILE: home } });
-        // Every command naming the user's folders (none may carry the @ itself).
-        const onRoot = st.commands.filter(c => /Users.a(\[char\]|\b)|\[char\]64/.test(c) && !/CurrentVersion/.test(c));
-        check("a data folder with @ in its path (" + user + "): every command on it spells it [char]64, and cmd " +
-              "gets it quoted from %FINTERM_P%",
-              onRoot.length > 3 && onRoot.every(c => /\[char\]64/.test(c)) &&
-              st.commands.some(c => /rmdir \/s \/q '"%FINTERM_P%"'/.test(c)));
-    }
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: ["uv-cache"] });
-    check("a held file keeps one folder: the question says most went and which stays",
-          /with most of the Python tools/.test(st.questions[0] || "") && /uv-cache could not be removed/.test(st.questions[0] || ""));
-    const all = ["venv-numpy1", "venv-numpy2", "python", "uv", "uv-cache", "models", "runtime", "updates"];
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: all.slice(0, 6) });
-    check("most folders held: the question says some went", /with some of the Python tools/.test(st.questions[0] || ""));
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, held: all });
-    check("every folder held: the question says none was removed in full, and that finterm sets them up again",
-          /none could be removed in full/.test(st.questions[0] || "") && !/most of/.test(st.questions[0] || ""));
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, linkedVenvs: ["venv-numpy2"] });
-    const delOf = name => st.commands.some(c => /del \/f \/q/.test(c) && c.replace(/\\/g, "/").includes(name));
-    check("a venv that is a link keeps its marker; the other venv's and the sentinel go",
-          !delOf("venv-numpy2/.packages_installed") && delOf("venv-numpy1/.packages_installed") &&
-          delOf("finterm/.setup_complete"));
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false, runtimeInUse: true });
-    check("something runs from the data folder (the Python daemon): the Python tools stay, and the question says so",
-          !rmdir(st, "finterm/venv-numpy1") && /Python tools it downloaded stay/.test(st.questions[0] || ""));
-    st = uninstall({ target: PU, installs: [PU], runtimeThere: true, answerYes: false });
-    const del = st.commands.findIndex(c => /del \/f \/q/.test(c) && /packages_installed/.test(c));
-    const rm = st.commands.findIndex(c => /rmdir \/s \/q/.test(c) && /venv-numpy1/.test(c));
-    check("the venvs' ready markers go before the venvs (a removal stopped part-way reads as not set up)",
-          del >= 0 && rm > del && /with the Python tools it downloaded\./.test(st.questions[0] || ""));
+    const at = install({ installs: ["C:/Users/a@b/finterm@home"], registered: [{ dir: "C:/Users/a@b/finterm@home", version: "4.2.5" }],
+                         target: "C:/Users/a@b/finterm@home" });
+    check("a folder with @ in its name is updated", purged(at, "C:/Users/a@b/finterm@home") && at.installed);
 }
-
-// IFW replaces "@<text>@" in installer.execute's arguments with that installer
-// value (empty for none): no command may carry an "@" (PowerShell's @(...)
-// arrays were cut out of the Apps-list lookup that way).
-check("no command given to installer.execute holds an @", withAt.length === 0);
+check("no argument given to IFW holds an @", withAt.length === 0);
 if (withAt.length) console.log("  " + withAt.slice(0, 3).join("\n  "));
 
 // Every PowerShell script the installer runs parses in Windows PowerShell 5.1
-// — the powershell.exe it starts. A parse error fails the whole script, and the
-// stub above never runs them: a helper named From (a reserved word there)
-// stopped "close finterm before removing it" from ever running, so an uninstall
-// with finterm open left its folder (2026-11-29). Windows only: that parser.
+// — the powershell.exe it starts. A parse error fails the whole script, and
+// the stub above never runs them: a helper named From (a reserved word there)
+// stopped "close finterm before removing it" from ever running (2026-11-29).
+// Windows only: that parser.
 if (process.platform === "win32") {
     const os = require("os"), path = require("path"), { spawnSync } = require("child_process");
     const list = path.join(os.tmpdir(), "finterm-installer-ps-" + process.pid + ".json");
@@ -529,31 +421,25 @@ if (process.platform === "win32") {
           psScripts.size > 0 && r.status === 0);
     if (r.status !== 0) console.log((r.stdout || "") + (r.stderr || "") + (r.error ? String(r.error) : ""));
 
-    // The removals, really run: cmdOn's commands started as IFW starts them.
-    // installer.execute is QProcess, which quotes an argument holding a space
-    // or a quote and escapes inner quotes as \" — node's spawnSync quotes by
-    // the same rule. A `rmdir "path"` handed to cmd that way never removed
-    // anything ("The filename, directory name, or volume label syntax is
-    // incorrect", hidden), so no uninstall removed the Python tools, nor the
-    // data on Yes (2026-11-29).
+    // One script really run, as IFW starts it (QProcess quotes an argument as
+    // node's spawnSync does): what it says and how it ends come back through
+    // its two files, where the control script reads them.
     const live = stubs({});
     vm.runInContext(controlSource, live.ctx);
-    live.ctx.installer.execute = (p, a) => {
-        const x = spawnSync(p, a || [], { encoding: "utf8" });
-        return [x.stdout || "", String(x.status)];
-    };
-    const base = fs.mkdtempSync(path.join(os.tmpdir(), "finterm-rm-"));
-    const gone = [];
-    for (const name of ["plain", "with space", "a&b (1);x,y", "it's"]) {
-        const dir = path.join(base, name);
-        fs.mkdirSync(path.join(dir, "sub"), { recursive: true });
-        fs.writeFileSync(path.join(dir, "sub", "f.txt"), "x");
-        vm.runInContext("cmdOn('rmdir /s /q', " + JSON.stringify(dir) + ")", live.ctx);
-        if (!fs.existsSync(dir)) gone.push(name);
-    }
-    fs.rmSync(base, { recursive: true, force: true });
-    check("cmdOn really removes a folder, started as IFW starts it (plain, a space, & ( ) ; ,, an apostrophe): " +
-          gone.length + "/4", gone.length === 4);
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "finterm installer test "));
+    const real = { read: p => { try { return fs.readFileSync(p, "utf8"); } catch (e) { return ""; } } };
+    Object.assign(live.ctx.installer, {
+        environmentVariable: n => (n === "TEMP" ? tmp : process.env[n] || ""),
+        isCommandLineInstance: () => true,
+        execute: (p, a) => { spawnSync(p, a, { encoding: "utf8" }); return ["", 0]; },
+        readFile: p => real.read(p), fileExists: p => fs.existsSync(p),
+    });
+    const got = vm.runInContext("ps('a test', \"Say 'one'; Say 'two'; Done 7\")", live.ctx);
+    check("a script's lines and code come back through its files", !!got && got[1] === 7 && /one\r?\ntwo/.test(got[0]));
+    check("… and the run is in the log", /a test: 7/.test(real.read(path.join(tmp, "finterm-setup.log"))));
+    const none = vm.runInContext("ps('ends without Done', \"$x = 1\")", live.ctx);
+    check("a script that runs to its end is Done 0", !!none && none[1] === 0);
+    fs.rmSync(tmp, { recursive: true, force: true });
 }
 
 console.log(failures + " failure(s)");

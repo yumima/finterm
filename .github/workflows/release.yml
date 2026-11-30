@@ -486,7 +486,8 @@ jobs:
           # start; this runner is a throwaway admin machine), the mode printed
           # and asserted. It finds this install, read in full; a key that
           # isn't there is an empty list; a drive that isn't there is
-          # unreadable (its own UNREADABLE and exit 1, not a crash).
+          # unreadable (its own code 1, not a crash). What it says is read
+          # where the installer reads it: its two files in %TEMP%.
           # node by its full path: this step's PATH is in an earlier step's bash form.
           $node = Join-Path $env:ProgramFiles "nodejs\node.exe"
           if (-not (Test-Path $node)) { throw "node is not at $node" }
@@ -507,7 +508,9 @@ jobs:
           function Lookup([string]$command, [bool]$restricted) {
               $mode = if ($restricted) { "ConstrainedLanguage" } else { "FullLanguage" }
               $txt = Join-Path $env:RUNNER_TEMP "apps-lookup.txt"; $errTxt = Join-Path $env:RUNNER_TEMP "apps-lookup-err.txt"
-              Remove-Item $txt, $errTxt -ErrorAction SilentlyContinue
+              # What the lookup says, where the installer reads it (print_apps_lookup.js).
+              $said = Join-Path $env:TEMP "finterm-run-0-1.out"; $done = Join-Path $env:TEMP "finterm-run-0-1.code"
+              Remove-Item $txt, $errTxt, $said, $done -ErrorAction SilentlyContinue
               $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(
                   "'MODE ' + `$ExecutionContext.SessionState.LanguageMode; " + $command))
               $cmd = Join-Path $env:RUNNER_TEMP "apps-lookup.cmd"
@@ -519,14 +522,18 @@ jobs:
                   $(if ($restricted) { $restore } else { "rem" }),
                   "exit /b %code%")
               & (Join-Path $sys "cmd.exe") /d /c "`"$cmd`""
-              $code = $LASTEXITCODE
+              $exit = $LASTEXITCODE
               if (HasLockdown) { throw "the machine's lockdown policy was not removed" }
               $out = @(Get-Content $txt -ErrorAction SilentlyContinue)
               $err = (Get-Content $errTxt -Raw -ErrorAction SilentlyContinue)
-              if ($out.Count -eq 0) { throw "the lookup did not run (cmd exit $code): $err" }
+              if ($out.Count -eq 0) { throw "the lookup did not run (cmd exit $exit): $err" }
               if ($out -notcontains "MODE $mode") { throw "the lookup did not run in $mode`: $out $err" }
-              return @{ code = $code; out = $out; err = $err; locations = @($out | Where-Object { $_ -like "L *" } |
-                  ForEach-Object { [uri]::UnescapeDataString($_.Substring(2)).Replace('/', '\').TrimEnd('\') }) }
+              $code = Get-Content $done -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($null -eq $code -or $exit -ne 0) { throw "the lookup did not reach its end$how (exit $exit): $out $err" }
+              $lines = @(Get-Content $said -ErrorAction SilentlyContinue)
+              # "L <folder> <version>", each escaped.
+              return @{ code = [int]$code; out = $lines; err = $err; locations = @($lines | Where-Object { $_ -like "L *" } |
+                  ForEach-Object { [uri]::UnescapeDataString($_.Split(' ')[1]).Replace('/', '\').TrimEnd('\') }) }
           }
           $key = "CurrentVersion\Uninstall'"
           if (([regex]::Matches($lookup, [regex]::Escape($key))).Count -ne 1) { throw "the lookup's key is not where expected" }
@@ -537,19 +544,16 @@ jobs:
               $how = if ($restricted) { " (restricted)" } else { "" }
               $r = Lookup $lookup $restricted
               if ($r.code -ne 0) { throw "the Apps-list lookup failed$how ($($r.code)): $($r.out) $($r.err)" }
-              if ($r.out -contains "PARTIAL") { throw "the Apps-list lookup read the list only in part${how}: $($r.out) $($r.err)" }
               if (-not ($r.locations | Where-Object { $_ -ieq $dir })) { throw "the Apps-list lookup did not find $dir${how}: $($r.out) $($r.err)" }
               $r = Lookup $missingKey $restricted
               if ($r.code -ne 0 -or $r.locations.Count -ne 0) { throw "a missing key was not an empty list$how ($($r.code)): $($r.out) $($r.err)" }
               $r = Lookup $missingDrive $restricted
-              if ($r.code -ne 1 -or $r.out -notcontains "UNREADABLE" -or $r.locations.Count -ne 0) {
+              if ($r.code -ne 1 -or $r.locations.Count -ne 0) {
                   throw "a missing drive was not unreadable$how ($($r.code)): $($r.out) $($r.err)"
               }
           }
           Write-Host "Apps-list lookup: found $dir; a missing key is empty, a missing drive unreadable (also locked down from start)"
-          # The missing-drive run's exit 1 is expected; the step's shell would
-          # otherwise end with it (GitHub's pwsh exits with $LASTEXITCODE).
-          $global:LASTEXITCODE = 0
+          $global:LASTEXITCODE = 0 # (GitHub's pwsh ends the step with the last native exit code)
 
           # Run again over it — an update in place: the old copy is removed by
           # its own uninstaller (keeping the data), then this one goes in.
