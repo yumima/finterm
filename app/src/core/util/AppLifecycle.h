@@ -26,8 +26,9 @@ void quit_on_terminate_signals();
 /// (macOS has no equivalent; there the app's own clean-up stops it.)
 ///
 /// Linux delivers the death signal when the THREAD that started the child
-/// exits, so it is applied only to a child started from the GUI thread, the
-/// one thread that lives as long as the app.
+/// exits, so there it is applied only to a child started from the GUI
+/// thread, the one thread that lives as long as the app. Windows' job is
+/// the app's, whatever thread starts the child.
 void bind_to_app(QProcess* proc);
 
 } // namespace finterm::lifecycle

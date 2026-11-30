@@ -374,6 +374,9 @@ int main(int argc, char* argv[]) {
     const auto run_main_loop = [&app]() -> int {
         if (quit_asked) {
             QApplication::closeAllWindows();
+            // (No main loop, so no aboutToQuit: the package sync started
+            // before it stops here.)
+            finterm::python::PythonSetupManager::instance().stop();
             return 0;
         }
         return app.exec();
@@ -498,9 +501,12 @@ int main(int argc, char* argv[]) {
     // its socket closed — but only one that exists: asking for the worker
     // here would build it during teardown. Helpers are also bound to the app
     // at start, so even a crash takes them down — see core/util/AppLifecycle.h.
+    // A Python setup still installing stops too: its threads would otherwise
+    // keep the process alive past main() (PythonSetupManager::stop).
     QObject::connect(&app, &QCoreApplication::aboutToQuit, []() {
         if (finterm::python::PythonWorker::exists())
             finterm::python::PythonWorker::instance().stop();
+        finterm::python::PythonSetupManager::instance().stop();
     });
 
     // An older build's data folder that could not be moved (that build is still

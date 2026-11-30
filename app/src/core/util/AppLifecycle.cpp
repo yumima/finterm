@@ -72,6 +72,7 @@ void quit_on_terminate_signals() {}
 void bind_to_app(QProcess* proc) {
     if (!proc)
         return;
+#if defined(Q_OS_LINUX)
     const bool gui_thread =
         QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread();
     if (!gui_thread) {
@@ -84,7 +85,6 @@ void bind_to_app(QProcess* proc) {
         }
         return;
     }
-#if defined(Q_OS_LINUX)
     const pid_t parent = ::getpid();
     proc->setChildProcessModifier([parent]() {
         ::prctl(PR_SET_PDEATHSIG, SIGTERM);
