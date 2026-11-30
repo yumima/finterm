@@ -319,6 +319,18 @@ int main(int argc, char* argv[]) {
     // "finterm --profile work" and "finterm --profile personal"
     // are treated as two separate primary instances and run simultaneously.
     // allowSecondary=true: secondary instances send "--new-window" and exit.
+    //
+    // The key also takes Qt's application name, which until it is set is the
+    // name the program was STARTED under. An AppImage runs it as "AppRun",
+    // while finterm starts a second finterm by its real file (finterm.bin):
+    // two names, two keys — the second never found the first, so an
+    // uninstall's --quit said "no finterm runs in this profile" beside one
+    // that did (CI, 2026-11-30; reproduced by starting one as AppRun). Named
+    // here, before the key is made: what it is called does not depend on how
+    // it was started. (Windows and macOS already ran as "finterm": their key
+    // is unchanged, so an installer's --quit still reaches an older version.
+    // The organisation name is left for after, as it was: it is in the key too.)
+    QCoreApplication::setApplicationName(QString::fromLatin1(finterm::AppIdentity::kApp));
     const QString profile_key =
         QString("%1-%2").arg(finterm::AppIdentity::kApp).arg(finterm::ProfileManager::instance().active());
     SingleApplication app(argc, argv, /*allowSecondary=*/true, SingleApplication::Mode::User, 100,
@@ -456,7 +468,7 @@ int main(int argc, char* argv[]) {
     // unselectable, so model output and article text could be read but not
     // copied — see ui/SelectableText.h for what is deliberately skipped.
     finterm::ui::install_selectable_text(app);
-    app.setApplicationName(finterm::AppIdentity::kApp);
+    // (The application name is set before the app is made: the single-instance key takes it.)
     app.setOrganizationName(finterm::AppIdentity::kOrg);
     // Visible brand — deliberately decoupled from the frozen storage identity
     // above, so the app can be rebranded without moving any on-disk data or
