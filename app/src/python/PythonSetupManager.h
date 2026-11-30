@@ -202,6 +202,7 @@ class PythonSetupManager : public QObject {
 
     mutable QMutex failed_mutex_; // both venvs install in parallel
     QStringList failed_packages_;
+    QString install_error_; ///< why the first package of this run failed, in the tool's words
 
     // Session-lifetime caches — requirements files never change at runtime.
     mutable QString cached_python_path_;               // cleared after fresh Python install

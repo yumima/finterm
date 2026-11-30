@@ -470,9 +470,13 @@ void SetupScreen::on_setup_done(bool success, const QString& error) {
         // a download needs the network; anything else, a look at the log.
         const QString why = error.section(QLatin1Char('\n'), 0, 0).trimmed();
         const bool network = why.contains(QLatin1String("download"), Qt::CaseInsensitive) ||
-                             why.startsWith(QLatin1String("Python installation")) ||
-                             why.startsWith(QLatin1String("Package installation"));
+                             why.startsWith(QLatin1String("Python installation"));
+        // (The packages: most often the network, sometimes the disk — its reason is in `why`.)
+        const bool packages = why.startsWith(QLatin1String("Package installation"));
         status_label_->setText(why.startsWith(QLatin1String("Not enough disk space")) ? why
+                               : packages ? QStringLiteral("Setup stopped: %1. Check your internet connection and "
+                                                           "disk space, then retry.")
+                                                .arg(why.left(170)) // (two lines of the label; the log has all of it)
                                : network ? QStringLiteral("Setup stopped: %1. Check your internet connection and try again.")
                                                .arg(why)
                                          : QStringLiteral("Setup stopped: %1. Try again; if it stops again, the log in "
