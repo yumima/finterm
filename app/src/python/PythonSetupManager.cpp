@@ -613,6 +613,7 @@ void PythonSetupManager::run_setup() {
         {
             QMutexLocker lock(&self->failed_mutex_);
             self->failed_packages_.clear();
+            self->install_error_.clear();
         }
 
         LOG_INFO("PythonSetup", "run_setup: calling check_status...");
@@ -761,7 +762,13 @@ void PythonSetupManager::run_setup() {
         numpy2_done.release(); // venv-numpy2 has what it will get from this run
 
         if (!p1_ok || !p2_ok) {
-            fail("Package installation failed");
+            QString why;
+            {
+                QMutexLocker lock(&self->failed_mutex_);
+                why = self->install_error_;
+            }
+            fail(why.isEmpty() ? QStringLiteral("Package installation failed")
+                               : QStringLiteral("Package installation failed (%1)").arg(why));
             return;
         }
 
@@ -1186,6 +1193,17 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
         failed << QStringLiteral("xgboost-cpu"); // not marked ready: the next start installs again
     if (g_stopping.load())
         return false; // not marked ready, and nothing said failed: it was cut short
+    // More than a few is not "some packages are missing": the install is not
+    // working. Setup has failed, and says so with Retry — it used to end as
+    // "done without … and 130 more" and open finterm with nothing installed,
+    // then show the whole setup again at every start (seen 2026-11-30).
+    if (failed.size() > kRetryAtMost) {
+        LOG_ERROR("PythonSetup", QString("[%1] %2 of %3 packages could not be installed: the install failed")
+                                     .arg(venv_name)
+                                     .arg(failed.size())
+                                     .arg(packages.size()));
+        return false;
+    }
     if (failed.isEmpty()) {
         LOG_INFO("PythonSetup", QString("[%1] All packages installed individually").arg(venv_name));
         // Write the requirements hash as the marker — all packages installed.
@@ -1286,6 +1304,22 @@ QStringList PythonSetupManager::install_packages_individually(const QString& ven
             LOG_WARN("PythonSetup",
                      QString("[%1] Skipped (failed): %2 — %3").arg(venv_name, pkg, pkg_stderr.left(200)));
             failed << pkg;
+            {
+                // The first failure, in the tool's own words (its "error:" line).
+                QMutexLocker lock(&failed_mutex_);
+                if (install_error_.isEmpty()) {
+                    const QStringList lines = pkg_stderr.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+                    const qsizetype at = lines.indexOf(QRegularExpression(QStringLiteral("^\\s*error\\b.*")));
+                    install_error_ = (at >= 0 ? lines.at(at) : lines.value(0)).trimmed().left(200);
+                }
+            }
+            // Nothing installs at all: it is not these packages (no network,
+            // a full disk). The rest is not tried one by one — each could
+            // wait out its own timeout.
+            if (failed.size() > kRetryAtMost && failed.size() == i + 1) {
+                failed += packages.mid(i + 1);
+                break;
+            }
         }
     }
 
