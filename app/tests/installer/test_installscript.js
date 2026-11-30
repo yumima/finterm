@@ -8,14 +8,18 @@
 //     installs (createOperations throws on the recorded refusal). The GUI from
 //     the introduction page; the command line only with UpdateExisting=true —
 //     without it, nothing is removed and an installed finterm stops the install.
-//   - installscript.qs: an uninstall offers to remove the user's data only
-//     when no other install shares it — warned, No by default, when that
-//     can't be told (the Apps list unreadable) — and removes it only on Yes.
+//   - controlscript.qs, in the maintenance tool: an uninstall (the control
+//     script's — IFW's maintenance tool never loads installscript.qs) closes
+//     a running finterm, offers to remove the user's data only when no other
+//     install shares it — warned, No by default, when that can't be told (the
+//     Apps list unreadable) — and removes it only on Yes.
+//   - installscript.qs: the install's operations, and no uninstall hooks.
 //   - The Apps lookup's PowerShell is checked by its structure here (its
 //     failure branches need a registry to run); the Windows release job runs
-//     it for real, in its usual case.
+//     it for real, in its usual case. Every PowerShell script parses in
+//     Windows PowerShell 5.1 (Windows only).
 //   - both: Windows' tools only by full path (the stub starts nothing else,
-//     as a broken PATH wouldn't), and the helpers they share are identical.
+//     as a broken PATH wouldn't).
 // Usage: node test_installscript.js <installscript.qs> <controlscript.qs>
 const fs = require("fs"), vm = require("vm");
 const componentSource = fs.readFileSync(process.argv[2], "utf8");
@@ -162,10 +166,13 @@ function install(o) {
     return seen;
 }
 
+// The maintenance tool uninstalling: it loads the control script, never the
+// component script (no "[finterm] Component()" in its verbose log), so the
+// uninstall is the control script's Controller() and the hooks it connects.
 function uninstall(o) {
     const { ctx, seen } = stubs(Object.assign({ uninstall: true }, o));
-    vm.runInContext(componentSource, ctx);
-    vm.runInContext("new Component()", ctx);
+    vm.runInContext(controlSource, ctx);
+    vm.runInContext("new Controller()", ctx);
     seen.hooks.uninstall();
     return seen;
 }
@@ -353,7 +360,7 @@ check("uninstall removes the updater's copies (data kept)",
       leftovers.length === 1 && /AppData\\Local\\Programs'/.test(leftovers[0]) && fullPaths(s));
 {
     const { ctx } = stubs({});
-    vm.runInContext(componentSource, ctx);
+    vm.runInContext(controlSource, ctx);
     const re = new RegExp(vm.runInContext('updaterLeftoverPattern("finterm")', ctx));
     const yes = ["finterm.previous", "finterm.previous.old", "finterm.new", "finterm.ready-20261127120000",
                  "finterm.failed", "FINTERM.previous".toLowerCase()];
@@ -363,12 +370,21 @@ check("uninstall removes the updater's copies (data kept)",
     check("nothing else matched", no.every(n => !re.test(n)));
 }
 
-// One source of truth for what both scripts need (IFW gives each its own
-// engine, so they cannot share a file).
-const fn = (src, name) => (src.match(new RegExp("^function " + name + "\\([^]*?^}", "m")) || [""])[0];
-for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registeredInstalls", "busyWindow"])
-    check("shared helper identical in both scripts: " + name,
-          fn(componentSource, name) !== "" && fn(componentSource, name) === fn(controlSource, name));
+// The uninstall is the control script's alone. Hooked from the component
+// script, it never ran: IFW's maintenance tool does not load that script, so
+// a running finterm was not closed (its folder stayed, or its exe went to
+// %TEMP%) and the data question was never asked (2026-11-29).
+{
+    const code = componentSource.replace(/\/\/.*$/gm, "");
+    check("the component script hooks nothing to the uninstall (the maintenance tool never loads it)",
+          !/uninstallation(Started|Finished)/.test(code) &&
+          !/function (closeFinterm|cleanUserData|removeRuntime)\(/.test(code));
+    const { ctx, seen } = stubs({ uninstall: true });
+    vm.runInContext(controlSource, ctx);
+    vm.runInContext("new Controller()", ctx);
+    check("the maintenance tool's control script connects the uninstall",
+          typeof seen.hooks.uninstall === "function" && typeof seen.hooks.uninstalled === "function");
+}
 
 // The wizard asks nothing: Welcome → Installing → Finished.
 {
