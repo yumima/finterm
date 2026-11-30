@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`35d24a79b`](https://github.com/yumima/finterm/commit/35d24a79b) The install journey: what a user goes through today, what proves each step, and the decisions to take
 - [`5df1db091`](https://github.com/yumima/finterm/commit/5df1db091) One finterm per profile, whatever folder it was started from
 - [`0c92ade83`](https://github.com/yumima/finterm/commit/0c92ade83) Release: a pre-release tag no longer empties the update manifest and deletes the stable release
 - [`777980837`](https://github.com/yumima/finterm/commit/777980837) One finterm per profile, whatever name it was started under: an AppImage's finterm could not be found by its own helpers

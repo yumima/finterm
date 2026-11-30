@@ -1155,6 +1155,13 @@ jobs:
           # in addition to the core Qt libs. UPDATE_INFORMATION embeds the
           # zsync update URL so AppImageUpdate can fetch deltas later.
           export QMAKE="${QT_ROOT_DIR}/bin/qmake"
+          # The qt plugin bundles the X11 display plugin alone. "offscreen" too:
+          # finterm's command-line modes (--install, --uninstall, --quit) make
+          # a Qt application, and on a machine without a display (a terminal
+          # over SSH) the downloaded file ended "Could not find the Qt platform
+          # plugin "offscreen" … Available platform plugins are: xcb" — while
+          # the checks below passed, the build machine's own Qt supplying it.
+          export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"
           export OUTPUT="finterm-${VERSION}-linux-x64.AppImage"
           export UPDATE_INFORMATION="gh-releases-zsync|yumima|finterm|latest|finterm-*-linux-x64.AppImage.zsync"
 
@@ -1165,6 +1172,9 @@ jobs:
             --desktop-file "${APPDIR}/usr/share/applications/finterm.desktop" \
             --icon-file "${ICON_DEST}" \
             2>&1
+          # (Said here, at the build: not found later as a check that fails.)
+          [ -f "${APPDIR}/usr/plugins/platforms/libqoffscreen.so" ] || {
+            echo "::error::the AppImage has no offscreen display plugin: $(ls "${APPDIR}/usr/plugins/platforms" 2>/dev/null | tr '\n' ' ')"; exit 1; }
 
           # linuxdeploy names the output after the desktop entry — find it.
           if [ ! -f "${OUTPUT}" ]; then
@@ -1285,7 +1295,11 @@ jobs:
           H="${RUNNER_TEMP}/install-home"; rm -rf "${H}"; mkdir -p "${H}/Downloads" "${H}/.local/share/finterm/user"
           echo mine > "${H}/.local/share/finterm/user/ci-mark.txt"
           cp "${BUILT}" "${H}/Downloads/finterm-setup.AppImage"
-          fin() { env -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="${H}" QT_QPA_PLATFORM=offscreen \
+          # The file as a user has it: nothing of the build machine's Qt in
+          # its environment (the Qt action exports its plugin and library
+          # paths to every step), and no display.
+          fin() { env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u QT_PLUGIN_PATH -u LD_LIBRARY_PATH -u QML2_IMPORT_PATH \
+                    -u DISPLAY -u WAYLAND_DISPLAY HOME="${H}" QT_QPA_PLATFORM=offscreen \
                     "$1" --appimage-extract-and-run "${@:2}"; }
           OUT="$(fin "${H}/Downloads/finterm-setup.AppImage" --install --no-favourite)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true' >/dev/null
@@ -1332,7 +1346,8 @@ jobs:
           # check's own mistake, runs 46501582784 and 46508372032).
           OPEN="${RUNNER_TEMP}/ci-open-app"; rm -rf "${OPEN}"; mkdir -p "${OPEN}"
           (cd "${OPEN}" && "${APP}" --appimage-extract >/dev/null)
-          env -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="${H}" QT_QPA_PLATFORM=offscreen \
+          env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u QT_PLUGIN_PATH -u LD_LIBRARY_PATH -u QML2_IMPORT_PATH \
+              -u DISPLAY -u WAYLAND_DISPLAY HOME="${H}" QT_QPA_PLATFORM=offscreen \
               APPIMAGE="${APP}" APPDIR="${OPEN}/squashfs-root" \
               "${OPEN}/squashfs-root/AppRun" --profile ci-open > "${RUNNER_TEMP}/ci-open.txt" 2>&1 &
           open_finterm() { pgrep -f -- 'squashfs-root/AppRun --profile ci-open' >/dev/null; }
