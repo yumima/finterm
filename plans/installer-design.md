@@ -4,6 +4,9 @@ Status: built for 4.2.3 (2026-11-27). Where the build differs from the plan belo
 Changed in 4.2.5 by `plans/installer-ux.md`: one universal macOS download (Apple Silicon and Intel), the Linux
 download named `.AppImage`, the Windows wizard Welcome → Ready → Installing → Finished, locked Python packages,
 and an uninstall that removes the Python tools.
+Changed 2026-11-30 (after a review of all three installers; see "As built"): the Windows wizard does its work from
+the Installing page, uninstall asks about the data and deletes it on Yes, and on every system an uninstall first
+closes every profile's finterm.
 
 ## Goal
 
@@ -217,8 +220,8 @@ while another instance runs (`AppPaths::data_dir_in_use`).
 - **Uninstall:** `finterm --uninstall`, or Settings › About › Uninstall.
   - It removes the AppImage, the launcher, the icon, the symlink and our
     favourite.
-  - It asks about the data, keeping it by default, and moves it to a backup
-    rather than deleting it.
+  - It asks about the data, keeping it by default. (As built: on Yes it is
+    deleted, backups included — see "As built".)
   - The README's "delete the .run file" becomes this.
 - The in-app updater's target becomes the installed file. An AppImage still
   run from Downloads keeps updating itself where it is, as today.
@@ -397,8 +400,19 @@ Where it differs from the plan, and why:
   otherwise the rollback waits for a later start.
 - **No copy, no upgrade:** if the backup can't be made, or another finterm holds the data, the login refuses a
   database that is still behind, with the reason, rather than migrating it in place with no way back.
-- **Uninstall never deletes data.** The plan had an option to delete it; it was dropped. Deleting the folder by hand,
-  or Start fresh, does that.
+- **Uninstall deletes the data only when asked** (4.2.5 on): the in-app uninstall's tick box, `--uninstall
+  --remove-data`, the Windows uninstaller's question — each keeps it by default, and Yes removes the data folder with
+  every profile, its backups, the settings and the saved keys. (4.2.3 and 4.2.4 never deleted it.)
+- **An uninstall closes finterm first, in every profile** (2026-11-30): `--quit` to each profile's instance, waited
+  for, on all three systems. Before, Linux and macOS refused while another profile was open.
+- **Windows: the uninstall's work is finterm's own** (`finterm.exe --uninstall-support`, 2026-11-30), the code Linux
+  and macOS use. The maintenance tool's script only asks and reports: an in-place update carries that tool forward
+  as installed, so an uninstall written into it stayed the version the wizard once put there.
+- **Windows: the wizard works from the Installing page** (2026-11-30). IFW calls the introduction page's callback
+  before it shows the wizard, so the update that ran there happened with no installer window on screen ("the window
+  disappears, comes back"). Now: Welcome at once; the installed copy removed when the install begins, on IFW's
+  thread, with what it is doing on the page; no update question; never down to an older version; a refusal is IFW's
+  one error box, and a log in `%TEMP%\finterm-setup.log`.
 - **An install of unknown version** (copied by hand, so no launcher of ours) is never run to ask its version: an old
   build would open its whole window. Replacing it needs the user's say-so (`--install --replace` on the command line).
 - **Export** is a `.tar.gz` written with the system's tar. It holds no keyring secrets at all; the plan had an

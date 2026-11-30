@@ -1,6 +1,7 @@
 # Installer UX: the true issues, and the plan
 
-Status: plan, 2026-11-29, checked against main at 77b03ea8e (after 4.2.4). Follows the
+Status: built (4.2.5). Phase 3's wizard was reworked 2026-11-30 — see the note under Phase 3, and
+"As built" in `plans/installer-design.md`. Written as a plan, 2026-11-29, checked against main at 77b03ea8e (after 4.2.4). Follows the
 4.2.3 installer (`plans/installer-design.md`). Each issue was checked in the code, in a
 built artifact, or on a real machine. Items that still need a real machine are under
 "To check".
@@ -148,8 +149,11 @@ uncapped `/code-review` before the release.
 
 ### Phase 3: Windows wizard (2, 14, 15)
 - Scripts go into the core component. One component, so no Components page.
-- No License, Start Menu or Target pages. The wizard is Welcome → Installing → Finished
-  ("Run finterm now" ticked). An update installs into the folder of the copy it removes.
+- No License, Start Menu or Target pages. The wizard is Welcome → Ready (goes on by
+  itself) → Installing → Finished ("Run finterm now" ticked).
+- Reworked 2026-11-30: issue 16 was worse than written — the removal ran before the
+  wizard was shown at all (IFW calls the page callback first). It now runs from the
+  Installing page on IFW's thread, with progress text and no separate "busy" window. An update installs into the folder of the copy it removes.
   `TargetDir=` still works on the command line.
 - Removal: **as built**, a small window of its own says "Removing the installed finterm
   from …" while it runs (a hidden PowerShell that closes once the removal's PowerShell
