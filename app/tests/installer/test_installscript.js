@@ -78,7 +78,9 @@ function stubs(o) {
                 const ci = (a || []).findIndex(x => /^-(Command|c)$/i.test(String(x)));
                 if (/powershell(\.exe)?$/i.test(p) && ci >= 0 && ci + 1 < a.length) psScripts.add(String(a[ci + 1]));
                 if ((a || []).some(x => String(x).includes("@"))) withAt.push(line.slice(0, 120));
-                const rd = /rmdir \/s \/q "([^"]+)"/.exec(line);
+                // cmdOn hands cmd the path in %FINTERM_P% (set through PowerShell).
+                const viaEnv = /FINTERM_P = '((?:[^']|'')+)'.*rmdir \/s \/q/.exec(line);
+                const rd = viaEnv ? [viaEnv[0], viaEnv[1].replace(/''/g, "'")] : /rmdir \/s \/q "([^"]+)"/.exec(line);
                 if (rd && !(o.held || []).some(h => norm(rd[1]).endsWith("/" + h))) removedDirs.push(norm(rd[1]));
                 // Only what a broken PATH can't touch starts: Windows' tools by
                 // full path, and the installed copy's own uninstaller.
@@ -407,6 +409,23 @@ check("uninstall removes the updater's copies (data kept)",
     check("GUI: an empty or absent folder: nothing asked", s.asked === 0 && s.installed);
     s = install({ cli: true, installs: [] });
     check("command line: no page is touched", s.hiddenPages.length === 0 && s.installed);
+    // The hidden start-menu page is what makes @StartMenuDir@ a full path: hidden,
+    // the shortcut went to "finterm/finterm.lnk" — "Error during installation
+    // process" in the wizard (2026-11-29). The controller makes it full itself.
+    {
+        const PROGRAMS = "C:/Users/u/AppData/Roaming/Microsoft/Windows/Start Menu/Programs";
+        const gui = stubs({ installs: [] });
+        Object.assign(gui.values, { StartMenuDir: "finterm", UserStartMenuProgramsPath: PROGRAMS });
+        vm.runInContext(controlSource, gui.ctx);
+        vm.runInContext("new Controller()", gui.ctx);
+        check("GUI: the Start-menu folder is a full path in the user's Start menu",
+              gui.values.StartMenuDir === PROGRAMS + "/finterm");
+        const cli = stubs({ cli: true, installs: [] });
+        Object.assign(cli.values, { StartMenuDir: "finterm", UserStartMenuProgramsPath: PROGRAMS });
+        vm.runInContext(controlSource, cli.ctx);
+        vm.runInContext("new Controller()", cli.ctx);
+        check("command line: the Start-menu folder is left to IFW", cli.values.StartMenuDir === "finterm");
+    }
     // An update installs where the installed copy was.
     let st = stubs({ installs: [CUSTOM], registered: [CUSTOM], answerYes: true });
     vm.runInContext(controlSource, st.ctx);
@@ -509,6 +528,32 @@ if (process.platform === "win32") {
     check("every PowerShell script the installer runs (" + psScripts.size + ") parses in Windows PowerShell 5.1",
           psScripts.size > 0 && r.status === 0);
     if (r.status !== 0) console.log((r.stdout || "") + (r.stderr || "") + (r.error ? String(r.error) : ""));
+
+    // The removals, really run: cmdOn's commands started as IFW starts them.
+    // installer.execute is QProcess, which quotes an argument holding a space
+    // or a quote and escapes inner quotes as \" — node's spawnSync quotes by
+    // the same rule. A `rmdir "path"` handed to cmd that way never removed
+    // anything ("The filename, directory name, or volume label syntax is
+    // incorrect", hidden), so no uninstall removed the Python tools, nor the
+    // data on Yes (2026-11-29).
+    const live = stubs({});
+    vm.runInContext(controlSource, live.ctx);
+    live.ctx.installer.execute = (p, a) => {
+        const x = spawnSync(p, a || [], { encoding: "utf8" });
+        return [x.stdout || "", String(x.status)];
+    };
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "finterm-rm-"));
+    const gone = [];
+    for (const name of ["plain", "with space", "a&b (1);x,y", "it's"]) {
+        const dir = path.join(base, name);
+        fs.mkdirSync(path.join(dir, "sub"), { recursive: true });
+        fs.writeFileSync(path.join(dir, "sub", "f.txt"), "x");
+        vm.runInContext("cmdOn('rmdir /s /q', " + JSON.stringify(dir) + ")", live.ctx);
+        if (!fs.existsSync(dir)) gone.push(name);
+    }
+    fs.rmSync(base, { recursive: true, force: true });
+    check("cmdOn really removes a folder, started as IFW starts it (plain, a space, & ( ) ; ,, an apostrophe): " +
+          gone.length + "/4", gone.length === 4);
 }
 
 console.log(failures + " failure(s)");

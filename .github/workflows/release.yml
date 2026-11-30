@@ -731,6 +731,10 @@ jobs:
               }
               if (Test-Path $pf) { throw "${way}: the Program Files copy is still there" }
               if (-not (Test-Path (Join-Path $pu "finterm.exe"))) { throw "${way}: finterm is not in $pu" }
+              # In the Start menu, where Windows looks: the wizard hides the
+              # start-menu page, which left the shortcut a bare "finterm/finterm.lnk".
+              $startLink = Join-Path ([Environment]::GetFolderPath("Programs")) "finterm\finterm.lnk"
+              if (-not (Test-Path $startLink)) { throw "${way}: no Start-menu shortcut at $startLink" }
               if (-not (Test-Path $mark)) { throw "${way}: the user's data was removed" }
               Write-Host "${way}: Program Files copy -> per user: OK"
               $t = Start-Process -FilePath (Join-Path $pu "FintermMaintenanceTool.exe") -Wait -PassThru -ArgumentList @(
