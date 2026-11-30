@@ -1324,9 +1324,15 @@ jobs:
             echo "=== its output ==="; tail -n 40 "${RUNNER_TEMP}/ci-open.txt" || true
             echo "::error::the finterm to close did not start"; exit 1; }
           sleep 10
-          OUT="$(fin "${APP}" --uninstall)"; echo "${OUT}"
-          echo "${OUT}" | jq -e '.ok == true' >/dev/null
-          if open_finterm; then echo "::error::uninstall left a finterm open"; exit 1; fi
+          # (Its report first, whatever it says: a failed uninstall must not end the step unread.)
+          OUT="$(fin "${APP}" --uninstall)" || true; echo "${OUT}"
+          if ! echo "${OUT}" | jq -e '.ok == true' >/dev/null || open_finterm; then
+            echo "=== what runs ==="; pgrep -af -- 'finterm|ci-open' | grep -v pgrep || true
+            echo "=== the open finterm's output ==="; tail -n 20 "${RUNNER_TEMP}/ci-open.txt" || true
+            echo "=== its log ==="; tail -n 40 "${H}/.local/share/finterm/profiles/ci-open/logs/finterm.log" || true
+            echo "::error::uninstall with a finterm open: $(echo "${OUT}" | jq -r '.error // "no report"' 2>/dev/null | cut -c1-300)"
+            exit 1
+          fi
           [ ! -e "${APP}" ] && [ ! -e "${H}/Applications/.finterm-previous.AppImage" ] && [ ! -e "${DESK}" ]
           [ ! -e "${H}/Applications/.finterm-9.9.9.AppImage" ] || { echo "::error::uninstall left a staged update"; exit 1; }
           [ ! -e "${H}/.local/bin/finterm" ] && [ ! -e "${LAUNCH}" ]
