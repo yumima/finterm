@@ -37,7 +37,15 @@
 //     FintermInstallRefused — and installscript.qs's createOperations throws
 //     on it, which ends the install either way.
 //
-// Elsewhere (Linux, macOS) this script does nothing.
+// - The uninstall (Settings › Apps' maintenance tool, or `purge`): IFW's
+//   maintenance tool loads this script, never installscript.qs — see
+//   "Uninstall" below: finterm closed, the Python tools removed, the data
+//   on Yes.
+//
+// The installer is Windows-only (release.yml builds it there alone; Linux's
+// AppImage and macOS's disk image uninstall with `finterm --uninstall`). The
+// install rules return at once elsewhere; the uninstall's helpers keep their
+// macOS and Linux branches.
 
 var updateDone = false;
 
@@ -46,7 +54,9 @@ function Controller()
     // The maintenance tool (Settings › Apps' uninstall, or `purge`): this
     // script is the one it loads ("Uninstall", below). Connected whatever it
     // was started for — its first page may only then choose "Remove all
-    // components"; the signals fire only for an uninstall. The 1-arg form:
+    // components"; IFW emits these only for that removal, not for a change of
+    // components (the one component can't be deselected alone: finterm is
+    // that component, and removing it is "Remove all"). The 1-arg form:
     // (thisObj, fn) silently does nothing on some of IFW's QJSEngines.
     if (!installer.isInstaller()) {
         installer.uninstallationStarted.connect(onUninstallationStarted);
@@ -73,9 +83,13 @@ function Controller()
         // wherever the installer ran — "Error during installation process" in
         // the wizard (2026-11-29), or a link outside the Start menu. As the
         // command line has it: the per-user Start menu's Programs folder.
+        // (Only with that folder known: "" + "/finterm" is the drive's root.)
         var startMenu = String(installer.value("StartMenuDir") || "finterm");
-        if (!/[\\/]/.test(startMenu))
-            installer.setValue("StartMenuDir", installer.value("UserStartMenuProgramsPath") + "/" + startMenu);
+        var programs = String(installer.value("UserStartMenuProgramsPath") || "");
+        if (!/[\\/]/.test(startMenu) && programs)
+            installer.setValue("StartMenuDir", programs + "/" + startMenu);
+        else if (!programs)
+            console.log("[finterm] no UserStartMenuProgramsPath: the Start-menu folder is left as IFW has it");
         // The ready page stays: entering it, IFW works out what to install
         // and checks the free space. It goes on by itself; with too little
         // space IFW says so there and its button stays off.
@@ -680,7 +694,9 @@ function closeFinterm(waitData)
         "if (-not (RunningFrom $dir)) { exit 0 }; " + busyWindow("Closing finterm before removing it…") +
         "Start-Process -FilePath " + psQuote(dir + "\\finterm.exe") + " -ArgumentList '--quit' " +
         "-WindowStyle Hidden -ErrorAction SilentlyContinue; " +
-        "for ($i = 0; $i -lt 90 -and (RunningFrom $dir); $i++) { " +
+        // 45 s by the clock: each turn also scans the processes (0.3-1 s).
+        "$end = (Get-Date).AddSeconds(45); " +
+        "for ($i = 0; (Get-Date) -lt $end -and (RunningFrom $dir); $i++) { " +
         "if ($i -ge 10) { RunningFrom $dir | ForEach-Object { try { $null = $_.CloseMainWindow() } catch { } } }; " +
         "Start-Sleep -Milliseconds 500 }; " +
         "if (RunningFrom $dir) { exit 1 }; " +
@@ -917,8 +933,9 @@ function removeDirWindows(pathFwd)
         return;
     }
     var win = toWin(pathFwd);
-    // Quote the path inside a single shell string so spaces in the path
-    // survive argv splitting. `exit /b 0` ensures we never surface an error.
+    // cmdOn hands cmd the path in %FINTERM_P% (never as a quoted argument:
+    // QProcess's \" escaping made every such rmdir fail); it never fails the
+    // uninstall — what stays is said by the caller.
     cmdOn("rmdir /s /q", win);
 }
 

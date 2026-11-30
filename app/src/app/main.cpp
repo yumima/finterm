@@ -360,6 +360,10 @@ int main(int argc, char* argv[]) {
     QObject::connect(&app, &SingleApplication::receivedMessage, &app, [](quint32, const QByteArray& message) {
         if (message != QByteArrayLiteral("--quit"))
             return;
+        // Once: --quit sends again when an answer comes late, so a busy
+        // finterm can hear it twice — one shutdown, not a second one inside it.
+        if (quit_asked)
+            return;
         LOG_INFO("App", "Quitting: asked by another finterm (--quit)");
         quit_asked = true;
         QTimer::singleShot(0, qApp, []() {
