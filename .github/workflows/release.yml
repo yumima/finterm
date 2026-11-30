@@ -1224,6 +1224,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # ── The first-run setup, when things go wrong ─────────────────────────
+      # The self-test below is a setup that works. This is the program itself
+      # with stand-in tools (no download, a few seconds a case): nothing
+      # installs → setup fails and says why, finterm is not opened empty; a
+      # few packages fail → the next start opens finterm and retries behind
+      # it; a slow check at start → finterm opens. (tests/setup/test_first_run.sh;
+      # each case was seen to fail on the code before its fix.)
+      - name: First-run setup, when things go wrong
+        timeout-minutes: 10
+        working-directory: app
+        run: xvfb-run -a env QT_QPA_PLATFORM=xcb bash tests/setup/test_first_run.sh "build/${{ env.APP_NAME }}.bin"
+
       # ── Run it and prove it gets data ─────────────────────────────────────
       # The same check as the Windows job, on the file a Linux user downloads:
       # the AppImage itself, started the way they start it. See SelfTest.h.

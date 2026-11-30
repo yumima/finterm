@@ -61,8 +61,19 @@ What can go wrong, and what the user is told today [code — none of these has b
 | A corrupt download of the installer tool | "check your internet connection" (the real reason is only in the log) |
 | The first check and the screen's check disagree | "ALREADY COMPLETE", a disabled button, no way forward |
 
-Proof today: CI's self-test installs everything headless and imports every library, on all three
-systems. It never shows the window, and never tests a failure, a resume, or the stated time and size.
+Proof: CI's self-test installs everything headless and imports every library, on all three systems
+(it never shows the window). Since 2026-11-30 `app/tests/setup/test_first_run.sh` runs the program
+itself with stand-in tools through three failure cases (Linux job; also by hand, in seconds): seen
+to fail on the code before the fixes below, and to pass after. Still unproven: the stated time and
+size per system, and a resume after a quit mid-way (seen once by hand, Linux).
+
+**Changed 2026-11-30 (decisions 1–5 below, each reproduced first):** the bars no longer run on a
+timer or sit at "5%" — a step at work shows a moving bar, real figures where there are some; "taking
+longer than expected" comes at 30 minutes, not 15; when the packages cannot be installed setup
+**fails**, with the tool's reason and Retry, instead of "done" and an empty finterm; a few packages
+that will not install are retried behind the open finterm instead of the setup screen at every
+start; "ALREADY COMPLETE" opens finterm; and the screen's texts are no longer cut off.
+The table above describes it before those changes.
 
 ## 4. Use: one finterm per profile
 
@@ -115,12 +126,12 @@ Each has my recommendation; none is built. "Confirm first" means: reproduce it b
 
 | # | Decision | Recommendation |
 |---|---|---|
-| 1 | First-run progress shows a timer, not progress | Confirm first, then show what is true: the step, what is being fetched, and real counts where the tools give them. A bar that lies is worse than none. |
-| 2 | "Taking longer than expected" at 15 min, inside "10–20 minutes" | One of the two is wrong. Move the prompt past the stated range (e.g. 30 min), or state the range from measured times per system. |
-| 3 | Package-install failures end as "success, some missing" | Confirm first. Then: a failure of the network or the disk is said as that, with Retry; only a single package that cannot install is "missing". |
-| 4 | Setup window at every start when one package cannot install | Confirm first. Then: retry it in the background (the status-bar path that exists), not the full window. |
-| 5 | "ALREADY COMPLETE" dead end | Confirm first; if real, that state goes straight to the main window. |
-| 6 | Linux: no install without a display | Ship the `offscreen` display plugin in the AppImage and make CI stop borrowing the build machine's. Small; needed for the checks to be hermetic anyway. |
+| 1 | First-run progress shows a timer, not progress | Confirm first, then show what is true: the step, what is being fetched, and real counts where the tools give them. A bar that lies is worse than none. **Done** 603ab7048 (seen before and after). |
+| 2 | "Taking longer than expected" at 15 min, inside "10–20 minutes" | One of the two is wrong. Move the prompt past the stated range (e.g. 30 min), or state the range from measured times per system. **Done** 603ab7048: 30 min (read in code, not waited for). |
+| 3 | Package-install failures end as "success, some missing" | Confirm first. Then: a failure of the network or the disk is said as that, with Retry; only a single package that cannot install is "missing". **Done** c9b9cbed2 (seen before and after). |
+| 4 | Setup window at every start when one package cannot install | Confirm first. Then: retry it in the background (the status-bar path that exists), not the full window. **Done** 846a48fcd (seen before and after). |
+| 5 | "ALREADY COMPLETE" dead end | Confirm first; if real, that state goes straight to the main window. **Done** 5967976e8 (seen before and after). |
+| 6 | Linux: no install without a display | Ship the `offscreen` display plugin in the AppImage and make CI stop borrowing the build machine's. Small; needed for the checks to be hermetic anyway. **Written** 4a0fb56dd — not yet built by CI. |
 | 7 | Linux: profile switch starts the program inside the quitting mount; two unpack-mode instances share a folder | Confirm both first (each is one experiment with the shipped AppImage). |
 | 8 | The updater's own code has no test | Before any change to it: tests for download-verify-stage and for the start count / put-back, driven with a local manifest. This is the largest untested part of the journey. |
 | 9 | Update when in place is impossible gives no reason | Say why ("finterm cannot write to …"), then offer the installer. |

@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`603ab7048`](https://github.com/yumima/finterm/commit/603ab7048) First-run setup: the bars show what is true, and "taking longer than expected" comes after the time the screen states
 - [`846a48fcd`](https://github.com/yumima/finterm/commit/846a48fcd) First-run setup: a few packages that will not install no longer bring the whole setup screen back at every start
 - [`ea3b427df`](https://github.com/yumima/finterm/commit/ea3b427df) Setup screen: its texts are no longer cut off
 - [`c9b9cbed2`](https://github.com/yumima/finterm/commit/c9b9cbed2) First-run setup: when the packages cannot be installed, setup has failed — it no longer says "done" and opens finterm empty
