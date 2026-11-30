@@ -54,7 +54,22 @@ SECRET_SHAPES = [
 
 
 def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
+    # UTF-8 whatever the locale (Windows: cp1252, which cannot read most
+    # diffs). surrogateescape keeps a path that is not UTF-8 byte-exact, so it
+    # goes back to git ("git show :<path>") as the same bytes.
+    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8",
+                          errors="surrogateescape", check=True).stdout
+
+
+def read_text_any(path):
+    """A small text file as any common editor or shell writes it: UTF-8 with
+    or without a BOM, UTF-16 with a BOM (Windows PowerShell 5's default for
+    "> file"), else UTF-8 with bad bytes replaced — never an exception."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16", "replace")
+    return data.decode("utf-8-sig", "replace")
 
 
 def personal_markers(repo):
@@ -62,11 +77,12 @@ def personal_markers(repo):
     # --git-path resolves the shared .git dir, so worktrees use the same list.
     path = os.path.join(repo, git("rev-parse", "--git-path", "info/personal-patterns").strip())
     if os.path.exists(path):
-        with open(path, encoding="utf-8") as fh:
-            markers = [l.strip() for l in fh if l.strip() and not l.lstrip().startswith("#")]
+        markers = [l.strip() for l in read_text_any(path).splitlines()
+                   if l.strip() and not l.lstrip().startswith("#")]
     home = os.path.expanduser("~")
     if home and home != "/":
-        markers.append(home + "/")
+        # On Windows the home appears with either separator.
+        markers.extend({home + os.sep, home.replace(os.sep, "/") + "/"})
     return markers
 
 
@@ -116,8 +132,7 @@ def main():
     repo = git("rev-parse", "--show-toplevel").strip()
     problems = []
     if len(sys.argv) == 3 and sys.argv[1] == "--message":
-        with open(sys.argv[2], encoding="utf-8") as fh:
-            msg = "".join(l for l in fh if not l.startswith("#"))
+        msg = "".join(l for l in read_text_any(sys.argv[2]).splitlines(keepends=True) if not l.startswith("#"))
         check_text("commit message", msg, personal_markers(repo), keyring_secrets(), problems)
         return report(problems)
 
@@ -141,7 +156,12 @@ def main():
         parts = entry.split("\t", 2)
         if len(parts) == 3 and parts[0] == "-":
             name = parts[2]
-            blob = subprocess.run(["git", "show", f":{name}"], capture_output=True).stdout[: 5 * 1024 * 1024]
+            shown = subprocess.run(["git", "show", f":{name}"], capture_output=True)
+            if shown.returncode != 0:
+                # Unread is unchecked: say so rather than scan nothing and pass.
+                problems.append(f"{name}: staged content could not be read, so it was not checked")
+                continue
+            blob = shown.stdout[: 5 * 1024 * 1024]
             check_text(name, blob.decode("utf-8", "ignore"), markers, secrets, problems)
             if b"\x00" in blob:  # UTF-16 text reads as "binary" too
                 for enc in ("utf-16-le", "utf-16-be"):
