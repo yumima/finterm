@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`11a37f05e`](https://github.com/yumima/finterm/commit/11a37f05e) CI (Linux): the uninstall-with-finterm-open check prints the uninstall's report before it fails
 - [`0414f0198`](https://github.com/yumima/finterm/commit/0414f0198) CI (Linux): the open finterm is found by what it is, not by a name the image may not start it under
 - [`cd6c48e7a`](https://github.com/yumima/finterm/commit/cd6c48e7a) Handoff: the wizard's flicker explained, and what is still to check by hand on Windows
 - [`6fee699bb`](https://github.com/yumima/finterm/commit/6fee699bb) Installer plans: as built after the 2026-11-30 review (wizard from the Installing page, uninstall closes finterm and deletes data only on Yes)
