@@ -245,10 +245,6 @@ class NewsScreen : public QWidget, public IStatefulScreen, public IGroupLinked {
     /// Bumped per TL;DR request. A superseded request's early top half must not
     /// prewarm read-aloud for a brief that will never be shown.
     int tldr_request_gen_ = 0;
-    /// One-shot: the opening brief is generated the first time a COMPLETE
-    /// filtered feed lands, not on every filter change. Otherwise typing in the search box or
-    /// switching category would fire an LLM request per keystroke.
-    bool auto_tldr_done_ = false;
     QTimer* tldr_watchdog_ = nullptr;
     void set_tldr_in_flight(bool in_flight);
     static constexpr int kBriefWatchdogMs = 180000;

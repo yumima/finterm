@@ -1326,33 +1326,8 @@ void NewsScreen::update_ui_from_filtered(int /*generation*/, const QVector<servi
     filtered_articles_ = filtered;
     clusters_ = clusters;
 
-    // Opening brief. The TL;DR is the point of the news screen, so make it the
-    // default state rather than something the user has to ask for — but only
-    // once, on the first COMPLETE feed that actually has articles.
-    //
-    // Fired here rather than in the fetch-completion callback because the
-    // brief reads filtered_articles_, which only exists after this filter pass
-    // — but only once the fetch is complete. The progressive partials land here
-    // too, and the first of them holds the two or three fastest feeds: briefing
-    // that gave a breakdown of two categories until the user pressed TL;DR
-    // again. Queued so the list paints first: the brief takes seconds and the
-    // feed should not wait behind it. NewsService caches by content hash, so
-    // re-opening the screen within the TTL costs nothing.
-    //
-    // A brief already in flight here is one the user asked for during the load;
-    // that answers the opening brief too, so it is consumed rather than
-    // deferred to some later, unrelated filter pass.
-    if (!auto_tldr_done_ && !loading_ && !filtered.isEmpty()) {
-        auto_tldr_done_ = true;
-        if (!tldr_in_flight_)
-            QMetaObject::invokeMethod(
-                this,
-                [this]() {
-                    if (!tldr_in_flight_ && !filtered_articles_.isEmpty())
-                        QMetaObject::invokeMethod(command_bar_, "summarize_clicked", Qt::DirectConnection);
-                },
-                Qt::QueuedConnection);
-    }
+    // No brief here: the TL;DR is made when the user asks for it (the TL;DR
+    // button), never by opening the screen — a model call nobody asked for.
 
     // Update feed model
     auto visible = filtered.mid(0, visible_article_count_);
