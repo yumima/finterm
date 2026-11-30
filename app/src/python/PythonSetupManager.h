@@ -56,6 +56,14 @@ class PythonSetupManager : public QObject {
     /// Run the full setup (async, emits progress signals)
     void run_setup();
 
+    /// finterm is quitting: a run in progress stops — its command ended, no
+    /// new one started — and none starts after. Its tasks are on Qt's global
+    /// pool, which ~QCoreApplication waits for: a run left going kept the
+    /// quit finterm alive, windowless, until its installs were done (a first
+    /// setup: 10–20 min). Nothing it did not finish is marked ready, so the
+    /// next start completes it. Once; any thread.
+    void stop();
+
     /// Packages the last run_setup() could not install. Setup still succeeds
     /// without them, but runs again at the next start. Thread-safe.
     QStringList failed_packages() const;
@@ -131,7 +139,10 @@ class PythonSetupManager : public QObject {
     //   UV_HTTP_TIMEOUT=120     — tolerate slow CDN edges without failing the bulk pass
     QStringList uv_env_extra() const;
 
-    bool run_command(const QString& program, const QStringList& args, const QStringList& env_vars = {}) const;
+    // `unstoppable`: run to its end though finterm is quitting (stop()) — for
+    // a step that must not be left half done.
+    bool run_command(const QString& program, const QStringList& args, const QStringList& env_vars = {},
+                     bool unstoppable = false) const;
     // Like run_command but captures stderr — used for per-package failure diagnosis.
     bool run_command_capture(const QString& program, const QStringList& args, const QStringList& env_vars,
                              QString& stderr_out) const;

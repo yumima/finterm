@@ -13,13 +13,10 @@ The earlier handoff (`HANDOFF-tv-stream.md`, on the Windows PC, not in the repo)
   - Also: `[finterm] something runs from ...AppData\Local/finterm — its Python tools are kept`.
   - The uninstall waited its full 45 s.
 - **Cause, part 1 (fixed in `24438f492`):** that step starts finterm as `--profile ci-uninstall`. Each profile is its own single instance with its own IPC key, and a bare `--quit` reaches only the default profile's. `closeFinterm` (controlscript.qs) now also sends `finterm --profile <p> --quit` for every profile in `profiles.json`.
-- **Cause, part 2 (still open, the real blocker):** a **non-default profile's finterm receives the quit but does not exit.**
-  - Measured here: `finterm --profile ci-uninstall`, 20 s after start, then a direct `finterm --profile ci-uninstall --quit`. The `--quit` exits 0, and the instance logs `Quitting: asked by another finterm (--quit)` (09:27:12). The process is still alive 15 s later.
-  - The default profile's finterm does exit on `--quit` (sent 1, 3 or 8 s after start, every time).
-  - So the bug is in finterm, not the installer. Something specific to a fresh/non-default profile keeps the process alive after `closeAllWindows()` + `quit()`. Candidates: a first-run or setup dialog's own loop, a window not covered by `closeAllWindows`, or a thread or child process holding the exit.
-  - Its log: `%LOCALAPPDATA%\finterm\profiles\<p>\logs\finterm.log`.
-  - Repro: start finterm with `--profile x`, wait 20 s, run `finterm --profile x --quit`, then check whether the first process exits.
-  - On Linux too, probably: `--quit` is shared code. Worth checking there first.
+- **Cause, part 2 (found and fixed 2026-11-30, Linux session, in the commit that edits this line):** not the profile — **a finterm in its Python setup.**
+  - The step before ("Update over a Program Files copy") purges, which removes the Python tools; so the `ci-uninstall` finterm is in its first-run setup (as this PC was, after its test uninstall).
+  - `--quit` is taken and the window closes, then `main()` returns into `~QCoreApplication`, which waits for Qt's global thread pool — where the setup's tasks wait on `uv pip install` for minutes. Stack (gdb, Linux repro): `QThreadPool::waitForDone` ← `~QCoreApplication` ← `main`. Closing the setup window and SIGTERM hang the same way.
+  - Fix: `PythonSetupManager::stop()` on quit — the running command is ended, none starts, nothing unfinished is marked ready (the next start completes it). Linux repro: alive indefinitely before; exits in 0.3 s (`--quit`) / 0.2 s (SIGTERM) after, no `uv` left running.
 
 ## Open 2: Windows installer bug — a wizard install can vanish and install nothing
 - **What the user saw** (2026-11-30, the CI-built `finterm-4.2.5-windows-x64-setup.exe` from run 46349960497, built at `c39fc0e85`):
@@ -30,6 +27,10 @@ The earlier handoff (`HANDOFF-tv-stream.md`, on the Windows PC, not in the repo)
   - The log shows an **8 s gap** between "Loaded control script" (79 ms) and "Fetching latest update information" (8018 ms).
   - That's the welcome page, where `IntroductionPageCallback` runs the Apps-list lookup (`registeredInstalls`, PowerShell) while the wizard can't repaint. Likely connected to the vanishing window, but not proven.
 - **Not reproduced on demand.** Next step: run the wizard repeatedly with `--verbose` captured until one run vanishes, then compare it with a good run.
+- **Leads (Linux session, 2026-11-30 — none proven):**
+  - The 8 s Welcome-page block is over Windows' 5 s hung-window limit: Windows hides the window behind a "Not Responding" ghost and swaps it back when it answers — what "disappeared, came back" looks like. Look in Event Viewer › Application for **Application Hang (event 1002)** entries for the installer at that time (a crash, 1000, was looked for; a hang was not). Closing a ghost ends the process with only a 1002.
+  - That build had the relative `@StartMenuDir@` shortcut: it resolves against the folder the installer was started from, so a double-click and a terminal run can differ.
+  - A finterm left alive by Open 1 (setup running, window gone) keeps its install folder "in use" — fixed now.
 - **The same installer predates `baeb0c3cb`**, so it also put the Start-menu shortcut at a relative `finterm\finterm.lnk` in the folder it was started from. This happened once inside the repo; I removed it. Current `main` fixes that shortcut.
 
 ### The flicker itself (same reports)

@@ -6,11 +6,14 @@
 
 #include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
+#include "core/util/AppLifecycle.h"
 #include "core/util/HostCpu.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QDeadlineTimer>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QFuture>
@@ -28,6 +31,11 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+
+#ifdef Q_OS_UNIX
+#    include <csignal>
+#    include <unistd.h>
+#endif
 
 namespace finterm::python {
 
@@ -62,6 +70,51 @@ int command_timeout_ms() {
                                                                             SetupClock::now().time_since_epoch())
                           .count();
     return static_cast<int>(std::clamp<long long>(left, 0, kCommandMax));
+}
+
+// Set by stop() (finterm quitting): see PythonSetupManager::stop.
+std::atomic<bool> g_stopping{false};
+
+/// Before every start of a setup process: no console window (Windows), and
+/// what it starts in turn (uv's bytecode-compile workers, a build backend)
+/// ends with it — its own process group, which wait_for kills as a whole
+/// (POSIX), or the app's kill-on-close job, which ends them as finterm exits
+/// (Windows).
+void prepare(QProcess& proc) {
+#ifdef Q_OS_WIN
+    proc.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* cpa) {
+        cpa->flags |= 0x08000000; // CREATE_NO_WINDOW
+    });
+    lifecycle::bind_to_app(&proc);
+#else
+    proc.setChildProcessModifier([]() { ::setpgid(0, 0); });
+#endif
+}
+
+/// Unstoppable: a step that must not be left half done (see the xgboost swap).
+enum class Stop { Stoppable, Unstoppable };
+
+/// QProcess::waitForFinished(timeout_ms), but over at once when setup is
+/// stopping (unless `stop` says otherwise): false when `proc` did not start
+/// or finish in time, or setup stopped. A process still running then is
+/// ended with what it started (see prepare) and reaped — no zombie, no uv
+/// lock left held.
+bool wait_for(QProcess& proc, int timeout_ms, Stop stop = Stop::Stoppable) {
+    const QDeadlineTimer deadline(timeout_ms);
+    while (stop == Stop::Unstoppable || !g_stopping.load()) {
+        if (proc.waitForFinished(static_cast<int>(std::min<qint64>(deadline.remainingTime(), 200))))
+            return true;
+        if (proc.state() == QProcess::NotRunning || deadline.hasExpired())
+            break;
+    }
+    if (proc.state() != QProcess::NotRunning) {
+#ifdef Q_OS_UNIX
+        ::kill(-static_cast<pid_t>(proc.processId()), SIGKILL); // its group (prepare)
+#endif
+        proc.kill();
+        proc.waitForFinished(5000);
+    }
+    return false;
 }
 } // namespace
 
@@ -120,8 +173,9 @@ QString PythonSetupManager::base_python_path() const {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("UV_PYTHON_INSTALL_DIR", install_dir() + "/python");
     proc.setProcessEnvironment(env);
+    prepare(proc);
     proc.start(uv_path(), {"python", "find", kPythonVersion});
-    if (proc.waitForFinished(10000) && proc.exitCode() == 0) {
+    if (wait_for(proc, 10000) && proc.exitCode() == 0) {
         cached_python_path_ = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
         return cached_python_path_;
     }
@@ -273,16 +327,12 @@ bool PythonSetupManager::verify_packages_installed(const QString& venv_name, con
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("UV_PYTHON_INSTALL_DIR", install_dir() + "/python");
     proc.setProcessEnvironment(env);
-#ifdef _WIN32
-    proc.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* cpa) {
-        cpa->flags |= 0x08000000; // CREATE_NO_WINDOW
-    });
-#endif
+    prepare(proc);
     proc.start(uv_path(), {"pip", "list", "--python", python_path(venv_name)});
     // 90s — generous headroom for large venvs (300+ packages) on slow disks or
     // when Windows Defender is scanning the venv directory.  A false 30s timeout
     // previously marked a correctly-installed venv as broken, forcing a full reinstall.
-    if (!proc.waitForFinished(90000) || proc.exitCode() != 0) {
+    if (!wait_for(proc, 90000) || proc.exitCode() != 0) {
         LOG_WARN("PythonSetup", QString("[%1] verify: uv pip list failed or timed out").arg(venv_name));
         return false;
     }
@@ -462,13 +512,9 @@ SetupStatus PythonSetupManager::check_status() const {
                                     .arg(py.isEmpty() ? "N/A" : (QFileInfo::exists(py) ? "YES" : "NO")));
         if (!py.isEmpty() && QFileInfo::exists(py)) {
             QProcess proc;
-#ifdef _WIN32
-            proc.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* cpa) {
-                cpa->flags |= 0x08000000; // CREATE_NO_WINDOW
-            });
-#endif
+            prepare(proc);
             proc.start(py, {"--version"});
-            if (proc.waitForFinished(5000) && proc.exitCode() == 0) {
+            if (wait_for(proc, 5000) && proc.exitCode() == 0) {
                 status.python_installed = true;
                 status.python_version = QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
                 LOG_INFO("PythonSetup", "Python OK: " + status.python_version);
@@ -551,7 +597,10 @@ void PythonSetupManager::run_setup() {
             return;
 
         auto fail = [&](const QString& msg) {
-            LOG_ERROR("PythonSetup", "run_setup FAILED: " + msg);
+            if (g_stopping.load()) // cut short, not failed (the signal below finds no event loop)
+                LOG_INFO("PythonSetup", "run_setup stopped: finterm is quitting");
+            else
+                LOG_ERROR("PythonSetup", "run_setup FAILED: " + msg);
             QMetaObject::invokeMethod(
                 self,
                 [self, msg]() {
@@ -744,6 +793,12 @@ void PythonSetupManager::run_setup() {
             },
             Qt::QueuedConnection);
     });
+}
+
+void PythonSetupManager::stop() {
+    if (g_stopping.exchange(true) || runs_.load() == 0)
+        return;
+    LOG_INFO("PythonSetup", "finterm is quitting: setup stops (what is in place stays; the next start completes it)");
 }
 
 QStringList PythonSetupManager::failed_packages() const {
@@ -995,24 +1050,30 @@ bool PythonSetupManager::install_packages(const QString& venv_name, const QStrin
             // xgboost-cpu: both own the same files, so it goes, and xgboost-cpu
             // is put back whole — only now, once the install has worked.
             QFile lock(req_path);
-            if (lock.open(QIODevice::ReadOnly | QIODevice::Text) && lock.readAll().contains("\nxgboost-cpu==")) {
+            // Not begun once finterm is quitting, and once begun not stopped
+            // (its commands run to their end): cut between xgboost going and
+            // xgboost-cpu's record going, xgboost-cpu would read as installed
+            // with its files gone, and no later start would put them back.
+            if (lock.open(QIODevice::ReadOnly | QIODevice::Text) && lock.readAll().contains("\nxgboost-cpu==") &&
+                !g_stopping.load()) {
                 QProcess both;
+                prepare(both);
                 both.start(venv_python, {"-I", "-c",
                                          "import importlib.metadata as m; m.version('xgboost'); m.version('xgboost-cpu')"});
-                const bool answered = both.waitForFinished(30'000) && both.exitStatus() == QProcess::NormalExit;
-                if (!answered)
+                const bool answered = wait_for(both, 30'000) && both.exitStatus() == QProcess::NormalExit;
+                if (!answered && !g_stopping.load())
                     LOG_WARN("PythonSetup", QString("[%1] could not tell whether xgboost is beside xgboost-cpu").arg(venv_name));
                 if (answered && both.exitCode() == 0) { // (non-zero: not both — nothing to do)
                     LOG_INFO("PythonSetup", QString("[%1] xgboost gives way to xgboost-cpu").arg(venv_name));
-                    run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost"}, env);
+                    run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost"}, env, true);
                     if (!run_command(uv_path(),
                                      QStringList{"pip", "install", "--python", venv_python, "xgboost-cpu",
                                                  "--reinstall-package", "xgboost-cpu", "-c", req_path} + backend,
-                                     env)) {
+                                     env, true)) {
                         // Its record goes too (its files went with xgboost's):
                         // the next install then sees it missing, and puts it in.
                         LOG_WARN("PythonSetup", QString("[%1] xgboost-cpu could not be put back").arg(venv_name));
-                        run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost-cpu"}, env);
+                        run_command(uv_path(), {"pip", "uninstall", "--python", venv_python, "xgboost-cpu"}, env, true);
                         whole = false;
                     }
                 }
@@ -1029,8 +1090,9 @@ def needed_by(t):
 print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
 )PY";
             QProcess probe;
+            prepare(probe);
             probe.start(venv_python, {"-I", "-c", QString::fromUtf8(kLeftovers), req_path});
-            if (probe.waitForFinished(60'000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
+            if (wait_for(probe, 60'000) && probe.exitStatus() == QProcess::NormalExit && probe.exitCode() == 0) {
                 const QStringList leftovers =
                     QString::fromUtf8(probe.readAllStandardOutput()).split('\n', Qt::SkipEmptyParts);
                 if (!leftovers.isEmpty()) {
@@ -1069,12 +1131,17 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
             emit_progress(step_key, 100, "Done — xgboost-cpu failed (will retry on next launch)", false, true);
             return true;
         }
+        if (g_stopping.load())
+            return false; // its clean-up cut short: not marked ready
         // Write the requirements hash as the marker — future check_status() calls
         // compare this hash against the current requirements file to detect changes.
         write_marker_hash(venv_name, compute_requirements_hash(requirements_file));
         emit_progress(step_key, 100, "All packages installed");
         return true;
     }
+
+    if (g_stopping.load())
+        return false; // cut short, not failed: nothing to go through one by one
 
     // ── Pass 2: bulk failed — install packages one-by-one, skip failures ────
     LOG_WARN("PythonSetup", QString("[%1] Bulk install failed — falling back to per-package install.\n"
@@ -1117,6 +1184,8 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
 
     if (failed.isEmpty() && !remove_cuda_leftovers())
         failed << QStringLiteral("xgboost-cpu"); // not marked ready: the next start installs again
+    if (g_stopping.load())
+        return false; // not marked ready, and nothing said failed: it was cut short
     if (failed.isEmpty()) {
         LOG_INFO("PythonSetup", QString("[%1] All packages installed individually").arg(venv_name));
         // Write the requirements hash as the marker — all packages installed.
@@ -1185,6 +1254,10 @@ QStringList PythonSetupManager::install_packages_individually(const QString& ven
     int total = packages.size();
 
     for (int i = 0; i < total; ++i) {
+        if (g_stopping.load()) {
+            failed += packages.mid(i); // not tried: still to install
+            break;
+        }
         const QString& pkg = packages[i];
         // Never back: the retry of a few failures stays at the end of the bar.
         int pct = total <= kRetryAtMost ? 99 : 10 + static_cast<int>(90.0 * i / total);
@@ -1347,7 +1420,12 @@ QString PythonSetupManager::find_requirements_file(const QString& filename) cons
 // ─────────────────────────────────────────────────────────────────────────────
 
 static bool run_process(const QString& program, const QStringList& args, const QStringList& env_vars,
-                        QString* stderr_out) {
+                        QString* stderr_out, Stop stop = Stop::Stoppable) {
+    if (stop == Stop::Stoppable && g_stopping.load()) { // (said once, by stop())
+        if (stderr_out)
+            *stderr_out = QStringLiteral("stopped: finterm is quitting");
+        return false;
+    }
     const int timeout_ms = command_timeout_ms();
     if (timeout_ms <= 0) {
         LOG_WARN("PythonSetup", QString("Not run, setup time limit reached: %1 %2").arg(program, args.join(' ')));
@@ -1367,19 +1445,21 @@ static bool run_process(const QString& program, const QStringList& args, const Q
         proc.setProcessEnvironment(env);
     }
 
-#ifdef _WIN32
-    proc.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* cpa) {
-        cpa->flags |= 0x08000000; // CREATE_NO_WINDOW — prevent console flash
-    });
-#endif
-
+    prepare(proc);
+    QElapsedTimer ran;
+    ran.start();
     proc.start(program, args);
-    if (!proc.waitForFinished(timeout_ms)) {
-        proc.kill();
-        proc.waitForFinished(5000); // reap it: no zombie, no uv lock left held
-        LOG_WARN("PythonSetup", QString("Timed out after %1 s, stopped: %2").arg(timeout_ms / 1000).arg(program));
+    if (!wait_for(proc, timeout_ms, stop)) {
+        QString why;
+        if (proc.error() == QProcess::FailedToStart)
+            why = QStringLiteral("could not start");
+        else if (stop == Stop::Stoppable && g_stopping.load())
+            why = QStringLiteral("stopped after %1 s: finterm is quitting").arg(ran.elapsed() / 1000);
+        else
+            why = QStringLiteral("timed out after %1 s, stopped").arg(ran.elapsed() / 1000);
+        LOG_WARN("PythonSetup", QString("%1: %2 %3").arg(why, program, args.join(' ')));
         if (stderr_out)
-            *stderr_out = QStringLiteral("timed out");
+            *stderr_out = why;
         return false;
     }
 
@@ -1393,13 +1473,16 @@ static bool run_process(const QString& program, const QStringList& args, const Q
 // Helper: run command (synchronous, used on background threads)
 // ─────────────────────────────────────────────────────────────────────────────
 
-bool PythonSetupManager::run_command(const QString& program, const QStringList& args,
-                                     const QStringList& env_vars) const {
+bool PythonSetupManager::run_command(const QString& program, const QStringList& args, const QStringList& env_vars,
+                                     bool unstoppable) const {
+    if (!unstoppable && g_stopping.load())
+        return false; // (said once, by stop())
     LOG_INFO("PythonSetup", QString("Running: %1 %2").arg(program, args.join(' ')));
 
     QString stderr_out;
-    const bool ok = run_process(program, args, env_vars, &stderr_out);
-    if (!ok) {
+    const bool ok =
+        run_process(program, args, env_vars, &stderr_out, unstoppable ? Stop::Unstoppable : Stop::Stoppable);
+    if (!ok && (unstoppable || !g_stopping.load())) { // (a stop is not a failure)
         LOG_ERROR("PythonSetup", QString("Command failed: %1\nStderr: %2").arg(program, stderr_out.left(500)));
     }
     return ok;
@@ -1455,9 +1538,9 @@ QString PythonSetupManager::download_file(const QString& url, const QString& des
     // instead of a cryptic "failed to start" message.
     {
         QProcess which;
+        prepare(which);
         which.start("which", {"curl"});
-        which.waitForFinished(3000);
-        if (which.exitCode() != 0) {
+        if (!wait_for(which, 3000) || which.exitCode() != 0) {
             return "curl not found. Install it first:\n"
                    "  Ubuntu/Debian: sudo apt install curl\n"
                    "  Fedora/RHEL:   sudo dnf install curl\n"
@@ -1465,13 +1548,12 @@ QString PythonSetupManager::download_file(const QString& url, const QString& des
         }
     }
     QProcess proc;
+    prepare(proc);
     // --retry 3: automatic retry on transient network errors
     // --connect-timeout 30: fail fast if server unreachable
     proc.start("curl", {"-L", "--fail", "--retry", "3", "--connect-timeout", "30", "-o", dest_path, url});
-    if (!proc.waitForFinished(15 * 60 * 1000)) {
-        proc.kill();
-        return "Download timed out";
-    }
+    if (!wait_for(proc, 15 * 60 * 1000))
+        return g_stopping.load() ? "Download stopped: finterm is quitting" : "Download timed out";
     if (proc.exitCode() != 0) {
         return "curl failed: " + QString::fromUtf8(proc.readAllStandardError()).left(200);
     }
@@ -1518,6 +1600,8 @@ QString PythonSetupManager::compute_requirements_hash(const QString& filename) c
 // ─────────────────────────────────────────────────────────────────────────────
 
 void PythonSetupManager::emit_progress(const QString& step, int pct, const QString& msg, bool err, bool partial) {
+    if (err && g_stopping.load())
+        return; // a step cut short by the quit, not one that failed
     SetupProgress p{step, pct, msg, err, partial};
     LOG_INFO("PythonSetup", QString("[%1 %2%] %3").arg(step).arg(pct).arg(msg));
     QMetaObject::invokeMethod(this, [this, p]() { emit progress_changed(p); }, Qt::QueuedConnection);
