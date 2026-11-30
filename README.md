@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`777980837`](https://github.com/yumima/finterm/commit/777980837) One finterm per profile, whatever name it was started under: an AppImage's finterm could not be found by its own helpers
 - [`189d6d2b4`](https://github.com/yumima/finterm/commit/189d6d2b4) Installer plan: reviewed for 4C — promises and their checks, open questions, done-when per step, the person's checklist
 - [`415357858`](https://github.com/yumima/finterm/commit/415357858) Uninstall says what its --quit came back with; Linux and macOS installers upload when packaged
 - [`984860b37`](https://github.com/yumima/finterm/commit/984860b37) Installer and release: a design assessment, and one results command for a CI run

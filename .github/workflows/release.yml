@@ -2111,10 +2111,14 @@ jobs:
     name: Update README + updates.json on main
     needs: release
     runs-on: ubuntu-latest
+    # Not for a pre-release tag (v4.3.0-rc1: marked "prerelease" above): this
+    # job makes a release the one every finterm updates to, the one the README
+    # and the site offer, and then deletes the releases before it.
     if: >-
       !cancelled() &&
       needs.release.result == 'success' &&
-      startsWith(github.ref, 'refs/tags/')
+      startsWith(github.ref, 'refs/tags/') &&
+      !contains(github.ref_name, '-')
     permissions:
       contents: write
       actions: write   # to start the Website deploy (a bot push triggers no workflow)
