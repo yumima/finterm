@@ -19,6 +19,15 @@ The earlier handoff (`HANDOFF-tv-stream.md`, on the Windows PC, not in the repo)
   - Fix: `PythonSetupManager::stop()` on quit — the running command is ended, none starts, nothing unfinished is marked ready (the next start completes it). Linux repro: alive indefinitely before; exits in 0.3 s (`--quit`) / 0.2 s (SIGTERM) after, no `uv` left running.
 
 ## Open 2: Windows installer bug — a wizard install can vanish and install nothing
+- **The flicker's cause (found 2026-11-30 in IFW 4.8.1's source; reworked in `baf5fd141`, first run on Windows in CI run 46493141988):**
+  IFW calls the introduction page's callback **before it shows the wizard** (`TabController::init`: `restart()`, then `setVisible()`).
+  The lookup (the 8 s), the update question, the whole removal and its busy window all ran with no installer window on screen.
+  A refusal's `gui.rejectWithoutPrompt()` closed a wizard that IFW showed right after. Now the Welcome page shows at once and the
+  work runs from the Installing page on IFW's thread; see `controlscript.qs`'s header.
+- **Still not explained: the run that installed nothing.** To check on that PC: Defender's Protection history at that time (the old
+  busy window was a hidden PowerShell with an encoded command — what security software stops), and Event Viewer for an
+  Application Hang (1002). And by hand, since CI can't: click **Cancel** while the wizard says "Removing the installed finterm…",
+  and start the installer by double-click (CI always passes `--verbose`, which skips IFW's console detach).
 - **What the user saw** (2026-11-30, the CI-built `finterm-4.2.5-windows-x64-setup.exe` from run 46349960497, built at `c39fc0e85`):
   - The user double-clicked it. The wizard window disappeared, came back, disappeared again.
   - Then it was gone, with **nothing installed**: no install folder, no Apps entry, no crash in the event log, no leftover `.finterm-check`, no installer process.
