@@ -3,6 +3,7 @@ name: Release — Build All Installers
 # ─────────────────────────────────────────────────────────────────────────────
 # Triggered on:
 #   • git tag push  (v*)  → builds installers, creates GH Release, updates README
+#   • push to a ci/… branch → builds and checks all of it, publishes nothing
 #   • workflow_dispatch   → manual run (skips release + README update)
 # ─────────────────────────────────────────────────────────────────────────────
 on:
@@ -15,6 +16,13 @@ on:
     branches:
       - 'ci/**'
   workflow_dispatch:
+
+# A newer push to the same branch replaces the run under way (a ci/… branch is
+# pushed until it is green; each run is the better part of an hour). A tag's
+# run is never cancelled: it publishes.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 env:
   BUILD_TYPE: Release
@@ -29,15 +37,63 @@ env:
 # JOB 1 — Windows x64 Installer (QtIFW .exe)
 # ═════════════════════════════════════════════════════════════════════════════
 jobs:
+  # ── First, in a minute: what needs no build ───────────────────────────────
+  # The builds wait for it, so a typo in a script fails here and not at the
+  # end of a run (a word reserved in PowerShell 5.1 once stopped a whole
+  # script, found 50 minutes in). Checked:
+  #   - the installer's scripts, by their own test — on Windows that test also
+  #     parses every PowerShell script they run with 5.1's parser;
+  #   - the wizard's script as CI runs it, the shell and Python helpers under
+  #     .github/scripts, and the update helpers: that each parses.
+  preflight:
+    name: Preflight (scripts)
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: The installer's scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app
+          node tests/installer/test_installscript.js \
+              packaging/installer/packages/io.github.yumima.finterm.core/meta/installscript.qs \
+              packaging/installer/config/controlscript.qs
+          # The wizard's script as CI runs it (the control script + the clicks): one script that parses.
+          cat packaging/installer/config/controlscript.qs ../.github/ci/ifw-gui-clicks.qs > "${RUNNER_TEMP}/ci-control.js"
+          node --check "${RUNNER_TEMP}/ci-control.js"
+          for f in ../.github/scripts/*.sh src/services/updater/scripts/apply-update.sh; do sh -n "$f"; done
+          python -m py_compile ../.github/scripts/*.py
+      # (Read as UTF-8, as they are written and as pwsh runs CI's: 5.1 reads a
+      # file without a mark as ANSI, where a dash in a string becomes a quote.)
+      - name: CI's and the updater's PowerShell scripts parse (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $bad = 0
+          foreach ($f in (Get-ChildItem .github/ci/*.ps1, app/src/services/updater/scripts/*.ps1)) {
+              $tokens = $null; $errors = $null
+              $text = Get-Content -Raw -Encoding UTF8 -LiteralPath $f.FullName
+              [void][System.Management.Automation.Language.Parser]::ParseInput($text, [ref]$tokens, [ref]$errors)
+              foreach ($e in $errors) { $bad++; Write-Host "::error file=$($f.Name)::$($e.Message) at line $($e.Extent.StartLineNumber)" }
+          }
+          if ($bad) { throw "$bad parse error(s)" }
+          Write-Host "parsed"
+
   # ctest on Windows, macOS, Linux (tests.yml). Runs beside the builds; the
   # release job does not publish unless it passed.
   tests:
     name: Tests
+    needs: preflight
     uses: ./.github/workflows/tests.yml
 
   build-windows:
     name: Windows x64 Installer
+    needs: preflight
     runs-on: windows-2022
+    timeout-minutes: 240 # (above the sum of its steps' own limits; the default is six hours)
 
     steps:
       - name: Checkout
@@ -47,6 +103,26 @@ jobs:
           fetch-depth: 1
 
       # ── OpenSSL dev libs ──────────────────────────────────────────────────
+      # vcpkg builds OpenSSL from source (5–9 minutes of every run): what it
+      # built is kept, by vcpkg's own version — its archives are named by
+      # everything that went into them, so a stale one is never used. GitHub
+      # keeps a cache for the branch that made it: this saves the minutes on
+      # every later push to the same ci/… branch (where runs repeat), not on
+      # a branch's or a tag's first run.
+      - name: vcpkg's version (the key of what it built)
+        id: vcpkg
+        shell: bash
+        run: |
+          VCPKG_ROOT="${VCPKG_INSTALLATION_ROOT:-C:/vcpkg}"
+          echo "commit=$(git -C "$VCPKG_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)" >> "$GITHUB_OUTPUT"
+          mkdir -p "${RUNNER_TEMP}/vcpkg-archives"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$(cygpath -w "${RUNNER_TEMP}/vcpkg-archives")" >> "$GITHUB_ENV"
+      - name: What vcpkg built before
+        if: steps.vcpkg.outputs.commit != 'unknown'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-archives
+          key: vcpkg-openssl-x64-windows-${{ steps.vcpkg.outputs.commit }}
       - name: Install OpenSSL
         shell: bash
         run: |
@@ -107,11 +183,8 @@ jobs:
           echo "Binary: $BINARY ($(du -sh "$BINARY" | cut -f1))"
 
       # ── Deploy Qt DLLs ────────────────────────────────────────────────────
-      # Mirrors the matrix build in build-cpp.yml — both must stage the SAME
-      # set of DLLs, plugins, and resources or the installer ships a broken
-      # app. Any addition here should also go into build-cpp.yml (and vice
-      # versa). Philosophy: ship everything windeployqt might miss, even if
-      # it's redundant — a 10MB larger installer is better than a crashing app.
+      # Ship everything windeployqt might miss, even if it's redundant — a
+      # 10MB larger installer is better than a crashing app.
       - name: Deploy Qt DLLs (windeployqt)
         shell: bash
         working-directory: app
@@ -291,6 +364,20 @@ jobs:
           "top level: " + ((Get-ChildItem -Force $stage | Select-Object -Expand Name) -join " ")
           "installer's own: " + ((Get-ChildItem -Force $dir | Where-Object { -not (Test-Path (Join-Path $stage $_.Name)) } | Select-Object -Expand Name) -join " ")
           Get-Item $zip | Select-Object Name, Length
+
+      # ── Kept, whatever the checks below say ───────────────────────────────
+      # A run that fails in one of them still leaves its installer to look at
+      # — under a name that says it passed nothing yet. What the release
+      # publishes is uploaded at the end of this job, after all of them.
+      - name: Upload the installer as built (not yet checked)
+        uses: actions/upload-artifact@v4
+        with:
+          name: finterm-Windows-x64-installer-unverified
+          path: |
+            app/build/finterm-*-windows-x64-setup.exe
+            app/build/finterm-*-windows-x64-update.zip
+          if-no-files-found: error
+          retention-days: 7
 
       # The TV tile's player: a public HLS stream through Qt's player,
       # directly and through the live relay (VideoTest.h), with Qt's media
@@ -847,7 +934,9 @@ jobs:
 # ═════════════════════════════════════════════════════════════════════════════
   build-linux:
     name: Linux x64 Installer
+    needs: preflight
     runs-on: ubuntu-22.04
+    timeout-minutes: 150
 
     steps:
       - name: Checkout
@@ -1261,7 +1350,9 @@ jobs:
 # ═════════════════════════════════════════════════════════════════════════════
   build-macos:
     name: macOS Installer (universal)
+    needs: preflight
     runs-on: macos-15
+    timeout-minutes: 150
 
     steps:
       - name: Checkout

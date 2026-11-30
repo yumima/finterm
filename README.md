@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`baf5fd141`](https://github.com/yumima/finterm/commit/baf5fd141) Windows installer: the wizard is on screen from the start, says what it does, and uninstall is finterm's own work
 - [`c932be1f8`](https://github.com/yumima/finterm/commit/c932be1f8) Install, update, uninstall (Linux, macOS): uninstall closes every finterm and sweeps what was left; the macOS update can't nest or leave a partial app
 - [`e34a396eb`](https://github.com/yumima/finterm/commit/e34a396eb) News: the TL;DR is made on request, not by opening the screen
 - [`1ec122557`](https://github.com/yumima/finterm/commit/1ec122557) Quit during Python setup: finterm exits (the setup stops) instead of staying open, windowless, until the installs end
