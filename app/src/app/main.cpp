@@ -36,6 +36,7 @@
 #include "python/PythonSetupManager.h"
 #include "python/PythonWorker.h"
 #include "screens/setup/SetupScreen.h"
+#include "services/updater/UpdateService.h"
 #include "services/agents/AgentScheduler.h"
 #include "services/agents/AgentService.h"
 #include "services/data_health/DataHealth.h"
@@ -374,6 +375,9 @@ int main(int argc, char* argv[]) {
             return;
         LOG_INFO("App", "Quitting: asked by another finterm (--quit)");
         quit_asked = true;
+        // What asks is an installer or uninstaller, about to replace or remove
+        // this install: a staged update is not put in place under it.
+        finterm::services::UpdateService::hold_apply();
         QTimer::singleShot(0, qApp, []() {
             QApplication::closeAllWindows();
             QCoreApplication::quit();

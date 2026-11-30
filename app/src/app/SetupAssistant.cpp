@@ -443,6 +443,52 @@ int handle_command_line() {
         print_json(report(r, "install"));
         return r.ok ? 0 : 1;
     }
+    // Windows: what the uninstaller has finterm itself do before it removes
+    // the program (the maintenance tool's control script runs
+    // `finterm.exe --uninstall-support …`). Here rather than in that script
+    // so it is the installed version's: an in-place update carries the
+    // maintenance tool forward as it was, and an uninstall written into it
+    // stayed the version the wizard once installed. The same steps as
+    // --uninstall below, without the program itself:
+    //   every finterm closed (all profiles), the Python tools removed, the
+    //   data only with --remove-data.
+    // (Not run for an update's uninstall, or with another install on the
+    // machine: those keep all of it, and the script only closes its own.)
+    // --report FILE: one word per line for the script — "in-use",
+    // "runtime-stayed", "data-stayed"; empty when all of it was done.
+    if (args.contains(QStringLiteral("--uninstall-support"))) {
+        const QString root = AppPaths::root();
+        QStringList stayed, done;
+        close_running_finterms();
+        if (const QString user = data_user(); !user.isEmpty()) {
+            stayed << QStringLiteral("in-use");
+            done << user + QStringLiteral(" still uses finterm's data");
+        } else {
+            bool runtime_ok = true;
+            done << install::remove_runtime(root, &runtime_ok);
+            if (!runtime_ok)
+                stayed << QStringLiteral("runtime-stayed");
+            if (args.contains(QStringLiteral("--remove-data"))) {
+                // (Only once the Python tools have gone, as --uninstall.)
+                bool data_ok = false;
+                if (runtime_ok)
+                    done << remove_all_data(&data_ok);
+                if (!data_ok)
+                    stayed << QStringLiteral("data-stayed");
+            }
+        }
+        const qsizetype at = args.indexOf(QStringLiteral("--report"));
+        if (at >= 0 && at + 1 < args.size()) {
+            QFile report(args.at(at + 1));
+            if (report.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                report.write(stayed.join(QLatin1Char('\n')).toLatin1() + '\n');
+        }
+        print_json(QJsonObject{{QStringLiteral("action"), QStringLiteral("uninstall-support")},
+                               {QStringLiteral("ok"), stayed.isEmpty()},
+                               {QStringLiteral("stayed"), QJsonArray::fromStringList(stayed)},
+                               {QStringLiteral("done"), QJsonArray::fromStringList(done)}});
+        return stayed.isEmpty() ? 0 : 1;
+    }
     if (args.contains(QStringLiteral("--uninstall"))) {
         const bool remove_data = args.contains(QStringLiteral("--remove-data"));
         const bool remove_hearth = args.contains(QStringLiteral("--remove-hearth"));
