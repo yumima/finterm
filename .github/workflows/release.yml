@@ -1313,12 +1313,16 @@ jobs:
           # is asked to quit and waited for: not a reason to refuse.
           # (Unpacked in a folder of its own: two runs of one image share
           # theirs, and the first to end removes it. The program is looked
-          # for, not the image's runtime, which stays a moment to clean up.)
+          # for — whatever name the image starts it by — not the image's
+          # runtime, which stays a moment after it to clean up.)
           mkdir -p "${RUNNER_TEMP}/ci-open-tmp"
-          TMPDIR="${RUNNER_TEMP}/ci-open-tmp" fin "${APP}" --profile ci-open >/dev/null 2>&1 &
-          open_finterm() { pgrep -f -- 'finterm\.bin.*--profile ci-open' >/dev/null; }
+          TMPDIR="${RUNNER_TEMP}/ci-open-tmp" fin "${APP}" --profile ci-open > "${RUNNER_TEMP}/ci-open.txt" 2>&1 &
+          open_finterm() { pgrep -af -- '--profile ci-open' | grep -v -e 'appimage-extract-and-run' -e 'pgrep' | grep -q .; }
           for i in $(seq 1 60); do open_finterm && break; sleep 1; done
-          open_finterm || { echo "::error::the finterm to close did not start"; exit 1; }
+          open_finterm || {
+            echo "=== what runs ==="; pgrep -af -- 'ci-open' || true
+            echo "=== its output ==="; tail -n 40 "${RUNNER_TEMP}/ci-open.txt" || true
+            echo "::error::the finterm to close did not start"; exit 1; }
           sleep 10
           OUT="$(fin "${APP}" --uninstall)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true' >/dev/null
