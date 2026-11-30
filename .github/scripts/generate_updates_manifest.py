@@ -97,6 +97,13 @@ def main() -> int:
         "schema-version": 2,
         "updates": updates,
     }
+    # Never a manifest without a platform: it would be committed as the
+    # release's, and every finterm would read "no updates are published for
+    # this platform" (a tag like v4.3.0-rc1 over files named 4.3.0 matched
+    # nothing, and said so only in a comment — seen 2026-11-30).
+    if not updates:
+        print(f"error: no asset in {work} matches version {version}: no manifest written", file=sys.stderr)
+        return 1
     print(json.dumps(manifest, indent=2))
     return 0
 
