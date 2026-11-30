@@ -4,7 +4,7 @@ All code below is on `main` as of `24438f492`; this file was added on top of it.
 The earlier handoff (`HANDOFF-tv-stream.md`, on the Windows PC, not in the repo) is fully resolved.
 
 ## Open 1: Windows CI is not green — don't tag a release yet
-- **Where it runs:** the release workflow, on branch `ci/windows-uninstall`. It's at `97462bedf`; push `main` there to re-run, which doesn't publish.
+- **Where it runs (changed 2026-11-30):** the release workflow, started by hand — `gh workflow run release.yml --ref main` — or by a release tag; never by an ordinary push. `.github/ci/run-results.sh main` shows every check and the installers to download. (Until then: a push to a `ci/…` branch.)
 - **Reading failures without a sign-in:** CI failures now show up as **annotations**, which need no auth:
   `curl -s https://api.github.com/repos/yumima/finterm/check-runs/<job id>/annotations`
   (Job ids come from `/actions/runs/<run id>/jobs`.)

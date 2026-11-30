@@ -1,25 +1,20 @@
 name: Release — Build All Installers
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Triggered on:
-#   • git tag push  (v*)  → builds installers, creates GH Release, updates README
-#   • push to a ci/… branch → builds and checks all of it, publishes nothing
-#   • workflow_dispatch   → manual run (skips release + README update)
+# Runs only when asked for — never for an ordinary commit or push:
+#   • by hand: builds and checks all three systems, publishes nothing.
+#       gh workflow run release.yml --ref main        (or Actions › Run workflow)
+#       .github/ci/run-results.sh main                (every check, and the installers to download)
+#   • a release tag (v*): the same, then the GitHub release, README, updates.json.
 # ─────────────────────────────────────────────────────────────────────────────
 on:
   push:
     tags:
       - 'v*'
-    # A branch named ci/… builds all three installers and runs the Windows
-    # install + self-test WITHOUT publishing (the release jobs need a tag):
-    # the way to check a packaging change before tagging it.
-    branches:
-      - 'ci/**'
   workflow_dispatch:
 
-# A newer push to the same branch replaces the run under way (a ci/… branch is
-# pushed until it is green; each run is the better part of an hour). A tag's
-# run is never cancelled: it publishes.
+# A newer run for the same branch replaces the one under way (each is the
+# better part of an hour). A tag's run is never cancelled: it publishes.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -103,12 +98,12 @@ jobs:
           fetch-depth: 1
 
       # ── OpenSSL dev libs ──────────────────────────────────────────────────
-      # vcpkg builds OpenSSL from source (5–9 minutes of every run): what it
+      # vcpkg builds OpenSSL from source (8 minutes of a run, measured): what it
       # built is kept, by vcpkg's own version — its archives are named by
-      # everything that went into them, so a stale one is never used. GitHub
-      # keeps a cache for the branch that made it: this saves the minutes on
-      # every later push to the same ci/… branch (where runs repeat), not on
-      # a branch's or a tag's first run.
+      # everything that went into them, so a stale one is never used (seen: the
+      # step took 27 s with it). GitHub lets a run read the caches of its own
+      # branch and of main: runs started by hand on main keep it warm for
+      # every later run, a tag's included.
       - name: vcpkg's version (the key of what it built)
         id: vcpkg
         shell: bash
@@ -1337,13 +1332,11 @@ jobs:
           echo staged > "${H}/Applications/.finterm-9.9.9.AppImage"
           # A finterm still open — another profile, in its first-run setup —
           # is asked to quit and waited for: not a reason to refuse.
-          # It runs from a copy of the image unpacked for it, as the installed
-          # one (APPIMAGE names it): no unpack folder shared with the uninstall
-          # below (two unpack-and-run starts of one image share theirs, and the
-          # first to end removes it) — and the same TMPDIR as everything else:
-          # Qt keeps a single instance's lock and socket there, so a finterm
-          # started with another TMPDIR can't be reached by --quit (this
-          # check's own mistake, runs 46501582784 and 46508372032).
+          # It runs from a copy of the image unpacked for it, named as the
+          # installed one (APPIMAGE), started as an AppImage starts it
+          # ("AppRun") — and with the same TMPDIR as everything else: Qt keeps
+          # a single instance's lock and socket there, so a finterm started
+          # with another TMPDIR can't be reached by --quit.
           OPEN="${RUNNER_TEMP}/ci-open-app"; rm -rf "${OPEN}"; mkdir -p "${OPEN}"
           (cd "${OPEN}" && "${APP}" --appimage-extract >/dev/null)
           env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u QT_PLUGIN_PATH -u LD_LIBRARY_PATH -u QML2_IMPORT_PATH \
