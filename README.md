@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`a5af07c3f`](https://github.com/yumima/finterm/commit/a5af07c3f) Crash on close: the AI chat's filter never reads its dying scroll area
 - [`1469ca607`](https://github.com/yumima/finterm/commit/1469ca607) Review fixes: YouTube's embedded player kept, nothing pulled on top, one-line status
 - [`0cfd63607`](https://github.com/yumima/finterm/commit/0cfd63607) Review fixes: hook paths byte-exact, README endings kept, nothing unchecked
 - [`67b5ed2e5`](https://github.com/yumima/finterm/commit/67b5ed2e5) Windows N: video and sound without Media Foundation — Qt's FFmpeg plugin relinked

@@ -80,20 +80,24 @@ class AiChatBubble : public QWidget {
   private:
     // ── UI panels ────────────────────────────────────────────────────────────
     QWidget* bubble_btn_ = nullptr;
-    QWidget* chat_panel_ = nullptr;
-    QWidget* panel_host_ = nullptr;
+    // The panel is a child of panel_host_, not of this bubble: on close the
+    // host destroys it (and every panel widget below) while the bubble lives
+    // on. Both are QPointers, so "is the panel there?" is a real question;
+    // every way in after construction — service signals, timers, streaming
+    // replies, MainWindow's reposition() — is tied to the panel or checks it.
+    QPointer<QWidget> chat_panel_;
+    QPointer<QWidget> panel_host_;
     QWidget* resize_grip_ = nullptr; ///< top-left corner of the panel
     QLabel* unread_badge_ = nullptr;
 
     // Panel internals
     QStackedWidget* stack_ = nullptr; ///< 0 = conversation, 1 = live voice
-    // QPointer: the panel lives under panel_host_, not under this bubble, so
-    // it (and this scroll area) can be destroyed while the bubble lives on.
     QPointer<QScrollArea> scroll_area_;
-    /// scroll_area_'s viewport, for eventFilter() to recognise by address
-    /// only: dereferencing a scroll area that is being destroyed is what
-    /// crashed finterm on close (2026-11-29, Qt6Widgets.dll+0xf0084).
-    QWidget* scroll_viewport_ = nullptr;
+    /// scroll_area_'s viewport. eventFilter() recognises it by address and
+    /// rewrap_messages() reads its width from it, never through scroll_area_:
+    /// calling into a scroll area that is being destroyed is what crashed
+    /// finterm on close (2026-11-29, Qt6Widgets.dll+0xf0084).
+    QPointer<QWidget> scroll_viewport_;
     QWidget* msg_container_ = nullptr;
     QWidget* column_ = nullptr; ///< the centred conversation column
     QVBoxLayout* msg_layout_ = nullptr;

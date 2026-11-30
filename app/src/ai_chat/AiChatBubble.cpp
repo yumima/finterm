@@ -206,19 +206,27 @@ AiChatBubble::AiChatBubble(QWidget* panel_host, QWidget* parent) : QWidget(paren
     build_chat_panel();
     chat_panel_->hide();
 
+    // Every service signal below drives panel widgets, so each is tied to the
+    // panel (the connection's context): when panel_host_ destroys the panel
+    // on close, Qt drops the connection instead of calling into freed widgets.
+    QWidget* const panel = chat_panel_;
+
     // ── Speech in ────────────────────────────────────────────────────────────
     auto& stt = services::SpeechService::instance();
-    connect(&stt, &services::SpeechService::transcription_ready, this, &AiChatBubble::on_transcription);
-    connect(&stt, &services::SpeechService::listening_changed, this, &AiChatBubble::on_stt_listening_changed);
-    connect(&stt, &services::SpeechService::error_occurred, this, &AiChatBubble::on_stt_error);
+    connect(&stt, &services::SpeechService::transcription_ready, panel,
+            [this](const QString& text) { on_transcription(text); });
+    connect(&stt, &services::SpeechService::listening_changed, panel,
+            [this](bool active) { on_stt_listening_changed(active); });
+    connect(&stt, &services::SpeechService::error_occurred, panel,
+            [this](const QString& message) { on_stt_error(message); });
 
     // ── Speech out: the engine's voice, the reading this panel started ───────
     auto& tts = services::TtsService::instance();
-    connect(&tts, &services::TtsService::session_state, this, [this](int session, bool speaking) {
+    connect(&tts, &services::TtsService::session_state, panel, [this](int session, bool speaking) {
         if (session == tts_session_ && !speaking && is_speaking_)
             speech_finished();
     });
-    connect(&tts, &services::TtsService::session_error, this, [this](int session, const QString& msg) {
+    connect(&tts, &services::TtsService::session_error, panel, [this](int session, const QString& msg) {
         if (session != tts_session_)
             return;
         voice_error_ = QStringLiteral("Voice: ") + msg; // shown by update_status on either page
@@ -250,7 +258,7 @@ AiChatBubble::AiChatBubble(QWidget* panel_host, QWidget* parent) : QWidget(paren
         update_expand_button();
     }
 
-    connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this,
+    connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, panel,
             [this](const ui::ThemeTokens&) { refresh_theme(); });
 }
 
@@ -341,9 +349,10 @@ void AiChatBubble::set_expanded(bool on) {
 void AiChatBubble::rewrap_messages() {
     // The column is capped at a reading width; replies fill it, user bubbles
     // take at most kUserShare of it. AutoText re-measures its own height.
-    if (!column_ || !scroll_area_)
+    // column_ and the viewport are panel widgets: only while the panel is.
+    if (!chat_panel_ || !column_ || !scroll_viewport_)
         return;
-    const int avail = scroll_area_->viewport()->width() - 28;
+    const int avail = scroll_viewport_->width() - 28;
     column_->setMaximumWidth(std::max(200, std::min(avail, kReadingWidth)));
     const int cap = int(std::min(avail, kReadingWidth) * kUserShare);
     std::erase_if(user_bubbles_, [](const QPointer<QWidget>& w) { return w.isNull(); });
@@ -788,7 +797,8 @@ void AiChatBubble::on_send() {
             QMetaObject::invokeMethod(
                 qApp,
                 [self, chunk, done, first_chunk]() {
-                    if (!self)
+                    // The reply is written into the panel: none once it is gone.
+                    if (!self || !self->chat_panel_)
                         return;
                     if (*first_chunk && !chunk.isEmpty()) {
                         *first_chunk = false;
@@ -802,7 +812,7 @@ void AiChatBubble::on_send() {
         // Per-call callback, not the global finished_streaming broadcast (it
         // fans out to every consumer). Already on the UI thread.
         [self](ai_chat::LlmResponse resp) {
-            if (self)
+            if (self && self->chat_panel_)
                 self->on_streaming_done(resp);
         });
 }
@@ -970,7 +980,9 @@ void AiChatBubble::finish_assistant_message(QWidget* row, const QString& markdow
 }
 
 void AiChatBubble::scroll_to_bottom() {
-    QTimer::singleShot(30, this, [this]() {
+    if (!chat_panel_)
+        return;
+    QTimer::singleShot(30, chat_panel_, [this]() {
         if (scroll_area_ && scroll_area_->verticalScrollBar())
             scroll_area_->verticalScrollBar()->setValue(scroll_area_->verticalScrollBar()->maximum());
     });
@@ -1069,7 +1081,7 @@ void AiChatBubble::enter_live() {
     live_reply_lbl_->setText(QStringLiteral("Say something — I'm listening."));
     stack_->setCurrentIndex(1);
     ensure_session();
-    QTimer::singleShot(200, this, &AiChatBubble::resume_live_listening);
+    QTimer::singleShot(200, chat_panel_, [this]() { resume_live_listening(); });
     update_status();
 }
 
@@ -1102,7 +1114,7 @@ void AiChatBubble::speak_text(const QString& text) {
 #ifdef HAS_QT_TTS
     if (!tts_engine_) {
         tts_engine_ = new QTextToSpeech(this);
-        connect(tts_engine_, &QTextToSpeech::stateChanged, this, [this](QTextToSpeech::State state) {
+        connect(tts_engine_, &QTextToSpeech::stateChanged, chat_panel_, [this](QTextToSpeech::State state) {
             if ((state == QTextToSpeech::Ready || state == QTextToSpeech::Error) && is_speaking_)
                 speech_finished();
         });
@@ -1133,11 +1145,13 @@ void AiChatBubble::speech_finished() {
     tts_session_ = -1;
     update_status();
     if (live_ && !live_muted_ && !streaming_)
-        QTimer::singleShot(300, this, &AiChatBubble::resume_live_listening);
+        QTimer::singleShot(300, chat_panel_, [this]() { resume_live_listening(); });
 }
 
 // ── Status ────────────────────────────────────────────────────────────────────
 void AiChatBubble::update_status() {
+    if (!chat_panel_) // every label and the orb are the panel's
+        return;
     using S = ai_chat::VoiceOrb::State;
     QString text;
     S orb = S::Idle;
@@ -1177,7 +1191,7 @@ bool AiChatBubble::eventFilter(QObject* obj, QEvent* e) {
     // this bubble still filters the viewport: the viewport's teardown events
     // land here, and calling scroll_area_->viewport() then read the dying
     // scroll area — an access violation on exit (2026-11-29, also in 4.2.4).
-    if (obj == scroll_viewport_ && scroll_area_ && e->type() == QEvent::Resize) {
+    if (obj == scroll_viewport_.data() && e->type() == QEvent::Resize) {
         rewrap_messages();
         return false;
     }
@@ -1213,7 +1227,7 @@ bool AiChatBubble::eventFilter(QObject* obj, QEvent* e) {
             return true;
         }
     }
-    if (obj == panel_host_ && e->type() == QEvent::Resize) {
+    if (obj == panel_host_.data() && e->type() == QEvent::Resize) {
         reposition();
         return false;
     }
