@@ -67,6 +67,15 @@ function Controller()
         installer.setDefaultPageVisible(QInstaller.ComponentSelection, false);
         installer.setDefaultPageVisible(QInstaller.LicenseCheck, false);
         installer.setDefaultPageVisible(QInstaller.StartMenuSelection, false);
+        // That page is what makes @StartMenuDir@ a full path (the user's Start
+        // menu + the folder name) as it is left. Hidden, it stayed the bare
+        // name: the shortcut went to "finterm/finterm.lnk", relative to
+        // wherever the installer ran — "Error during installation process" in
+        // the wizard (2026-11-29), or a link outside the Start menu. As the
+        // command line has it: the per-user Start menu's Programs folder.
+        var startMenu = String(installer.value("StartMenuDir") || "finterm");
+        if (!/[\\/]/.test(startMenu))
+            installer.setValue("StartMenuDir", installer.value("UserStartMenuProgramsPath") + "/" + startMenu);
         // The ready page stays: entering it, IFW works out what to install
         // and checks the free space. It goes on by itself; with too little
         // space IFW says so there and its button stays off.
@@ -930,10 +939,16 @@ function removeDirIfEmptyWindows(pathFwd)
 function cmdOn(verb, winPath)
 {
     // (/v:off: a "!" in a path is never expanded, whatever the registry says.)
-    var r = String(winPath).indexOf("@") < 0
-        ? run(winTool("cmd.exe"), ["/d", "/v:off", "/c", verb + " \"" + winPath + "\" 2>nul & exit /b 0"])
-        : powershell("$env:FINTERM_P = " + psQuote(winPath) + "; & " + psQuote(winTool("cmd.exe")) + " /d /v:off /c " +
-                     verb + " '\"%FINTERM_P%\"' 2>$null; exit 0");
+    //
+    // Every path goes that way. Given to cmd directly — one argument holding
+    // `verb "path" 2>nul & exit /b 0` — it never worked: IFW's QProcess
+    // quotes an argument with a quote in it and escapes the inner quotes as
+    // \", which cmd does not read ("The filename, directory name, or volume
+    // label syntax is incorrect", hidden by 2>nul and exit /b 0). Every
+    // uninstall removed nothing — the Python tools, and the data on Yes —
+    // and said "none could be removed in full" (measured 2026-11-29).
+    var r = powershell("$env:FINTERM_P = " + psQuote(winPath) + "; & " + psQuote(winTool("cmd.exe")) + " /d /v:off /c " +
+                       verb + " '\"%FINTERM_P%\"' 2>$null; exit 0");
     if (r !== null) // (run() said it when it didn't start; the exit is always 0)
         console.log("[finterm] ran cmd " + verb + " " + winPath);
     return r;
