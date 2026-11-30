@@ -22,6 +22,7 @@ const componentSource = fs.readFileSync(process.argv[2], "utf8");
 const controlSource = fs.readFileSync(process.argv[3], "utf8");
 let failures = 0;
 const withAt = []; // commands given to installer.execute holding "@" (IFW substitutes @...@)
+const psScripts = new Set(); // every PowerShell -Command script the scripts run
 function check(name, ok) { console.log((ok ? "ok   - " : "FAIL - ") + name); if (!ok) ++failures; }
 
 const PF = "C:/Program Files/finterm", PU = "C:/Users/u/AppData/Local/Programs/finterm";
@@ -70,6 +71,8 @@ function stubs(o) {
             execute: (p, a) => {
                 const line = p + " " + (a || []).join(" ");
                 seen.commands.push(line);
+                const ci = (a || []).findIndex(x => /^-(Command|c)$/i.test(String(x)));
+                if (/powershell(\.exe)?$/i.test(p) && ci >= 0 && ci + 1 < a.length) psScripts.add(String(a[ci + 1]));
                 if ((a || []).some(x => String(x).includes("@"))) withAt.push(line.slice(0, 120));
                 const rd = /rmdir \/s \/q "([^"]+)"/.exec(line);
                 if (rd && !(o.held || []).some(h => norm(rd[1]).endsWith("/" + h))) removedDirs.push(norm(rd[1]));
@@ -467,6 +470,30 @@ for (const name of ["winTool", "run", "toWin", "psQuote", "powershell", "registe
 // arrays were cut out of the Apps-list lookup that way).
 check("no command given to installer.execute holds an @", withAt.length === 0);
 if (withAt.length) console.log("  " + withAt.slice(0, 3).join("\n  "));
+
+// Every PowerShell script the installer runs parses in Windows PowerShell 5.1
+// — the powershell.exe it starts. A parse error fails the whole script, and the
+// stub above never runs them: a helper named From (a reserved word there)
+// stopped "close finterm before removing it" from ever running, so an uninstall
+// with finterm open left its folder (2026-11-29). Windows only: that parser.
+if (process.platform === "win32") {
+    const os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+    const list = path.join(os.tmpdir(), "finterm-installer-ps-" + process.pid + ".json");
+    fs.writeFileSync(list, JSON.stringify([...psScripts]), "utf8");
+    const parse =
+        "$e = 0; foreach ($s in (Get-Content -Raw -Encoding UTF8 $env:FINTERM_PS_LIST | ConvertFrom-Json)) { " +
+        "$t = $null; $errs = $null; " +
+        "[void][System.Management.Automation.Language.Parser]::ParseInput($s, [ref]$t, [ref]$errs); " +
+        "foreach ($x in $errs) { $e++; Write-Output ('  ' + $x.Message + ' | ' + $x.Extent.Text + ' | in: ' + " +
+        "$s.Substring(0, [Math]::Min(100, $s.Length))) } }; exit $e";
+    const sys = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    const r = spawnSync(sys, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", parse],
+                        { env: { ...process.env, FINTERM_PS_LIST: list }, encoding: "utf8" });
+    fs.unlinkSync(list);
+    check("every PowerShell script the installer runs (" + psScripts.size + ") parses in Windows PowerShell 5.1",
+          psScripts.size > 0 && r.status === 0);
+    if (r.status !== 0) console.log((r.stdout || "") + (r.stderr || "") + (r.error ? String(r.error) : ""));
+}
 
 console.log(failures + " failure(s)");
 process.exit(failures ? 1 : 0);

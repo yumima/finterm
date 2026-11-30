@@ -6,6 +6,7 @@
 #include "core/network/ProxySettings.h"
 #include "core/setup/Install.h"
 #include "core/util/ChildEnvironment.h"
+#include "core/util/PidRunning.h"
 #include "storage/secure/SecureStorage.h"
 
 #include <QCoreApplication>
@@ -78,18 +79,7 @@ bool move_tree(const QString& from, const QString& to) {
     return false;
 }
 
-bool pid_running(qint64 pid) {
-#ifdef Q_OS_WIN
-    HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, DWORD(pid));
-    if (!h)
-        return false;
-    const bool running = WaitForSingleObject(h, 0) == WAIT_TIMEOUT;
-    CloseHandle(h);
-    return running;
-#else
-    return ::kill(pid_t(pid), 0) == 0;
-#endif
-}
+using util::pid_running;
 
 } // namespace
 
