@@ -1311,13 +1311,19 @@ jobs:
           echo staged > "${H}/Applications/.finterm-9.9.9.AppImage"
           # A finterm still open — another profile, in its first-run setup —
           # is asked to quit and waited for: not a reason to refuse.
-          # (Unpacked in a folder of its own: two runs of one image share
-          # theirs, and the first to end removes it. The program is looked
-          # for — whatever name the image starts it by — not the image's
-          # runtime, which stays a moment after it to clean up.)
-          mkdir -p "${RUNNER_TEMP}/ci-open-tmp"
-          TMPDIR="${RUNNER_TEMP}/ci-open-tmp" fin "${APP}" --profile ci-open > "${RUNNER_TEMP}/ci-open.txt" 2>&1 &
-          open_finterm() { pgrep -af -- '--profile ci-open' | grep -v -e 'appimage-extract-and-run' -e 'pgrep' | grep -q .; }
+          # It runs from a copy of the image unpacked for it, as the installed
+          # one (APPIMAGE names it): no unpack folder shared with the uninstall
+          # below (two unpack-and-run starts of one image share theirs, and the
+          # first to end removes it) — and the same TMPDIR as everything else:
+          # Qt keeps a single instance's lock and socket there, so a finterm
+          # started with another TMPDIR can't be reached by --quit (this
+          # check's own mistake, runs 46501582784 and 46508372032).
+          OPEN="${RUNNER_TEMP}/ci-open-app"; rm -rf "${OPEN}"; mkdir -p "${OPEN}"
+          (cd "${OPEN}" && "${APP}" --appimage-extract >/dev/null)
+          env -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="${H}" QT_QPA_PLATFORM=offscreen \
+              APPIMAGE="${APP}" APPDIR="${OPEN}/squashfs-root" \
+              "${OPEN}/squashfs-root/AppRun" --profile ci-open > "${RUNNER_TEMP}/ci-open.txt" 2>&1 &
+          open_finterm() { pgrep -f -- 'squashfs-root/AppRun --profile ci-open' >/dev/null; }
           for i in $(seq 1 60); do open_finterm && break; sleep 1; done
           open_finterm || {
             echo "=== what runs ==="; pgrep -af -- 'ci-open' || true
