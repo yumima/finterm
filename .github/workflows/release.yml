@@ -724,6 +724,72 @@ jobs:
               if (Test-Path $pu) { throw "${way}: the per-user install was not removed" }
           }
 
+      # ── Uninstall, as Settings › Apps does it, with finterm open ──────────
+      # The default per-user install, removed by the command its Apps-list
+      # entry gives Windows (the UninstallString Settings › Apps runs), while
+      # finterm is still open — as a user who uninstalls without closing it.
+      # Everything the install added must go: its folder, its Apps-list entry,
+      # its Start-menu and desktop shortcuts. finterm must have been asked to
+      # close and have closed (not killed, not crashed). The user's data stays:
+      # the data question's default is No.
+      - name: Uninstall from the Apps list, finterm open
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          . ./.github/ci/ifw-setup.ps1
+          $new = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
+          $pu = Join-Path $env:LOCALAPPDATA "Programs\finterm"
+          $norm = { param($p) ([string]$p).Trim('"').Replace('/', '\').TrimEnd('\') }
+          function AppsEntry {
+              Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue |
+                  Get-ItemProperty | Where-Object { $_.DisplayName -eq "finterm" -and (& $norm $_.InstallLocation) -ieq (& $norm $pu) }
+          }
+          $shortcuts = @((Join-Path ([Environment]::GetFolderPath("Desktop")) "finterm.lnk"),
+                         (Join-Path ([Environment]::GetFolderPath("Programs")) "finterm\finterm.lnk"))
+
+          if (Test-Path (Join-Path $pu "finterm.exe")) { throw "a finterm is already in $pu (an earlier step left it)" }
+          Setup $new "the default per-user install"
+          $exe = Join-Path $pu "finterm.exe"
+          if (-not (Test-Path $exe)) { throw "nothing installed in $pu" }
+          $entry = @(AppsEntry)
+          if ($entry.Count -ne 1) { throw "expected one Apps-list entry for $pu, found $($entry.Count)" }
+          foreach ($s in $shortcuts) { if (-not (Test-Path $s)) { throw "the install made no shortcut $s" } }
+
+          # Data the uninstall must keep.
+          $data = Join-Path $env:LOCALAPPDATA "finterm"
+          $marker = Join-Path $data "ci-uninstall-keeps-this.txt"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content -Path $marker -Value "the uninstall keeps the user's data"
+
+          $app = Start-Process -FilePath $exe -PassThru -ArgumentList @("--profile", "ci-uninstall")
+          $null = $app.Handle # else ExitCode is empty after a timed WaitForExit
+          Start-Sleep -Seconds 20
+          if ($app.HasExited) { throw "finterm exited before the uninstall ($($app.ExitCode))" }
+
+          $tool = & $norm $entry[0].UninstallString
+          Write-Host "UninstallString: $tool"
+          $out = Join-Path $env:RUNNER_TEMP "uninstall-out.txt"; $err = Join-Path $env:RUNNER_TEMP "uninstall-err.txt"
+          $t = Start-Process -FilePath $tool -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err `
+              -ArgumentList @("--verbose", "purge", "--default-answer", "--confirm-command")
+          Show-SetupOutput "the uninstall" $t.ExitCode $out $err
+          if ($t.ExitCode -ne 0) { throw "the uninstall failed ($($t.ExitCode))" }
+
+          # finterm: asked to close by the uninstall, and closed cleanly.
+          if (-not $app.WaitForExit(30000)) { $app.Kill($true); throw "finterm was still open after the uninstall" }
+          if ($app.ExitCode -eq -1073741819) { throw "finterm crashed (access violation) as the uninstall closed it" }
+          Write-Host "finterm closed with exit code $($app.ExitCode)"
+
+          for ($i = 0; (Test-Path $pu) -and $i -lt 60; $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $pu) {
+              Get-ChildItem -Recurse $pu | Select-Object -First 20 | ForEach-Object { Write-Host "left: $($_.FullName)" }
+              throw "the uninstall left $pu"
+          }
+          if (@(AppsEntry).Count -ne 0) { throw "the uninstall left finterm in the Apps list" }
+          foreach ($s in $shortcuts) { if (Test-Path $s) { throw "the uninstall left the shortcut $s" } }
+          if (-not (Test-Path $marker)) { throw "the uninstall removed the user's data (the default answer keeps it)" }
+          Write-Host "uninstall from the Apps list with finterm open: OK"
+
       # ── Upload ────────────────────────────────────────────────────────────
       # Narrow the glob to the installer output — the broader `*.exe` pattern
       # would also catch the main finterm.exe binary, which we don't
