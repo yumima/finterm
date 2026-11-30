@@ -672,8 +672,8 @@ function onUninstallationStarted()
 
 // A finterm still open would keep its own folder (Windows can't delete a
 // running program) and the Python tools it runs. It is asked to quit as a
-// whole (`finterm --quit`: every window saves, as the updater quits it),
-// then — one of another profile, or older than --quit — each window to close
+// whole (`finterm --quit`: every window saves, as the updater quits it), in
+// every profile, then — one older than --quit — each window to close
 // as its close button does, every half second; the removal waits for it (45 s: a finterm still starting hears
 // nothing until its startup is done — about 10 s on a warm machine, measured 2026-11-29, longer on a first run;
 // --quit keeps asking until it is taken and then exits), then for its Python helpers (10 s,
@@ -690,10 +690,23 @@ function closeFinterm(waitData)
                "$_.Path.ToLowerInvariant().StartsWith($r) } }; " +
                "$dir = " + psQuote(dir + "\\") + ".ToLowerInvariant(); " +
                "$data = " + psQuote(toWin(dataRoot()) + "\\") + ".ToLowerInvariant(); ";
+    // --quit reaches one profile's finterm: each profile is its own single
+    // instance (its own IPC key), and a bare --quit is the default profile's.
+    // So it goes to every profile profiles.json lists. A finterm of another
+    // profile was left to the close-button fallback alone, which closed
+    // nothing on a GitHub runner: 45 s, then "something runs from" the data,
+    // "finterm was still open after the uninstall" (2026-11-30). Names are
+    // letters, digits, - and _ (ProfileManager::set_active): plain arguments.
+    var exe = psQuote(dir + "\\finterm.exe");
     var command = from +
         "if (-not (RunningFrom $dir)) { exit 0 }; " + busyWindow("Closing finterm before removing it…") +
-        "Start-Process -FilePath " + psQuote(dir + "\\finterm.exe") + " -ArgumentList '--quit' " +
+        "Start-Process -FilePath " + exe + " -ArgumentList '--quit' " +
         "-WindowStyle Hidden -ErrorAction SilentlyContinue; " +
+        "$pf = " + psQuote(toWin(dataRoot()) + "\\profiles.json") + "; " +
+        "if (Test-Path -LiteralPath $pf) { try { " +
+        "foreach ($p in (Get-Content -Raw -LiteralPath $pf | ConvertFrom-Json).profiles) { " +
+        "if ($p -match '^[\\w-]+$') { Start-Process -FilePath " + exe + " -ArgumentList ('--profile', $p, '--quit') " +
+        "-WindowStyle Hidden -ErrorAction SilentlyContinue } } } catch { } }; " +
         // 45 s by the clock: each turn also scans the processes (0.3-1 s).
         "$end = (Get-Date).AddSeconds(45); " +
         "for ($i = 0; (Get-Date) -lt $end -and (RunningFrom $dir); $i++) { " +

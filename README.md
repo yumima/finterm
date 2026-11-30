@@ -2,61 +2,10 @@
 
 A financial terminal for markets, stocks and the economy, with quant experiments, strategy building and backtesting. Connects to local or external AI engines for chat, agents and MCP tools. Free to use, 100% local, no signup. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
 
-## Today's commits (2026-11-29)
+## Today's commits (2026-11-30)
 
 Latest first.
 
-- [`098a1e355`](https://github.com/yumima/finterm/commit/098a1e355) Review fixes: the Start-menu path only when known, a close wait by the clock, one --quit
-- [`baeb0c3cb`](https://github.com/yumima/finterm/commit/baeb0c3cb) Windows installer: the Start-menu shortcut where Windows looks; uninstall removes what it says
-- [`c39fc0e85`](https://github.com/yumima/finterm/commit/c39fc0e85) Windows uninstall: in the control script, which the maintenance tool loads — finterm closed, data asked
-- [`01be01901`](https://github.com/yumima/finterm/commit/01be01901) Weekly brief progress: a step's state is never dropped on Windows; its test waits for what it checks
-- [`03a853421`](https://github.com/yumima/finterm/commit/03a853421) Uninstall closes a running finterm again: no reserved word, a --quit that lands
-- [`65c606311`](https://github.com/yumima/finterm/commit/65c606311) Windows CI: a copy that is not removed says why — what ran, what's left
-- [`8a0fbe5fe`](https://github.com/yumima/finterm/commit/8a0fbe5fe) Windows CI: uninstall as Settings › Apps does, finterm open — all of it checked
-- [`c1285a3c9`](https://github.com/yumima/finterm/commit/c1285a3c9) Review fixes: nothing reaches the chat panel once its host has destroyed it
-- [`a5af07c3f`](https://github.com/yumima/finterm/commit/a5af07c3f) Crash on close: the AI chat's filter never reads its dying scroll area
-- [`1469ca607`](https://github.com/yumima/finterm/commit/1469ca607) Review fixes: YouTube's embedded player kept, nothing pulled on top, one-line status
-- [`0cfd63607`](https://github.com/yumima/finterm/commit/0cfd63607) Review fixes: hook paths byte-exact, README endings kept, nothing unchecked
-- [`67b5ed2e5`](https://github.com/yumima/finterm/commit/67b5ed2e5) Windows N: video and sound without Media Foundation — Qt's FFmpeg plugin relinked
-- [`091e0b3b3`](https://github.com/yumima/finterm/commit/091e0b3b3) Hooks on Windows: UTF-8 throughout — README never emptied, the guard runs
-- [`8bdb8e6b3`](https://github.com/yumima/finterm/commit/8bdb8e6b3) Review fixes: --quit while starting, data kept safe, video test bounded
-- [`2db528262`](https://github.com/yumima/finterm/commit/2db528262) Video self-test on the installed Windows app; the relay resolves relative names; uninstall quits finterm whole
-- [`f6639d533`](https://github.com/yumima/finterm/commit/f6639d533) Windows uninstall: finterm closed first, so its folder goes in full
-- [`3ae7822fa`](https://github.com/yumima/finterm/commit/3ae7822fa) XWayland scale: a factor from the checked Xft.dpi — follows monitor changes
-- [`5df9a4690`](https://github.com/yumima/finterm/commit/5df9a4690) XWayland scale: the DPI Qt uses, from a checked Xft.dpi — never smaller
-- [`1062f084a`](https://github.com/yumima/finterm/commit/1062f084a) XWayland scale: GNOME's text scaling out as a factor — nothing read from X
-- [`87d8b2453`](https://github.com/yumima/finterm/commit/87d8b2453) XWayland scale: only monitor scales GNOME offers; the no-xrdb path only without xrdb
-- [`affd8c4b8`](https://github.com/yumima/finterm/commit/affd8c4b8) XWayland scale review fixes: no xrdb, 133% monitors, the session as said
-- [`df3828bd4`](https://github.com/yumima/finterm/commit/df3828bd4) Linux AppImage on GNOME Wayland: the scale from the DPI Qt reads
-- [`66ceb07f9`](https://github.com/yumima/finterm/commit/66ceb07f9) Linux AppImage on GNOME Wayland: the size the desktop's other Qt apps have
-- [`eb3fbbb07`](https://github.com/yumima/finterm/commit/eb3fbbb07) Revert "Linux AppImage: on Wayland, natively — fonts the size of the desktop's own apps"
-- [`82008824f`](https://github.com/yumima/finterm/commit/82008824f) Linux AppImage: on Wayland, natively — fonts the size of the desktop's own apps
-- [`899b6746a`](https://github.com/yumima/finterm/commit/899b6746a) finterm 4.2.5
-- [`8e5f9d50a`](https://github.com/yumima/finterm/commit/8e5f9d50a) macOS uninstall: the Dock tile stays removed
-- [`171175bed`](https://github.com/yumima/finterm/commit/171175bed) Review nits: the removal question by how much went; hidden venv-* folders
-- [`89ccca4b3`](https://github.com/yumima/finterm/commit/89ccca4b3) Review fixes: one "@" is fine, the uninstall paths share one list, cmd /v:off
-- [`a14ad849c`](https://github.com/yumima/finterm/commit/a14ad849c) Review fixes: an "@" path reaches cmd quoted; no path IFW can cut is used
-- [`d75dfb6db`](https://github.com/yumima/finterm/commit/d75dfb6db) Review fixes: xgboost repairs itself; no junction or "@" path followed or cut
-- [`f5fdb9d8a`](https://github.com/yumima/finterm/commit/f5fdb9d8a) Windows: the Apps-list lookup runs at last (IFW cut its @(...) out)
-- [`22542b2b0`](https://github.com/yumima/finterm/commit/22542b2b0) Review fixes: a failed xgboost swap isn't marked ready; junctions; both path spellings
-- [`653c2604e`](https://github.com/yumima/finterm/commit/653c2604e) Review fixes: xgboost swapped only after a good install; markers never through a link
-- [`bcc1acab3`](https://github.com/yumima/finterm/commit/bcc1acab3) CI, Intel Mac: run the installed app on Cocoa, as a user's Mac does
-- [`103f5e5f7`](https://github.com/yumima/finterm/commit/103f5e5f7) Whole-branch review fixes: no torch left broken, 10 GB said as asked, nothing half-removed
-- [`58706887b`](https://github.com/yumima/finterm/commit/58706887b) Uninstall and OpenMP review fixes: the right venv's library, nothing half-removed
-- [`62f29d454`](https://github.com/yumima/finterm/commit/62f29d454) Docs: every Mac, the short Windows wizard, Open Anyway first, fuse3, 8 GB, uninstall in the app
-- [`e7be77930`](https://github.com/yumima/finterm/commit/e7be77930) Uninstall: in the app on Linux and macOS; the Python tools always go, the data when asked
-- [`42a458212`](https://github.com/yumima/finterm/commit/42a458212) macOS: xgboost and lightgbm load without Homebrew; locks checked on Windows
-- [`b38711d2c`](https://github.com/yumima/finterm/commit/b38711d2c) Linux/macOS install review fixes: the splash painted, the Trash after the hand-over
-- [`0faa1e8a3`](https://github.com/yumima/finterm/commit/0faa1e8a3) Linux/macOS install: three buttons, "Starting finterm…", the download tidied, .AppImage
-- [`99258fc2c`](https://github.com/yumima/finterm/commit/99258fc2c) SelfTest: loop by reference (-Werror=range-loop-construct on CI)
-- [`ccaa2e25d`](https://github.com/yumima/finterm/commit/ccaa2e25d) Windows installer review fixes: IFW's checks kept, the licence everywhere
-- [`12ba4cdcf`](https://github.com/yumima/finterm/commit/12ba4cdcf) Python setup: the measured size and time
-- [`cc8a76ffe`](https://github.com/yumima/finterm/commit/cc8a76ffe) Windows installer: Welcome, Installing, Finished — and an update stays where it was
-- [`a4812569a`](https://github.com/yumima/finterm/commit/a4812569a) Python setup review fixes: no stale "no Python", old CUDA removed, exact versions
-- [`01e3f2cfa`](https://github.com/yumima/finterm/commit/01e3f2cfa) macOS CI: read a universal binary's dependencies right; the gate's own check
-- [`69ca97990`](https://github.com/yumima/finterm/commit/69ca97990) Python setup: the packages each release was tested with, and less of them
-- [`86ba3c5ba`](https://github.com/yumima/finterm/commit/86ba3c5ba) macOS: one universal app for every Mac (Apple Silicon and Intel)
-- [`77b03ea8e`](https://github.com/yumima/finterm/commit/77b03ea8e) brief: 2026-W48
 
 [See all commits →](https://github.com/yumima/finterm/commits/main)
 
