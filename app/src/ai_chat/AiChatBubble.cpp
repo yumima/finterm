@@ -417,7 +417,8 @@ void AiChatBubble::build_chat_panel() {
     scroll_area_->setWidgetResizable(true);
     scroll_area_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll_area_->setFrameShape(QFrame::NoFrame);
-    scroll_area_->viewport()->installEventFilter(this); // re-cap the column on resize
+    scroll_viewport_ = scroll_area_->viewport();
+    scroll_viewport_->installEventFilter(this); // re-cap the column on resize
 
     msg_container_ = new QWidget;
     auto* centre = new QHBoxLayout(msg_container_);
@@ -1172,7 +1173,11 @@ bool AiChatBubble::eventFilter(QObject* obj, QEvent* e) {
             return true;
         }
     }
-    if (scroll_area_ && obj == scroll_area_->viewport() && e->type() == QEvent::Resize) {
+    // By address only. On close, panel_host_ destroys the chat panel while
+    // this bubble still filters the viewport: the viewport's teardown events
+    // land here, and calling scroll_area_->viewport() then read the dying
+    // scroll area — an access violation on exit (2026-11-29, also in 4.2.4).
+    if (obj == scroll_viewport_ && scroll_area_ && e->type() == QEvent::Resize) {
         rewrap_messages();
         return false;
     }

@@ -87,7 +87,13 @@ class AiChatBubble : public QWidget {
 
     // Panel internals
     QStackedWidget* stack_ = nullptr; ///< 0 = conversation, 1 = live voice
-    QScrollArea* scroll_area_ = nullptr;
+    // QPointer: the panel lives under panel_host_, not under this bubble, so
+    // it (and this scroll area) can be destroyed while the bubble lives on.
+    QPointer<QScrollArea> scroll_area_;
+    /// scroll_area_'s viewport, for eventFilter() to recognise by address
+    /// only: dereferencing a scroll area that is being destroyed is what
+    /// crashed finterm on close (2026-11-29, Qt6Widgets.dll+0xf0084).
+    QWidget* scroll_viewport_ = nullptr;
     QWidget* msg_container_ = nullptr;
     QWidget* column_ = nullptr; ///< the centred conversation column
     QVBoxLayout* msg_layout_ = nullptr;
