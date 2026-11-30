@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`8a0fbe5fe`](https://github.com/yumima/finterm/commit/8a0fbe5fe) Windows CI: uninstall as Settings › Apps does, finterm open — all of it checked
 - [`c1285a3c9`](https://github.com/yumima/finterm/commit/c1285a3c9) Review fixes: nothing reaches the chat panel once its host has destroyed it
 - [`a5af07c3f`](https://github.com/yumima/finterm/commit/a5af07c3f) Crash on close: the AI chat's filter never reads its dying scroll area
 - [`1469ca607`](https://github.com/yumima/finterm/commit/1469ca607) Review fixes: YouTube's embedded player kept, nothing pulled on top, one-line status

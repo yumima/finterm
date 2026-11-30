@@ -666,11 +666,27 @@ jobs:
           Start-Sleep -Seconds 15
           if (-not (Test-Path (Join-Path $own "finterm.exe"))) { throw "the update did not go into $own" }
           if (Test-Path (Join-Path $pu "finterm.exe")) { throw "the update went into $pu, not $own" }
-          $t = Start-Process -FilePath (Join-Path $own "FintermMaintenanceTool.exe") -Wait -PassThru -ArgumentList @(
-              "purge", "--default-answer", "--confirm-command")
+          # What runs from the folder when the removal starts: the wizard's
+          # "Run finterm now" leaves finterm open there, which the uninstall
+          # must close first.
+          $ownLower = $own.ToLowerInvariant() + "\"
+          function FromOwn { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.ToLowerInvariant().StartsWith($ownLower) } }
+          FromOwn | ForEach-Object { Write-Host "running from it before the removal: $($_.ProcessName) $($_.Id) '$($_.MainWindowTitle)' started $($_.StartTime)" }
+          $out = Join-Path $env:RUNNER_TEMP "purge-out.txt"; $err = Join-Path $env:RUNNER_TEMP "purge-err.txt"
+          $t = Start-Process -FilePath (Join-Path $own "FintermMaintenanceTool.exe") -Wait -PassThru `
+              -RedirectStandardOutput $out -RedirectStandardError $err -ArgumentList @(
+              "--verbose", "purge", "--default-answer", "--confirm-command")
+          Show-SetupOutput "removing it" $t.ExitCode $out $err
           if ($t.ExitCode -ne 0) { throw "removing it failed ($($t.ExitCode))" }
           for ($i = 0; (Test-Path $own) -and $i -lt 60; $i++) { Start-Sleep -Seconds 1 }
-          if (Test-Path $own) { throw "the install in $own was not removed" }
+          if (Test-Path $own) {
+              FromOwn | ForEach-Object { Write-Host "still running from it: $($_.ProcessName) $($_.Id) '$($_.MainWindowTitle)'" }
+              Get-ChildItem -Recurse -Force $own | Select-Object -First 30 | ForEach-Object { Write-Host "left: $($_.FullName)" }
+              # finterm's own account of the quit it was asked for.
+              $log = Join-Path $env:LOCALAPPDATA "finterm\logs\finterm.log"
+              if (Test-Path $log) { Write-Host "=== finterm.log (last 60 lines) ==="; Get-Content $log -Tail 60 | Write-Host }
+              throw "the install in $own was not removed"
+          }
           Write-Host "update into its own folder: OK"
 
       # ── A Program Files copy ──────────────────────────────────────────────
