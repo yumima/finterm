@@ -337,7 +337,8 @@ int main(int argc, char* argv[]) {
     // --quit 2 s after start left finterm open, so the uninstaller waited out
     // its 15 s and removed the folder around it (CI: "the install ... was not
     // removed"). So: sent until it is taken, or the running finterm is gone.
-    // Exit 0 when taken (or nothing runs), 1 when it never was.
+    // Exit 0 when taken (and that finterm gone, or 15 s on) or nothing runs,
+    // 1 when it never was.
     if (QCoreApplication::arguments().contains(QStringLiteral("--quit"))) {
         if (!app.isSecondary())
             return 0;
@@ -345,8 +346,15 @@ int main(int argc, char* argv[]) {
         QElapsedTimer waited;
         waited.start();
         while (waited.elapsed() < 30000) {
-            if (app.sendMessage(QByteArray("--quit"), 1000))
+            if (app.sendMessage(QByteArray("--quit"), 1000)) {
+                // Taken. Back only when that finterm has gone (15 s at most):
+                // what asked — an uninstall — then removes what it ran on.
+                QElapsedTimer closing;
+                closing.start();
+                while (finterm::util::pid_running(primary) && closing.elapsed() < 15000)
+                    QThread::msleep(100);
                 return 0;
+            }
             if (!finterm::util::pid_running(primary))
                 return 0;
             QThread::msleep(250);

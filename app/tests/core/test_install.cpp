@@ -18,6 +18,10 @@
 
 using namespace finterm;
 
+#ifdef Q_OS_UNIX
+#    include <unistd.h>
+#endif
+
 class TestInstall : public QObject {
     Q_OBJECT
 
@@ -298,6 +302,64 @@ class TestInstall : public QObject {
         QVERIFY(!QFileInfo::exists(installed()));
         QVERIFY(!QFileInfo::exists(desktop()));
         QVERIFY(read(env_.home + "/.local/bin/finterm").contains("mine"));
+    }
+
+    // What an update or install cut short left beside the install goes with
+    // it; a file of the user's own in the same folder stays.
+    void uninstall_removes_what_an_interrupted_update_left() {
+        QVERIFY(install::install(env_, {false}).ok);
+        const QString dir = env_.home + "/Applications/";
+        const QStringList ours{".finterm-4.2.6-abc1234.AppImage", ".finterm-4.2.6.AppImage.4242.part",
+                               ".finterm-previous.AppImage.tmp", ".finterm.AppImage.part",
+                               "..finterm-launch.finterm-tmp.Ab12Cd"};
+        for (const QString& name : ours)
+            write_package(dir + name, "left");
+        write_package(dir + "other.AppImage", "theirs");
+        write_package(dir + ".hidden-of-theirs", "theirs");
+        const auto r = install::uninstall(env_);
+        QVERIFY2(r.ok, qPrintable(r.error));
+        for (const QString& name : ours)
+            QVERIFY2(!QFileInfo::exists(dir + name), qPrintable(name));
+        QVERIFY(QFileInfo::exists(dir + "other.AppImage"));
+        QVERIFY(QFileInfo::exists(dir + ".hidden-of-theirs"));
+    }
+
+    // A file that will not go does not stop the rest: the launcher is removed
+    // too, and what stayed is named.
+    void uninstall_goes_on_past_what_it_cannot_remove() {
+#ifdef Q_OS_UNIX
+        if (::geteuid() == 0)
+            QSKIP("root removes anything");
+#endif
+        QVERIFY(install::install(env_, {false}).ok);
+        const QString held = env_.home + "/Applications/.finterm-previous.AppImage";
+        QVERIFY(QDir().mkpath(held + "/sub")); // a folder with something in it, in a read-only folder
+        write_package(held + "/sub/f", "x");
+        QFile::setPermissions(held + "/sub", QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+        const auto r = install::uninstall(env_);
+        QFile::setPermissions(held + "/sub", QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        QVERIFY(!r.ok);
+        QVERIFY2(r.error.contains(".finterm-previous.AppImage"), qPrintable(r.error));
+        QVERIFY(!QFileInfo::exists(installed()));
+        QVERIFY(!QFileInfo::exists(desktop()));
+    }
+
+    // The program itself will not go: it keeps its launcher, and the report
+    // does not say it was removed.
+    void a_program_that_stays_keeps_its_launcher() {
+#ifdef Q_OS_UNIX
+        if (::geteuid() == 0)
+            QSKIP("root removes anything");
+#endif
+        QVERIFY(install::install(env_, {false}).ok);
+        const QString dir = env_.home + "/Applications";
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+        const auto r = install::uninstall(env_);
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        QVERIFY(!r.ok);
+        QVERIFY(QFileInfo::exists(installed()));
+        QVERIFY(QFileInfo::exists(desktop()));
+        QVERIFY2(r.done.filter("removed").isEmpty(), qPrintable(r.done.join("; ")));
     }
 
     void a_command_link_of_the_users_own_is_left_alone() {

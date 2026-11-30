@@ -54,8 +54,7 @@ struct State {
 State state(const Env& env);
 
 /// Whether the running package should offer to install itself: a package,
-/// not run from its install location, and not marked "don't ask" for this
-/// file.
+/// not run from its install location.
 bool should_offer(const Env& env, const State& st);
 
 struct Options {
@@ -72,7 +71,7 @@ struct Result {
     bool ok = false;
     QString installed; ///< the installed file / bundle
     QStringList done;  ///< one line per step, for the log and --install's report
-    QString error;     ///< why it stopped (nothing half-done is left behind)
+    QString error;     ///< why it stopped, or what could not be done
     QString warning;   ///< installed, but this is missing (the menu entry, the command)
 };
 
@@ -86,9 +85,11 @@ Result install(const Env& env, const Options& opt);
 /// created again when the user removed it. Quick no-op otherwise.
 void refresh_launcher(const Env& env);
 
-/// Remove the install, the previous version kept beside it, the launcher,
-/// icon, command and the favourite we added. The data is never touched: the
-/// user deletes its folder, or uses Start fresh first.
+/// Remove the install, the previous version kept beside it, what an install
+/// or update cut short left there, the launcher, icon, command and the
+/// favourite we added. A leftover that will not go does not stop the rest
+/// (`error` names what stayed); a program that will not go keeps its
+/// launcher. The data is not touched here (--uninstall --remove-data).
 Result uninstall(const Env& env);
 
 /// What setup downloaded into the data root and makes again when it is
@@ -100,7 +101,7 @@ QStringList runtime_folders();
 /// Removes runtime_folders() from `root` (any that are there; never what a
 /// link or junction points to), but those in `keep`; with `every_venv`, any
 /// other venv-* folder too. The same list as the uninstaller's
-/// (installscript.qs RUNTIME_FOLDERS). Lines for the report; `ok` false when
+/// (controlscript.qs RUNTIME_FOLDERS). Lines for the report; `ok` false when
 /// one could not be removed (the rest still go).
 QStringList remove_runtime(const QString& root, bool* ok, const QStringList& keep = {}, bool every_venv = false);
 

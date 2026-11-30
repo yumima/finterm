@@ -1214,9 +1214,24 @@ jobs:
           for d in venv-numpy1 venv-numpy2 python uv uv-cache models runtime updates market_data; do
             mkdir -p "${H}/.local/share/finterm/${d}" && touch "${H}/.local/share/finterm/${d}/x"
           done
+          # A staged update an earlier run left beside it goes too.
+          echo staged > "${H}/Applications/.finterm-9.9.9.AppImage"
+          # A finterm still open — another profile, in its first-run setup —
+          # is asked to quit and waited for: not a reason to refuse.
+          # (Unpacked in a folder of its own: two runs of one image share
+          # theirs, and the first to end removes it. The program is looked
+          # for, not the image's runtime, which stays a moment to clean up.)
+          mkdir -p "${RUNNER_TEMP}/ci-open-tmp"
+          TMPDIR="${RUNNER_TEMP}/ci-open-tmp" fin "${APP}" --profile ci-open >/dev/null 2>&1 &
+          open_finterm() { pgrep -f -- 'finterm\.bin.*--profile ci-open' >/dev/null; }
+          for i in $(seq 1 60); do open_finterm && break; sleep 1; done
+          open_finterm || { echo "::error::the finterm to close did not start"; exit 1; }
+          sleep 10
           OUT="$(fin "${APP}" --uninstall)"; echo "${OUT}"
           echo "${OUT}" | jq -e '.ok == true' >/dev/null
+          if open_finterm; then echo "::error::uninstall left a finterm open"; exit 1; fi
           [ ! -e "${APP}" ] && [ ! -e "${H}/Applications/.finterm-previous.AppImage" ] && [ ! -e "${DESK}" ]
+          [ ! -e "${H}/Applications/.finterm-9.9.9.AppImage" ] || { echo "::error::uninstall left a staged update"; exit 1; }
           [ ! -e "${H}/.local/bin/finterm" ] && [ ! -e "${LAUNCH}" ]
           grep -q mine "${H}/.local/share/finterm/user/ci-mark.txt"
           for d in venv-numpy1 venv-numpy2 python uv uv-cache models runtime updates; do
