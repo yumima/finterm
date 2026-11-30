@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`c1285a3c9`](https://github.com/yumima/finterm/commit/c1285a3c9) Review fixes: nothing reaches the chat panel once its host has destroyed it
 - [`a5af07c3f`](https://github.com/yumima/finterm/commit/a5af07c3f) Crash on close: the AI chat's filter never reads its dying scroll area
 - [`1469ca607`](https://github.com/yumima/finterm/commit/1469ca607) Review fixes: YouTube's embedded player kept, nothing pulled on top, one-line status
 - [`0cfd63607`](https://github.com/yumima/finterm/commit/0cfd63607) Review fixes: hook paths byte-exact, README endings kept, nothing unchecked
