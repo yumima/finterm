@@ -1,103 +1,134 @@
-# Install, update, uninstall and release: a design assessment
+# Install, update, uninstall and release: assessment and plan
 
-Status: assessment and proposal, 2026-11-30. Nothing here is built. Each statement is marked
-**[measured]** (seen happen), **[source]** (read in code, not seen happen) or **[judgement]**.
-Asked for by the owner after four days of installer fixes: is the design wrong, or the code?
+Status: approved in direction by the owner 2026-11-30 ("go"); reviewed again the same day for
+correct / clean / complete / consistent. Step 1 is under way; nothing in steps 2–4 is built.
+Every factual statement is marked **[measured]** (seen happen), **[source]** (read in code, not seen
+happen) or **[judgement]**. A step is done only when its "Done when" has been observed.
 
 ## Verdict
-
-The Linux and macOS design is sound. The Windows design and the test/release design are the
-cause of most of the trouble, and more fixes inside them will keep producing glitches.
 
 | Part | Verdict | Why |
 |---|---|---|
 | Linux / macOS install, uninstall | Sound | finterm installs itself, in C++, with unit tests. |
 | In-place update (all three) | Sound | One helper per system, atomic swap, rollback; tested end to end. |
-| Windows install / uninstall | **Wrong shape** | A second mechanism (Qt IFW + script + PowerShell) beside the one that works. |
-| Tests of the installers | **Wrong shape** | Inline in CI, not runnable locally, lean on the build machine, assert on logs. |
-| Release | Needs two changes | Rebuilds on the tag; artifacts wait for the checks. |
+| Windows install / uninstall | Wrong shape | A second mechanism (Qt IFW + script + PowerShell) beside the one that works. |
+| The checks of the installers | Wrong shape | Inline in CI, not runnable locally, lean on the build machine, read logs. |
+| Release | Two changes needed | Rebuilds on the tag; Linux/macOS artifacts waited for the checks. |
 
-## What the evidence says
+## Evidence
 
-1. **Two mechanisms, and the defects follow the second one.** [source: the Windows session's
-   handoff list and this week's commits] The installer-specific defects sit in the IFW path: uninstall
-   hooks that never ran, `rmdir` that never removed, a reserved word that stopped a script, the
-   relative Start-menu path, the wizard working before it was visible, refusals that did not close
-   it. The Linux/macOS path had review findings but no failure a user reported. (The quit hang was
-   in the app itself, on every system.)
-2. **The Windows script cannot be tested as written.** [source] It runs inside IFW's engine; our test
-   replaces IFW with stand-ins we wrote. Twice the stand-ins said what we believed, not what IFW does.
-3. **Windows has two of everything.** [source] Two ways to update (the wizard over a copy; the
-   in-app updater), and the updater carries the wizard's maintenance tool forward unchanged — so an
-   uninstall fix never reaches a user who updates in-app. Moving the uninstall into `finterm.exe`
-   (2026-11-30) fixes that one case; the structure remains.
+1. **The defects follow the second mechanism.** [source: the Windows handoff list, this week's
+   commits] The installer-specific defects sit in the IFW path: uninstall hooks that never ran,
+   `rmdir` that never removed, a reserved word that stopped a script, the relative Start-menu path,
+   the wizard working before it was visible, refusals that did not close it. (The quit hang was in
+   the app itself, on every system.)
+2. **The Windows script cannot be tested as written.** [source] Our test replaces IFW with stand-ins
+   we wrote; twice they said what we believed, not what IFW does.
+3. **Windows has two of everything.** [source] Two ways to update, and the in-app updater carries the
+   wizard's maintenance tool forward unchanged.
 4. **The checks are not hermetic.** [measured] The shipped AppImage has only the `xcb` display plugin;
-   CI's `--install`/`--uninstall` checks pass because the build machine's Qt supplies `offscreen`.
-   Every wizard run in CI passes `--verbose`, a path a user never takes.
-5. **The checks are code nobody can run.** [measured] About 1,900 lines of inline shell in the
-   workflow. Two checks I wrote on 2026-11-30 were wrong (a process name, a `TMPDIR`), found only by
-   hour-long runs. A third failure of the same check is not yet explained.
-6. **One long chain.** [measured] Each Windows check runs on what the previous one left. That is how
-   the quit hang was found (a purge had removed Python), by accident — and how one check's leftovers
-   can fail the next.
-7. **A person waits for everything.** [measured] Linux and macOS upload their installer only after
-   30+ minutes of checks; the tag builds everything again (31–40 min) after a branch already passed.
+   CI's command-line checks pass because the build machine's Qt supplies `offscreen`. Every wizard
+   run in CI passes `--verbose`, which a user never does.
+5. **The checks are code nobody can run.** [measured] ~1,900 lines of inline shell. Two checks written
+   2026-11-30 were wrong (a process name; a `TMPDIR`), each found by an hour-long run.
+6. **One long chain.** [measured] Each Windows check runs on what the one before left.
+7. **A person waited for everything.** [measured] Linux and macOS uploaded their installer after their
+   checks; the tag builds again after a branch passed (31–40 min).
+8. **A scratch home does not isolate a check.** [measured, 2026-11-30] "Is finterm already running"
+   is decided by program path + user + profile. A default-profile check run from the build folder
+   was a second instance of the owner's live finterm and sent it a quit request (not taken).
 
-## Proposed design
+## Open questions (not explained; nothing is built on a guess about them)
+
+- **CI, Linux: the uninstall's `--quit` does not reach the open finterm** (runs 46508372032,
+  46513601029; passes locally). Commit 415357858 makes the uninstall report each `--quit`'s answer
+  and uploads the AppImage before the check; the cause is to be read from that.
+- **One Windows install that installed nothing** (2026-11-30, the old wizard). Suspect, unproven:
+  security software stopping the hidden helper, which no longer exists.
+- **Two finterm instances from one AppImage without FUSE** share one unpack folder [source: the launch
+  script]; whether the first to exit removes it under the other is not tested.
+
+## Promises, and the check that proves each
+
+"Check" means automated, on the shipped file. **Gap** = no such check today.
+
+| Promise | Linux / macOS | Windows |
+|---|---|---|
+| A first install works and starts | CI step | CI step |
+| An update keeps the user's data | CI step | CI step |
+| An interrupted update leaves a working copy | the helper's own test (its failure cases) | CI (killed mid-way) |
+| Never back to an older version unasked | unit test | script test only — **gap** on the real installer |
+| Uninstall removes the program and the Python tools, keeps the data | CI step | CI step |
+| Uninstall removes the data on Yes | **gap** | **gap** |
+| Uninstall closes a finterm left open | CI step (failing: see open questions) | CI step |
+| A refusal says why, and nothing is changed | unit test | script test only — **gap** |
+| The shipped file works by itself (no help from the build machine) | **gap** | **gap** (`--verbose`) |
+| The user always sees what is happening | person (checklist) | person (checklist) |
+
+## The design
 
 ### 1. One way to install, on every system: finterm installs itself
 
 Windows gets what Linux and macOS have. The download is the app plus a small unpacker; started from
-anywhere but its install folder it offers to install (the dialog that exists today), and:
+anywhere but its install folder it offers to install (the dialog that exists), and:
 
 - **install** = copy to `%LOCALAPPDATA%\Programs\finterm`, write the Start-menu and desktop
   shortcuts and the Apps-list entry — in `Install.cpp`, beside the Linux and macOS code;
-- **update** = the in-place updater that exists and is tested (`apply-update.ps1`): the only way;
-- **uninstall** = `finterm.exe --uninstall` (the Apps-list entry runs it), as on Linux and macOS;
-  the folder itself is removed after exit by the updater's helper, which already swaps folders.
+- **update** = the in-place updater that exists and is tested: the only way;
+- **uninstall** = `finterm.exe --uninstall` (the Apps-list entry runs it); the folder is removed
+  after exit by the updater's helper, which already swaps folders.
 
-Gone: Qt IFW, the control script, PowerShell written inside JavaScript, the maintenance tool, the
-wizard, the "two installs share the data" cases, the stand-in test. One code path, unit-tested in
-C++, with one dialog whose window and progress are ours.
+Removed: Qt IFW, the control script, PowerShell inside JavaScript, the maintenance tool, the wizard,
+the stand-in test, and the cases that exist only because there are two mechanisms.
 
-What is new and must be proven before committing to it [judgement — needs a spike, 1–2 days]:
-- the unpacker (a free self-extracting archive, e.g. 7-Zip's) and how SmartScreen and antivirus
-  treat it compared with today's installer;
-- writing the Apps entry and shortcuts from C++;
-- taking over from an IFW install (run its old uninstaller once, as today).
+### 2. Checks: one script per promise, the same file in CI and by hand
 
-### 2. Checks are scripts in the repo, one per promise, runnable anywhere
-
-- One script per scenario (`install`, `update over a copy`, `uninstall with finterm open`, …), taking
-  the installer and a scratch folder. CI calls it; a person calls the same file.
-- **Hermetic**: the shipped file runs with a clean environment (nothing from the build machine), and
-  the way a user starts it (no extra flags).
-- **Assert on results, not logs**: the commands already print a JSON report; checks read that.
-- **Each scenario on a clean machine**, in parallel; one can be re-run alone, or against an existing
-  build without rebuilding.
-- A check is merged only after it has been seen to fail on a known-bad build.
-- With self-install on Windows, most Windows scenarios become the same scripts as Linux's.
+- `checks/<promise>.sh|.ps1 <installer> <scratch folder>`; CI calls it, a person calls it.
+- **Hermetic**: a clean environment (nothing from the build machine), started as a user starts it.
+- **Isolated**: a check never shares an instance identity with a real session — it runs a copy at
+  its own path, in its own profile (see evidence 8). On the owner's machine, quit/uninstall checks
+  are not run while a finterm is open; CI machines are where they run.
+- **Results, not logs**: the commands print a JSON report (and now what each `--quit` answered).
+- **Each on a clean machine**, in parallel; one can be re-run alone, or against an existing build.
+- **A check is merged only after it has been seen to fail** on a build known to be wrong, and has
+  been run once by hand against the real installer.
 
 ### 3. Release: build once, publish what was tested
 
-- Each system uploads its installer the moment it is packaged (Linux ≈15 min, macOS ≈6, Windows ≈22
-  with the OpenSSL cache [measured: that step fell from 8 min 13 s to 27 s]).
-- One results page per run: every check, what failed and why, the download commands
-  (`.github/ci/run-results.sh`, written and tried on real runs; not yet committed).
-- The tag publishes the files a green run already made instead of building again.
-- A short checklist for what no machine can judge: how the dialog looks, Cancel, a double-click start.
+- Every system uploads its installer the moment it is packaged (done 2026-11-30, 415357858).
+- One results screen per run: `.github/ci/run-results.sh` (written, tried on real runs).
+- The tag publishes the files a green run made; it does not build again.
+- A written checklist for what no machine can judge (below).
 
-## What stays as it is
+## Not doing
 
-- The data folder holding both the user's data and the Python tools: one owner, removed together on
-  request; the special cases around it disappear with the second install mechanism.
-- One instance per profile, and `--quit`. [measured: it works; it needs the common temp folder, which
-  finterm never changes.]
-- Unsigned installers, said plainly in the README.
+- Code signing; a sandbox or VM rig on the owner's PC; recovery machinery for windows of
+  microseconds; support for policies no customer has. (The owner's "do not build" list.)
+- Any further feature in the IFW path.
 
-## Order, if approved
+## Steps
 
-1. Stop adding to the IFW path. Release what is green now, after a person has watched it on Windows.
-2. Checks as scripts + hermetic + results page + early uploads (no product change).
-3. The Windows self-install spike; then build it behind the existing tests; then remove IFW.
-4. Publish-by-promotion.
+| # | Step | Done when (observed) |
+|---|---|---|
+| 1 | Release what exists. Explain the Linux check failure first. | The Linux check's cause is read from a run and fixed where it is; one run is green on all jobs; a person has done the checklist on Windows and Linux. |
+| 2 | Checks as scripts, hermetic, isolated; results screen in the run; close the gaps in the table. | Each check has been seen to fail on a wrong build and pass on a right one; the same file runs in CI and by hand; the workflow holds no test logic. |
+| 3 | Windows self-install: a trial (unpacker, SmartScreen/antivirus, Apps entry and shortcuts from C++, taking over an IFW install), then the build. | Trial: a written result per question, each seen on a Windows machine. Build: every Windows row of the table passes on the self-installer; then IFW is removed. IFW stays until then. |
+| 4 | Publish by promotion. | A tag publishes without building, and the published files' hashes equal the tested ones. |
+
+## The person's checklist (10 minutes per system)
+
+Get the build: `.github/ci/run-results.sh <branch>` prints the download commands.
+
+**Windows** — start by double-click, not from a terminal:
+1. The Welcome page appears at once and stays on screen through to "Finished".
+2. Over an installed copy: the page says what it is doing ("Closing finterm…", "Removing the installed
+   finterm… (your data is kept)…"); no other window opens; afterwards your data is there.
+3. Click Cancel while it says "Removing…": note exactly what is said and what is left installed.
+4. Settings › Apps › finterm › Uninstall: the data question comes first; after No, the program
+   folder, Start-menu and desktop shortcuts are gone and `%LOCALAPPDATA%\finterm` keeps your data.
+5. Any failure: `%TEMP%\finterm-setup.log` exists and says what ran.
+
+**Linux** — the downloaded AppImage, on the desktop:
+1. Double-click → Install → finterm opens from the menu entry.
+2. About › "Uninstall finterm…" with a second profile open: both close, the program and menu entry
+   are gone, the data folder stays.
