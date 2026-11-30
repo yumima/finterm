@@ -178,8 +178,9 @@ QWidget* NewsDetailPanel::build_empty_state() {
     auto* empty = new QWidget(this);
     auto* layout = new QVBoxLayout(empty);
     layout->setAlignment(Qt::AlignCenter);
-    auto* label = new QLabel("Select an article", empty);
+    auto* label = new QLabel("Select an article — or press TL;DR for a brief of this view", empty);
     label->setObjectName("newsDetailEmpty");
+    label->setWordWrap(true); // the pane can be narrower than the line
     label->setAlignment(Qt::AlignCenter);
     layout->addWidget(label);
     return empty;

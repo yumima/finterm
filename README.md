@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`1ec122557`](https://github.com/yumima/finterm/commit/1ec122557) Quit during Python setup: finterm exits (the setup stops) instead of staying open, windowless, until the installs end
 - [`11087eaf4`](https://github.com/yumima/finterm/commit/11087eaf4) Handoff from the Windows session: what changed, what is open
 - [`24438f492`](https://github.com/yumima/finterm/commit/24438f492) Uninstall: --quit to every profile's finterm (needed, not yet enough)
 
