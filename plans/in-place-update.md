@@ -4,7 +4,7 @@ Status: BUILT 2026-11-23 — phases 1–5. Phase 1 @ 70d29f8eb/5908b91cd/7bb2b4d
 check); phases 2–5 in the commit that adds UpdateInstaller (in-place apply on all three platforms + rollback).
 Linux checked end to end on Xvfb (stand-in AppImage: download → READY → Restart Now → swap → relaunch → status;
 two failed starts → rollback); the Windows and macOS helpers are exercised against the real installers in
-release.yml (a ci/** branch runs them without publishing).
+release.yml (a run started by hand — `gh workflow run release.yml --ref main` — runs them without publishing).
 
 ## Where we are
 
