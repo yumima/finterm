@@ -26,6 +26,7 @@
 #include "core/symbol/SymbolGroup.h"
 #include "core/symbol/SymbolRef.h"
 #include "core/util/AppLifecycle.h"
+#include "core/util/PidRunning.h"
 #include "core/util/XWaylandScale.h"
 #include "datahub/DataHub.h"
 #include "datahub/DataHubMetaTypes.h"
@@ -329,10 +330,28 @@ int main(int argc, char* argv[]) {
     // `finterm --quit`: the running finterm (this profile's) quits as a whole —
     // every window saves its workspace, the window list kept — as the updater
     // quits it (UpdateService). The uninstaller uses it. Nothing running: done.
+    //
+    // The running finterm answers only from an event loop. While it is still
+    // starting (before its first window or dialog runs one) a send times out
+    // unheard: one send, and the quit was lost — measured 2026-11-29, a
+    // --quit 2 s after start left finterm open, so the uninstaller waited out
+    // its 15 s and removed the folder around it (CI: "the install ... was not
+    // removed"). So: sent until it is taken, or the running finterm is gone.
+    // Exit 0 when taken (or nothing runs), 1 when it never was.
     if (QCoreApplication::arguments().contains(QStringLiteral("--quit"))) {
-        if (app.isSecondary())
-            app.sendMessage(QByteArray("--quit"));
-        return 0;
+        if (!app.isSecondary())
+            return 0;
+        const qint64 primary = app.primaryPid();
+        QElapsedTimer waited;
+        waited.start();
+        while (waited.elapsed() < 30000) {
+            if (app.sendMessage(QByteArray("--quit"), 1000))
+                return 0;
+            if (!finterm::util::pid_running(primary))
+                return 0;
+            QThread::msleep(250);
+        }
+        return 1;
     }
     // Asked while still starting (a PIN or setup dialog's own loop): quit()
     // would end only that loop, so it is remembered and acted on before the

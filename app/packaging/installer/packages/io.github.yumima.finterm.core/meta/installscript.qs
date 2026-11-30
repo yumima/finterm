@@ -317,7 +317,9 @@ function busyWindow(text)
 // running program) and the Python tools it runs. It is asked to quit as a
 // whole (`finterm --quit`: every window saves, as the updater quits it),
 // then — one of another profile, or older than --quit — each window to close
-// as its close button does, every half second; the removal waits for it (15 s), then for its Python helpers (10 s,
+// as its close button does, every half second; the removal waits for it (45 s: a finterm still starting hears
+// nothing until its startup is done — about 10 s on a warm machine, measured 2026-11-29, longer on a first run;
+// --quit keeps asking until it is taken and then exits), then for its Python helpers (10 s,
 // only when the data may go: another install's keep running). Still open in
 // the wizard: the user is asked to close it. Nothing is killed. No .NET type
 // or method beyond strings: it works where PowerShell is restricted.
@@ -326,20 +328,20 @@ function closeFinterm(waitData)
     if (systemInfo.kernelType !== "winnt")
         return;
     var dir = toWin(installer.value("TargetDir"));
-    var from = "function From($r) { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and " +
+    var from = "function RunningFrom($r) { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and " +
                "$_.ProcessName -notlike 'FintermMaintenanceTool*' -and " +
                "$_.Path.ToLowerInvariant().StartsWith($r) } }; " +
                "$dir = " + psQuote(dir + "\\") + ".ToLowerInvariant(); " +
                "$data = " + psQuote(toWin(dataRoot()) + "\\") + ".ToLowerInvariant(); ";
     var command = from +
-        "if (-not (From $dir)) { exit 0 }; " + busyWindow("Closing finterm before removing it…") +
+        "if (-not (RunningFrom $dir)) { exit 0 }; " + busyWindow("Closing finterm before removing it…") +
         "Start-Process -FilePath " + psQuote(dir + "\\finterm.exe") + " -ArgumentList '--quit' " +
         "-WindowStyle Hidden -ErrorAction SilentlyContinue; " +
-        "for ($i = 0; $i -lt 30 -and (From $dir); $i++) { " +
-        "if ($i -ge 10) { From $dir | ForEach-Object { try { $null = $_.CloseMainWindow() } catch { } } }; " +
+        "for ($i = 0; $i -lt 90 -and (RunningFrom $dir); $i++) { " +
+        "if ($i -ge 10) { RunningFrom $dir | ForEach-Object { try { $null = $_.CloseMainWindow() } catch { } } }; " +
         "Start-Sleep -Milliseconds 500 }; " +
-        "if (From $dir) { exit 1 }; " +
-        (waitData ? "for ($i = 0; $i -lt 20 -and (From $data); $i++) { Start-Sleep -Milliseconds 500 }; " : "") +
+        "if (RunningFrom $dir) { exit 1 }; " +
+        (waitData ? "for ($i = 0; $i -lt 20 -and (RunningFrom $data); $i++) { Start-Sleep -Milliseconds 500 }; " : "") +
         "exit 0";
     for (;;) {
         var r = powershell(command);
