@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime
 import pathlib
+import os
 import re
 import subprocess
 import sys
@@ -32,7 +33,7 @@ def github_base() -> str | None:
     try:
         url = subprocess.check_output(
             ["git", "remote", "get-url", "origin"],
-            cwd=REPO_ROOT, text=True, encoding="utf-8",
+            cwd=REPO_ROOT, text=True, encoding="utf-8", errors="replace",
         ).strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
         return None
@@ -50,7 +51,7 @@ def _changed_files(sha: str) -> list[str]:
     try:
         out = subprocess.check_output(
             ["git", "show", "--pretty=", "--name-only", sha],
-            cwd=REPO_ROOT, text=True, encoding="utf-8",
+            cwd=REPO_ROOT, text=True, encoding="utf-8", errors="replace",
         ).strip()
     except subprocess.CalledProcessError:
         return []
@@ -79,7 +80,7 @@ def todays_commits() -> list[tuple[str, str]]:
         out = subprocess.check_output(
             ["git", "log", f"--since={today} 00:00",
              "--no-merges", "--pretty=format:%h|%s"],
-            cwd=REPO_ROOT, text=True, encoding="utf-8",
+            cwd=REPO_ROOT, text=True, encoding="utf-8", errors="replace",
         ).strip()
     except subprocess.CalledProcessError:
         return []
@@ -150,8 +151,28 @@ def update_readme(new_section: str) -> bool:
         return False
     if new_text == text:
         return False
-    README.write_text(new_text, encoding="utf-8")
+    _write_keeping_line_endings(new_text)
     return True
+
+
+def _write_keeping_line_endings(new_text: str) -> None:
+    """Write README.md as UTF-8 with the line endings it already has.
+
+    read_text() folds CRLF to LF; writing that back in text mode on Windows
+    would turn every line into CRLF (a whole-file diff where the checkout is
+    LF), and on Linux would drop a CRLF checkout's endings. Written beside
+    the README and renamed over it, so a failed write (full disk, a lock)
+    leaves the old README rather than an empty one.
+    """
+    newline = "\r\n" if b"\r\n" in README.read_bytes() else "\n"
+    tmp = README.with_name(README.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8", newline=newline) as fh:
+            fh.write(new_text)
+        os.replace(tmp, README)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def main() -> int:
