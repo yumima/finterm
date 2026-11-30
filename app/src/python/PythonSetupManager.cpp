@@ -120,6 +120,9 @@ bool wait_for(QProcess& proc, int timeout_ms, Stop stop = Stop::Stoppable) {
 
 // At most this many packages that failed one by one are tried again.
 static constexpr int kRetryAtMost = 5;
+// A venv's marker when it is installed but for a few packages: never equal
+// to a lock's hash, so the venv is "to be synced", not "ready" and not "new".
+static constexpr const char* kIncompleteMarker = "incomplete";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Singleton
@@ -1131,7 +1134,9 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
     if (bulk_ok) {
         LOG_INFO("PythonSetup", QString("[%1] Bulk install succeeded").arg(venv_name));
         if (!remove_cuda_leftovers()) {
-            // Not marked ready: the next start installs again.
+            // Not marked ready: the next start installs again (behind the
+            // open finterm — see kIncompleteMarker's other use below).
+            write_marker_hash(venv_name, QString::fromLatin1(kIncompleteMarker));
             QMutexLocker lock(&failed_mutex_);
             if (!failed_packages_.contains(QStringLiteral("xgboost-cpu")))
                 failed_packages_ << QStringLiteral("xgboost-cpu");
@@ -1214,9 +1219,13 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
                                     .arg(venv_name)
                                     .arg(failed.size())
                                     .arg(failed.join(", ").left(300)));
-        // Do NOT write the marker when any packages failed — the stale/absent
-        // marker ensures check_status() returns needs_setup=true on the next
-        // launch so the failed packages are retried automatically.
+        // Marked "incomplete" — not the lock's hash, so not ready; not absent
+        // either. With no marker the next start was a first setup all over:
+        // the whole setup screen at every start, for as long as one package
+        // would not install (seen 2026-11-30). A marker that does not match
+        // is what an update's package sync starts from: finterm opens, and
+        // the packages are tried again behind it (the status bar says so).
+        write_marker_hash(venv_name, QString::fromLatin1(kIncompleteMarker));
         {
             QMutexLocker lock(&failed_mutex_);
             for (const QString& pkg : std::as_const(failed)) // some are in both lists
