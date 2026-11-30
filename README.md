@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`415357858`](https://github.com/yumima/finterm/commit/415357858) Uninstall says what its --quit came back with; Linux and macOS installers upload when packaged
 - [`984860b37`](https://github.com/yumima/finterm/commit/984860b37) Installer and release: a design assessment, and one results command for a CI run
 - [`32b695d75`](https://github.com/yumima/finterm/commit/32b695d75) CI (Linux): the open finterm shares everyone's TMPDIR — with its own, --quit could not reach it
 - [`4fe7493de`](https://github.com/yumima/finterm/commit/4fe7493de) Release: after publishing, every other finished run goes with what it stored — one release's run is kept
