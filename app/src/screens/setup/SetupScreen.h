@@ -37,7 +37,7 @@ class SetupScreen : public QWidget {
     void on_progress(const finterm::python::SetupProgress& progress);
     void on_setup_done(bool success, const QString& error);
     void on_skip_clicked();  // user-initiated skip
-    void on_setup_timeout(); // overall 15-min timeout fired
+    void on_setup_timeout(); // still running after kSlowAfterMinutes
     void on_net_speed(qint64 down_bps, qint64 up_bps);
     void on_elapsed_tick();
 
@@ -47,15 +47,17 @@ class SetupScreen : public QWidget {
     void prefill_completed_steps();
     void mark_step_done(const QString& key);
     void mark_step_active(const QString& key); // highlights the currently running step
-    void start_pulse(const QString& key);      // starts indeterminate pulse on a bar
-    void stop_pulse(const QString& key);       // stops pulse, keeps value
+    void set_busy(const QString& key, bool busy); // a step at work with no figure to show
 
     QPushButton* begin_btn_ = nullptr;
     QPushButton* skip_btn_ = nullptr;
     QLabel* status_label_ = nullptr;
     QLabel* subtitle_lbl_ = nullptr;
     QLabel* summary_lbl_ = nullptr;
-    QTimer* timeout_timer_ = nullptr; // 15-min overall timeout
+    /// When "taking longer than expected — skip" is offered: past the 10–20
+    /// minutes the screen states (PythonSetupManager::kSetupTimeText).
+    static constexpr int kSlowAfterMinutes = 30;
+    QTimer* timeout_timer_ = nullptr;
 
     // Liveness indicator — shown while setup is running so users can see
     // network activity even during long silent package installs.
@@ -74,8 +76,6 @@ class SetupScreen : public QWidget {
         QLabel* sublabel = nullptr; // plain-English description below the label
         QProgressBar* bar = nullptr;
         QLabel* status = nullptr;
-        QTimer* pulse = nullptr; // drives indeterminate animation
-        int pulse_val = 0;       // current pulse position 0-99
     };
     QMap<QString, StepUI> steps_;
 };
