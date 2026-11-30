@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`01be01901`](https://github.com/yumima/finterm/commit/01be01901) Weekly brief progress: a step's state is never dropped on Windows; its test waits for what it checks
 - [`03a853421`](https://github.com/yumima/finterm/commit/03a853421) Uninstall closes a running finterm again: no reserved word, a --quit that lands
 - [`65c606311`](https://github.com/yumima/finterm/commit/65c606311) Windows CI: a copy that is not removed says why — what ran, what's left
 - [`8a0fbe5fe`](https://github.com/yumima/finterm/commit/8a0fbe5fe) Windows CI: uninstall as Settings › Apps does, finterm open — all of it checked
