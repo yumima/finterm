@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`baeb0c3cb`](https://github.com/yumima/finterm/commit/baeb0c3cb) Windows installer: the Start-menu shortcut where Windows looks; uninstall removes what it says
 - [`c39fc0e85`](https://github.com/yumima/finterm/commit/c39fc0e85) Windows uninstall: in the control script, which the maintenance tool loads — finterm closed, data asked
 - [`01be01901`](https://github.com/yumima/finterm/commit/01be01901) Weekly brief progress: a step's state is never dropped on Windows; its test waits for what it checks
 - [`03a853421`](https://github.com/yumima/finterm/commit/03a853421) Uninstall closes a running finterm again: no reserved word, a --quit that lands

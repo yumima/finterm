@@ -103,16 +103,20 @@ class Progress:
         # Details come hundreds at a time (a filing each): a few writes a second.
         if not self.path or (not now and time.time() - self.last < 0.4):
             return
-        self.last = time.time()
         tmp = f"{self.path}.tmp"
+        text = json.dumps(self.state, ensure_ascii=False)
         # On Windows the rename fails while the reader (the app's progress
         # view) has the file open — for a moment, many times a build. Dropped,
         # that state stayed unwritten until the next change, and a step's last
-        # change could stay unshown for good. Retried for that moment instead.
+        # change could stay unshown for good. Retried for that moment instead,
+        # under the caller's lock (200 ms at most): writes stay in order, an
+        # older state never lands after a newer one. Only a written state
+        # counts for the throttle — after a failure the next change writes.
         for attempt in range(10):
             try:
-                Path(tmp).write_text(json.dumps(self.state, ensure_ascii=False), encoding="utf-8")
+                Path(tmp).write_text(text, encoding="utf-8")
                 os.replace(tmp, self.path)
+                self.last = time.time()
                 return
             except OSError:  # a progress view never fails a build
                 time.sleep(0.02)
