@@ -423,7 +423,7 @@ def test_a_build_shows_its_steps_and_the_page_as_it_comes():
         if not scan:
             return ROWS[:2], [], True
         progress(date(2026, 11, 20), 340, 512, 2)
-        go.wait(10)
+        go.wait(60)  # released by the test (go.set()); longer than its wait above
         return ROWS, [], True
 
     def calendar(week, say=None):
@@ -443,11 +443,19 @@ def test_a_build_shows_its_steps_and_the_page_as_it_comes():
                                                                      symbols=["SECRETCO", "AAPL"])))
         t.start()
         import time
-        for _ in range(100):
+        # Until the state checked below: every part but the filings in, and the
+        # filings' first rows. The parts run at once — "any five finished"
+        # could be five without the screens on a loaded machine (ctest runs
+        # tests in parallel), and the page then had no "| Screen leaders |".
+        def ready(s):
+            by = {x["id"]: x["state"] for x in s["steps"]}
+            return (by.get("economy") == "done" and by.get("calendar") == "warn" and
+                    by.get("screens") == "done" and "| S1 |" in s["body"])
+        for _ in range(600):  # 30 s at most
             time.sleep(0.05)
             if os.path.exists(path):
                 seen = read()
-                if sum(s["state"] in ("done", "warn") for s in seen["steps"]) >= 5:
+                if ready(seen):
                     break
         # everything but the filings is there, and says what is being worked on
         by = {s["id"]: s for s in seen["steps"]}

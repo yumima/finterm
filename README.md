@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`03a853421`](https://github.com/yumima/finterm/commit/03a853421) Uninstall closes a running finterm again: no reserved word, a --quit that lands
 - [`65c606311`](https://github.com/yumima/finterm/commit/65c606311) Windows CI: a copy that is not removed says why — what ran, what's left
 - [`8a0fbe5fe`](https://github.com/yumima/finterm/commit/8a0fbe5fe) Windows CI: uninstall as Settings › Apps does, finterm open — all of it checked
 - [`c1285a3c9`](https://github.com/yumima/finterm/commit/c1285a3c9) Review fixes: nothing reaches the chat panel once its host has destroyed it

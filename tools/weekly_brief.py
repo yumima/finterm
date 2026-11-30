@@ -105,11 +105,17 @@ class Progress:
             return
         self.last = time.time()
         tmp = f"{self.path}.tmp"
-        try:
-            Path(tmp).write_text(json.dumps(self.state, ensure_ascii=False), encoding="utf-8")
-            os.replace(tmp, self.path)
-        except OSError:  # a progress view never fails a build
-            pass
+        # On Windows the rename fails while the reader (the app's progress
+        # view) has the file open — for a moment, many times a build. Dropped,
+        # that state stayed unwritten until the next change, and a step's last
+        # change could stay unshown for good. Retried for that moment instead.
+        for attempt in range(10):
+            try:
+                Path(tmp).write_text(json.dumps(self.state, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp, self.path)
+                return
+            except OSError:  # a progress view never fails a build
+                time.sleep(0.02)
 
 
 def analytics_python():
