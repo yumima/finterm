@@ -551,11 +551,26 @@ FetchContent_MakeAvailable(SingleApplication)
 # Qt 6.8 changed the default QSharedMemory backend to PosixRealtime, but macOS's
 # shm_open rejects the keys that SingleApplication generates ("bad name").
 # Fix: use SystemV type which works on macOS (and Linux) with Qt 6.6+.
+#
+# Through QSharedMemory::platformSafeKey: a System V key is a FILE, and the
+# bare name was taken relative to the folder finterm was started from. Two
+# finterms of one profile started from two folders did not see each other
+# (`--quit` from another folder: "no finterm runs in this profile" beside one
+# that did, and its try then took the running one's socket — seen
+# 2026-11-30), and an empty file named like the key was left in whatever
+# folder that was (the repo's .gitignore had come to hide them: "*=").
+# platformSafeKey puts the file where Qt keeps such keys, the same for every
+# start. (The second REPLACE: a build tree patched the old way.)
 if(UNIX)
     file(READ ${SingleApplication_SOURCE_DIR}/singleapplication.cpp _sa_src)
+    set(_sa_key "d->memory = new QSharedMemory( QSharedMemory::platformSafeKey( d->blockServerName, QNativeIpcKey::Type::SystemV ) );")
     string(REPLACE
         "d->memory = new QSharedMemory( QNativeIpcKey( d->blockServerName ) );"
+        "${_sa_key}"
+        _sa_src "${_sa_src}")
+    string(REPLACE
         "d->memory = new QSharedMemory(); d->memory->setNativeKey(d->blockServerName, QNativeIpcKey::Type::SystemV);"
+        "${_sa_key}"
         _sa_src "${_sa_src}")
     file(WRITE ${SingleApplication_SOURCE_DIR}/singleapplication.cpp "${_sa_src}")
 endif()

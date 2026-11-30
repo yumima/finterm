@@ -88,7 +88,10 @@ session.txt
 # folder (and credentials in the OS keyring) — never in the repo.
 brief_settings.json
 .claude/*.lock
-# Runtime socket/marker files (base64 names ending in "=") anywhere in the tree.
+# The single-instance key file finterm left in whatever folder it was started
+# from (base64 names ending in "="), until 2026-11-30: it is no longer made
+# there (app/CMakeLists.txt, the SingleApplication patch). Kept for builds
+# from before that.
 *=
 
 # ── Large data / ML model files ──────────────────────────────
