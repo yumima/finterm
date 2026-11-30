@@ -59,7 +59,9 @@ SetupScreen::SetupScreen(QWidget* parent) : QWidget(parent) {
     // 15-minute overall timeout — shows skip button if setup is stuck
     timeout_timer_ = new QTimer(this);
     timeout_timer_->setSingleShot(true);
-    timeout_timer_->setInterval(15 * 60 * 1000);
+    // Past what the screen itself says a setup takes (kSetupTimeText: 10–20
+    // minutes): at 15 it called an ordinary setup "longer than expected".
+    timeout_timer_->setInterval(kSlowAfterMinutes * 60 * 1000);
     connect(timeout_timer_, &QTimer::timeout, this, &SetupScreen::on_setup_timeout);
 
     // Liveness: system-wide network throughput meter (starts when user clicks
@@ -292,30 +294,12 @@ QWidget* SetupScreen::build_step_row(const QString& key, const QString& label, c
         QString("color:%1; font-family:%2; font-size:12px;").arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY));
     hl->addWidget(status);
 
-    // Pulse timer — drives the indeterminate animation while step is in-flight
-    auto* pulse = new QTimer(row);
-    pulse->setInterval(100); // ~10 fps — imperceptible vs 25 fps for a progress bar
-    pulse->setSingleShot(false);
-
     StepUI step;
     step.label = lbl;
     step.sublabel = sub;
     step.bar = bar;
     step.status = status;
-    step.pulse = pulse;
-    step.pulse_val = 0;
     steps_[key] = step;
-
-    // Connect pulse tick — captures key by value so it's safe after row moves
-    connect(pulse, &QTimer::timeout, this, [this, key]() {
-        if (!steps_.contains(key))
-            return;
-        auto& s = steps_[key];
-        // Smooth bouncing fill: ramps 0→85 then stays — gives "working" feel
-        // without implying false completion.
-        s.pulse_val = std::min(s.pulse_val + 1, 85);
-        s.bar->setValue(s.pulse_val);
-    });
 
     return row;
 }
@@ -328,22 +312,20 @@ QWidget* SetupScreen::build_step_row(const QString& key, const QString& label, c
 // Pulse helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-void SetupScreen::start_pulse(const QString& key) {
+// A step that is running and has no figure to show: the bar moves without
+// claiming one (Qt's busy state). It used to be driven by a timer — up to 85
+// in eight seconds, whatever the step was doing — and the long package
+// install sat at "5%" for its ten to twenty minutes (seen 2026-11-30).
+void SetupScreen::set_busy(const QString& key, bool busy) {
     if (!steps_.contains(key))
         return;
-    auto& s = steps_[key];
-    s.pulse_val = 0;
-    s.bar->setValue(0);
-    if (s.pulse)
-        s.pulse->start();
-}
-
-void SetupScreen::stop_pulse(const QString& key) {
-    if (!steps_.contains(key))
-        return;
-    auto& s = steps_[key];
-    if (s.pulse)
-        s.pulse->stop();
+    auto* bar = steps_[key].bar;
+    if (busy) {
+        bar->setRange(0, 0);
+    } else if (bar->maximum() == 0) {
+        bar->setRange(0, 100);
+        bar->setValue(0);
+    }
 }
 
 void SetupScreen::mark_step_active(const QString& key) {
@@ -352,7 +334,7 @@ void SetupScreen::mark_step_active(const QString& key) {
     auto& s = steps_[key];
     s.status->setText("Working...");
     s.status->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px;").arg(kAccent, fonts::DATA_FAMILY));
-    start_pulse(key);
+    set_busy(key, true);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -415,17 +397,14 @@ void SetupScreen::on_progress(const python::SetupProgress& progress) {
         auto& s = steps_[key];
 
         if (progress.is_error) {
-            // Stop pulse, show red failed badge
-            stop_pulse(key);
-            s.bar->setValue(s.pulse_val > 0 ? s.pulse_val : 0);
+            set_busy(key, false);
             s.status->setText("FAILED");
             s.status->setStyleSheet(
                 QString("color:%1; font-family:%2; font-size:12px;").arg(colors::RED(), fonts::DATA_FAMILY));
         } else if (progress.progress == 0) {
-            // Step just started — kick off the pulse animation
+            // The step started, or is at work with no figure of its own.
             mark_step_active(key);
         } else if (progress.progress >= 100) {
-            // Step finished — stop pulse and snap to full
             mark_step_done(key);
             if (progress.partial) {
                 s.status->setText("PARTIAL");
@@ -433,8 +412,8 @@ void SetupScreen::on_progress(const python::SetupProgress& progress) {
                     QString("color:%1; font-family:%2; font-size:12px;").arg(colors::WARNING(), fonts::DATA_FAMILY));
             }
         } else {
-            // Mid-step real progress (pass-2 per-package installs send real %)
-            stop_pulse(key);
+            // A real figure: a stage reached, or packages done of those to do.
+            set_busy(key, false);
             s.bar->setValue(progress.progress);
             s.status->setText(QString("%1%").arg(progress.progress));
             s.status->setStyleSheet(
@@ -479,9 +458,11 @@ void SetupScreen::on_setup_done(bool success, const QString& error) {
             timeout_timer_->stop();
         QTimer::singleShot(missing.isEmpty() ? 1500 : 6000, this, [this]() { emit setup_complete(); });
     } else {
-        // Stop all running pulses
         for (auto it = steps_.keyBegin(); it != steps_.keyEnd(); ++it)
-            stop_pulse(*it);
+            set_busy(*it, false);
+        // (No "taking longer than expected" over a setup that has stopped.)
+        if (timeout_timer_)
+            timeout_timer_->stop();
 
         begin_btn_->setEnabled(true);
         begin_btn_->setText("RETRY SETUP");
@@ -517,12 +498,12 @@ void SetupScreen::on_skip_clicked() {
     if (elapsed_timer_)
         elapsed_timer_->stop();
     for (auto it = steps_.keyBegin(); it != steps_.keyEnd(); ++it)
-        stop_pulse(*it);
+        set_busy(*it, false);
     emit setup_complete();
 }
 
 void SetupScreen::on_setup_timeout() {
-    LOG_WARN("SetupScreen", "Setup timed out after 15 minutes — showing skip option");
+    LOG_WARN("SetupScreen", QString("Setup still running after %1 minutes — showing the skip option").arg(kSlowAfterMinutes));
     status_label_->setText("Setup is taking longer than expected — possibly a slow internet connection.\n"
                            "You can wait or skip and continue with limited functionality.");
     status_label_->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; margin-top:6px;")
@@ -534,8 +515,8 @@ void SetupScreen::on_setup_timeout() {
 void SetupScreen::mark_step_done(const QString& key) {
     if (!steps_.contains(key))
         return;
-    stop_pulse(key);
     auto& s = steps_[key];
+    s.bar->setRange(0, 100);
     s.bar->setValue(100);
     s.status->setText("DONE");
     s.status->setStyleSheet(

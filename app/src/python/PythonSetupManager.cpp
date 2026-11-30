@@ -1125,7 +1125,9 @@ print("\n".join(sorted(n for n in gone if needed_by(n) <= gpu)))
     // with. Installed into, never synced: packages the user added in
     // Settings › Python Env stay.
     LOG_INFO("PythonSetup", QString("[%1] Pass 1: bulk install from %2").arg(venv_name, requirements_file));
-    emit_progress(step_key, 5, "Installing packages (bulk)...");
+    // (0: at work, no figure — the tool reports none for this, the longest
+    // step. It was sent as "5", and shown as 5% for its whole length.)
+    emit_progress(step_key, 0, "Downloading and installing the packages — the longest step...");
 
     QString bulk_stderr;
     bool bulk_ok = run_command_capture(
