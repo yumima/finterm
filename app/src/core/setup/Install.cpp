@@ -18,6 +18,7 @@
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QThread>
+#include <QUrl>
 
 #include <cstdio>
 #include <tuple>
@@ -86,6 +87,14 @@ bool same_file(const QString& a, const QString& b) {
 /// refuses an existing destination).
 bool replace_file(const QString& from, const QString& to) {
     return ::rename(QFile::encodeName(from).constData(), QFile::encodeName(to).constData()) == 0;
+}
+
+/// `path`'s contents on the disk, not only in the cache: renamed over the
+/// installed program before that, a power cut left an empty or cut-off file
+/// under the program's name — and nothing to start the kept version with.
+bool flush_to_disk(const QString& path) {
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) && ::fsync(f.handle()) == 0;
 }
 #endif
 
@@ -474,20 +483,8 @@ QString launcher_hint(const QStringList& missed, const QString& installed) {
     path.replace(QLatin1Char('\''), QStringLiteral("'\\''")); // quoted for a POSIX shell
     return missed.join(QStringLiteral("; ")) + QStringLiteral(" — fix that, then run '%1' --install").arg(path);
 #else
-    // cmd.exe runs "path" args; PowerShell needs & and single quotes (in
-    // double ones it expands $ and `), with ' doubled.
-    const QString exe = QDir::toNativeSeparators(installed);
-    QString ps;
-    for (const QChar c : exe) {
-        ps += c;
-        // PowerShell ends a single-quoted string at ' and at the typographic
-        // quotes ‘ ’ ‚ ‛ too: each is doubled.
-        if (c == QLatin1Char('\'') || c == QChar(0x2018) || c == QChar(0x2019) || c == QChar(0x201A) ||
-            c == QChar(0x201B))
-            ps += c;
-    }
-    return missed.join(QStringLiteral("; ")) +
-           QStringLiteral(" — fix that, then run \"%1\" --install (in PowerShell: & '%2' --install)").arg(exe, ps);
+    Q_UNUSED(installed); // (Windows installs with the wizard: install() returns before any launcher)
+    return missed.join(QStringLiteral("; "));
 #endif
 }
 
@@ -610,14 +607,26 @@ QString mac_bundle_version(const QString& bundle) {
     return plist.value(QStringLiteral("CFBundleShortVersionString")).toString();
 }
 
+// As the Dock writes it itself: percent-encoded (a space, a non-ASCII home).
 QString dock_tile_url(const QString& bundle) {
-    return QStringLiteral("file://") + QDir::cleanPath(bundle) + QLatin1Char('/');
+    return QUrl::fromLocalFile(QDir::cleanPath(bundle) + QLatin1Char('/')).toString(QUrl::FullyEncoded);
+}
+
+/// A Dock tile's URL is `bundle`'s: the whole path, decoded — encoded as the
+/// Dock keeps it, or plain as finterm 4.2.5 and before wrote it. (Not "holds
+/// its path": /Applications/finterm.app is inside ~/Applications/finterm.app's.)
+bool dock_tile_is(const QString& url, const QString& bundle) {
+    return QDir::cleanPath(QUrl(url).toLocalFile()) == QDir::cleanPath(bundle);
 }
 
 bool mac_dock_has(const QString& bundle) {
-    return run(QStringLiteral("defaults"),
-               {QStringLiteral("read"), QStringLiteral("com.apple.dock"), QStringLiteral("persistent-apps")})
-        .contains(QDir::cleanPath(bundle));
+    const QString list = run(QStringLiteral("defaults"), {QStringLiteral("read"), QStringLiteral("com.apple.dock"),
+                                                          QStringLiteral("persistent-apps")});
+    static const QRegularExpression url(QStringLiteral("file://[^\"]+"));
+    for (auto it = url.globalMatch(list); it.hasNext();)
+        if (dock_tile_is(it.next().captured(0), bundle))
+            return true;
+    return false;
 }
 
 bool mac_dock_add(const QString& bundle) {
@@ -655,7 +664,7 @@ bool mac_dock_remove_once(const QString& bundle) {
         for (int i = apps.size() - 1; i >= 0; --i) {
             const QVariantMap file =
                 apps[i].toMap().value(QStringLiteral("tile-data")).toMap().value(QStringLiteral("file-data")).toMap();
-            if (file.value(QStringLiteral("_CFURLString")).toString().contains(QDir::cleanPath(bundle))) {
+            if (dock_tile_is(file.value(QStringLiteral("_CFURLString")).toString(), bundle)) {
                 apps.removeAt(i);
                 removed = true;
             }
@@ -916,6 +925,11 @@ Result install(const Env& env, const Options& opt) {
     }
     QFile::setPermissions(part, QFile::permissions(part) | QFileDevice::ExeOwner | QFileDevice::ExeUser |
                                     QFileDevice::ReadOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther);
+    if (!flush_to_disk(part)) {
+        QFile::remove(part);
+        r.error = QStringLiteral("could not write the new version to disk in %1").arg(dir);
+        return r;
+    }
     // The kept previous version is what a rollback restores: installing the
     // same version again keeps it (it would become a copy of this one).
     if (st.installed && st.found != Found::Same) {
@@ -1066,12 +1080,32 @@ Result uninstall(const Env& env) {
 #if defined(Q_OS_LINUX)
     gone << launch_script_path(path);
 #endif
-    for (const QString& p : gone) {
-        if (!remove_path(p)) {
-            r.error = QStringLiteral("could not remove %1").arg(p);
-            return r;
-        }
+    // What an install or an update cut short leaves beside it — a staged or
+    // half-copied version, a file being written: finterm's own names only
+    // (hidden, or the two 4.2.5 and before used on macOS).
+    {
+        QDir dir(fi.absolutePath());
+#if defined(Q_OS_MACOS)
+        dir.setNameFilters({QStringLiteral(".finterm-*.app"), fi.fileName() + QStringLiteral(".new"),
+                            fi.fileName() + QStringLiteral(".failed")});
+#else
+        dir.setNameFilters({QStringLiteral(".finterm*.AppImage*"), QStringLiteral(".*.finterm-tmp.*")});
+#endif
+        for (const QString& name : dir.entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot))
+            if (!gone.contains(dir.filePath(name)))
+                gone << dir.filePath(name);
     }
+    // All of them, whatever one of them does: stopped at the first leftover
+    // that stays, the launcher below would be left pointing at a removed program.
+    QStringList stayed;
+    for (const QString& p : gone)
+        if (!remove_path(p))
+            stayed << p;
+    if (!stayed.isEmpty())
+        r.error = QStringLiteral("could not remove %1").arg(stayed.join(QStringLiteral(", ")));
+    // The program itself still there: it keeps its launcher (it still runs).
+    if (stayed.contains(path))
+        return r;
     r.done << (installed ? QStringLiteral("removed ") + path : QStringLiteral("nothing installed in ") + path);
 #if defined(Q_OS_LINUX)
     if (ours(read_text(desktop_path(env)))) {
@@ -1086,6 +1120,7 @@ Result uninstall(const Env& env) {
         QFile::remove(command_path(env));
         r.done << QStringLiteral("removed the finterm command");
     }
+    QFile::remove(command_path(env) + QStringLiteral(".part")); // (one being written when an install was cut)
     if (settings().value(QLatin1String(kFavouriteKey)).toBool()) {
         QStringList favs;
         if (gsettings_favourites(favs) && favs.removeAll(QStringLiteral("finterm.desktop")) > 0 &&
@@ -1102,11 +1137,8 @@ Result uninstall(const Env& env) {
     if (settings().value(QLatin1String(kFavouriteKey)).toBool())
         settings().setValue(QLatin1String(kFavouriteKey), false);
     settings().remove(QLatin1String(kInstalledKey));
-    // (Marks 4.2.3 pre-release builds wrote.)
-    for (const char* stale : {"setup/launcher_retry", "setup/retry_launcher", "setup/retry_command"})
-        settings().remove(QLatin1String(stale));
     settings().sync();
-    r.ok = true;
+    r.ok = stayed.isEmpty();
     return r;
 }
 

@@ -230,8 +230,12 @@ std::optional<Target> in_place_target() {
     const QString parent = QFileInfo(bundle).absolutePath();
     if (!dir_writable(parent))
         return std::nullopt;
-    return Target{QStringLiteral("macapp"), bundle, QDir(parent).filePath(QStringLiteral(".finterm-previous.app")),
-                  updates_dir()};
+    const Target t{QStringLiteral("macapp"), bundle, QDir(parent).filePath(QStringLiteral(".finterm-previous.app")),
+                   updates_dir()};
+    // Run by hand, the kept previous version would be its own rollback copy.
+    if (QFileInfo(t.previous) == QFileInfo(t.target))
+        return std::nullopt;
+    return t;
 #elif defined(Q_OS_WIN)
     const QString dir = QCoreApplication::applicationDirPath();
     // The previous version is kept beside the install (<dir>.previous): its

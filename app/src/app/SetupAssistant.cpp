@@ -11,11 +11,13 @@
 #include "core/util/HostCpu.h"
 #include "screens/settings/DataTransferDialog.h"
 #include "services/updater/UpdateInstaller.h"
+#include "services/updater/UpdateService.h"
 #include "storage/secure/SecureStorage.h"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -34,10 +36,15 @@
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QStandardPaths>
+#include <QThread>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <singleapplication.h>
+
 #include <cstdio>
+#include <memory>
+#include <vector>
 
 #ifdef Q_OS_WIN
 #    include <windows.h>
@@ -123,6 +130,41 @@ void eject_disk_image_later(const QString& package) {
 /// instance (AppPaths::root_user). Empty when nothing does.
 QString data_user() {
     return AppPaths::root_user(AppPaths::root());
+}
+
+/// Before an uninstall: every finterm still open is asked to quit as a whole
+/// (--quit: each window saves), in every profile — a profile is its own
+/// single instance — and waited for, with its Python helpers. As the Windows
+/// uninstaller does; without it a finterm open in another profile made the
+/// uninstall refuse, after the window that asked for it had already closed.
+void close_running_finterms() {
+    const QString exe = QCoreApplication::applicationFilePath();
+    // This process holds its own profile's place when the window that started
+    // it has gone (--wait-for-pid): it cannot ask itself.
+    const auto* app = qobject_cast<SingleApplication*>(QCoreApplication::instance());
+    const QString own = app && app->isPrimary() ? ProfileManager::instance().active() : QString();
+    std::vector<std::unique_ptr<QProcess>> asked;
+    for (const QString& profile : ProfileManager::instance().list_profiles()) {
+        if (profile == own)
+            continue;
+        auto p = std::make_unique<QProcess>();
+        p->setStandardOutputFile(QProcess::nullDevice()); // (nothing reads them here)
+        p->setStandardErrorFile(QProcess::nullDevice());
+        p->start(exe, {QStringLiteral("--profile"), profile, QStringLiteral("--quit")});
+        asked.push_back(std::move(p));
+    }
+    // --quit returns when that finterm has gone, or nothing runs (45 s at
+    // most: 30 for one still starting to take it, 15 to close) — all of them
+    // together, not one after another.
+    const QDeadlineTimer closed(50'000);
+    for (const auto& p : asked)
+        p->waitForFinished(static_cast<int>(closed.remainingTime()));
+    // A finterm that had an update staged puts it in place as it quits: that
+    // is waited for (the uninstall removes the result), as are the Python
+    // helpers of each.
+    const QDeadlineTimer settled(60'000);
+    while ((services::update_install::helper_in_flight() || !data_user().isEmpty()) && !settled.hasExpired())
+        QThread::msleep(250);
 }
 
 QString ai_chat_engine_program() {
@@ -391,7 +433,12 @@ int handle_command_line() {
         opt.favourite = first && !args.contains(QStringLiteral("--no-favourite"));
         opt.favourite_offered = first;
         opt.replace_unknown = args.contains(QStringLiteral("--replace"));
-        const auto r = install::install(env, opt);
+        install::Result r;
+        // (As the dialog: an update being put in place may have the package half replaced.)
+        if (services::update_install::helper_in_flight())
+            r.error = QStringLiteral("an update of finterm is being put in place — install again in a minute");
+        else
+            r = install::install(env, opt);
         log_install(r);
         print_json(report(r, "install"));
         return r.ok ? 0 : 1;
@@ -410,9 +457,15 @@ int handle_command_line() {
             r.ok = false;
             r.error += (r.error.isEmpty() ? QString() : QStringLiteral("; ")) + bad.join(QStringLiteral("; "));
         };
-        if (const QString user = data_user(); !user.isEmpty()) {
-            // (The in-app uninstall waited for its own window: --wait-for-pid.)
-            r.error = QStringLiteral("%1 still uses finterm's data — quit it (every finterm window and profile), "
+        // (Not where there is nothing to uninstall this way — Windows, whose
+        // uninstall is Settings › Apps: no window is closed for a refusal.)
+        if (!install::state(install::current_env()).path.isEmpty())
+            close_running_finterms();
+        if (services::update_install::helper_in_flight()) {
+            // (An update being put in place replaces the files this removes.)
+            r.error = QStringLiteral("an update of finterm is still being put in place — uninstall again in a minute");
+        } else if (const QString user = data_user(); !user.isEmpty()) {
+            r.error = QStringLiteral("%1 still uses finterm's data and did not close when asked — quit it, "
                                      "then uninstall again")
                           .arg(user);
         } else {
@@ -507,6 +560,7 @@ void offer_uninstall(QWidget* parent) {
                                  .arg(QDir::toNativeSeparators(st.path)));
         return;
     }
+    services::UpdateService::instance().hold_apply(); // a staged update is not put in place under the uninstall
     QCoreApplication::quit();
 }
 

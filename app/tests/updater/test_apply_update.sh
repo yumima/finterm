@@ -80,12 +80,50 @@ sh "$HELPER" --kind macapp --staged "$T/stage/finterm.app" --target "$T/Applicat
     --previous "$T/Applications/.finterm-previous.app" --status "$T/status.json"
 check "macapp: bundle is the new version" [ "$(cat "$T/Applications/finterm.app/Contents/MacOS/finterm")" = new ]
 check "macapp: previous bundle kept" [ "$(cat "$T/Applications/.finterm-previous.app/Contents/MacOS/finterm")" = old ]
-check "macapp: no .new left behind" [ ! -e "$T/Applications/finterm.app.new" ]
+check "macapp: nothing left over" [ "$(ls -A "$T/Applications" | LC_ALL=C sort | tr '\n' ' ')" = ".finterm-previous.app finterm.app " ]
 check "macapp: status ok" status_ok true
 sh "$HELPER" --kind macapp-rollback --target "$T/Applications/finterm.app" \
     --previous "$T/Applications/.finterm-previous.app" --status "$T/status.json"
 check "macapp rollback: old bundle back" [ "$(cat "$T/Applications/finterm.app/Contents/MacOS/finterm")" = old ]
 check "macapp rollback: status ok" status_ok true
+check "macapp rollback: nothing left over" [ "$(ls -A "$T/Applications" | tr '\n' ' ')" = "finterm.app " ]
+
+# ── macOS bundle: what can go wrong leaves a whole finterm.app ──────────────
+A="$T/Applications"
+mac() { sh "$HELPER" --target "$A/finterm.app" --previous "$A/.finterm-previous.app" --status "$T/status.json" "$@"; }
+installed() { cat "$A/finterm.app/Contents/MacOS/finterm" 2>/dev/null; }
+if [ "$(id -u)" -ne 0 ]; then # (root reads and removes anything: these can't be set up)
+    # The copy fails part-way (a file it cannot read): no partial bundle stays.
+    printf 'secret' > "$T/stage/finterm.app/Contents/unreadable"; chmod 000 "$T/stage/finterm.app/Contents/unreadable"
+    mac --kind macapp --staged "$T/stage/finterm.app"
+    check "macapp, copy fails: installed bundle untouched" [ "$(installed)" = old ]
+    check "macapp, copy fails: no partial bundle left" [ "$(ls -A "$A" | tr '\n' ' ')" = "finterm.app " ]
+    check "macapp, copy fails: status says so" status_ok false
+    rm -f "$T/stage/finterm.app/Contents/unreadable"
+
+    # An older kept version that cannot be removed: nothing is moved into it.
+    mkdir -p "$A/.finterm-previous.app/held"; printf 'x' > "$A/.finterm-previous.app/held/f"; chmod 500 "$A/.finterm-previous.app/held"
+    mac --kind macapp --staged "$T/stage/finterm.app"
+    check "macapp, previous can't go: installed bundle untouched" [ "$(installed)" = old ]
+    check "macapp, previous can't go: not moved inside it" [ ! -e "$A/.finterm-previous.app/finterm.app" ]
+    check "macapp, previous can't go: status says so" status_ok false
+    chmod 700 "$A/.finterm-previous.app/held"; rm -rf "$A/.finterm-previous.app"
+fi
+# The target is missing: nothing to replace, said.
+mv "$A/finterm.app" "$A/elsewhere.app"
+mac --kind macapp --staged "$T/stage/finterm.app"
+check "macapp, target missing: refused" status_ok false
+check "macapp, target missing: nothing made" [ "$(ls -A "$A" | tr '\n' ' ')" = "elsewhere.app " ]
+# A rollback with the bundle gone (the update died between its renames) restores it.
+mv "$A/elsewhere.app" "$A/.finterm-previous.app"
+mac --kind macapp-rollback
+check "macapp rollback, bundle gone: restored" [ "$(installed)" = old ]
+check "macapp rollback, bundle gone: status ok" status_ok true
+# The kept version is never its own target.
+sh "$HELPER" --kind macapp --staged "$T/stage/finterm.app" --target "$A/finterm.app" --previous "$A/finterm.app" \
+    --status "$T/status.json"
+check "macapp, target is the previous: kept" [ "$(installed)" = old ]
+check "macapp, target is the previous: refused" status_ok false
 
 # ── An app that never exits: nothing changes (short wait for the test) ──────
 # (The helper waits 120 s; here a pid that stays alive is killed after the

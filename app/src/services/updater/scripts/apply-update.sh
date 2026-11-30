@@ -96,8 +96,11 @@ appimage)
         rm -f "$PREVIOUS.tmp"
         fail "cannot keep the previous version"
     }
-    rm -f "$PREVIOUS"
     mv -f "$PREVIOUS.tmp" "$PREVIOUS" || fail "cannot keep the previous version"
+    rm -f "$PREVIOUS.tmp" # (two names of one file: some mv leave the first)
+    # On the disk before it takes the program's name: a power cut after the
+    # rename must not find a cut-off file there. (The file, else everything.)
+    sync "$STAGED" 2>/dev/null || sync
     mv -f "$STAGED" "$TARGET" || fail "cannot replace $TARGET"
     ;;
 appimage-rollback)
@@ -106,28 +109,44 @@ appimage-rollback)
     ;;
 macapp)
     [ -e "$STAGED" ] || fail "the staged update is missing: $STAGED"
-    NEW="$TARGET.new"
+    [ -d "$TARGET" ] || fail "the application to replace is missing: $TARGET"
+    [ "$TARGET" != "$PREVIOUS" ] || fail "the kept previous version cannot replace itself"
+    # The new bundle is made under a hidden name: a copy cut short (disk full,
+    # a logout while it runs) is never an "app" shown in /Applications — and
+    # whatever ends this script takes it, and the mounted disk image, away.
+    NEW="$(dirname "$TARGET")/.finterm-new.app"
+    MNT=""
+    cleanup() {
+        if [ -n "$MNT" ]; then
+            hdiutil detach "$MNT" -quiet 2>/dev/null
+            rmdir "$MNT" 2>/dev/null
+        fi
+        rm -rf "$NEW"
+    }
+    trap cleanup EXIT
+    trap 'exit 1' HUP INT TERM
     rm -rf "$NEW"
+    [ ! -e "$NEW" ] || fail "cannot clear $NEW"
     if [ -d "$STAGED" ]; then
-        SRC="$STAGED" # an unpacked bundle (tests)
-        cp -R "$SRC" "$NEW" || fail "cannot copy the new bundle"
+        cp -R "$STAGED" "$NEW" || fail "cannot copy the new bundle" # an unpacked bundle (tests)
     else
         MNT="$(mktemp -d /tmp/finterm-update.XXXXXX)" || fail "cannot create a mount point"
         hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$STAGED" >/dev/null || fail "cannot open the disk image"
         SRC="$(find "$MNT" -maxdepth 1 -name '*.app' -type d | head -1)"
-        if [ -z "$SRC" ]; then
-            hdiutil detach "$MNT" -quiet
-            fail "the disk image holds no application"
-        fi
-        ditto "$SRC" "$NEW"
-        rc=$?
+        [ -n "$SRC" ] || fail "the disk image holds no application"
+        ditto "$SRC" "$NEW" || fail "cannot copy the new bundle"
         hdiutil detach "$MNT" -quiet
         rmdir "$MNT" 2>/dev/null
-        [ "$rc" -eq 0 ] || fail "cannot copy the new bundle"
+        MNT=""
     fi
     command -v xattr >/dev/null 2>&1 && xattr -dr com.apple.quarantine "$NEW" 2>/dev/null
+    # The older kept version goes — all of it, or nothing is touched: moved
+    # onto what is left of it, the current bundle would land inside it.
     rm -rf "$PREVIOUS"
-    mv "$TARGET" "$PREVIOUS" || { rm -rf "$NEW"; fail "cannot move the current bundle aside"; }
+    [ ! -e "$PREVIOUS" ] || fail "cannot remove the older kept version: $PREVIOUS"
+    # The two renames are not cut between: there is no finterm.app in between.
+    trap '' HUP INT TERM
+    mv "$TARGET" "$PREVIOUS" || fail "cannot move the current bundle aside"
     if ! mv "$NEW" "$TARGET"; then
         mv "$PREVIOUS" "$TARGET"
         fail "cannot put the new bundle in place"
@@ -135,10 +154,21 @@ macapp)
     ;;
 macapp-rollback)
     [ -d "$PREVIOUS" ] || fail "no previous version to restore"
-    rm -rf "$TARGET.failed"
-    mv "$TARGET" "$TARGET.failed" 2>/dev/null
-    mv "$PREVIOUS" "$TARGET" || { mv "$TARGET.failed" "$TARGET" 2>/dev/null; fail "cannot restore $TARGET"; }
-    rm -rf "$TARGET.failed"
+    [ "$TARGET" != "$PREVIOUS" ] || fail "the kept previous version cannot replace itself"
+    FAILED="$(dirname "$TARGET")/.finterm-failed.app"
+    rm -rf "$FAILED"
+    [ ! -e "$FAILED" ] || fail "cannot clear $FAILED"
+    trap '' HUP INT TERM # (as the update's renames)
+    # Moved aside, or nothing is touched: moved onto a bundle still there, the
+    # previous version would land inside the broken one.
+    if [ -e "$TARGET" ]; then
+        mv "$TARGET" "$FAILED" || fail "cannot move the bundle that failed aside"
+    fi
+    if ! mv "$PREVIOUS" "$TARGET"; then
+        [ -e "$FAILED" ] && mv "$FAILED" "$TARGET"
+        fail "cannot restore $TARGET"
+    fi
+    rm -rf "$FAILED"
     ;;
 *)
     status false "unknown kind: $KIND"
