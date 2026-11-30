@@ -1207,6 +1207,18 @@ jobs:
             cp "build/${OUTPUT}.zsync" "build/finterm-${VERSION}-linux-x64-setup.run.zsync"
           fi
 
+      # ── Kept, whatever the checks below say ───────────────────────────────
+      # (As the Windows job: there to download the moment it is packaged, under
+      # a name that says it passed nothing yet.)
+      - name: Upload the installer as built (not yet checked)
+        uses: actions/upload-artifact@v4
+        with:
+          name: finterm-Linux-x64-installer-unverified
+          path: |
+            app/build/finterm-*-linux-x64.AppImage
+          if-no-files-found: error
+          retention-days: 7
+
       # ── Run it and prove it gets data ─────────────────────────────────────
       # The same check as the Windows job, on the file a Linux user downloads:
       # the AppImage itself, started the way they start it. See SelfTest.h.
@@ -1760,6 +1772,18 @@ jobs:
             "build/${DMG_NAME}"
 
           ls -lh "build/${DMG_NAME}"
+
+      # ── Kept, whatever the checks below say ───────────────────────────────
+      # (As the Windows job: there to download the moment it is packaged, under
+      # a name that says it passed nothing yet.)
+      - name: Upload the installer as built (not yet checked)
+        uses: actions/upload-artifact@v4
+        with:
+          name: finterm-macOS-universal-installer-unverified
+          path: |
+            app/build/finterm-*-macos-universal-setup.dmg
+          if-no-files-found: error
+          retention-days: 7
 
       # ── Install it and prove it gets data ─────────────────────────────────
       # The same check as the Windows job, on what a Mac user does: open the

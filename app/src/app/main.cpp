@@ -341,8 +341,16 @@ int main(int argc, char* argv[]) {
     // Exit 0 when taken (and that finterm gone, or 15 s on) or nothing runs,
     // 1 when it never was.
     if (QCoreApplication::arguments().contains(QStringLiteral("--quit"))) {
+        // What came of it, in a line: what asks (an uninstall) reports it when
+        // a finterm is still there afterwards — "asked" alone does not say
+        // whether the asking reached anybody.
+        const auto said = [](const char* what, int code) {
+            std::printf("quit: %s\n", what);
+            std::fflush(stdout);
+            return code;
+        };
         if (!app.isSecondary())
-            return 0;
+            return said("no finterm runs in this profile", 0);
         const qint64 primary = app.primaryPid();
         QElapsedTimer waited;
         waited.start();
@@ -354,13 +362,13 @@ int main(int argc, char* argv[]) {
                 closing.start();
                 while (finterm::util::pid_running(primary) && closing.elapsed() < 15000)
                     QThread::msleep(100);
-                return 0;
+                return said(finterm::util::pid_running(primary) ? "taken, still closing after 15 s" : "taken, closed", 0);
             }
             if (!finterm::util::pid_running(primary))
-                return 0;
+                return said("it was closing already, and has gone", 0);
             QThread::msleep(250);
         }
-        return 1;
+        return said("a finterm runs in this profile and did not take the quit in 30 s", 1);
     }
     // Asked while still starting (a PIN or setup dialog's own loop): quit()
     // would end only that loop, so it is remembered and acted on before the
