@@ -24,6 +24,21 @@
 
 namespace finterm::screens {
 
+namespace {
+/// A text that wraps keeps room for `lines` of it (plus its style's own
+/// margins). A layout sizes a wrapping label as if it were one line, so a
+/// window shorter than the wrapped column squeezed these and cut their last
+/// lines off: at the 800x600 the screen opens in, each step's note ended
+/// mid-sentence and a failure's reason lost its end (seen 2026-11-30). With a
+/// minimum height the layout — and so the window — cannot go below them.
+void keep_lines(QLabel* label, int lines, int margins) {
+    // 12 px, as these labels are styled (their font is the style sheet's, not yet the widget's).
+    QFont f = label->font();
+    f.setPixelSize(12);
+    label->setMinimumHeight(QFontMetrics(f).lineSpacing() * lines + margins + 2);
+}
+} // namespace
+
 using namespace finterm::ui;
 
 static const QString kAccent = colors::AMBER;
@@ -101,6 +116,7 @@ void SetupScreen::build_ui() {
     intro->setWordWrap(true);
     intro->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; margin-top:4px; margin-bottom:12px;")
                              .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY));
+    keep_lines(intro, 3, 16);
     cl->addWidget(intro);
 
     // ── Divider ───────────────────────────────────────────────────────────────
@@ -146,6 +162,7 @@ void SetupScreen::build_ui() {
     status_label_->setWordWrap(true);
     status_label_->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; margin-top:6px;")
                                      .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY));
+    keep_lines(status_label_, 3, 6); // (what says why a setup stopped)
     cl->addWidget(status_label_);
 
     // ── Liveness row: elapsed time + ↓/↑ network speed + sparkline ───────────
@@ -226,6 +243,7 @@ void SetupScreen::build_ui() {
 
     root->addLayout(hcenter);
     root->addStretch(3);
+
 }
 
 QWidget* SetupScreen::build_step_row(const QString& key, const QString& label, const QString& sublabel) {
@@ -236,7 +254,7 @@ QWidget* SetupScreen::build_step_row(const QString& key, const QString& label, c
 
     // Left: label stack (name + description)
     auto* label_col = new QWidget(row);
-    label_col->setFixedWidth(220);
+    label_col->setFixedWidth(300); // each step's note in two lines (at 220 they took three, and the third was cut)
     auto* label_vl = new QVBoxLayout(label_col);
     label_vl->setContentsMargins(0, 0, 0, 0);
     label_vl->setSpacing(2);
@@ -250,6 +268,7 @@ QWidget* SetupScreen::build_step_row(const QString& key, const QString& label, c
     sub->setWordWrap(true);
     sub->setStyleSheet(
         QString("color:%1; font-family:%2; font-size:12px;").arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY));
+    keep_lines(sub, 2, 0);
     label_vl->addWidget(sub);
 
     hl->addWidget(label_col);
