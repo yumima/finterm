@@ -54,8 +54,16 @@ inline QString native_video_unavailable_message(NativeVideoUnavailable why) {
                                   "<a href=\"ms-settings:optionalfeatures\">Add the Media Feature Pack</a> "
                                   "(Settings › System › Optional features), then restart finterm.");
         case NativeVideoUnavailable::NoBackend:
+#if defined(Q_OS_LINUX)
+            // A distro-packaged Qt brings its backends as separate packages;
+            // the AppImage carries its own.
+            return QStringLiteral("Video can't play: no Qt Multimedia backend could be loaded. Install your "
+                                  "distribution's Qt 6 Multimedia FFmpeg plugin (or use the finterm AppImage, "
+                                  "which carries its own).");
+#else
             return QStringLiteral("Video can't play: no Qt Multimedia backend could be loaded. "
                                   "Reinstalling finterm restores its multimedia plugins.");
+#endif
     }
     return {};
 }

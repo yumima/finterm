@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`0cfd63607`](https://github.com/yumima/finterm/commit/0cfd63607) Review fixes: hook paths byte-exact, README endings kept, nothing unchecked
 - [`67b5ed2e5`](https://github.com/yumima/finterm/commit/67b5ed2e5) Windows N: video and sound without Media Foundation — Qt's FFmpeg plugin relinked
 - [`091e0b3b3`](https://github.com/yumima/finterm/commit/091e0b3b3) Hooks on Windows: UTF-8 throughout — README never emptied, the guard runs
 - [`8bdb8e6b3`](https://github.com/yumima/finterm/commit/8bdb8e6b3) Review fixes: --quit while starting, data kept safe, video test bounded

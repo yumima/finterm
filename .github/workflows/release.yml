@@ -129,7 +129,13 @@ jobs:
           # just put Qt's back. Qt's imports Media Foundation at load time, so on
           # Windows N/KN it cannot load: no video and no sound. Ours loads MF on
           # use; the build already checked its imports.
-          cp build/qt-plugins/multimedia/ffmpegmediaplugin.dll "${BUILD_DIR}/multimedia/ffmpegmediaplugin.dll"
+          if [ -f build/qt-plugins/multimedia/ffmpegmediaplugin.dll ]; then
+            mkdir -p "${BUILD_DIR}/multimedia"
+            cp build/qt-plugins/multimedia/ffmpegmediaplugin.dll "${BUILD_DIR}/multimedia/ffmpegmediaplugin.dll"
+          else
+            echo "::error::finterm's ffmpegmediaplugin.dll was not built — the configure log's 'finterm ffmpeg plugin:' warning says why"
+            exit 1
+          fi
 
           # qgeoview.dll is emitted by a FetchContent target and copied next to
           # the exe by a POST_BUILD custom_command — confirm it's present so we

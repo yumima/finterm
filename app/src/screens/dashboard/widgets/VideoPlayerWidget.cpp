@@ -1056,12 +1056,8 @@ void VideoPlayerWidget::build_player_view() {
     // Status overlay (loading / error)
     status_label_ = new QLabel;
     status_label_->setAlignment(Qt::AlignCenter);
-    // At least one line, more when a message needs them — the "video can't
-    // play here" explanation does not fit in 20 px. Its link opens Windows'
-    // Optional features page.
-    status_label_->setMinimumHeight(20);
-    status_label_->setWordWrap(true);
-    status_label_->setOpenExternalLinks(true);
+    // One line; show_native_video_unavailable() alone lets its message wrap.
+    status_label_->setFixedHeight(20);
     status_label_->hide();
     vl->addWidget(status_label_);
 
@@ -1290,13 +1286,6 @@ void VideoPlayerWidget::auto_reconnect(const QString& why) {
 #ifdef HAS_QT_MULTIMEDIA
     if (!player_ || auto_paused_on_lock_ || recovery_suppressed())
         return;
-    // No backend: there is no stream to recover, only a machine that cannot
-    // decode one. Reconnecting would re-run yt-dlp five times and then blame
-    // the stream.
-    if (!player_->isAvailable()) {
-        show_native_video_unavailable();
-        return;
-    }
     // Nothing to recover: the user pressed BACK (stop_playback() clears both)
     // or never started anything. Without this an error arriving late from that
     // teardown would put the stream back on top of the channel list.
@@ -1304,6 +1293,13 @@ void VideoPlayerWidget::auto_reconnect(const QString& why) {
         return;
     if (stack_ && stack_->currentIndex() != 1) {
         set_playback_intent(false); // not on the player page: nothing to watch
+        return;
+    }
+    // No backend: there is no stream to recover, only a machine that cannot
+    // decode one. Reconnecting would re-run yt-dlp five times and then blame
+    // the stream.
+    if (!player_->isAvailable()) {
+        show_native_video_unavailable();
         return;
     }
     // A live stream does not end and does not stall for good: the segment
@@ -1428,7 +1424,15 @@ void VideoPlayerWidget::show_native_video_unavailable() {
     play_in_progress_ = false;
     if (stall_timer_)
         stall_timer_->stop();
-    stack_->setCurrentIndex(1);
+    // The page is the caller's to choose: play_url() shows the player page,
+    // the recovery paths are already on it.
+    // This message alone may take several lines (and carries a link). Other
+    // status text keeps the one fixed line: they appear only with a backend,
+    // and a missing backend stays missing for the whole session.
+    status_label_->setWordWrap(true);
+    status_label_->setOpenExternalLinks(true);
+    status_label_->setMinimumHeight(20);
+    status_label_->setMaximumHeight(QWIDGETSIZE_MAX);
     status_label_->setText(video::native_video_unavailable_message(why));
     status_label_->show();
     if (!native_unavailable_logged_) {
@@ -1449,10 +1453,6 @@ void VideoPlayerWidget::re_resolve_source(const QString& why, bool user_initiate
     // again" did nothing for the 1.5 s right after the message appeared.
     if (!player_ || (!user_initiated && recovery_suppressed()))
         return;
-    if (!player_->isAvailable()) {
-        show_native_video_unavailable();
-        return;
-    }
     if (user_initiated)
         suppress_recovery_until_ms_ = 0;
     // on_player_error() clears current_url_ so refresh_data() stops retrying a
@@ -1460,6 +1460,15 @@ void VideoPlayerWidget::re_resolve_source(const QString& why, bool user_initiate
     const QString url = !current_url_.isEmpty() ? current_url_ : url_before_error_;
     if (url.isEmpty()) {
         set_playback_intent(false);
+        return;
+    }
+    // No backend: a re-resolve can only end in the same blank picture. Only
+    // on the player page (PLAY, the unlock path) — never pulled on top.
+    if (!player_->isAvailable()) {
+        if (stack_ && stack_->currentIndex() == 1)
+            show_native_video_unavailable();
+        else
+            set_playback_intent(false);
         return;
     }
     // Counted here rather than by the caller, because the unlock path reaches
@@ -2127,8 +2136,19 @@ void VideoPlayerWidget::play_url(const QString& url, const QString& title) {
 
     // No multimedia backend loaded (its plugin missing, or Qt's stock one on
     // Windows N without Media Foundation): the native path could resolve and
-    // buffer but never decode a frame. Say why instead of reconnecting.
+    // buffer but never decode a frame. YouTube still has the embedded
+    // player where this build has one (it needs no QMediaPlayer); anything
+    // else is told why, instead of reconnecting.
     if (!player_->isAvailable()) {
+#    ifdef HAS_QT_WEBENGINE
+        if (is_youtube_url(url)) {
+            LOG_INFO("VideoPlayer", "no multimedia backend — playing in the embedded player");
+            play_in_progress_ = false;
+            play_web(url, title);
+            return;
+        }
+#    endif
+        stack_->setCurrentIndex(1);
         show_native_video_unavailable();
         return;
     }

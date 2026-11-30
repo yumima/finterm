@@ -283,6 +283,13 @@ void AudioRenderer::updateOutputs(const Frame &frame)
         // resampler, which Windows N/KN does not have ("Failed to set up
         // resampler": silent playback). swresample below converts instead,
         // and the sink, given exactly its mix format, passes the data through.
+        // preferredFormat() is that mix format through the same conversion the
+        // sink compares with (QWindowsAudioUtils::waveFormatExToFormat), so
+        // the two are equal. Its channel config is deliberately left as is:
+        // a shared-mode mix format is WAVEFORMATEXTENSIBLE, whose speaker
+        // mask sets it; overriding it would break the equality (and bring the
+        // MF resampler back); and where no mask applies, swresample's default
+        // layout for the count matches Windows' (FL FR FC LFE BL BR [SL SR]).
         m_sinkFormat = m_output->device().preferredFormat();
         if (!m_sinkFormat.isValid())
 #endif
