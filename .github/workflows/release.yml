@@ -2410,3 +2410,28 @@ jobs:
             gh release delete "${old}" --repo "${GITHUB_REPOSITORY}" --yes
             echo "Deleted release ${old} (tag kept)"
           done
+
+      # Policy: one release's run on GitHub — this one. Every other finished
+      # run goes, passed or failed, with what it stored (a run's artifacts are
+      # 0.3–0.5 GB, a branch pushed until green makes dozens: 16 GB by
+      # 2026-11-30); so do artifacts whose run is already gone, which GitHub
+      # keeps. Kept: this run, runs under way, and the site's latest deploy.
+      # Never fails the release: it is housekeeping.
+      - name: Purge previous runs
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          api="repos/${GITHUB_REPOSITORY}/actions"
+          site=$(gh api "${api}/runs?per_page=100" --jq '[.workflow_runs[] | select(.name == "Website")][0].id // 0')
+          gh api --paginate "${api}/runs?per_page=100" \
+            --jq ".workflow_runs[] | select(.status == \"completed\" and .id != ${GITHUB_RUN_ID} and .id != ${site}) | .id" |
+          while read -r run; do
+            gh api -X DELETE "${api}/runs/${run}" >/dev/null 2>&1 || echo "run ${run} not deleted"
+          done
+          gh api --paginate "${api}/artifacts?per_page=100" --jq '.artifacts[] | select(.workflow_run.id == null) | .id' |
+          while read -r artifact; do
+            gh api -X DELETE "${api}/artifacts/${artifact}" >/dev/null 2>&1 || echo "artifact ${artifact} not deleted"
+          done
+          echo "kept: this run (${GITHUB_RUN_ID}), runs under way, the site's latest deploy (${site})"
