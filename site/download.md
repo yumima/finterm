@@ -50,10 +50,11 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 2. First start is blocked: **Done**, then System Settings → Privacy & Security → **Open Anyway**.
 3. Click **Install**.
 
-## First start
+## Portfolio
 
-1. **Setup** — one-time download: about 8 GB (10 GB free needed), 10–20 minutes.
-2. **Local account** — choose a username and a 4–6 digit PIN. Save the **recovery key**: it is shown once and resets a forgotten PIN.
+<a href="{{ '/assets/sample-portfolio.json' | relative_url }}" download>sample-portfolio.json</a> — replace the transactions with your own, then Portfolio › **IMPORT**.
+
+- `type`: `BUY`, `SELL`, `DIVIDEND` (quantity = shares held, price = cash per share), `SPLIT` (quantity = new shares per old share).
 
 ## Troubleshooting
 

@@ -1,0 +1,13 @@
+{
+  "format_version": "1.0",
+  "portfolio_name": "Sample portfolio",
+  "owner": "",
+  "currency": "USD",
+  "transactions": [
+    { "date": "2026-01-15", "symbol": "AAPL", "type": "BUY", "quantity": 10, "price": 200.00, "notes": "Example figures: replace with your own trades" },
+    { "date": "2026-02-03", "symbol": "MSFT", "type": "BUY", "quantity": 5, "price": 400.00, "notes": "" },
+    { "date": "2026-03-10", "symbol": "SPY", "type": "BUY", "quantity": 8, "price": 600.00, "notes": "" },
+    { "date": "2026-05-15", "symbol": "AAPL", "type": "DIVIDEND", "quantity": 10, "price": 0.25, "notes": "quantity = shares held, price = cash per share" },
+    { "date": "2026-06-20", "symbol": "AAPL", "type": "SELL", "quantity": 4, "price": 210.00, "notes": "" }
+  ]
+}
