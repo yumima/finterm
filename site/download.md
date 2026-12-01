@@ -20,22 +20,29 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 
 ## Install
 
+**Linux (x86-64)** — paste in a terminal:
+
+{% capture one_line %}curl -fsSL {{ site.url }}{{ site.baseurl }}/install.sh | sh{% endcapture %}
+{% include cmd.html cmd=one_line %}
+
+<p class="steps">Downloads finterm, checks it, installs it for you alone (no <code>sudo</code>). Then start <strong>finterm</strong> from the applications menu. Run the command again to update.</p>
+
+<details class="alt">
+<summary>Downloaded the AppImage with the button above instead?</summary>
+<p>Run it from the folder it was saved in, then click <strong>Install</strong>:</p>
+{% include cmd.html cmd="chmod +x finterm-*.AppImage && ./finterm-*.AppImage" %}
+</details>
+
 **Windows 10/11 (x64)**
 
 1. Run the installer. At SmartScreen: **More info → Run anyway**.
-2. **Next** installs it per user in `%LOCALAPPDATA%\Programs\finterm` (no administrator rights), with Start Menu and Desktop shortcuts; **Finish** starts it.
+2. Click **Next**, then **Finish**. No administrator rights needed.
 
-**macOS 13+ (Apple Silicon or Intel — one download)**
+**macOS 13+ (Apple Silicon or Intel)**
 
-1. Open the disk image and start **finterm** from it. The first time macOS stops it: **Done**, then System Settings → Privacy & Security → **Open Anyway** (macOS 13–14: right-click → **Open** → **Open** too).
-2. **Install** copies it to Applications, keeps it in the Dock and ejects the disk image.
-
-**Linux (x86-64)**
-
-In a terminal: `curl -fsSL {{ site.url }}{{ site.baseurl }}/install.sh | sh` downloads the AppImage, checks its SHA-256 and installs it. Or from the downloaded file:
-
-1. `chmod +x finterm-*.AppImage && ./finterm-*.AppImage`.
-2. **Install** copies it to `~/Applications/finterm.AppImage`, with a menu entry, a GNOME dock favourite and a `finterm` command; no root. The download then goes to the Trash. Without FUSE (`fusermount3`; Ubuntu: `sudo apt install fuse3`) it still runs, unpacking itself each start.
+1. Open the disk image and start **finterm** from it.
+2. macOS stops it the first time: click **Done**, then System Settings → Privacy & Security → **Open Anyway** (macOS 13–14: right-click → **Open** → **Open**).
+3. Click **Install**.
 
 **Updating, moving, removing** — the same download over an installed finterm offers **Update**, keeping your data; when a version changes how data is stored, the data is backed up first (`finterm-backups/`, beside the data folder). Settings › Storage & Data › **Export…** / **Import…** moves your data to another computer: keep the file private (it holds your accounts); API keys stay in the keyring. Uninstall: Windows Settings › Apps; macOS and Linux About › **Uninstall finterm…** (or `finterm --uninstall`). It removes the Python tools too, and asks whether to delete your data.
 
@@ -61,3 +68,5 @@ Every release passes the self-test on all three systems before publication.
 
 - **Signing** — installers are free and unsigned (signing is a paid service), hence the one-time Windows and macOS prompts. Built from [source]({{ site.repo_url }}) by public CI.
 - **Updates** — off by default. Enable the daily check at the status-bar prompt or in About, or run Help › Check for Updates. Updates download in the background and install on restart or quit; workspace and data are kept, and a version that fails to start is rolled back, with its data as that version left it.
+
+<script src="{{ '/assets/copy.js' | relative_url }}" defer></script>
