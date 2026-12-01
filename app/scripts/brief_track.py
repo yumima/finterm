@@ -1,8 +1,8 @@
 """The public record of the weekly brief's stance: every one published, and what
 the S&P 500 did after it.
 
-site/_data/calls.json, kept by publishing (brief_drafts.publish) and shown by
-site/track-record.md. A week's first published stance is the one that counts;
+finterm/_data/calls.json in the site repository, kept by publishing (brief_drafts.publish) and shown by
+finterm/track-record.md. A week's first published stance is the one that counts;
 a later edition that says otherwise is listed beside it, never instead of it.
 Everything is measured from the first close AFTER publication: what the market
 did before a stance was public is no part of its record. Outcomes are

@@ -184,7 +184,7 @@ def issue_day(d):
 
 
 def issue_url(d):
-    # Mirrors `permalink: /brief/:year-:month-:day/` in site/_config.yml.
+    # Mirrors `permalink: /brief/:year-:month-:day/` in the site repository's finterm/_config.yml.
     return f"{SITE_URL}/brief/{issue_day(d):%Y-%m-%d}/"
 
 

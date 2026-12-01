@@ -1,5 +1,5 @@
 #!/bin/sh
-# tests/installer/test_install_sh.sh — the terminal installer (site/install.sh)
+# tests/installer/test_install_sh.sh — the terminal installer (app/packaging/linux/install.sh, served as yumima.github.io/finterm/install.sh)
 # on throwaway files: a stand-in "AppImage" (a script that records how it was
 # started) behind a manifest of its own, in a home of its own. Nothing is
 # downloaded from the network and nothing is installed.

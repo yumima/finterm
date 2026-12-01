@@ -3,7 +3,7 @@
 be published.
 
 Runs against a throwaway data folder and a throwaway git "origin" (a bare
-repo with a site/ folder), so publish() really commits and pushes, without
+site repository with a finterm/ folder), so publish() really commits and pushes, without
 touching the real site or the real worktree. No network.
 """
 
@@ -39,8 +39,8 @@ def origin():
         return bare
     git("init", "--quiet", "--bare", "-b", "main", str(bare), cwd=TMP)
     seed = Path(TMP) / "seed"
-    (seed / "site/_posts").mkdir(parents=True)
-    (seed / "site/index.md").write_text("home\n")
+    (seed / "finterm/_posts").mkdir(parents=True)
+    (seed / "finterm/index.md").write_text("home\n")
     git("init", "--quiet", "-b", "main", cwd=seed)
     for k, v in (("user.email", "t@example.com"), ("user.name", "t")):
         git("config", k, v, cwd=seed)
@@ -168,7 +168,7 @@ def test_publish_pushes_public_files_only():
     assert bd.publish(m["id"]).get("needs_confirm")  # incomplete: confirm first
     r = bd.publish(m["id"], accept_incomplete=True)
     assert not r.get("error") and r["state"] == "published", r
-    shown = subprocess.run(["git", "--git-dir", str(bare), "show", f"main:{POST}"], capture_output=True,
+    shown = subprocess.run(["git", "--git-dir", str(bare), "show", f"main:{bd._in_site(POST)}"], capture_output=True,
                            text=True).stdout
     assert "| Insider buying |" in shown and "## Week ahead" in shown
     assert "SECRETCO" not in shown and "private" not in shown, "a private section was published"
@@ -471,7 +471,7 @@ def test_a_published_brief_can_be_generated_again():
 
 def test_publishing_keeps_the_record_and_the_picture():
     bare = origin()
-    show = lambda rel: subprocess.run(["git", "--git-dir", str(bare), "show", f"main:{rel}"], capture_output=True).stdout
+    show = lambda rel: subprocess.run(["git", "--git-dir", str(bare), "show", f"main:{bd._in_site(rel)}"], capture_output=True).stdout
     png = "site/assets/brief/2026-11-09.png"
 
     def draft(did, key, line="**Bearish: half risk.**", more=()):

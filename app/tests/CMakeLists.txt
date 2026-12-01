@@ -245,13 +245,13 @@ if(UNIX) # a POSIX sh script (the Windows helper is exercised in release.yml)
                      ${CMAKE_CURRENT_SOURCE_DIR}/../src/services/updater/scripts/apply-update.sh)
 endif()
 
-# ── Terminal installer (site/install.sh) ─────────────────────────────────────
+# ── Terminal installer (packaging/linux/install.sh) ──────────────────────────
 # The one-line Linux install: reads the Linux entry of the manifest, checks the
 # download's SHA-256, starts it with --install; errors leave nothing behind.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME install_sh
              COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/installer/test_install_sh.sh
-                     ${CMAKE_CURRENT_SOURCE_DIR}/../../site/install.sh)
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../packaging/linux/install.sh)
 endif()
 
 # ── Market clock ─────────────────────────────────────────────────────────────
@@ -484,7 +484,7 @@ target_link_libraries(test_portfolio_ledger PRIVATE
 )
 # The sample file the download page links to is replayed by this test.
 target_compile_definitions(test_portfolio_ledger PRIVATE
-    FINTERM_SAMPLE_PORTFOLIO="${CMAKE_CURRENT_SOURCE_DIR}/../../site/assets/sample-portfolio.json")
+    FINTERM_SAMPLE_PORTFOLIO="${CMAKE_CURRENT_SOURCE_DIR}/../../docs/samples/sample-portfolio.json")
 
 set_target_properties(test_portfolio_ledger PROPERTIES
     UNITY_BUILD OFF
