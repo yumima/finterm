@@ -1,9 +1,9 @@
 {
-  "version": "4.2.4",
-  "released": "2026-11-29T02:58:30Z",
-  "build": "39a34a1",
-  "page": "https://github.com/yumima/finterm/releases/tag/v4.2.4",
-  "linux": "https://github.com/yumima/finterm/releases/download/v4.2.4/finterm-4.2.4-linux-x64-setup.run",
-  "windows": "https://github.com/yumima/finterm/releases/download/v4.2.4/finterm-4.2.4-windows-x64-setup.exe",
-  "macos": "https://github.com/yumima/finterm/releases/download/v4.2.4/finterm-4.2.4-macos-arm64-setup.dmg"
+  "version": "4.2.5",
+  "released": "2026-12-01T08:34:42Z",
+  "build": "328eaef",
+  "page": "https://github.com/yumima/finterm/releases/tag/v4.2.5",
+  "linux": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-linux-x64-setup.run.zsync",
+  "windows": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-windows-x64-setup.exe",
+  "macos": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-macos-universal-setup.dmg"
 }

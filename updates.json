@@ -3,33 +3,51 @@
   "schema-version": 2,
   "updates": {
     "windows-x64": {
-      "latest-version": "4.2.4",
-      "commit": "39a34a110cc91d92a280462110a75521ab0133b0",
-      "committed": "2026-11-29T02:21:07Z",
-      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.4/finterm-4.2.4-windows-x64-setup.exe",
-      "sha256": "df3dc6c9b7f10d2f4236d5ddb9281085f6bb245e0414c37c3c393aef44256928",
-      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.4",
-      "changelog": "finterm v4.2.4 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.4",
-      "inplace-url": "https://github.com/yumima/finterm/releases/download/v4.2.4/finterm-4.2.4-windows-x64-update.zip",
-      "inplace-sha256": "7bed4e2182c82a8022e988b88fab12303d40623896a5ed485a27694f9fce6c0d"
+      "latest-version": "4.2.5",
+      "commit": "328eaefa13192d5def49b9a9387588b20e48e1c6",
+      "committed": "2026-12-01T07:13:44Z",
+      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-windows-x64-setup.exe",
+      "sha256": "1e83b61343f54b5a6d4d4aced2c360e8f6f22ec9ef9c411a8459872af3f7317f",
+      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.5",
+      "changelog": "finterm v4.2.5 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.5",
+      "inplace-url": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-windows-x64-update.zip",
+      "inplace-sha256": "c9f84a6e52afdb207be72f217f72cab2294ff6191903fd8d57b0ef59d7a65b33"
     },
     "linux-x64": {
-      "latest-version": "4.2.4",
-      "commit": "39a34a110cc91d92a280462110a75521ab0133b0",
-      "committed": "2026-11-29T02:21:07Z",
-      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.4/finterm-4.2.4-linux-x64-setup.run",
-      "sha256": "3e3f4acef4ccaaf72897f254c34c823cbebd4e75b9f9ec976a87ce7666ab9a2a",
-      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.4",
-      "changelog": "finterm v4.2.4 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.4"
+      "latest-version": "4.2.5",
+      "commit": "328eaefa13192d5def49b9a9387588b20e48e1c6",
+      "committed": "2026-12-01T07:13:44Z",
+      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-linux-x64.AppImage",
+      "sha256": "7f883aee4299a2cf57796c2d53f85fa338a0af2e3f816ecf6168c918d739106a",
+      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.5",
+      "changelog": "finterm v4.2.5 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.5"
+    },
+    "macos-universal": {
+      "latest-version": "4.2.5",
+      "commit": "328eaefa13192d5def49b9a9387588b20e48e1c6",
+      "committed": "2026-12-01T07:13:44Z",
+      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-macos-universal-setup.dmg",
+      "sha256": "4b3da425deeaf92d09d837b9aa749f32d7fcf320afaeb7ccc999bfb8f1831e9a",
+      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.5",
+      "changelog": "finterm v4.2.5 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.5"
     },
     "macos-arm64": {
-      "latest-version": "4.2.4",
-      "commit": "39a34a110cc91d92a280462110a75521ab0133b0",
-      "committed": "2026-11-29T02:21:07Z",
-      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.4/finterm-4.2.4-macos-arm64-setup.dmg",
-      "sha256": "d655858373550875ac2570f5a03b1de0a116ef32d421c949ea9626c6ee1d30c9",
-      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.4",
-      "changelog": "finterm v4.2.4 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.4"
+      "latest-version": "4.2.5",
+      "commit": "328eaefa13192d5def49b9a9387588b20e48e1c6",
+      "committed": "2026-12-01T07:13:44Z",
+      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-macos-universal-setup.dmg",
+      "sha256": "4b3da425deeaf92d09d837b9aa749f32d7fcf320afaeb7ccc999bfb8f1831e9a",
+      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.5",
+      "changelog": "finterm v4.2.5 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.5"
+    },
+    "macos-x64": {
+      "latest-version": "4.2.5",
+      "commit": "328eaefa13192d5def49b9a9387588b20e48e1c6",
+      "committed": "2026-12-01T07:13:44Z",
+      "download-url": "https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-macos-universal-setup.dmg",
+      "sha256": "4b3da425deeaf92d09d837b9aa749f32d7fcf320afaeb7ccc999bfb8f1831e9a",
+      "open-url": "https://github.com/yumima/finterm/releases/tag/v4.2.5",
+      "changelog": "finterm v4.2.5 \u2014 see release notes at https://github.com/yumima/finterm/releases/tag/v4.2.5"
     }
   }
 }
