@@ -479,7 +479,12 @@ int main(int argc, char* argv[]) {
     // "finterm@host ver: … — finterm".
     // Desktop-entry / WM_CLASS (X11) / app_id (Wayland) association — matches the
     // installed finterm.desktop so the taskbar groups windows under the brand.
-    app.setDesktopFileName(finterm::AppIdentity::kDisplayName);
+    // A dev build ("-dev", not the release workflow's) is its own app:
+    // finterm-dev.desktop (finterm.sh install), so the dock never shows a dev
+    // window under the installed finterm's icon, or the other way round.
+    app.setDesktopFileName(QStringLiteral(FINTERM_VERSION_STRING).endsWith(QLatin1String("-dev"))
+                               ? QStringLiteral("%1-dev").arg(finterm::AppIdentity::kDisplayName)
+                               : QString(finterm::AppIdentity::kDisplayName));
     app.setApplicationVersion(QStringLiteral(FINTERM_VERSION_STRING));
 
     // Tooltips: instant, at the pointer, wrapped into a box. Installed here
