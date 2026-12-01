@@ -1183,7 +1183,7 @@ jobs:
             libxcb-xfixes0-dev \
             libxcb-xinerama0 libxcb-xinerama0-dev \
             libxcb-xkb1 libxkbcommon-x11-dev \
-            libdbus-1-dev libfontconfig1-dev libfreetype6-dev \
+            libdbus-1-dev libfontconfig1-dev libfreetype6-dev libsecret-1-dev \
             python3 python3-pip pkg-config zip \
             wget file libfuse2 patchelf
           echo "CC=gcc-12"  >> "$GITHUB_ENV"
@@ -1376,6 +1376,14 @@ jobs:
           # (Said here, at the build: not found later as a check that fails.)
           [ -f "${APPDIR}/usr/plugins/platforms/libqoffscreen.so" ] || {
             echo "::error::the AppImage has no offscreen display plugin: $(ls "${APPDIR}/usr/plugins/platforms" 2>/dev/null | tr '\n' ' ')"; exit 1; }
+          # Keys go to the OS keyring through libsecret: the binary must link it
+          # and the image must carry it (a build without it would fall back to
+          # an obfuscated file, silently).
+          needed=$(readelf -d "${APPDIR}/usr/bin/${{ env.APP_NAME }}.bin")  # captured: grep -q on a pipe can SIGPIPE it
+          grep -q 'NEEDED.*libsecret-1' <<<"${needed}" || {
+            echo "::error::finterm.bin does not link libsecret: keys would go to the obfuscated file"; exit 1; }
+          [ -f "${APPDIR}/usr/lib/libsecret-1.so.0" ] || {
+            echo "::error::the AppImage has no libsecret-1.so.0"; exit 1; }
 
           # linuxdeploy names the output after the desktop entry — find it.
           if [ ! -f "${OUTPUT}" ]; then
