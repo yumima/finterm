@@ -482,6 +482,90 @@ class TestDataHub : public QObject {
         QTest::qWait(25);
         QVERIFY(!hub.peek(QStringLiteral("test:live:1")).isValid());
     }
+
+    // A failing topic is not re-asked on every scheduler pass, nor by a
+    // screen shown again or a cold start: it backs off (here from the 1 s
+    // floor, doubling). A forced ask is owed and sent once when the backoff
+    // ends; only the user's own retry (UserRetry) goes at once. Before, a
+    // refused quote was re-asked every min_interval and kept Yahoo's rate
+    // limit tripped.
+    void failing_topic_backs_off() {
+        auto& hub = DataHub::instance();
+        RecordingProducer prod({"test:backoff:*"});
+        hub.register_producer(&prod);
+        hub.clear_policy_pattern("test:backoff:*");
+        const int saved_coalesce = hub.coalesce_window_ms();
+        hub.set_coalesce_window_ms(0);
+        TopicPolicy p;
+        p.ttl_ms = 1;
+        p.min_interval_ms = 0;
+        hub.set_policy_pattern("test:backoff:*", p);
+        const QString topic = QStringLiteral("test:backoff:1");
+        const QString refused = QStringLiteral("HTTP 429 Too Many Requests");
+
+        QObject owner;
+        hub.subscribe(&owner, topic, [](const QVariant&) {});
+        QTRY_COMPARE(prod.refresh_count, 1); // cold start
+
+        hub.publish_error(topic, refused);
+        QCoreApplication::processEvents();
+        for (int i = 0; i < 3; ++i) { // stale and past min_interval, but failing
+            QTest::qWait(20);
+            hub.tick_scheduler();
+        }
+        QCOMPARE(prod.refresh_count, 1);
+
+        // A screen shown again (forced), a new subscriber (cold start) and a
+        // plain ask: none goes now. The new error subscriber is told the
+        // failure instead of nothing; one that left before delivery is not.
+        hub.request(topic, /*force=*/true);
+        hub.request(topic);
+        QObject late, gone;
+        QString late_error, gone_error;
+        hub.subscribe(&late, topic, [](const QVariant&) {});
+        hub.subscribe_errors(&late, topic, [&](const QString& e) { late_error = e; });
+        hub.subscribe_errors(&gone, topic, [&](const QString& e) { gone_error = e; });
+        hub.unsubscribe_errors(&gone, topic);
+        QTRY_COMPARE(late_error, refused);
+        QVERIFY(gone_error.isEmpty());
+        hub.tick_scheduler();
+        QCOMPARE(prod.refresh_count, 1);
+
+        // The backoff ends: the owed ask goes, once for all who asked.
+        QTest::qWait(1'300);
+        hub.tick_scheduler();
+        QTRY_COMPARE(prod.refresh_count, 2);
+        hub.publish_error(topic, refused); // second failure in a row: 2 s
+        QCoreApplication::processEvents();
+        QTest::qWait(20);
+        hub.tick_scheduler();
+        QCOMPARE(prod.refresh_count, 2); // the owed ask was answered, not re-sent
+
+        // 1.3 s into the 2 s backoff: still waiting, forced or not...
+        QTest::qWait(1'300);
+        hub.tick_scheduler();
+        hub.request(topic, /*force=*/true);
+        QTest::qWait(20);
+        QCOMPARE(prod.refresh_count, 2);
+        // ...but the user's own retry goes at once, forced or plain.
+        {
+            DataHub::UserRetry user;
+            hub.request(topic);
+        }
+        // At once — well before the backoff's own end (~0.7 s away).
+        QTRY_COMPARE_WITH_TIMEOUT(prod.refresh_count, 3, 200);
+
+        // A success ends the backoff: the next stale pass asks again at once.
+        hub.publish(topic, QVariant(1));
+        QCoreApplication::processEvents();
+        QTest::qWait(20);
+        hub.tick_scheduler();
+        QTRY_COMPARE(prod.refresh_count, 4);
+
+        hub.unregister_producer(&prod);
+        hub.clear_policy_pattern("test:backoff:*");
+        hub.set_coalesce_window_ms(saved_coalesce);
+    }
 };
 
 QTEST_MAIN(TestDataHub)

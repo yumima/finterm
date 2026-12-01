@@ -199,8 +199,30 @@ class DataHub : public QObject {
     /// the value they hold — a consumer that set aside the held value (a
     /// quote restored from an earlier session) is not left waiting for a
     /// price change.
+    ///
+    /// A topic whose last refresh failed backs off: it is asked again after
+    /// its normal cadence, doubling per failure, at most 5 min — whoever asks
+    /// (a screen shown, a cold start, a timer). A forced ask turned away is
+    /// owed: sent when the backoff ends. Only a request inside a UserRetry
+    /// scope (a Refresh / Retry click) goes at once.
     void request(const QString& topic, bool force = false);
     void request(const QStringList& topics, bool force = false);
+
+    /// While alive (GUI thread), requests are the user's own retry and skip
+    /// the failure backoff. Put one around a Refresh / Retry click's handler —
+    /// never around a show, timer or startup path, and keep nested event
+    /// loops (dialogs) out of its reach.
+    class UserRetry {
+      public:
+        UserRetry() { ++depth_; }
+        ~UserRetry() { --depth_; }
+        UserRetry(const UserRetry&) = delete;
+        UserRetry& operator=(const UserRetry&) = delete;
+        static bool active() { return depth_ > 0; }
+
+      private:
+        static inline thread_local int depth_ = 0;
+    };
 
     // ── Introspection ───────────────────────────────────────────────────────
 
@@ -305,6 +327,14 @@ class DataHub : public QObject {
         /// scheduler pass refreshes the topic even inside its TTL — a caller
         /// is waiting for that answer.
         bool force_pending = false;
+        /// Failures in a row and when the scheduler may re-ask. A failing
+        /// topic is not "stale, ask now": without this a refused quote was
+        /// re-asked every min_interval (~6 s instead of 30 s), which kept
+        /// Yahoo's rate limit tripped.
+        int consecutive_errors = 0;
+        qint64 retry_after_ms = 0;
+        /// A failure: count it and set when the topic may be re-asked.
+        void note_failure(qint64 now);
         TopicPolicy policy;
         bool policy_explicit = false; ///< set_policy() was called
         QString last_error;           ///< most recent error string; cleared on successful publish
