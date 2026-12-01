@@ -910,6 +910,31 @@ jobs:
           if (-not (Test-Path $marker)) { throw "the uninstall removed the user's data (the default answer keeps it)" }
           Write-Host "uninstall from the Apps list with finterm open: OK"
 
+      # ── Pictures of the installer ─────────────────────────────────────────
+      # For a person to look at, which no check can judge: the wizard started
+      # as a double-click starts it — by itself, no --verbose, the one way the
+      # checks above never start it — and the screen recorded about twice a
+      # second through Welcome, Installing, Finished and finterm's first
+      # start. The files are named by the seconds since the start, so the
+      # strip also says how long the wizard took to appear and whether
+      # anything came and went. Last, and not a check: it installs into the
+      # runner's own profile and removes it again; a run does not fail for it.
+      - name: Pictures of the installer (as a user starts it)
+        continue-on-error: true
+        timeout-minutes: 15
+        shell: powershell
+        run: |
+          $new = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
+          & .github/ci/win-pictures.ps1 -Installer $new -Out (Join-Path $env:RUNNER_TEMP "screens")
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finterm-screens-windows
+          path: ${{ runner.temp }}/screens/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
       # ── Upload ────────────────────────────────────────────────────────────
       # Narrow the glob to the installer output — the broader `*.exe` pattern
       # would also catch the main finterm.exe binary, which we don't

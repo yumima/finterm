@@ -144,7 +144,7 @@ Each has my recommendation; none is built. "Confirm first" means: reproduce it b
 | 8 | The updater's own code has no test | Before any change to it: tests for download-verify-stage and for the start count / put-back, driven with a local manifest. This is the largest untested part of the journey. **Half done** (this commit): the start count / put-back has its check. Download-verify-stage has none yet (see section 5). |
 | 9 | Update when in place is impossible gives no reason | Say why ("finterm cannot write to …"), then offer the installer. |
 | 10 | Windows wizard → self-install | As in `installer-redesign.md` step 3: a trial first. |
-| 11 | A screenshot of every installer and setup screen, per system, saved by each CI run | Try it on one system first; if it works, the owner reviews the real screens in minutes without installing. **Linux done** (this commit): `app/tests/screens/capture_screens.sh` — six pictures, an artifact of each run (`finterm-screens-linux`); five seen locally, the install offer only a release build shows. Windows and macOS: not yet. |
+| 11 | A screenshot of every installer and setup screen, per system, saved by each CI run | Try it on one system first; if it works, the owner reviews the real screens in minutes without installing. **Linux done** (this commit): `app/tests/screens/capture_screens.sh` — six pictures, an artifact of each run (`finterm-screens-linux`); five seen locally, the install offer only a release build shows. Windows: written (`.github/ci/win-pictures.ps1`: the wizard started as a double-click starts it, recorded twice a second through to finterm's first start, artifact `finterm-screens-windows`) — **not run yet**: it cannot be tried off Windows. macOS: not yet. |
 
 ## 8. What "done" means for a release
 
