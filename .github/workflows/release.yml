@@ -2443,7 +2443,7 @@ jobs:
             --jq '.assets[] | select(.name | test("(?i)windows.*\\.exe$|setup.*\\.exe$")) | .url' \
             | head -1)
           LIN_URL=$(gh release view "${TAG}" --json assets \
-            --jq '.assets[] | select(.name | test("\\.AppImage$|\\.run$|linux.*setup")) | .url' \
+            --jq '.assets[] | select(.name | test("-linux-x64\\.AppImage$")) | .url' \
             | head -1)
           MAC_URL=$(gh release view "${TAG}" --json assets \
             --jq '.assets[] | select(.name | test("\\.dmg$|macos.*setup")) | .url' \
@@ -2454,7 +2454,7 @@ jobs:
             --jq '.assets[] | select(.name | test("(?i)windows.*\\.exe$|setup.*\\.exe$")) | .browserDownloadUrl' \
             | head -1) || true
           [ -z "$LIN_URL" ] && LIN_URL=$(gh release view "${TAG}" --json assets \
-            --jq '.assets[] | select(.name | test("\\.AppImage$|\\.run$|linux.*setup")) | .browserDownloadUrl' \
+            --jq '.assets[] | select(.name | test("-linux-x64\\.AppImage$")) | .browserDownloadUrl' \
             | head -1) || true
           [ -z "$MAC_URL" ] && MAC_URL=$(gh release view "${TAG}" --json assets \
             --jq '.assets[] | select(.name | test("\\.dmg$|macos.*setup")) | .browserDownloadUrl' \

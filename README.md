@@ -6,6 +6,9 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`f7510913d`](https://github.com/yumima/finterm/commit/f7510913d) **chore(release):** download counts of the releases before v4.2.5
+- [`847960b05`](https://github.com/yumima/finterm/commit/847960b05) **chore(release):** update README download links and updates.json for v4.2.5
+- [`45de239f6`](https://github.com/yumima/finterm/commit/45de239f6) Release: the checked-build lookup ignores what is not built (README.md, plans/, site/)
 - [`d6824941b`](https://github.com/yumima/finterm/commit/d6824941b) Release: a tag publishes the installers of the run that checked that source — no second build
 
 [See all commits →](https://github.com/yumima/finterm/commits/main)
@@ -15,7 +18,7 @@ Latest first.
 <!-- DOWNLOAD-TABLE-START -->
 | System | Download | First launch |
 |---|---|---|
-| **Linux** x86-64 | [AppImage](https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-linux-x64-setup.run.zsync) | `chmod +x finterm-*.AppImage && ./finterm-*.AppImage`, then **Install** |
+| **Linux** x86-64 | [AppImage](https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-linux-x64.AppImage) | `chmod +x finterm-*.AppImage && ./finterm-*.AppImage`, then **Install** |
 | **Windows** 10/11 x64 | [Installer (.exe)](https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-windows-x64-setup.exe) | Run it (at SmartScreen: **More info → Run anyway**): **Next**, **Finish** |
 | **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](https://github.com/yumima/finterm/releases/download/v4.2.5/finterm-4.2.5-macos-universal-setup.dmg) | Open it and start finterm (the first time: **Open Anyway** in Privacy & Security), then **Install** |
 
