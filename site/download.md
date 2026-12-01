@@ -27,7 +27,7 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 {% capture one_line %}curl -fsSL {{ site.url }}{{ site.baseurl }}/install.sh | sh{% endcapture %}
 {% include cmd.html cmd=one_line %}
 
-- Checks SHA-256; installs to `~/Applications`. No `sudo`.
+- Installs to `~/Applications`. No `sudo`.
 - Re-run to update.
 
 <p class="opt"><b>Option 2</b> AppImage from the <b>Linux</b> button above</p>

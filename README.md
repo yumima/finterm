@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`90eca5a3f`](https://github.com/yumima/finterm/commit/90eca5a3f) Site: shorter install notes on the download page
 - [`8e952fab4`](https://github.com/yumima/finterm/commit/8e952fab4) Site: Linux install as Option 1 (script) and Option 2 (AppImage); instructions as terse technical lists
 - [`8670f7b13`](https://github.com/yumima/finterm/commit/8670f7b13) Site: the command bar's frame is plainly visible, and a new deploy's stylesheet is always fetched
 - [`b51a57c5b`](https://github.com/yumima/finterm/commit/b51a57c5b) Site: the Linux install command in a bar with a copy button; install steps cut to actions
