@@ -50,12 +50,6 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 2. First start is blocked: **Done**, then System Settings → Privacy & Security → **Open Anyway**.
 3. Click **Install**.
 
-### Update, move, remove
-
-- **Update** — install the new version over the old one. Data is kept.
-- **Move** — Settings › Storage & Data › **Export…** / **Import…**. Keep the export private; API keys are not in it.
-- **Remove** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…** or `finterm --uninstall`.
-
 ## First start
 
 1. **Setup** — downloads finterm's own Python and libraries. About 8 GB (10 GB free needed), 10–20 minutes, internet required. Runs once.
@@ -75,5 +69,11 @@ Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
 ```
 
 Every release passes the self-test on all three systems before publication.
+
+## Update and uninstall
+
+- **Update** — automatic, on by default: downloads in the background, installs on restart or quit, rolls back if the new version does not start. Data is kept. Turn it off in About. Manual: Help › Check for Updates.
+- **Uninstall** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…** or `finterm --uninstall`. Asks before deleting data.
+- **Move to another computer** — Settings › Storage & Data › **Export…** / **Import…**. Keep the export private; API keys are not in it.
 
 <script src="{{ '/assets/copy.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
