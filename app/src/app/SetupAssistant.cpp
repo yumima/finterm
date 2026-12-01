@@ -45,6 +45,12 @@
 
 #include <singleapplication.h>
 
+#if defined(FINTERM_HAS_QTDBUS)
+#    include <QDBusConnection>
+#    include <QDBusInterface>
+#    include <QDBusReply>
+#endif
+
 #include <cstdio>
 #include <memory>
 #include <vector>
@@ -283,9 +289,41 @@ QStringList remove_all_data(bool* ok) {
 }
 
 #if !defined(Q_OS_WIN)
-/// What the in-app uninstall did, said once it is done (its window is gone).
-void tell_uninstalled(const install::Result& r, bool data_removed, const QString& root) {
-    use_setup_look();
+/// A desktop notification (Linux, org.freedesktop.Notifications): its id, or
+/// 0 when there is no notification service. `replaces` updates an earlier one.
+/// The uninstall speaks this way because it runs in a helper started as
+/// finterm closes: on Wayland the helper's own window opens unfocused, BEHIND
+/// whatever has focus — the "uninstalled" box was seen only by chance, later.
+quint32 desktop_notify(const QString& summary, const QString& body, bool warning, quint32 replaces = 0) {
+#if defined(FINTERM_HAS_QTDBUS)
+    QDBusInterface bus(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+                       QStringLiteral("org.freedesktop.Notifications"), QDBusConnection::sessionBus());
+    if (!bus.isValid())
+        return 0;
+    bus.setTimeout(5'000); // a hung notification service must not hold the uninstall
+    // A server with body markup reads "&" and "<" (a path, an error) as markup.
+    const QDBusReply<QStringList> caps = bus.call(QStringLiteral("GetCapabilities"));
+    const bool markup = caps.isValid() && caps.value().contains(QStringLiteral("body-markup"));
+    const QDBusReply<uint> id = bus.call(
+        QStringLiteral("Notify"), QStringLiteral("finterm"), replaces,
+        warning ? QStringLiteral("dialog-warning") : QStringLiteral("dialog-information"), summary,
+        markup ? body.toHtmlEscaped() : body,
+        QStringList{}, QVariantMap{{QStringLiteral("urgency"), QVariant::fromValue(uchar(warning ? 2 : 1))}},
+        int(-1));
+    return id.isValid() ? id.value() : 0;
+#else
+    Q_UNUSED(summary);
+    Q_UNUSED(body);
+    Q_UNUSED(warning);
+    Q_UNUSED(replaces);
+    return 0;
+#endif
+}
+
+/// What the in-app uninstall did, said once it is done (its window is gone):
+/// as a notification (replacing the "Uninstalling…" one, `notice`, if any),
+/// else — no notification service — a box.
+void tell_uninstalled(const install::Result& r, bool data_removed, const QString& root, quint32 notice) {
     QString text;
     if (!r.ok) {
         text = QStringLiteral("finterm could not be uninstalled completely: %1.").arg(r.error);
@@ -296,6 +334,11 @@ void tell_uninstalled(const install::Result& r, bool data_removed, const QString
                               "folder to remove it too.")
                    .arg(QDir::toNativeSeparators(root));
     }
+    if (desktop_notify(r.ok ? QStringLiteral("finterm is uninstalled")
+                                      : QStringLiteral("finterm could not be uninstalled completely"),
+                                 text, !r.ok, notice))
+        return;
+    use_setup_look();
     QMessageBox box(r.ok ? QMessageBox::Information : QMessageBox::Warning, QStringLiteral("finterm"), text);
     box.exec();
 }
@@ -778,6 +821,7 @@ int handle_command_line() {
             r.ok = false;
             r.error += (r.error.isEmpty() ? QString() : QStringLiteral("; ")) + bad.join(QStringLiteral("; "));
         };
+        quint32 notice = 0; // the "Uninstalling…" notification, replaced by the result
         const QStringList asked = close_running_finterms();
         if (services::update_install::helper_in_flight()) {
             // (An update being put in place replaces the files this removes.)
@@ -788,6 +832,12 @@ int handle_command_line() {
                           .arg(user, asked.isEmpty() ? QStringLiteral("nobody: no other profile is listed")
                                                      : asked.join(QStringLiteral("; ")));
         } else {
+            // Said once it will really happen: the work takes a while.
+            if (notify)
+                notice = desktop_notify(QStringLiteral("Uninstalling finterm"),
+                                        QStringLiteral("Removing the program, its Python tools%1…")
+                                            .arg(remove_data ? QStringLiteral(" and your data") : QString()),
+                                        false);
             r = install::uninstall(install::current_env());
             // The rest only once the program is gone: an install left in place
             // keeps the Python tools it runs on.
@@ -821,7 +871,7 @@ int handle_command_line() {
             o[QStringLiteral("data_kept")] = QDir::toNativeSeparators(root);
         print_json(o);
         if (notify)
-            tell_uninstalled(r, data_removed, root);
+            tell_uninstalled(r, data_removed, root, notice);
         return r.ok ? 0 : 1;
 #endif
     }
