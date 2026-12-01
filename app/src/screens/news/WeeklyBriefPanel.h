@@ -8,7 +8,7 @@
 //                where it has been posted, with its link
 //   ACTIONS      Generate (a fresh snapshot, also of a published brief) ·
 //                Review (the workspace beside the drawer: read, correct,
-//                schedule, publish) · Post (a draft is published first; to
+//                publish) · Post (a draft is published first; to
 //                the platforms ticked below, again only when asked). Off
 //                while something runs; a click that cannot act says what
 //                it needs. A build shows its steps here and fills the
@@ -16,19 +16,18 @@
 //   TOPICS       which sections it carries (at a glance, markets and economy, IPOs
 //                and lock-ups, insider buying, fund moves, screen leaders)
 //   DETAIL       how many rows each shows (full / standard / short)
-//   PLATFORMS    where it is posted once its page is live — each platform
+//   PLATFORMS    where Post sends it — each platform
 //                once, unless Post is asked for again; a platform not connected says so (connect it in
 //                the workspace's CHANNELS)
-//   AUTOMATION   Sunday's run builds a draft for your review, or publishes
-//                and posts on its own
-// Settings: app/scripts/brief_drafts.py settings (the build and the Sunday
-// timer read the same file).
+//   AUTO POST    one box, off by default: publishing a brief also posts it
+// Everything else happens when its button is pressed: there is no weekly run
+// and no schedule.
+// Settings: app/scripts/brief_drafts.py settings (the build reads them).
 
 #include <QJsonObject>
 #include <QMap>
 #include <QWidget>
 
-class QButtonGroup;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -88,9 +87,9 @@ class WeeklyBriefPanel : public QWidget {
     QComboBox* detail_ = nullptr;
     QMap<QString, QCheckBox*> platforms_;
     QMap<QString, QLabel*> platform_notes_;
-    QButtonGroup* auto_ = nullptr;
     bool refresh_inflight_ = false;
     bool settings_loaded_ = false;
+    QCheckBox* auto_post_ = nullptr;
     QTimer* poll_ = nullptr;
 };
 
