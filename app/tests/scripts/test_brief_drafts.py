@@ -192,9 +192,39 @@ def test_tick_publishes_what_is_due():
     assert bd.load("weekly-tick")["state"] == "published" and bd.load("weekly-later")["state"] == "ready"
 
 
+def test_the_weekly_run_is_off_until_turned_on_and_runs_once_at_its_time():
+    d = lambda *a: datetime(*a)
+    mon = d(2031, 11, 24, 10)  # a Monday
+    started = []
+    go = lambda: started.append(1)
+    bd.settings_set(bd.DEFAULT_SETTINGS)
+    assert not bd.auto_run_due(mon) and not bd.auto_run(mon, start=go) and not started  # off: never
+    # turned on on Monday, for Sundays at 09:00: yesterday's time is NOT run for ticking the box
+    bd.settings_set({"auto": "draft"})
+    assert bd._auto_mark() == bd.auto_moment(bd.settings_get()).isoformat()
+    # the owner's own time: Tuesday 14:30
+    out = bd.settings_set({"day": "tue", "time": "14:30"})
+    assert (out["day"], out["time"]) == ("tue", "14:30"), out
+    s = bd.settings_get()
+    assert bd.auto_moment(s, d(2031, 11, 25, 14, 29)) == d(2031, 11, 18, 14, 30)  # not yet today: last week's
+    assert bd.auto_moment(s, d(2031, 11, 25, 14, 30)) == d(2031, 11, 25, 14, 30)
+    bd._auto_mark(d(2031, 11, 18, 14, 30))  # (last week's was acted on)
+    assert not bd.auto_run(d(2031, 11, 25, 14, 29), start=go) and not started
+    assert bd.auto_run(d(2031, 11, 25, 14, 31), start=go) and started == [1]  # its time has come: once
+    assert not bd.auto_run(d(2031, 11, 25, 14, 41), start=go) and started == [1]  # the next tick: not again
+    # the computer was off: caught up for three days, then left to next week
+    bd._auto_mark(d(2031, 11, 18, 14, 30))
+    assert bd.auto_run_due(d(2031, 11, 28, 14, 0)) and not bd.auto_run_due(d(2031, 11, 29, 9, 0))
+    bd.settings_set({"auto": "off"})
+    assert not bd.auto_run_due(d(2031, 11, 25, 14, 31))
+    bd.settings_set(bd.DEFAULT_SETTINGS)
+
+
 def test_settings_validate_and_drive_the_build():
     st = bd.settings_get()
-    assert st["detail"] == "standard" and st["auto"] == "draft" and "insider" in st["topics"], st
+    assert st["detail"] == "standard" and st["auto"] == "off" and "insider" in st["topics"], st
+    assert (st["day"], st["time"]) == ("sun", "09:00"), st
+    assert "error" in bd.settings_set({"day": "someday"}) and "error" in bd.settings_set({"time": "25:00"})
     assert "error" in bd.settings_set({"topics": ["nope"]})
     assert "error" in bd.settings_set({"topics": ["summary"]})  # nothing of its own: refused
     assert bd.settings_set({"v": 4, "topics": ["ipo_private"]})["topics"] == ["ipo_priced", "ipo_ahead", "lockups"]  # its name before it was public
@@ -473,6 +503,8 @@ def test_health_says_what_is_missing():
     sun = d(2031, 11, 23, 13)
     did = bd.weekly_id(sun.date())
     make_weekly("weekly-2026-w40")  # there is a weekly brief here
+    assert bd.health(sun) == ""  # the weekly run is off: a brief not built is the owner's choice
+    bd.settings_set({"auto": "draft"})
     assert "not built" in bd.health(sun) and bd.health(d(2031, 11, 23, 10)) == "" and bd.health(d(2031, 11, 28, 13)) == ""
     m = make_weekly(did)
     assert bd.health(sun) == "" and "not published" in bd.health(d(2031, 11, 24, 13)), bd.health(d(2031, 11, 24, 13))
@@ -488,6 +520,7 @@ def test_health_says_what_is_missing():
     m.update({"state": "published", "complete": True, "published_at": bd._iso(bd._now())})
     bd.store(m)
     assert bd.health(d(2031, 11, 24, 13)) == ""
+    bd.settings_set(bd.DEFAULT_SETTINGS)
     shutil.rmtree(bd._dir(did))
 
 

@@ -71,8 +71,10 @@ THEME_DISCLAIMER = (
 
 # ── the owner's brief settings ───────────────────────────────────────────────
 #
-# What the weekly brief covers, how much of it, where it is posted and whether
-# the Sunday run publishes on its own. Read by the build (→ weekly_brief.py
+# What the weekly brief covers, how much of it, where it is posted, and the
+# weekly run: off (the default — nothing happens unless the owner presses a
+# button), or on a day and time of the owner's, building a draft or publishing
+# on its own. Read by the build (→ weekly_brief.py
 # --topics/--detail), by tick() (where to post) and by tools/weekly_publish.sh
 # (auto-mode). Set from finterm › NEWS › What's On › WEEKLY BRIEF.
 
@@ -90,15 +92,76 @@ def _renamed(topics):
         out += list(new) if isinstance(new, tuple) else [new]
     return out
 DETAILS = ("full", "standard", "short")
-AUTO_MODES = ("draft", "publish")
+AUTO_MODES = ("off", "draft", "publish")  # off: nothing is built or posted unless the owner presses the button
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")  # as datetime.weekday()
 PUBLIC_SECTIONS = ("macro", "earnings", *IPO_TOPICS, "insider", "funds", "screens")  # what a published issue can hold
-DEFAULT_SETTINGS = {"topics": list(TOPICS), "detail": "standard", "platforms": ["x"], "auto": "draft",
+DEFAULT_SETTINGS = {"topics": list(TOPICS), "detail": "standard", "platforms": ["x"],
+                    "auto": "off", "day": "sun", "time": "09:00",  # automation: opt-in, at the owner's time
                     "v": 5}  # 2: the one-page brief (fund moves); 3: IPOs are public; 4: earnings, your holdings;
 #                              5: IPOs priced / IPOs next week / lock-ups, a box each
 
 
 def settings_path():
     return _root() / "social" / "brief_settings.json"
+
+
+def _clock(text):
+    """(hour, minute) of "HH:MM", or None."""
+    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", text or "")
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def auto_moment(s, now=None):
+    """The latest weekly run time of settings @s that has come (local time)."""
+    now = now or datetime.now()
+    h, mi = _clock(s["time"])
+    at = (now - timedelta(days=(now.weekday() - DAYS.index(s["day"])) % 7)).replace(hour=h, minute=mi, second=0,
+                                                                                  microsecond=0)
+    return at if at <= now else at - timedelta(days=7)
+
+
+def _auto_mark(moment=None):
+    """The run time last acted on (read), or @moment recorded as acted on."""
+    mark = _root() / "social" / ".auto_run"
+    if moment is None:
+        try:
+            return mark.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_text(moment.isoformat(), encoding="utf-8")
+    return moment.isoformat()
+
+
+AUTO_CATCH_UP = timedelta(days=wb.ISSUE_LAG_DAYS)  # a run missed (the computer off) still belongs to its week
+
+
+def auto_run_due(now=None):
+    """The owner's weekly run is due: automation is on, its time has come
+    (within the catch-up window) and that time has not been acted on."""
+    now = now or datetime.now()
+    s = settings_get()
+    if s["auto"] == "off":
+        return False
+    at = auto_moment(s, now)
+    return now - at <= AUTO_CATCH_UP and _auto_mark() != at.isoformat()
+
+
+def auto_run(now=None, start=None):
+    """Start the weekly run when it is due (the tick timer): once per run
+    time, in the background — tools/weekly_publish.sh builds the draft, or
+    with "publish" publishes and posts it."""
+    if not auto_run_due(now):
+        return False
+    _auto_mark(auto_moment(settings_get(), now))
+    cmd = [str(repo_root() / "tools" / "weekly_publish.sh")]
+    # In a unit of its own where there is systemd: the tick is a oneshot
+    # service, and what it leaves running is stopped with it.
+    if shutil.which("systemd-run"):
+        cmd = ["systemd-run", "--user", "--collect", "--quiet", "--unit=finterm-weekly-run", *cmd]
+    (start or (lambda: subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL, start_new_session=True)))()
+    return True
 
 
 def settings_get():
@@ -119,7 +182,9 @@ def settings_get():
         s["topics"] = list(DEFAULT_SETTINGS["topics"])
     s["detail"] = s.get("detail") if s.get("detail") in DETAILS else "standard"
     s["platforms"] = [n for n in s.get("platforms", []) if n in sp.ENABLED_NETWORKS]
-    s["auto"] = s.get("auto") if s.get("auto") in AUTO_MODES else "draft"
+    s["auto"] = s.get("auto") if s.get("auto") in AUTO_MODES else "off"
+    s["day"] = s.get("day") if s.get("day") in DAYS else "sun"
+    s["time"] = s.get("time") if _clock(s.get("time")) else "09:00"
     return s
 
 
@@ -127,6 +192,7 @@ def settings_set(new):
     """Validate and store; returns the stored settings or {"error"}."""
     import social_post as sp
     cur = settings_get()
+    before = dict(cur)
     if "topics" in new:
         new = dict(new, topics=_renamed(new["topics"]))
         bad = [t for t in new["topics"] if t not in TOPICS]
@@ -156,6 +222,18 @@ def settings_set(new):
         if new["auto"] not in AUTO_MODES:
             return {"error": f"unknown mode: {new['auto']}"}
         cur["auto"] = new["auto"]
+    if "day" in new:
+        if new["day"] not in DAYS:
+            return {"error": f"unknown day: {new['day']}"}
+        cur["day"] = new["day"]
+    if "time" in new:
+        if not _clock(new["time"]):
+            return {"error": f"not a time of day (HH:MM): {new['time']}"}
+        cur["time"] = new["time"]
+    # Turned on, or moved: only a time still to come runs — never the one
+    # that passed earlier this week, the moment the box is ticked.
+    if (cur["auto"], cur["day"], cur["time"]) != (before["auto"], before["day"], before["time"]):
+        _auto_mark(auto_moment(cur))
     settings_path().parent.mkdir(parents=True, exist_ok=True)
     tmp = settings_path().with_suffix(".tmp")
     tmp.write_text(json.dumps(cur, indent=2) + "\n", encoding="utf-8")
@@ -553,10 +631,13 @@ def health(now=None):
     if now.weekday() not in (6, 0, 1, 2) or (now.weekday() == 6 and now.hour < 12):
         return ""
     m = load(weekly_id(now.date()))
+    # A brief that was not built or published is news only when the weekly
+    # run is on: with it off, both are the owner's to do or not.
+    expected = settings_get()["auto"] != "off"
     if not m:
         # Only where there is a weekly brief at all.
         ever = any(x.is_dir() and x.name.startswith("weekly-") for x in drafts_dir().iterdir())
-        return "This week's brief was not built." if ever else ""
+        return "This week's brief was not built." if ever and expected else ""
     st = _effective_state(m)
     if st == "failed" and "cancelled" in (m.get("error") or ""):
         return ""
@@ -565,7 +646,7 @@ def health(now=None):
     if st == "ready" and not m.get("complete", True):
         return "This week's brief is incomplete: some filings could not be read."
     late = now.weekday() in (0, 1, 2) and (now.weekday() != 0 or now.hour >= 12)
-    if st == "ready" and late and not m.get("published_at"):
+    if st == "ready" and late and expected and not m.get("published_at"):
         return "This week's brief is built but not published."
     return ""
 
@@ -1433,6 +1514,11 @@ def main(argv):
             print(json.dumps(tick()))
         except RuntimeError as e:  # another run holds the lock: the next tick does it
             print(f"skipped: {e}")
+        try:
+            if auto_run():
+                print("the weekly run is started (its time has come)")
+        except Exception as e:  # noqa: BLE001
+            print(f"weekly run not started: {type(e).__name__}: {e}")
         try:
             notify_health()
         except Exception as e:  # noqa: BLE001

@@ -1,45 +1,27 @@
 #!/usr/bin/env bash
-# Install (or update) the systemd user timers: tools/weekly_publish.sh every
-# Sunday morning (builds the week's DRAFT for review), and the 10-minute tick
-# that publishes scheduled briefs. Persistent: a Sunday missed while the computer was
-# off runs at the next start. Sunday, not Saturday: the week-ahead macro list
-# comes from the calendar feed's Sunday–Saturday "this week" file — its "next
-# week" file is a 404 on Saturdays — and the insider window (7 days back) holds
-# the same Monday–Friday filings either day, in the same issue. A catch-up on
-# Monday–Wednesday files under the week just ended (ISSUE_LAG_DAYS in
-# app/scripts/weekly_brief_core.py), so it never takes next Sunday's issue.
+# Install (or update) the one systemd user timer the weekly brief uses: a
+# 10-minute tick (brief_drafts.py tick) that
+#   - starts the weekly run (tools/weekly_publish.sh) when its time has come —
+#     ONLY when the owner turned it on, at the day and time set in finterm ›
+#     NEWS › What's On › WEEKLY BRIEF (off by default: then the tick never
+#     builds, publishes or posts a brief on its own);
+#   - publishes the drafts the owner scheduled, and posts the published ones
+#     that asked for it once their page is live.
+# A run missed while the computer was off is caught up for three days
+# (ISSUE_LAG_DAYS in app/scripts/weekly_brief_core.py), so it stays in the
+# week just ended. Sunday is the day that works best: the week-ahead macro
+# list comes from the calendar feed's Sunday–Saturday file, and its "next
+# week" file is a 404 on Saturdays.
 # Remove with:
-#   systemctl --user disable --now finterm-weekly.timer finterm-briefs-tick.timer
+#   systemctl --user disable --now finterm-briefs-tick.timer
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p "$UNIT"
-cat > "$UNIT/finterm-weekly.service" <<UNIT
-[Unit]
-Description=finterm weekly brief: publish the issue and announce it
-Wants=network-online.target
-After=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=$REPO/tools/weekly_publish.sh
-TimeoutStartSec=3h
-UNIT
-cat > "$UNIT/finterm-weekly.timer" <<UNIT
-[Unit]
-Description=finterm weekly brief, Sundays
-
-[Timer]
-OnCalendar=Sun *-*-* 09:00:00
-Persistent=true
-RandomizedDelaySec=15min
-
-[Install]
-WantedBy=timers.target
-UNIT
-# Every 10 minutes: publish the drafts whose scheduled time has come and post
-# to X the ones that asked for it once their page is live (brief_drafts.py
-# tick — a no-op when nothing is due). The Social screen ticks too while open.
+# The fixed Sunday timer of earlier installs: gone (the tick starts the run).
+systemctl --user disable --now finterm-weekly.timer >/dev/null 2>&1 || true
+rm -f "$UNIT/finterm-weekly.service" "$UNIT/finterm-weekly.timer"
+# Every 10 minutes (brief_drafts.py tick — a no-op when nothing is due).
 cat > "$UNIT/finterm-briefs-tick.service" <<UNIT
 [Unit]
 Description=finterm briefs: publish what is scheduled, post what is live
@@ -63,5 +45,5 @@ Persistent=true
 WantedBy=timers.target
 UNIT
 systemctl --user daemon-reload
-systemctl --user enable --now finterm-weekly.timer finterm-briefs-tick.timer
-systemctl --user list-timers finterm-weekly.timer finterm-briefs-tick.timer --no-pager
+systemctl --user enable --now finterm-briefs-tick.timer
+systemctl --user list-timers finterm-briefs-tick.timer --no-pager

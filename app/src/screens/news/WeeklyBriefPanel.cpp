@@ -15,6 +15,9 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QTimeEdit>
+#include <QHBoxLayout>
+#include <QTime>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -160,17 +163,43 @@ WeeklyBriefPanel::WeeklyBriefPanel(QWidget* parent) : QWidget(parent) {
     });
     v->addWidget(connect_btn, 0, Qt::AlignLeft);
 
-    v->addWidget(caption(QStringLiteral("EVERY SUNDAY 09:00")));
+    // The weekly run: off unless ticked, at the day and time chosen.
+    v->addWidget(caption(QStringLiteral("AUTOMATICALLY")));
+    auto* when = new QHBoxLayout;
+    when->setSpacing(6);
+    auto_on_ = new QCheckBox(QStringLiteral("Every"));
+    auto_on_->setToolTip(QStringLiteral("Off: nothing is built, published or posted unless you press a button. On: "
+                                        "the brief is built at this day and time (the computer on, and the brief "
+                                        "timer installed: tools/install-weekly-timer.sh). Sunday works best — the "
+                                        "week-ahead calendar is published then."));
+    day_ = new QComboBox;
+    for (const auto& [key, label] :
+         {std::pair{"mon", "Monday"}, std::pair{"tue", "Tuesday"}, std::pair{"wed", "Wednesday"},
+          std::pair{"thu", "Thursday"}, std::pair{"fri", "Friday"}, std::pair{"sat", "Saturday"},
+          std::pair{"sun", "Sunday"}})
+        day_->addItem(QString::fromLatin1(label), QString::fromLatin1(key));
+    time_ = new QTimeEdit;
+    time_->setDisplayFormat(QStringLiteral("HH:mm"));
+    time_->setToolTip(QStringLiteral("Local time"));
+    when->addWidget(auto_on_);
+    when->addWidget(day_);
+    when->addWidget(new QLabel(QStringLiteral("at")));
+    when->addWidget(time_);
+    when->addStretch(1);
+    v->addLayout(when);
+    connect(auto_on_, &QCheckBox::clicked, this, [this]() { save_settings(); });
+    connect(day_, &QComboBox::activated, this, [this](int) { save_settings(); });
+    connect(time_, &QTimeEdit::editingFinished, this, [this]() { save_settings(); });
     auto_ = new QButtonGroup(this);
     auto* draft = new QRadioButton(QStringLiteral("Draft for my review"));
     auto* publish = new QRadioButton(QStringLiteral("Publish && post automatically"));
-    publish->setToolTip(QStringLiteral("The Sunday run builds the brief, publishes the page and posts it to the "
+    publish->setToolTip(QStringLiteral("The weekly run builds the brief, publishes the page and posts it to the "
                                        "platforms ticked above — without review. An incomplete week is never "
                                        "published."));
     auto_->addButton(draft, 0);
     auto_->addButton(publish, 1);
     connect(auto_, &QButtonGroup::idClicked, this, [this](int) { save_settings(); });
-    draft->setToolTip(QStringLiteral("The Sunday run builds a draft; nothing is published or posted until you "
+    draft->setToolTip(QStringLiteral("The weekly run builds a draft; nothing is published or posted until you "
                                      "do it"));
     v->addWidget(draft);
     v->addWidget(publish);
@@ -285,13 +314,23 @@ void WeeklyBriefPanel::render() {
             note = QStringLiteral("<span style='color:%1'>not connected</span>").arg(ui::colors::WARNING());
         platform_notes_.value(it.key())->setText(note);
     }
-    if (auto* b = auto_->button(settings_.value("auto").toString() == QLatin1String("publish") ? 1 : 0))
+    const QString mode = settings_.value("auto").toString();
+    const bool on = mode == QLatin1String("draft") || mode == QLatin1String("publish");
+    auto_on_->setChecked(on);
+    auto_on_->setEnabled(settings_loaded_);
+    if (const int at = day_->findData(settings_.value("day").toString()); at >= 0)
+        day_->setCurrentIndex(at);
+    if (!time_->hasFocus()) // (not under the hand that is setting it)
+        time_->setTime(QTime::fromString(settings_.value("time").toString(), QStringLiteral("HH:mm")));
+    day_->setEnabled(settings_loaded_);
+    time_->setEnabled(settings_loaded_);
+    if (auto* b = auto_->button(mode == QLatin1String("publish") ? 1 : 0))
         b->setChecked(true);
     for (auto* c : topics_)
         c->setEnabled(settings_loaded_);
     detail_->setEnabled(settings_loaded_);
     for (auto* b : auto_->buttons())
-        b->setEnabled(settings_loaded_);
+        b->setEnabled(settings_loaded_ && on); // what the run does: only with the run on
     loading_ = false;
 
     // This week.
@@ -379,7 +418,11 @@ void WeeklyBriefPanel::save_settings() {
                         {"topics", topics},
                         {"detail", detail_->currentData().toString()},
                         {"platforms", plats},
-                        {"auto", auto_->checkedId() == 1 ? QStringLiteral("publish") : QStringLiteral("draft")}};
+                        {"auto", !auto_on_->isChecked()      ? QStringLiteral("off")
+                                 : auto_->checkedId() == 1 ? QStringLiteral("publish")
+                                                           : QStringLiteral("draft")},
+                        {"day", day_->currentData().toString()},
+                        {"time", time_->time().toString(QStringLiteral("HH:mm"))}};
     QPointer<WeeklyBriefPanel> self = this;
     call_backend(this, QStringLiteral("brief_settings_set"), {{QStringLiteral("settings"), s}}, kQuickMs,
                  [self](const QJsonObject& o, const QString& err, Outcome) {
