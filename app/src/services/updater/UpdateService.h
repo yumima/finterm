@@ -31,9 +31,13 @@ namespace finterm::services {
 /// Two ways a check runs:
 ///  - On request (Help › Check for Updates, About): always runs, and reports
 ///    the result in a dialog — up to date, the error, or the offer.
-///  - Automatically, once a day, ONLY after the user turned it on (the
-///    "Auto update" setting; finterm makes no network
-///    request the user didn't agree to). It never opens a dialog: a newer
+///  - Automatically, once a day, only with the "Auto update" setting on. A
+///    new install gets it from the first-time setup screen's box, which is
+///    TICKED unless the user unticks it (SetupScreen::keep_update_choice);
+///    an install set up earlier is asked once in the status bar; About
+///    changes it. So "on" may be a default the user left, not a click: what
+///    the automatic check sends or fetches must stay what that box says.
+///    It never opens a dialog: a newer
 ///    version becomes an offer, which the status bar shows as a badge the
 ///    user can open when they choose.
 ///
@@ -44,7 +48,7 @@ class UpdateService : public QObject {
 
   public:
     enum class AutoCheck {
-        Unasked, ///< never decided — the status bar offers the choice once
+        Unasked, ///< never decided — the setup screen's box, else the status bar's question, decides it
         On,
         Off,
     };

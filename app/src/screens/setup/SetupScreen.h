@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QCheckBox>
+#include <QElapsedTimer>
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
@@ -54,6 +55,7 @@ class SetupScreen : public QWidget {
     QPushButton* begin_btn_ = nullptr;
     QPushButton* skip_btn_ = nullptr;
     QCheckBox* auto_update_ = nullptr; ///< "check for updates automatically": only while unanswered
+    QElapsedTimer shown_;              ///< since that box was put up (an answer needs time to be read)
     QLabel* status_label_ = nullptr;
     QLabel* subtitle_lbl_ = nullptr;
     QLabel* summary_lbl_ = nullptr;

@@ -228,15 +228,25 @@ void SetupScreen::build_ui() {
     // offer need no box of their own). Only where this build can update
     // itself, and only while the user has not answered: taken as the answer
     // when setup hands over to the app (keep_update_choice), so the status
-    // bar does not ask again. Unticked, finterm contacts nobody for updates.
+    // bar does not ask again — but only when the screen was there long enough
+    // to be read (kReadSeconds). Unticked, finterm contacts nobody for updates.
     if (auto& updates = services::UpdateService::instance();
         updates.updates_supported() && updates.auto_check() == services::UpdateService::AutoCheck::Unasked) {
         auto_update_ = new QCheckBox("Check for updates automatically (once a day)", center);
         auto_update_->setChecked(true);
-        auto_update_->setToolTip("finterm then asks GitHub once a day whether there is a newer version, downloads "
-                                 "it, and puts it in when you restart. Change it any time in About.");
+        // What "automatically" comes to depends on whether this copy can replace itself.
+        auto_update_->setToolTip(
+            updates.can_update_in_place()
+                ? "finterm then asks GitHub once a day whether there is a newer version, downloads it, and puts it "
+                  "in when you restart. Change it any time in About."
+                : "finterm then asks GitHub once a day whether there is a newer version and shows it in the status "
+                  "bar; its installer puts it in when you choose. Change it any time in About.");
+        // Not by a key pressed while setup runs: the box is the only control
+        // in use for most of it, and its tick would go unnoticed.
+        auto_update_->setFocusPolicy(Qt::NoFocus);
+        shown_.start();
         auto_update_->setStyleSheet(
-            QString("QCheckBox { color:%1; font-family:%2; font-size:12px; margin-top:14px; spacing:8px; }"
+            QString("QCheckBox { color:%1; font-family:%2; font-size:12px; margin-top:6px; spacing:8px; }"
                     "QCheckBox::indicator { width:13px; height:13px; border:1px solid %3; border-radius:2px;"
                     " background:%4; }"
                     "QCheckBox::indicator:checked { background:%5; border-color:%5; }")
@@ -246,10 +256,10 @@ void SetupScreen::build_ui() {
     }
 
     // Local AI is installed by itself, or already here: said, not asked — there
-    // is no user yet whose answer could be kept (the question comes once, in
-    // the status bar, after sign-in).
+    // is no user yet whose answer could be kept (the question about the
+    // engine comes once, in the status bar, after sign-in).
     auto* engine_title = new QLabel("Local AI (optional)", center);
-    engine_title->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; font-weight:600; margin-top:14px;")
+    engine_title->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; font-weight:600; margin-top:8px;")
                                     .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY));
     cl->addWidget(engine_title);
     cl->addWidget(new EnginePanel(EnginePanel::Mode::LookOnly, center));
@@ -531,8 +541,13 @@ void SetupScreen::on_skip_clicked() {
 
 void SetupScreen::keep_update_choice() {
     auto& updates = services::UpdateService::instance();
-    // (Still unanswered: an answer given elsewhere meanwhile stands.)
-    if (auto_update_ && updates.auto_check() == services::UpdateService::AutoCheck::Unasked)
+    // A box nobody had time to read is no answer: an install that is already
+    // set up can be sent here by a slow start-up check, and is through in a
+    // second or two — the status bar then asks, as before. (And an answer
+    // given elsewhere meanwhile stands.)
+    constexpr int kReadSeconds = 20;
+    if (auto_update_ && shown_.isValid() && shown_.elapsed() >= kReadSeconds * 1000 &&
+        updates.auto_check() == services::UpdateService::AutoCheck::Unasked)
         updates.set_auto_check(auto_update_->isChecked());
 }
 

@@ -159,8 +159,9 @@ AboutScreen::AboutScreen(QWidget* parent) : QWidget(parent) {
         });
         right->addWidget(check_btn);
 
-        // The automatic daily check — off until the user turns it on (here,
-        // or the status bar's one-time question). Dev builds never check.
+        // The automatic daily check — set by the first-time setup screen's
+        // box (ticked by default), the status bar's one-time question for
+        // an install set up earlier, or here. Dev builds never check.
         auto* auto_box = new QCheckBox(QStringLiteral("Auto update"));
         auto_box->setStyleSheet(MUTED());
         auto_box->setToolTip(
