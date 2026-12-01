@@ -13,7 +13,7 @@ permalink: /download/
 
 {% include counter.html short=true %}
 
-Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.released }}">{{ r.released | date: "%-d %B %Y, %H:%M" }} UTC</time>{% endif %}{% if r.build %} · build {{ r.build }}{% endif %} · [release notes]({{ r.page }}) \| [install guide]({{ site.install_url }}) \| [all releases]({{ site.repo_url }}/releases)
+Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.released }}">{{ r.released | date: "%-d %B %Y" }}</time>{% endif %} · [release notes]({{ r.page }}) \| [install guide]({{ site.install_url }}) \| [all releases]({{ site.repo_url }}/releases)
 {% else %}
 <p><a class="button" href="{{ site.repo_url }}/releases/latest">Get the latest release</a></p>
 {% endif %}
@@ -52,11 +52,8 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 
 ## First start
 
-1. **Setup** — downloads finterm's own Python and libraries. About 8 GB (10 GB free needed), 10–20 minutes, internet required. Runs once.
-2. **Local account** — choose a username and a 4–6 digit PIN. A **recovery key** is shown once: save it, it resets a forgotten PIN.
-3. **Dashboard** — opens when setup is done.
-
-After that, starting finterm asks only for the PIN.
+1. **Setup** — one-time download: about 8 GB (10 GB free needed), 10–20 minutes.
+2. **Local account** — choose a username and a 4–6 digit PIN. Save the **recovery key**: it is shown once and resets a forgotten PIN.
 
 ## Troubleshooting
 
@@ -70,7 +67,7 @@ Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
 
 ## Update and uninstall
 
-- **Update** — automatic, on by default: downloads in the background, installs on restart or quit, rolls back if the new version does not start. Data is kept. Turn it off in About. Manual: Help › Check for Updates.
+- **Update** — automatic, on by default; installs on restart or quit. Turn it off in About. Manual: Help › Check for Updates.
 - **Uninstall** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…** or `finterm --uninstall`. Asks before deleting data.
 - **Move to another computer** — Settings › Storage & Data › **Export…** / **Import…**. Keep the export private; API keys are not in it.
 
