@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`b89210183`](https://github.com/yumima/finterm/commit/b89210183) Docs: the signing note says what the user sees, not why
 - [`9301be02c`](https://github.com/yumima/finterm/commit/9301be02c) Site: the command bar as wide as hearth's (688px)
 - [`1280afd30`](https://github.com/yumima/finterm/commit/1280afd30) Site: the home page without its weekly-brief section; the version line's bars are text, not a table
 - [`b30eec788`](https://github.com/yumima/finterm/commit/b30eec788) Site: no page links to itself; the download page's version line reads release notes | install guide | all releases
