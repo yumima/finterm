@@ -2301,7 +2301,7 @@ jobs:
         run: |
           c='{}'
           if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" > was.json 2>/dev/null; then
-            # (Linux: -linux-x64.AppImage, -setup.run until 4.2.4 — as keep_download_counts.py.)
+            # (Linux: -linux-x64.AppImage, -setup.run until 4.2.4 — as tools/keep_download_counts.py in yumima/site.)
             c=$(jq -c '.assets as $a | def n($ends): [$a[] | select(.name as $f | any($ends[]; . as $e | $f | endswith($e))) | .download_count] | add // 0;
                        {linux: n(["-setup.run", "-linux-x64.AppImage"]), windows: n(["-setup.exe"]), macos: n(["-setup.dmg"])}' was.json)
           fi
@@ -2391,7 +2391,7 @@ jobs:
       !contains(github.ref_name, '-')
     permissions:
       contents: write
-      actions: write   # to start the Website deploy (a bot push triggers no workflow)
+      actions: write   # the purge of previous runs and their artifacts
 
     steps:
       - name: Checkout repository (main branch, full history)
@@ -2557,31 +2557,6 @@ jobs:
           echo "=== updates.json diff ==="
           git diff updates.json | head -80 || true
 
-      # ── Website download page (site/download.md reads this) ───────────────
-      - name: Write site/_data/release.json
-        env:
-          TAG: ${{ github.ref_name }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          # A URL that fell back to the release page is not a download.
-          for u in "${WIN_URL}" "${LIN_URL}" "${MAC_URL}"; do
-            case "$u" in */releases/download/*) ;; *) echo "::warning::no direct asset URL; site keeps its old links"; exit 0 ;; esac
-          done
-          # When the files went up, not when the release was first published: a
-          # release replaced under the same version keeps its publication time,
-          # and this is what tells the new files from the old.
-          released=$(gh release view "${TAG}" --json assets --jq '[.assets[].updatedAt] | max // empty')
-          if [ -z "${released}" ]; then
-            echo "::error::release ${TAG} lists no files"
-            exit 1
-          fi
-          jq -n --arg version "${TAG#v}" --arg released "${released}" --arg build "${GITHUB_SHA:0:7}" --arg page "${RELEASE_URL}" \
-                --arg linux "${LIN_URL}" --arg windows "${WIN_URL}" --arg macos "${MAC_URL}" \
-                '{version:$version, released:$released, build:$build, page:$page, linux:$linux, windows:$windows, macos:$macos}' \
-                > site/_data/release.json
-          cat site/_data/release.json
-
       # ── Single atomic commit + push ───────────────────────────────────────
       # Both files in one commit → one push → no race with anything. If
       # neither file changed (rare but possible, e.g. re-running the same
@@ -2596,13 +2571,10 @@ jobs:
 
           README_CHANGED=0
           MANIFEST_CHANGED=0
-          SITE_CHANGED=0
           git diff --quiet README.md    || README_CHANGED=1
           git diff --quiet updates.json || MANIFEST_CHANGED=1
-          # May be a brand-new file, which `git diff` does not see.
-          [ -z "$(git status --porcelain -- site/_data/release.json)" ] || SITE_CHANGED=1
 
-          if [ "${README_CHANGED}" -eq 0 ] && [ "${MANIFEST_CHANGED}" -eq 0 ] && [ "${SITE_CHANGED}" -eq 0 ]; then
+          if [ "${README_CHANGED}" -eq 0 ] && [ "${MANIFEST_CHANGED}" -eq 0 ]; then
             echo "Nothing changed — nothing to commit"
             exit 0
           fi
@@ -2611,7 +2583,6 @@ jobs:
           # stray artefact from an earlier step would sneak into main.
           [ "${README_CHANGED}"   -eq 1 ] && git add README.md
           [ "${MANIFEST_CHANGED}" -eq 1 ] && git add updates.json
-          [ "${SITE_CHANGED}"     -eq 1 ] && git add site/_data/release.json
 
           git commit -m "chore(release): update README download links and updates.json for ${TAG}
 
@@ -2632,8 +2603,49 @@ jobs:
           fi
           echo "Repo metadata pushed to main"
 
+      # ── The website (private repository yumima/site, served from the public
+      # yumima.github.io by its Deploy workflow). SITE_DEPLOY_KEY: the private
+      # half of a write deploy key on yumima/site. Its push starts that deploy.
+      # After README/updates.json are out: a site problem never keeps the
+      # updater from the release; it only holds the purge back.
+      - name: Checkout the site repository
+        uses: actions/checkout@v4
+        with:
+          repository: yumima/site
+          ssh-key: ${{ secrets.SITE_DEPLOY_KEY }}
+          path: website
+      - name: Committer in the site checkout
+        run: |
+          git -C website config user.name  "github-actions[bot]"
+          git -C website config user.email "github-actions[bot]@users.noreply.github.com"
+
+      # The download page (finterm/download.md) reads this.
+      - name: Write the site's release.json
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A URL that fell back to the release page is not a download.
+          for u in "${WIN_URL}" "${LIN_URL}" "${MAC_URL}"; do
+            case "$u" in */releases/download/*) ;; *) echo "::warning::no direct asset URL; site keeps its old links"; exit 0 ;; esac
+          done
+          # When the files went up, not when the release was first published: a
+          # release replaced under the same version keeps its publication time,
+          # and this is what tells the new files from the old.
+          released=$(gh release view "${TAG}" --json assets --jq '[.assets[].updatedAt] | max // empty')
+          if [ -z "${released}" ]; then
+            echo "::error::release ${TAG} lists no files"
+            exit 1
+          fi
+          jq -n --arg version "${TAG#v}" --arg released "${released}" --arg build "${GITHUB_SHA:0:7}" --arg page "${RELEASE_URL}" \
+                --arg linux "${LIN_URL}" --arg windows "${WIN_URL}" --arg macos "${MAC_URL}" \
+                '{version:$version, released:$released, build:$build, page:$page, linux:$linux, windows:$windows, macos:$macos}' \
+                > website/finterm/_data/release.json
+          cat website/finterm/_data/release.json
+
       # What the purge deletes takes its download counts with it. Nothing depends
-      # on these: a failure here holds nothing up. Before the redeploy, which shows them.
+      # on these: a failure here holds nothing up. Before the site is pushed, which shows them.
       - name: Keep the download counts
         continue-on-error: true
         env:
@@ -2644,57 +2656,42 @@ jobs:
         run: |
           set -euo pipefail
           gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[]' | jq -s . > /tmp/releases.json
-          python3 .github/scripts/keep_download_counts.py site/_data/downloads.json /tmp/releases.json "${TAG}" \
+          python3 website/tools/keep_download_counts.py website/finterm/_data/downloads.json /tmp/releases.json "${TAG}" \
             "${REPLACED:-null}" "${REPLACED_KEY}"
-          git diff --quiet site/_data/downloads.json && exit 0
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add site/_data/downloads.json
-          git commit -q -m "chore(release): download counts of the releases before ${TAG}"
-          git push origin main || { git pull --rebase origin main && git push origin main; }
 
-      # A push made with GITHUB_TOKEN starts no workflow, so the site would
-      # keep the previous release's links: start its deploy explicitly, and wait
-      # for it. The purge below deletes the files those links point at, so it
-      # runs only once the site is out (4.1.0's deploy failed, the purge went
-      # ahead, and every download button was a 404). If this fails: re-run the
-      # failed job.
-      - name: Redeploy the website
-        timeout-minutes: 110
+      # The push starts the site's Deploy. The purge below deletes the files the
+      # previous links point at, so it runs only once the live page names this
+      # release (4.1.0's deploy failed, the purge went ahead, and every download
+      # button was a 404). Checked from outside, as a visitor gets it: the
+      # served /finterm/release.json. If this fails: re-run the failed job.
+      - name: Publish to the website
+        timeout-minutes: 45
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          site=$(git show HEAD:site/_data/release.json | jq -r .version)
-          if [ "${site}" != "${TAG#v}" ]; then
-            echo "::error::the website's data names ${site}, not ${TAG#v}; the previous release is kept"
+          cd website
+          want=$(jq -r .version finterm/_data/release.json)
+          if [ "${want}" != "${TAG#v}" ]; then
+            echo "::error::the website's data names ${want}, not ${TAG#v}; the previous release is kept"
             exit 1
           fi
-          for attempt in 1 2; do
-            since=$(date -u -d '-5 seconds' +%Y-%m-%dT%H:%M:%SZ)
-            id=$(gh workflow run website.yml --ref main | grep -oE '[0-9]+$' | tail -1) || id=""
-            # The start may name no run: then it is the one begun since.
-            for i in $(seq 1 12); do
-              [ -z "${id}" ] || break
-              sleep 5
-              id=$(gh run list --workflow website.yml --event workflow_dispatch --created ">=${since}" \
-                     --limit 1 --json databaseId --jq '.[0].databaseId // empty') || id=""
-            done
-            state="not started"
-            # One run at a time, to its end (40 min covers both its jobs and a
-            # queue): a second one started meanwhile would only wait behind it.
-            for i in $(seq 1 240); do
-              [ -n "${id}" ] || break
-              state=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}" --jq '.status + " " + (.conclusion // "")') || state="unknown"
-              case "${state}" in completed*) break ;; esac
-              sleep 10
-            done
-            echo "attempt ${attempt}: website run ${id:-?}: ${state}"
-            [ "${state}" = "completed success" ] && exit 0
-            sleep 15
+          build=$(jq -r .build finterm/_data/release.json)
+          git add finterm/_data/release.json finterm/_data/downloads.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "finterm ${TAG}: download links and counts"
+            git push -q origin HEAD:main || { git pull -q --rebase origin main && git push -q origin HEAD:main; }
+          fi
+          for i in $(seq 1 240); do
+            live=$(curl -fsS --max-time 20 "https://yumima.github.io/finterm/release.json?run=${GITHUB_RUN_ID}-${i}" 2>/dev/null \
+                     | jq -r '"\(.version) \(.build)"' 2>/dev/null) || live=""
+            if [ "${live}" = "${TAG#v} ${build}" ]; then
+              echo "live: ${live}"
+              exit 0
+            fi
+            sleep 10
           done
-          echo "::error::the website did not deploy; the previous release is kept"
+          echo "::error::the website does not show ${TAG#v} (${build}) after 40 minutes (it shows: ${live:-nothing}); the previous release is kept"
           exit 1
 
       # Policy: one release on GitHub — the current one. After this release
@@ -2721,7 +2718,8 @@ jobs:
       # run goes, passed or failed, with what it stored (a run's artifacts are
       # 0.3–0.5 GB, a branch pushed until green makes dozens: 16 GB by
       # 2026-11-30); so do artifacts whose run is already gone, which GitHub
-      # keeps. Kept: this run, runs under way, and the site's latest deploy.
+      # keeps. Kept: this run and runs under way. (The site deploys from its
+      # own repository.)
       # Never fails the release: it is housekeeping.
       - name: Purge previous runs
         continue-on-error: true
@@ -2731,9 +2729,8 @@ jobs:
         run: |
           set -uo pipefail
           api="repos/${GITHUB_REPOSITORY}/actions"
-          site=$(gh api "${api}/runs?per_page=100" --jq '[.workflow_runs[] | select(.name == "Website")][0].id // 0')
           gh api --paginate "${api}/runs?per_page=100" \
-            --jq ".workflow_runs[] | select(.status == \"completed\" and .id != ${GITHUB_RUN_ID} and .id != ${site} and .id != ${TESTED:-0}) | .id" |
+            --jq ".workflow_runs[] | select(.status == \"completed\" and .id != ${GITHUB_RUN_ID} and .id != ${TESTED:-0}) | .id" |
           while read -r run; do
             gh api -X DELETE "${api}/runs/${run}" >/dev/null 2>&1 || echo "run ${run} not deleted"
           done
@@ -2741,4 +2738,4 @@ jobs:
           while read -r artifact; do
             gh api -X DELETE "${api}/artifacts/${artifact}" >/dev/null 2>&1 || echo "artifact ${artifact} not deleted"
           done
-          echo "kept: this run (${GITHUB_RUN_ID}), the run that checked what it published (${TESTED:-none}), runs under way, the site's latest deploy (${site})"
+          echo "kept: this run (${GITHUB_RUN_ID}), the run that checked what it published (${TESTED:-none}), runs under way"

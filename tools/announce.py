@@ -21,7 +21,7 @@ Idempotent: what was posted is recorded in finterm's data folder
 (weekly/announced.json), keyed by issue (ISO week); X rejects a duplicate and
 Bluesky's feed is checked, so a lost record does not cause a second post.
 
-Usage: announce.py [--site site] [--dry-run] | --store-keys {x,bluesky,mastodon}
+Usage: announce.py --site DIR [--dry-run] | --store-keys {x,bluesky,mastodon}
 """
 import argparse
 import json
@@ -69,7 +69,8 @@ def authorize_x(pin=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--site", default="site")
+    ap.add_argument("--site",
+                    help="the folder of finterm's pages holding _data/announce.json (site repository: finterm/)")
     ap.add_argument("--state", help="where posted issues are recorded (default: finterm's files/weekly/)")
     ap.add_argument("--dry-run", action="store_true", help="print what would be posted; post nothing")
     ap.add_argument("--store-keys", choices=[n for n, _, _ in NETWORKS],
@@ -83,6 +84,8 @@ def main():
     if args.store_keys:
         store_keys(args.store_keys)
         return 0
+    if not args.site:
+        ap.error("--site is required to post (the site repository's finterm/ folder)")
 
     with open(os.path.join(args.site, "_data", "announce.json"), encoding="utf-8") as f:
         msg = json.load(f)

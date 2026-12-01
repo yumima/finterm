@@ -283,7 +283,7 @@ void TestPortfolioLedger::cursor_applies_split_on_its_date() {
     QCOMPARE(c.position().avg_cost, 100.0);
 }
 
-// The sample the download page links to (site/assets/sample-portfolio.json):
+// The sample the download page links to (docs/samples/sample-portfolio.json):
 // what PortfolioService::import_json requires of a file — a name, a non-empty
 // transactions array, each row a known type with a symbol and a positive
 // quantity — and every symbol's log replays without a warning.

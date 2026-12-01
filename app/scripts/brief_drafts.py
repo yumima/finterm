@@ -7,11 +7,16 @@ A draft is a folder, data_root()/social/drafts/<id>/:
     files/<path>     the site files it publishes (paths relative to the repo)
     generated/<path> the same files as the generator wrote them (revert)
 
-Drafts live OUTSIDE the publishing worktree (a private git worktree of
-origin/main, data_root()/site-publish — the one tools/weekly_publish.sh has
-always used): several drafts can wait at once, and building one never wipes
-another. Publishing resets the worktree to origin/main, copies ONE draft's
-files in, commits and pushes; GitHub Pages then deploys the page. When the
+Drafts live OUTSIDE the publishing worktree (a private git worktree of the
+SITE repository's origin/main, data_root()/site-worktree — not finterm's
+source: the pages live in their own, private repository, whose Deploy
+workflow builds them into yumima.github.io): several drafts can wait at once,
+and building one never wipes another. Publishing resets the worktree to
+origin/main, copies ONE draft's files in, commits and pushes; the site's
+Deploy workflow then publishes the page.
+
+A draft's paths are site/<path in finterm's pages> (what the generator writes);
+in the site repository those pages are the SITE_FOLDER folder (_in_site). When the
 draft asks for it, the X post goes out once the page shows this version
 (tick(), from the timer or the Social screen) — through social_post.announce,
 whose record means nothing is ever posted twice.
@@ -290,7 +295,19 @@ def _root():
 
 
 def worktree():
-    return _root() / "site-publish"
+    # Not "site-publish": that was a worktree of finterm's own checkout, from
+    # when the pages were finterm's site/ folder.
+    return _root() / "site-worktree"
+
+
+SITE_FOLDER = "finterm"  # finterm's pages in the site repository, served at /finterm/
+
+
+def _in_site(rel):
+    """A draft's path (site/…) as a path in the site repository."""
+    if not rel.startswith("site/"):
+        raise ValueError(f"not a site path: {rel!r}")
+    return f"{SITE_FOLDER}/{rel[len('site/'):]}"
 
 
 def drafts_dir():
@@ -819,15 +836,27 @@ def repo_root():
     top = subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(__file__)), "rev-parse", "--show-toplevel"],
                          capture_output=True, text=True)
     if top.returncode != 0:
-        raise RuntimeError("publishing needs finterm's source checkout (a git clone with the site/ folder)")
+        raise RuntimeError("building the brief needs finterm's source checkout (a git clone)")
     return Path(top.stdout.strip())
+
+
+def site_repo():
+    """The owner's checkout of the site repository, which the pages are
+    published to: FINTERM_SITE_REPO, else a "site" folder beside finterm's
+    checkout (~/fin/site beside ~/fin/finterm)."""
+    env = os.environ.get("FINTERM_SITE_REPO")
+    p = Path(env).expanduser() if env else repo_root().parent / "site"
+    if not (p / ".git").exists():
+        raise RuntimeError(f"publishing needs the site repository checked out at {p} "
+                           "(or its path in FINTERM_SITE_REPO)")
+    return p
 
 
 def _ensure_worktree():
     wt = worktree()
     if (wt / ".git").exists():
         return
-    repo = str(repo_root())
+    repo = str(site_repo())
     _git("fetch", "--quiet", "origin", "main", cwd=repo)
     _git("worktree", "add", "--detach", str(wt), "origin/main", cwd=repo)
 
@@ -838,7 +867,7 @@ def _reset_worktree():
     _git("rebase", "--abort", check=False)
     _git("checkout", "--quiet", "--detach")
     _git("reset", "--quiet", "--hard", "origin/main")
-    _git("clean", "-fdq", "site")
+    _git("clean", "-fdq", SITE_FOLDER)
 
 
 def build_weekly(if_unedited=False, again=False):
@@ -1084,7 +1113,7 @@ def theme_create(title, overview, facts):
     while load(did):
         did, n = f"theme-{slug}-{today:%Y%m%d}-{n}", n + 1
     url_slug = did[len("theme-"):]
-    # A collection of its own (site/_config.yml "themes"), not _posts: the
+    # A collection of its own (the site repository's finterm/_config.yml "themes"), not _posts: the
     # weekly archive, the home page's latest issue and the feed are weekly
     # issues only.
     rel = f"site/_themes/{today.isoformat()}-{did}.md"
@@ -1259,7 +1288,7 @@ def _state_kept(m, public_main):
 
 
 def publish(did, accept_incomplete=False):
-    """Commit and push one draft's files. GitHub Pages deploys in a minute
+    """Commit and push one draft's files. The site repository's Deploy publishes in a minute
     or two; tick() posts to X once the page shows this version."""
     m = load(did)
     why = _editable(m)
@@ -1285,7 +1314,7 @@ def publish(did, accept_incomplete=False):
         wt = worktree()
         issue = _state_kept(m, _file(m, m["main"]).read_text(encoding="utf-8")) if m["kind"] == "weekly" else {}
         for rel in m["files"]:
-            dst = wt / rel
+            dst = wt / _in_site(rel)
             dst.parent.mkdir(parents=True, exist_ok=True)
             if rel.endswith(".png"):
                 if issue.get("call"):
@@ -1312,9 +1341,9 @@ def publish(did, accept_incomplete=False):
             import brief_track
 
             record = ["site/_data/calls.json"]
-            brief_track.update(wt / record[0], issue, _now(), closes)
+            brief_track.update(wt / _in_site(record[0]), issue, _now(), closes)
         # (A picture that was neither kept nor ever published is no path to git.)
-        paths = [p for p in (*m["files"], *record) if (wt / p).exists() or _git("ls-files", "--", p)]
+        paths = [p for p in map(_in_site, (*m["files"], *record)) if (wt / p).exists() or _git("ls-files", "--", p)]
         _git("add", "-A", *paths)
         if subprocess.run(["git", "-C", str(wt), "diff", "--cached", "--quiet"]).returncode == 0:
             m.update({"state": "published", "published_at": _iso(_now()), "schedule_at": "",

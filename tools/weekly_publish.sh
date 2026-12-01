@@ -16,8 +16,9 @@
 #                                     chosen platforms once live
 #
 # Drafts and publishing: app/scripts/brief_drafts.py (a private worktree of
-# origin/main; your own checkout is untouched). Safe to rerun: one issue per
-# week, and nothing is ever posted twice.
+# the site repository, ~/fin/site or FINTERM_SITE_REPO; your own checkout is
+# untouched). Safe to rerun: one issue per week, and nothing is ever posted
+# twice.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
