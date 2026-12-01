@@ -76,7 +76,7 @@ main.wide{max-width:1240px}
 code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 :not(pre)>code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto}
-.cmd{display:flex;align-items:stretch;margin:12px 0;background:var(--card);border:1.5px solid var(--frame);border-radius:8px;overflow:hidden}
+.cmd{display:flex;align-items:stretch;max-width:688px;margin:12px 0;background:var(--card);border:1.5px solid var(--frame);border-radius:8px;overflow:hidden}
 .cmd:focus-within{border-color:var(--accent)}
 .cmd>code{flex:1;min-width:0;padding:11px 14px;background:none;border:0;border-radius:0;white-space:nowrap;overflow-x:auto;overflow-wrap:normal;outline:0;scrollbar-width:thin}
 .cmd>code::before{content:"$ ";color:var(--muted);user-select:none;-webkit-user-select:none}
