@@ -76,8 +76,9 @@ Deeper background: [ARCHITECTURE.md](./ARCHITECTURE.md) (whole app),
 - **AI calls carry an explicit `PersonaScope`** (persona = tool
   curation, role = model binding via `scope_for_role`). Nothing
   reads a global persona.
-- A pre-commit hook regenerates the README's "Today's commits"
-  changelog — expect an extra `README.md` hunk in every commit.
+- The hooks in `.githooks/` (pre-commit and commit-msg) refuse personal
+  data or secrets in staged files and in commit messages
+  (`tools/check_personal_data.py`).
 
 ## Common workflows
 

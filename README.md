@@ -2,40 +2,6 @@
 
 A financial terminal for markets, stocks and the economy, with quant experiments, strategy building and backtesting. Connects to local or external AI engines for chat, agents and MCP tools. Free to use, 100% local, no signup. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
 
-## Today's commits (2026-12-01)
-
-Latest first.
-
-- [`f9d447aec`](https://github.com/yumima/finterm/commit/f9d447aec) Site moves to its own private repository (yumima/site)
-- [`e10a548d1`](https://github.com/yumima/finterm/commit/e10a548d1) Site: no finterm box under the weekly brief's issues
-- [`81ce089d7`](https://github.com/yumima/finterm/commit/81ce089d7) Site: Windows steps without the administrator-rights note
-- [`03475ecff`](https://github.com/yumima/finterm/commit/03475ecff) Site: download page as steps — import a portfolio (steps and a field table), self-test commands in bars, shorter update notes
-- [`503f83625`](https://github.com/yumima/finterm/commit/503f83625) Site: a sample portfolio file to import replaces the first-start notes
-- [`2d7d84a90`](https://github.com/yumima/finterm/commit/2d7d84a90) Site: download page trimmed further (build and time of day, the dashboard step, update internals)
-- [`69349b635`](https://github.com/yumima/finterm/commit/69349b635) Site: the download page without what a user does not act on
-- [`29a55c3dd`](https://github.com/yumima/finterm/commit/29a55c3dd) Site: an Update and uninstall section closes the download page
-- [`955ee3b0a`](https://github.com/yumima/finterm/commit/955ee3b0a) Site: the download page without its signing-and-updates section
-- [`7e4d54023`](https://github.com/yumima/finterm/commit/7e4d54023) Site: updates are on by default; first start in plain steps
-- [`17da9c5b8`](https://github.com/yumima/finterm/commit/17da9c5b8) Site: the updates note as a terse list; the automatic check is the setup screen's choice, not off by default
-- [`b89210183`](https://github.com/yumima/finterm/commit/b89210183) Docs: the signing note says what the user sees, not why
-- [`9301be02c`](https://github.com/yumima/finterm/commit/9301be02c) Site: the command bar as wide as hearth's (688px)
-- [`1280afd30`](https://github.com/yumima/finterm/commit/1280afd30) Site: the home page without its weekly-brief section; the version line's bars are text, not a table
-- [`b30eec788`](https://github.com/yumima/finterm/commit/b30eec788) Site: no page links to itself; the download page's version line reads release notes | install guide | all releases
-- [`2758988d6`](https://github.com/yumima/finterm/commit/2758988d6) Site: no finterm box under the home page, the brief index and the download page; install guide linked from the version line
-- [`d9c321365`](https://github.com/yumima/finterm/commit/d9c321365) Site: drop the checksum note from the Linux install line
-- [`90eca5a3f`](https://github.com/yumima/finterm/commit/90eca5a3f) Site: shorter install notes on the download page
-- [`8e952fab4`](https://github.com/yumima/finterm/commit/8e952fab4) Site: Linux install as Option 1 (script) and Option 2 (AppImage); instructions as terse technical lists
-- [`8670f7b13`](https://github.com/yumima/finterm/commit/8670f7b13) Site: the command bar's frame is plainly visible, and a new deploy's stylesheet is always fetched
-- [`b51a57c5b`](https://github.com/yumima/finterm/commit/b51a57c5b) Site: the Linux install command in a bar with a copy button; install steps cut to actions
-- [`50e65ae48`](https://github.com/yumima/finterm/commit/50e65ae48) Linux: a one-line install from a terminal (site/install.sh)
-- [`e392ad53c`](https://github.com/yumima/finterm/commit/e392ad53c) Release: the Linux download link is the AppImage, not its .zsync file
-- [`f7510913d`](https://github.com/yumima/finterm/commit/f7510913d) **chore(release):** download counts of the releases before v4.2.5
-- [`847960b05`](https://github.com/yumima/finterm/commit/847960b05) **chore(release):** update README download links and updates.json for v4.2.5
-- [`45de239f6`](https://github.com/yumima/finterm/commit/45de239f6) Release: the checked-build lookup ignores what is not built (README.md, plans/, site/)
-- [`d6824941b`](https://github.com/yumima/finterm/commit/d6824941b) Release: a tag publishes the installers of the run that checked that source — no second build
-
-[See all commits →](https://github.com/yumima/finterm/commits/main)
-
 ## Install
 
 <!-- DOWNLOAD-TABLE-START -->
@@ -162,7 +128,7 @@ git clone https://github.com/yumima/finterm.git && cd finterm
 
 `finterm` here is `./finterm.sh` (symlink it onto your `PATH`) or `.\finterm.ps1` on Windows. `repair` and `reset` both snapshot your data to `~/.local/share/finterm-backups/` first. Linux is the regularly tested platform; macOS and Windows build in CI and are less exercised.
 
-Contributing? `git config core.hooksPath .githooks` turns on the commit hooks (changelog above, personal-data guard).
+Contributing? `git config core.hooksPath .githooks` turns on the commit hooks: they refuse personal data and secrets in staged files and in commit messages.
 
 More: [development guide](docs/DEVELOPMENT.md) · [architecture](docs/ARCHITECTURE.md) · [AI stack](plans/ai-stack.md)
 
