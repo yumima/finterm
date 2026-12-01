@@ -50,26 +50,41 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 2. First start is blocked: **Done**, then System Settings → Privacy & Security → **Open Anyway**.
 3. Click **Install**.
 
-## Portfolio
+## Import a portfolio
 
-<a href="{{ '/assets/sample-portfolio.json' | relative_url }}" download>sample-portfolio.json</a> — replace the transactions with your own, then Portfolio › **IMPORT**.
+1. Download <a href="{{ '/assets/sample-portfolio.json' | relative_url }}" download>sample-portfolio.json</a>.
+2. Replace its transactions with your own.
+3. In finterm: **Portfolio** › **IMPORT**, then choose the file.
 
-- `type`: `BUY`, `SELL`, `DIVIDEND` (quantity = shares held, price = cash per share), `SPLIT` (quantity = new shares per old share).
+| Field | Value |
+|---|---|
+| `date` | `YYYY-MM-DD` |
+| `symbol` | Ticker, e.g. `AAPL` |
+| `type` | `BUY`, `SELL`, `DIVIDEND` or `SPLIT` |
+| `quantity` | Shares. For `SPLIT`: new shares per old share. |
+| `price` | Price per share. For `DIVIDEND`: cash per share. |
 
 ## Troubleshooting
 
-If no data appears, close finterm and run the self-test. It reports `"ok": true` or the stage that failed:
+No data? Close finterm and run the self-test. It writes `"ok": true`, or the step that failed, to the file named in the command.
 
-```
-Windows   "%LOCALAPPDATA%\Programs\finterm\finterm.exe" --selftest "%TEMP%\finterm-selftest.json"
-macOS     /Applications/finterm.app/Contents/MacOS/finterm --selftest /tmp/finterm-selftest.json
-Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
-```
+**Linux**
+
+{% include cmd.html cmd="~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json" %}
+
+**Windows**
+
+{% capture win_test %}"%LOCALAPPDATA%\Programs\finterm\finterm.exe" --selftest "%TEMP%\finterm-selftest.json"{% endcapture %}
+{% include cmd.html cmd=win_test prompt="&gt;" %}
+
+**macOS**
+
+{% include cmd.html cmd="/Applications/finterm.app/Contents/MacOS/finterm --selftest /tmp/finterm-selftest.json" %}
 
 ## Update and uninstall
 
-- **Update** — automatic, on by default; installs on restart or quit. Turn it off in About. Manual: Help › Check for Updates.
-- **Uninstall** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…** or `finterm --uninstall`. Asks before deleting data.
-- **Move to another computer** — Settings › Storage & Data › **Export…** / **Import…**. Keep the export private; API keys are not in it.
+- **Update** — automatic. Turn it off in About. Check now: Help › **Check for Updates**.
+- **Uninstall** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…**
+- **Move to another computer** — Settings › Storage & Data › **Export…**, then **Import…** on the other computer.
 
 <script src="{{ '/assets/copy.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
