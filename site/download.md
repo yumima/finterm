@@ -76,13 +76,4 @@ Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
 
 Every release passes the self-test on all three systems before publication.
 
-## Signing and updates
-
-- **Signing** — installers are unsigned: Windows and macOS warn once, at first start. Built from [source]({{ site.repo_url }}) by public CI.
-- **Updates**
-  - Automatic check: on by default. Turn it off at first-time setup or in About.
-  - Manual check: Help › Check for Updates.
-  - Downloads in the background; installs on restart or quit.
-  - Data is kept. A version that fails to start is rolled back.
-
 <script src="{{ '/assets/copy.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
