@@ -42,8 +42,6 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 2. SmartScreen: **More info → Run anyway**.
 3. **Next**, then **Finish**.
 
-- No administrator rights needed.
-
 ### macOS 13+ (Apple Silicon or Intel)
 
 1. Open the `.dmg`; start **finterm** from it.
