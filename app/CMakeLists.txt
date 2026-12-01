@@ -309,6 +309,16 @@ if(Qt6WebSockets_FOUND)
     set(HAS_WEBSOCKETS TRUE)
 endif()
 
+# Linux: QtDBus, for desktop notifications (the uninstall says what it did as
+# a notification — a background helper's own window opens behind the focused
+# one on Wayland). Qt's Linux GUI already loads libQt6DBus: nothing new ships.
+if(UNIX AND NOT APPLE)
+    find_package(Qt6 ${_finterm_qt_match} QUIET COMPONENTS DBus)
+    if(Qt6DBus_FOUND)
+        set(HAS_QTDBUS TRUE)
+    endif()
+endif()
+
 # Optional: MultimediaWidgets (for inline video/stream playback)
 # Qt6::Multimedia is already required above (needed for QMediaPlayer in AiChatBubble / VideoPlayerWidget).
 find_package(Qt6 ${_finterm_qt_match} QUIET COMPONENTS MultimediaWidgets)
@@ -2461,6 +2471,11 @@ endif()
 if(HAS_WEBSOCKETS)
     target_link_libraries(finterm PRIVATE Qt6::WebSockets)
     target_compile_definitions(finterm PRIVATE HAS_QT_WEBSOCKETS)
+endif()
+
+if(HAS_QTDBUS)
+    target_link_libraries(finterm PRIVATE Qt6::DBus)
+    target_compile_definitions(finterm PRIVATE FINTERM_HAS_QTDBUS)
 endif()
 
 if(HAS_MULTIMEDIA)
