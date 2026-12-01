@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`13e0dbee9`](https://github.com/yumima/finterm/commit/13e0dbee9) CI: the in-place check closes what the published installer left running before its helper is run
 - [`9549106cc`](https://github.com/yumima/finterm/commit/9549106cc) Weekly brief: the weekly run is opt-in (off by default) and at a day and time the owner sets
 - [`09e8ee326`](https://github.com/yumima/finterm/commit/09e8ee326) Revert "Weekly brief: nothing runs by itself": it removed more than was asked
 - [`8e7da6315`](https://github.com/yumima/finterm/commit/8e7da6315) Weekly brief: nothing runs by itself — built, published and posted when asked; auto-post is an opt-in box
