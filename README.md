@@ -1,6 +1,6 @@
 # finterm
 
-Desktop financial terminal for markets, stocks and the economy: quant research, strategy building, backtesting, and AI agents with MCP tools. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
+Desktop financial terminal for markets, stocks and the economy: quant research, strategy building, backtesting, and AI agents with MCP tools. Built on public data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
 
 - **Runs locally.** Native desktop app. No cloud server, no SaaS, no signup.
 - **Data stays local.** Public data is pulled in; analysis, backtests and AI (local LLM via hearth) run and store everything on the local machine. Nothing leaves it: no analytics, no crash reports.
@@ -51,7 +51,7 @@ flowchart LR
   style app fill:#0a0a0a,stroke:#333333,color:#d97706
 ```
 
-Dashed: optional. Accounts, data, settings and keys stay on your machine.
+Dashed: optional. Accounts, data, settings and keys stay on the local machine.
 
 ## Install
 
