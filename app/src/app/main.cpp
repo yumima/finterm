@@ -10,6 +10,7 @@
 #include "auth/InactivityGuard.h"
 #include "auth/PinManager.h"
 #include "core/components/ComponentCatalog.h"
+#include "core/setup/WindowsInstall.h"
 #include "core/config/AppConfig.h"
 #include "core/config/AppIdentity.h"
 #include "core/config/AppPaths.h"
@@ -562,6 +563,10 @@ int main(int argc, char* argv[]) {
     // over to the helper, which restores the previous version and runs it.
     if (finterm::services::update_install::boot_check())
         return 0;
+    // Windows: Settings › Apps' Uninstall is this finterm's own (a version put
+    // back by the rollback above gets the wizard's tool named again — the one
+    // before 4.2.5 has no uninstall of its own).
+    finterm::install::win::claim_uninstall();
     // A clean quit is a good run too (closed within the confirm delay).
     QObject::connect(&app, &QCoreApplication::aboutToQuit, []() { finterm::services::update_install::confirm_boot(); });
 

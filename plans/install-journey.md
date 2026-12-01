@@ -119,14 +119,27 @@ CI never updates from the previous release to the new build on Linux or macOS.
 
 | | Windows | macOS / Linux |
 |---|---|---|
-| Where | Settings › Apps › finterm › Uninstall | About › "Uninstall finterm…", or `finterm --uninstall` |
-| Asked first | "Also remove your data?" — No by default | a tick box for the data (and for the local AI engine), off by default |
+| Where | Settings › Apps › finterm › Uninstall, or About › "Uninstall finterm…" — both start `finterm.exe --uninstall --ask` (since 2026-11-30; see below) | About › "Uninstall finterm…", or `finterm --uninstall` |
+| Asked first | the same dialog as macOS / Linux: a tick box for the data, off by default | a tick box for the data (and for the local AI engine), off by default |
 | Then | every finterm closed, in every profile; the program, its shortcuts, the Apps entry, the Python tools (about 8 GB) removed | the same: program, menu entry / Dock tile, command, the Python tools, what an interrupted update left |
 | Data | kept unless Yes; then the data folder with every profile, its backups, settings, saved keys | the same |
-| It cannot finish | Retry while a finterm is open; then a message naming what stayed and where | a message naming what stayed |
+| It cannot finish | a finterm that will not close, or a restricted PowerShell: refused, with the reason, nothing removed; the folder in use: the program stays whole, said; otherwise a message naming what stayed | a message naming what stayed |
 | Another install shares the data | everything kept, and said when that cannot be ruled out | not applicable |
 | Proof | CI: uninstall from the Apps list with a finterm open [seen green] | CI: uninstall with a finterm open [seen failing — the two identity faults; fixed, awaiting CI]; unit tests (Linux) |
 | Gaps | the wizard's uninstall window (CI uses the command line); data removal on Yes | data removal on Yes; macOS |
+
+**Windows, changed 2026-11-30 (written; first tried by the next run).** The cause: the wizard's
+maintenance tool is not part of a version — the in-place update helper copies the installed one into
+the new version's folder [code, 4.2.4 and now], so a 4.2.4 install updated in place kept 4.2.4's
+uninstaller for good. Now the uninstall is finterm's own on Windows as elsewhere
+(`core/setup/WindowsInstall.h`): the installed finterm names itself as the Apps entry's uninstaller at
+its start (a version the updater puts back gets the wizard's tool named again), asks with the same dialog, closes
+every finterm, removes the Python tools and — when ticked — the data; the program folder, its
+shortcuts and its Apps entry go once it has exited (`remove-program.ps1`: the folder is renamed
+first, so all of the program goes or none). The wizard's tool stays for the wizard's own replace step
+and for an install whose finterm has never started. Proof: the two Windows uninstall checks in
+`release.yml` (the second installs the published release, updates it with that release's own helper,
+and uninstalls). Not seen on a screen yet.
 
 ## 7. Decisions for the owner
 

@@ -7,6 +7,7 @@
 #include "core/logging/Logger.h"
 #include "core/network/ProxySettings.h"
 #include "core/setup/SetupPaths.h"
+#include "core/setup/WindowsInstall.h"
 #include "core/util/ChildEnvironment.h"
 #include "services/updater/UpdatePolicy.h"
 
@@ -88,18 +89,10 @@ bool helper_alive(qint64 pid, const QDateTime& at) {
 #endif
 }
 
-#if defined(Q_OS_WIN)
-QString windows_powershell() {
-    // By full path — not whatever "powershell" the user's PATH finds (or not).
-    return QDir::toNativeSeparators(QDir(qEnvironmentVariable("SystemRoot", QStringLiteral("C:\\Windows")))
-                                        .filePath(QStringLiteral("System32/WindowsPowerShell/v1.0/powershell.exe")));
-}
-#endif
-
 /// "finterm is being updated", said by a program outside the install.
 void say_updating() {
 #if defined(Q_OS_WIN)
-    QProcess::startDetached(windows_powershell(),
+    QProcess::startDetached(install::win::powershell(),
                             {QStringLiteral("-NoProfile"), QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"),
                              QStringLiteral("-Command"),
                              QStringLiteral("(New-Object -ComObject WScript.Shell).Popup('finterm is being updated. "
@@ -319,7 +312,7 @@ bool launch_helper(const Target& t, const QString& staged, const QString& from, 
     QStringList args;
     if (t.kind == QLatin1String("ifw")) {
 #if defined(Q_OS_WIN)
-        program = windows_powershell();
+        program = install::win::powershell();
 #endif
         args = {QStringLiteral("-NoProfile"),
                 QStringLiteral("-ExecutionPolicy"),

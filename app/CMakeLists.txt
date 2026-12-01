@@ -620,6 +620,7 @@ set(CORE_SOURCES
     src/core/setup/DataTransfer.cpp
     src/core/setup/DataUpgrade.cpp
     src/core/setup/Install.cpp
+    src/core/setup/WindowsInstall.cpp
     src/core/setup/SetupPaths.cpp
     src/core/errors/DataFailure.cpp
     src/core/network/ProxySettings.cpp
@@ -2391,12 +2392,14 @@ if(WIN32)
 endif()
 
 # ── In-place update helpers, embedded (UpdateInstaller writes them out) ──────
+# (and Windows' removal of the program folder after an uninstall: WindowsInstall)
 qt_add_resources(finterm "updater_scripts"
     PREFIX "/updater"
     BASE "src/services/updater/scripts"
     FILES
         src/services/updater/scripts/apply-update.sh
-        src/services/updater/scripts/apply-update.ps1)
+        src/services/updater/scripts/apply-update.ps1
+        src/services/updater/scripts/remove-program.ps1)
 
 # ── Application version (single source of truth) ─────────────────────────────
 # FINTERM_VERSION_STRING is consumed by main.cpp so QApplication::applicationVersion()
