@@ -14,6 +14,7 @@
 #include "services/updater/UpdateInstaller.h"
 #include "services/updater/UpdateService.h"
 #include "storage/secure/SecureStorage.h"
+#include "ui/theme/Theme.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -55,6 +56,40 @@
 namespace finterm::setup_assistant {
 
 namespace {
+
+/// finterm's look for the windows shown before the app has its theme — the
+/// install offer, the uninstall's question and progress, and their message
+/// boxes: the first-run setup screen's black and amber, a ticked box green.
+/// Set on the application once (the app's own theme replaces it when the
+/// app goes on to start).
+void use_setup_look() {
+    static bool done = false;
+    if (done)
+        return;
+    done = true;
+    using namespace ui;
+    const QString css = QStringLiteral(
+        "QDialog, QMessageBox, QProgressDialog { background:%1; }"
+        "QLabel, QCheckBox { color:%2; font-family:%3; font-size:13px; background:transparent; }"
+        "QLabel#setupTitle { color:%4; font-size:18px; font-weight:700; letter-spacing:1px; }"
+        "QCheckBox { spacing:8px; }"
+        "QCheckBox::indicator { width:14px; height:14px; border:1px solid %5; border-radius:2px; background:%6; }"
+        "QCheckBox::indicator:checked { background:%7; border-color:%7; }"
+        "QCheckBox:disabled { color:%8; }"
+        "QPushButton { background:%6; color:%2; border:1px solid %5; border-radius:3px; padding:6px 16px;"
+        " font-family:%3; font-size:13px; min-width:70px; }"
+        "QPushButton:hover { border-color:%4; color:%4; }"
+        "QPushButton:default { background:%4; color:#ffffff; border-color:%4; font-weight:700; }"
+        "QPushButton:default:hover { background:#b45309; color:#ffffff; }"
+        "QPushButton:disabled { color:%8; }"
+        "QProgressBar { background:%6; border:1px solid %5; border-radius:5px; max-height:10px; }"
+        "QProgressBar::chunk { background:%4; border-radius:5px; }"
+        "QToolTip { background:%6; color:%2; border:1px solid %5; }")
+                            .arg(colors::BG_BASE(), colors::TEXT_PRIMARY(), fonts::DATA_FAMILY, colors::AMBER(),
+                                 colors::BORDER_MED(), colors::BG_RAISED(), colors::POSITIVE(),
+                                 colors::TEXT_TERTIARY());
+    qApp->setStyleSheet(css);
+}
 
 void print_json(const QJsonObject& o) {
 #ifdef Q_OS_WIN
@@ -250,6 +285,7 @@ QStringList remove_all_data(bool* ok) {
 #if !defined(Q_OS_WIN)
 /// What the in-app uninstall did, said once it is done (its window is gone).
 void tell_uninstalled(const install::Result& r, bool data_removed, const QString& root) {
+    use_setup_look();
     QString text;
     if (!r.ok) {
         text = QStringLiteral("finterm could not be uninstalled completely: %1.").arg(r.error);
@@ -296,6 +332,7 @@ struct Answer {
 
 Answer ask(const install::Env& env, const install::State& st, bool running_now) {
     using install::Found;
+    use_setup_look();
     QDialog dlg;
     dlg.setWindowTitle(QStringLiteral("finterm %1").arg(env.version));
     dlg.setMinimumWidth(520);
@@ -360,10 +397,7 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
 #endif
 
     auto* head = new QLabel(title);
-    QFont f = head->font();
-    f.setPointSizeF(f.pointSizeF() * 1.3);
-    f.setBold(true);
-    head->setFont(f);
+    head->setObjectName(QStringLiteral("setupTitle"));
     lay->addWidget(head);
     auto* body = new QLabel(text);
     body->setWordWrap(true);
@@ -459,12 +493,17 @@ struct UninstallChoice {
 };
 
 UninstallChoice ask_uninstall(QWidget* parent, const QString& where, const QString& shared_with) {
+    if (!parent) // on its own (Windows, from Settings › Apps): inside the app, the app's theme is there
+        use_setup_look();
     QDialog dlg(parent);
     dlg.setWindowTitle(QStringLiteral("Uninstall finterm"));
     dlg.setMinimumWidth(520);
     auto* lay = new QVBoxLayout(&dlg);
     lay->setContentsMargins(24, 20, 24, 16);
     lay->setSpacing(12);
+    auto* head = new QLabel(QStringLiteral("Uninstall finterm"));
+    head->setObjectName(QStringLiteral("setupTitle"));
+    lay->addWidget(head);
 #if defined(Q_OS_WIN)
     const QString with = QStringLiteral("its shortcuts");
 #elif defined(Q_OS_MACOS)
@@ -519,6 +558,8 @@ UninstallChoice ask_uninstall(QWidget* parent, const QString& where, const QStri
 /// installed, which shares the data and the tools, both are kept.
 int uninstall_on_windows(const QStringList& args) {
     const bool ask = args.contains(QStringLiteral("--ask"));
+    if (ask)
+        use_setup_look();
     bool remove_data = args.contains(QStringLiteral("--remove-data"));
     bool remove_hearth = args.contains(QStringLiteral("--remove-hearth"));
     const QString root = AppPaths::root();

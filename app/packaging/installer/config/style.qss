@@ -1,0 +1,73 @@
+/* finterm's look for the Windows installer wizard (Qt IFW: the StyleSheet of
+   config.xml, set by CPACK_IFW_PACKAGE_STYLE_SHEET) - the same black and
+   amber as the first-run setup screen and finterm's own install and
+   uninstall windows (SetupAssistant.cpp use_setup_look): amber for what is
+   in hand, green for what is ticked or done. Colours: the Obsidian theme's
+   (ui/theme/ThemeManager.cpp). */
+
+QWidget {
+    background-color: #080808;
+    color: #e5e5e5;
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+    font-size: 13px;
+}
+
+/* The page's title, and the step in hand in the list at the left. */
+QLabel#TitleLabel, QLabel#qt_wizard_title {
+    color: #d97706;
+    font-size: 18px;
+    font-weight: bold;
+}
+QLabel#qt_wizard_subtitle { color: #808080; }
+
+QPushButton {
+    background-color: #111111;
+    color: #e5e5e5;
+    border: 1px solid #222222;
+    border-radius: 3px;
+    padding: 6px 16px;
+    min-width: 70px;
+}
+QPushButton:hover { border-color: #d97706; color: #d97706; }
+QPushButton:default {
+    background-color: #d97706;
+    color: #ffffff;
+    border-color: #d97706;
+    font-weight: bold;
+}
+QPushButton:default:hover { background-color: #b45309; color: #ffffff; }
+QPushButton:disabled { color: #767676; background-color: #0a0a0a; border-color: #1a1a1a; }
+
+QProgressBar {
+    background-color: #111111;
+    border: 1px solid #222222;
+    border-radius: 5px;
+    text-align: center;
+    color: #e5e5e5;
+}
+QProgressBar::chunk { background-color: #d97706; border-radius: 4px; }
+
+QCheckBox, QRadioButton { spacing: 8px; }
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #222222;
+    background-color: #111111;
+}
+QCheckBox::indicator { border-radius: 2px; }
+QRadioButton::indicator { border-radius: 7px; }
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+    background-color: #16a34a;
+    border-color: #16a34a;
+}
+
+QLineEdit, QTextEdit, QPlainTextEdit, QTextBrowser, QTreeView, QListView {
+    background-color: #0a0a0a;
+    color: #e5e5e5;
+    border: 1px solid #222222;
+    selection-background-color: #78350f;
+    selection-color: #ffffff;
+}
+
+QFrame[frameShape="4"], QFrame[frameShape="5"] { color: #222222; }
+QToolTip { background-color: #111111; color: #e5e5e5; border: 1px solid #222222; }

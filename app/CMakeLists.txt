@@ -2813,6 +2813,9 @@ if(FINTERM_BUILD_INSTALLER)
     # an install-time identifier, like io.github.yumima.finterm.
     set(CPACK_IFW_PACKAGE_MAINTENANCE_TOOL_NAME "FintermMaintenanceTool")
     set(CPACK_IFW_PACKAGE_WIZARD_STYLE "Modern")
+    # finterm's own look (black and amber, as its first-run setup screen): the
+    # wizard's style sheet.
+    set(CPACK_IFW_PACKAGE_STYLE_SHEET "${CMAKE_CURRENT_SOURCE_DIR}/packaging/installer/config/style.qss")
     # Installing over an installed finterm updates it (Windows): the control
     # script removes the installed copy before IFW's folder check, then waits
     # until its uninstaller has removed the whole folder — which it does with
