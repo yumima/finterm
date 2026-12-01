@@ -4,11 +4,17 @@
 #
 # The installer is started as a user starts it - by itself, no arguments (the
 # checks pass --verbose, which a double-click never does) - and the screen is
-# recorded about twice a second while it is taken through: Welcome, Next,
-# Installing, Finished, Finish, and finterm's first start. Frames that repeat
-# the one before are dropped; each file is named by the seconds since the
-# installer was started (welcome-002.4.png), so the strip also says how long
-# the wizard took to appear and whether anything came and went.
+# recorded about twice a second through three passes:
+#   1  a first install: Welcome, Next, Installing, Finished, Finish, and
+#      finterm's first start;
+#   2  the installer again, over that copy, with finterm still open: what an
+#      update shows while it closes finterm and removes the installed copy;
+#   3  the uninstaller's own window (Settings > Apps starts the same program),
+#      finterm open again: its pages, the data question, its end.
+# Frames that repeat the one before are dropped; each file is named by its
+# pass and the seconds since the start (1-welcome-002.4.png), so the strip
+# also says how long each window took to appear and whether anything came
+# and went.
 #
 # For a person to look at; no check can judge it. Not a check itself: it says
 # what it could not do and goes on. Windows PowerShell 5.1, ASCII only.
@@ -84,52 +90,95 @@ function Press([string]$name, [string]$keys, [string]$what) {
 $setup = [IO.Path]::GetFileNameWithoutExtension($Installer)
 $pu = Join-Path $env:LOCALAPPDATA "Programs\finterm"
 $exe = Join-Path $pu "finterm.exe"
+$tool = Join-Path $pu "FintermMaintenanceTool.exe"
 if (Test-Path $exe) { Write-Host "a finterm is already installed in $pu - no pictures taken"; exit 0 }
 
-# -- The wizard, as a double-click starts it ----------------------------------
-Write-Host "starting $Installer"
-Start-Process -FilePath $Installer
-$appeared = Watch "1-welcome" 30 { [bool](WindowOf $setup) }
-if ($appeared) {
-    Write-Host ("{0,6:0.0} s  the wizard's window is up" -f $clock.Elapsed.TotalSeconds)
+function Said([string]$what) { Write-Host ("{0,6:0.0} s  {1}" -f $clock.Elapsed.TotalSeconds, $what) }
+
+# The wizard from its start to finterm's first window. $pass: "1" or "2".
+# $over: an installed copy is there (pass 2) - the install is done when its
+# uninstaller has gone and come back, not when one merely exists.
+function Wizard([string]$pass, [bool]$over) {
+    Said "pass $pass`: starting $Installer"
+    Start-Process -FilePath $Installer
+    if (Watch "$pass-welcome" 30 { [bool](WindowOf $setup) }) { Said "the wizard's window is up" }
+    else { Said "the wizard's window did not appear in 30 s" }
+    [void](Watch "$pass-welcome" 4)
+
+    # Next (Alt+N; Enter where that did nothing). The Ready page goes on by itself.
+    [void](Press $setup "%n" "Next")
+    Start-Sleep -Milliseconds 800
+    Frame "$pass-installing"
+    $script:gone = -not $over
+    $done = {
+        if (-not (Test-Path $tool)) { $script:gone = $true }
+        $script:gone -and (Test-Path $tool)
+    }
+    if (-not (Watch "$pass-installing" 6 $done)) {
+        if (-not $over -and -not (Get-ChildItem $pu -ErrorAction SilentlyContinue)) {
+            [void](Press $setup "{ENTER}" "Next, by Enter")
+        }
+        # Until the new uninstaller is written (the last thing an install does): eight minutes at most.
+        $ok = Watch "$pass-installing" 480 $done
+        Said "installed: $ok"
+    } else { Said "installed: True" }
+    [void](Watch "$pass-finished" 6)
+
+    # Finish ("Run finterm now" is ticked): finterm's first start.
+    [void](Press $setup "%f" "Finish")
+    Start-Sleep -Milliseconds 800
+    if (WindowOf $setup) { [void](Press $setup "{ENTER}" "Finish, by Enter") }
+    [void](Watch "$pass-first-start" 20)
+}
+
+# -- 1: a first install -------------------------------------------------------
+Wizard "1" $false
+
+# -- 2: the installer again, over it, finterm still open ----------------------
+if ((Test-Path $exe) -and (Get-Process -Name finterm -ErrorAction SilentlyContinue)) {
+    Wizard "2" $true
 } else {
-    Write-Host "the wizard's window did not appear in 30 s"
-}
-[void](Watch "1-welcome" 4)
-
-# Next (Alt+N; Enter where the button has no letter). The Ready page goes on by itself.
-[void](Press $setup "%n" "Next")
-Start-Sleep -Milliseconds 800
-Frame "2-installing"
-if (-not (Test-Path (Join-Path $pu "FintermMaintenanceTool.exe")) -and -not (Get-ChildItem $pu -ErrorAction SilentlyContinue)) {
-    [void](Press $setup "{ENTER}" "Next, by Enter")
+    Said "pass 2 skipped: finterm is not installed and open after pass 1"
 }
 
-# Installing, until its uninstaller is written (the last thing an install does) - five minutes at most.
-$installed = Watch "2-installing" 300 { Test-Path (Join-Path $pu "FintermMaintenanceTool.exe") }
-Write-Host ("{0,6:0.0} s  installed: {1}" -f $clock.Elapsed.TotalSeconds, $installed)
-[void](Watch "3-finished" 6)
+# -- 3: the uninstaller's window, finterm open --------------------------------
+# Its pages go on by Enter (each page's own button is the default one); the
+# data question's default is No (the data is kept).
+if (Test-Path $tool) {
+    Said "pass 3: starting the uninstaller"
+    Start-Process -FilePath $tool
+    $name = "FintermMaintenanceTool"
+    if (Watch "3-uninstall" 30 { [bool](WindowOf $name) }) { Said "the uninstaller's window is up" }
+    [void](Watch "3-uninstall" 4)
+    [void](Press $name "{ENTER}" "Next")
+    [void](Watch "3-uninstall" 4)
+    [void](Press $name "{ENTER}" "Uninstall")
+    # The data question comes first; then the removal. Enter answers it (No),
+    # and is tried again while the program is still there.
+    for ($i = 0; $i -lt 6 -and (Test-Path $exe); $i++) {
+        [void](Watch "3-uninstall" 8 { -not (Test-Path $exe) })
+        if (Test-Path $exe) { [void](Press $name "{ENTER}" "the question's default answer") }
+    }
+    [void](Watch "3-uninstall" 60 { -not (Test-Path $exe) })
+    [void](Watch "3-uninstall" 5)
+    [void](Press $name "{ENTER}" "Finish")
+    [void](Watch "3-uninstall" 4)
+}
 
-# Finish ("Run finterm now" is ticked): finterm's first start.
-[void](Press $setup "%f" "Finish")
-Start-Sleep -Milliseconds 800
-if (WindowOf $setup) { [void](Press $setup "{ENTER}" "Finish, by Enter") }
-[void](Watch "4-first-start" 30)
-
-# -- Away again: finterm closed, the install removed (its data question's answer: keep) --
+# -- Away, whatever happened above --------------------------------------------
 if (Test-Path $exe) {
+    Said "still installed: closing finterm and removing it unattended"
     $q = Start-Process -FilePath $exe -ArgumentList "--quit" -PassThru -WindowStyle Hidden
     [void]$q.WaitForExit(60000)
-    Frame "5-after-quit"
-    $tool = Join-Path $pu "FintermMaintenanceTool.exe"
     if (Test-Path $tool) {
         $u = Start-Process -FilePath $tool -ArgumentList "purge", "--default-answer", "--confirm-command" -PassThru
         [void]$u.WaitForExit(300000)
-        for ($i = 0; (Test-Path $pu) -and $i -lt 60; $i++) { Start-Sleep -Seconds 1 }
     }
 }
-Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like "$setup*" } |
-    ForEach-Object { Write-Host "the installer was still open - stopped"; Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+for ($i = 0; (Test-Path $pu) -and $i -lt 90; $i++) { Start-Sleep -Seconds 1 }
+Get-Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.ProcessName -like "$setup*" -or $_.ProcessName -like "FintermMaintenanceTool*" -or $_.ProcessName -eq "finterm" } |
+    ForEach-Object { Write-Host "$($_.ProcessName) was still open - stopped"; Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
 if (Test-Path $pu) { Write-Host "::warning::the pictures' install was not removed from $pu" }
 
 Write-Host "$($script:kept) picture(s) in $Out"

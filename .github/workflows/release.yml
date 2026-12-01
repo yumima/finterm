@@ -914,14 +914,15 @@ jobs:
       # For a person to look at, which no check can judge: the wizard started
       # as a double-click starts it — by itself, no --verbose, the one way the
       # checks above never start it — and the screen recorded about twice a
-      # second through Welcome, Installing, Finished and finterm's first
-      # start. The files are named by the seconds since the start, so the
-      # strip also says how long the wizard took to appear and whether
-      # anything came and went. Last, and not a check: it installs into the
+      # second through three passes: a first install to finterm's first
+      # start; the installer again over that copy with finterm open (what an
+      # update shows); the uninstaller's own window. The files are named by
+      # pass and seconds since the start, so the strip also says how long
+      # each window took to appear and whether anything came and went. Last, and not a check: it installs into the
       # runner's own profile and removes it again; a run does not fail for it.
       - name: Pictures of the installer (as a user starts it)
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 25
         shell: powershell
         run: |
           $new = (Get-ChildItem "app/build/finterm-*-windows-x64-setup.exe" | Select-Object -First 1).FullName
