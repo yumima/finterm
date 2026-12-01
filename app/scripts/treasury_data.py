@@ -79,10 +79,13 @@ def get_exchange_rates(country_currency: str = None, start_date: str = None, end
     return _make_request("v1/accounting/od/rates_of_exchange", params)
 
 
+# One static CSV per year (treasury.gov moved to a static site in late 2026;
+# the old Drupal export, daily-treasury-rates.csv/{year}/all?...&_format=csv,
+# now 404s for every year). Same tenor column names and MM/DD/YYYY dates;
+# _PAR_TENORS picks the tenors we use ("1.5 Month" is not one).
 PAR_CURVE_URL = (
     "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/"
-    "daily-treasury-rates.csv/{year}/all?type=daily_treasury_yield_curve"
-    "&field_tdr_date_value={year}&page&_format=csv"
+    "daily-treasury-rate-archives/par-yield-curve-rates-{year}.csv"
 )
 # CSV column -> output key: every tenor of the par curve. Markets WORLD reads
 # y2 / y10; the yield-curve widget (ConditionService, cond:ust) reads them all.
@@ -141,7 +144,7 @@ def get_par_curve(limit: int = 520, today=None) -> Dict[str, Any]:
     year = today.year
 
     def _fetch(y):
-        # treasury.gov takes ~15 s per year's file: both are read at once.
+        # Both years are read at once, so one slow answer costs one timeout.
         try:
             resp = session.get(PAR_CURVE_URL.format(year=y), timeout=40)
             resp.raise_for_status()

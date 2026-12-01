@@ -66,7 +66,7 @@ def main():
 
         # The two years are read concurrently: answer by the year in the URL.
         from datetime import date
-        this_year = "/2027/"
+        this_year = "-2027.csv"
 
         def fake(url, timeout=0):
             calls.append(url)
@@ -104,7 +104,7 @@ def main():
         td.session.get = jan1
         out = td.get_par_curve(today=date(2027, 1, 1))
         check("missing new-year file falls back", len(out.get("rows", [])) == 2 and "error" not in out, out)
-        check("…and reads the file before last for the year-ago curve", any("/2025/" in u for u in calls), calls)
+        check("…and reads the file before last for the year-ago curve", any(u.endswith("-2025.csv") for u in calls), calls)
 
         # Mid-year, this year's file failing is an error — last year's rows
         # must not pose as today's curve.
@@ -112,6 +112,7 @@ def main():
         td.session.get = jan1
         out = td.get_par_curve(today=date(2027, 7, 1))
         check("mid-year missing current file is an error", "error" in out and "rows" not in out, out)
+        check("URL names the year's file", td.PAR_CURVE_URL.format(year=2027).endswith("par-yield-curve-rates-2027.csv"))
     finally:
         td.session.get = orig
 
