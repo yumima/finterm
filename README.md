@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`7e74f2cd4`](https://github.com/yumima/finterm/commit/7e74f2cd4) Updates: one ticked box on the first-time setup screen — automatic checks unless unticked
 - [`550492a5b`](https://github.com/yumima/finterm/commit/550492a5b) The install and uninstall windows in finterm's own look: black and amber, a ticked box green
 - [`480fd7d0f`](https://github.com/yumima/finterm/commit/480fd7d0f) Linux install: the download goes to the Trash by a tick box, and the terminal says what was done
 - [`13e0dbee9`](https://github.com/yumima/finterm/commit/13e0dbee9) CI: the in-place check closes what the published installer left running before its helper is run
@@ -113,7 +114,7 @@ Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
 
 The report says `"ok": true`, or names the stage that failed (setup or data) and why. Every release is installed and put through this check on all three systems before it is published.
 
-- **Updates** — off until you turn them on: finterm asks once, in the status bar, whether to check daily (later: About; or Help › Check for Updates, any time). A new version downloads in the background and installs when you restart or quit finterm, keeping your workspace and data; a version that fails to start is rolled back.
+- **Updates** — on a new install the first-time setup screen has a ticked box, "Check for updates automatically (once a day)": leave it ticked and finterm checks GitHub daily; untick it and finterm contacts nobody for updates. An install that was set up before 4.2.5 is asked once, in the status bar. Either way it can be changed in About, and Help › Check for Updates checks at any time. A new version downloads in the background and installs when you restart or quit finterm, keeping your workspace and data; a version that fails to start is rolled back.
 
 ## What's inside
 

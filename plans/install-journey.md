@@ -92,7 +92,7 @@ script it starts, with hand-made inputs]
 
 | | Today |
 |---|---|
-| When | only on request (Help / About › Check for Updates), or daily once the user turns "Auto update" on — asked in the status bar until answered |
+| When | on request (Help / About › Check for Updates), or daily with "Auto update" on: a new install has it on unless the first-time setup screen's box is unticked (since 2026-11-30); an install set up earlier is asked in the status bar until answered |
 | What | Windows: a zip; macOS: the disk image; Linux: the AppImage — from the GitHub release, its SHA-256 from `updates.json` on `main` (HTTPS; no signature) |
 | Verified | hashed while it downloads and again on disk; installed only if both agree with the manifest |
 | Applied | "Restart now", or when finterm quits. Not when the quit came from an installer, an uninstall or a profile switch. |

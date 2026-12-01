@@ -10,7 +10,8 @@ namespace finterm::ui {
 ///  - a newer version was found: "UPDATE vX AVAILABLE", which opens the
 ///    install prompt when clicked (a check never opens a dialog by itself);
 ///    then "DOWNLOADING vX…" and "vX INSTALLER STARTED" as it proceeds.
-///  - automatic checks were never decided: a one-time question,
+///  - automatic checks were never decided (an install set up before the
+///    first-time setup screen had its box): a one-time question,
 ///    "AUTO UPDATE?  TURN ON · NO THANKS". Either answer is stored
 ///    and the question does not come back. About › Auto update
 ///    changes it later.

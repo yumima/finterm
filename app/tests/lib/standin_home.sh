@@ -46,8 +46,21 @@ installed() {
 }
 
 # (Extra environment for finterm: FINTERM_ENV, an array.)
+# Never on the desktop of whoever runs the test: these checks start finterm
+# many times. The display must be a test's own (xvfb-run, or Xvfb on :99) —
+# not the login session's, which systemd's user environment names.
+desktop_display() { systemctl --user show-environment 2>/dev/null | sed -n 's/^DISPLAY=//p'; }
+if [ -z "${DISPLAY:-}" ] || { [ "${DISPLAY}" = "$(desktop_display)" ] && [ -z "${FINTERM_TEST_ON_DESKTOP:-}" ]; }; then
+    echo "these checks open finterm's windows: run them under xvfb-run (or DISPLAY=:99 with Xvfb there)," >&2
+    echo "not on your desktop's display (${DISPLAY:-none})." >&2
+    exit 2
+fi
 start_finterm() {
-    env -u XDG_DATA_HOME -u XDG_CONFIG_HOME HOME="${H}" "${FINTERM_ENV[@]}" "${BIN}" --profile "${PROFILE}" >> "${H}/out.txt" 2>&1 &
+    # On the X display it is given (a test's own: xvfb-run, or Xvfb :99) and
+    # nowhere else: with a Wayland session in the environment Qt would open
+    # the window on the desktop of whoever runs the test (seen 2026-11-30).
+    env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u WAYLAND_DISPLAY QT_QPA_PLATFORM=xcb HOME="${H}" "${FINTERM_ENV[@]}" \
+        "${BIN}" --profile "${PROFILE}" >> "${H}/out.txt" 2>&1 &
     RUNNING=$!
 }
 stop_finterm() { # [signal]
