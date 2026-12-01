@@ -1,5 +1,5 @@
-:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--accent:#f0a020;--accent-fg:#0d1117;--card:#161b22;--link:#58a6ff}
-@media (prefers-color-scheme: light){:root{--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#c47a00;--accent-fg:#ffffff;--card:#f6f8fa;--link:#0969da}}
+:root{--frame:#6e7681;--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--accent:#f0a020;--accent-fg:#0d1117;--card:#161b22;--link:#58a6ff}
+@media (prefers-color-scheme: light){:root{--frame:#8c959f;--bg:#ffffff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--accent:#c47a00;--accent-fg:#ffffff;--card:#f6f8fa;--link:#0969da}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -75,11 +75,11 @@ main.wide{max-width:1240px}
 code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 :not(pre)>code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto}
-.cmd{display:flex;align-items:stretch;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cmd{display:flex;align-items:stretch;margin:12px 0;background:var(--card);border:1.5px solid var(--frame);border-radius:8px;overflow:hidden}
 .cmd:focus-within{border-color:var(--accent)}
 .cmd>code{flex:1;min-width:0;padding:11px 14px;background:none;border:0;border-radius:0;white-space:nowrap;overflow-x:auto;overflow-wrap:normal;outline:0;scrollbar-width:thin}
 .cmd>code::before{content:"$ ";color:var(--muted);user-select:none;-webkit-user-select:none}
-.cmd-copy{flex:none;display:flex;align-items:center;gap:6px;min-width:44px;justify-content:center;padding:0 13px;border:0;border-left:1px solid var(--line);background:none;color:var(--muted);font:600 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.cmd-copy{flex:none;display:flex;align-items:center;gap:6px;min-width:44px;justify-content:center;padding:0 13px;border:0;border-left:1.5px solid var(--frame);background:none;color:var(--fg);font:600 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
 .cmd-copy:hover,.cmd-copy:focus-visible{color:var(--fg);background:var(--bg);outline:0}
 .cmd-copy .i-done,.cmd[data-state=copied] .i-copy{display:none}
 .cmd[data-state=copied] .i-done{display:block}

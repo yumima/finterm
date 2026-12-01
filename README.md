@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`b51a57c5b`](https://github.com/yumima/finterm/commit/b51a57c5b) Site: the Linux install command in a bar with a copy button; install steps cut to actions
 - [`50e65ae48`](https://github.com/yumima/finterm/commit/50e65ae48) Linux: a one-line install from a terminal (site/install.sh)
 - [`e392ad53c`](https://github.com/yumima/finterm/commit/e392ad53c) Release: the Linux download link is the AppImage, not its .zsync file
 - [`f7510913d`](https://github.com/yumima/finterm/commit/f7510913d) **chore(release):** download counts of the releases before v4.2.5

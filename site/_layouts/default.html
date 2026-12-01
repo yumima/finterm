@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {% seo %}
   {% feed_meta %}
-  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  {% comment %}?v=: a browser holding the stylesheet of an earlier deploy would show a new page unstyled.{% endcomment %}
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
 <body{% if page.compact %} class="compact"{% endif %}>
   {% if site.hearth_url and site.hearth_url != "" %}<nav class="projects" aria-label="Projects"><a href="/">yumima</a><a href="{{ '/' | relative_url }}" aria-current="page">finterm</a><a href="{{ site.hearth_url }}">hearth</a></nav>{% endif %}
