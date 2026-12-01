@@ -62,6 +62,12 @@ class PythonWorker : public QObject {
     static constexpr int kNetworkActionTimeoutMs = 10'000;
     static constexpr int kMaxMergedTimeoutMs = 20'000; // a merged background request's budget cap
     static constexpr int kBackgroundBackoffMs = 5'000; // pause after a failed background sweep
+    /// A request's timeout counts from when a daemon worker starts it (its
+    /// {"started"} frame), not while it waits behind other requests: a burst
+    /// of lookups is our queue, not the source failing to answer. Until it
+    /// starts it may wait this much longer — the daemon is wedged past that
+    /// (bursts measured 6–8 s of queue; a wedged daemon fails within 30 s).
+    static constexpr int kDaemonQueueMs = 20'000;
 
     /// The daemon sends an action's {"error": …} as ok:false WITH its body
     /// (yfinance_data._reply_for). The body says whether it was a refusal
@@ -92,6 +98,8 @@ class PythonWorker : public QObject {
         Callback cb;
         QVector<Callback> also; // callers merged into this background request
         QTimer* deadline = nullptr;
+        int budget_ms = 0;    // the caller's timeout, run from the daemon's "started"
+        bool started = false; // a daemon worker took it up
     };
 
     void ensure_started();

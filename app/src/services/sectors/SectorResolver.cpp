@@ -5,7 +5,9 @@
 #include "storage/sqlite/Database.h"
 
 #include <QDateTime>
+#include <QJsonObject>
 #include <QPointer>
+#include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QVariant>
@@ -14,12 +16,27 @@ namespace finterm::services {
 
 namespace {
 
-constexpr qint64 kRetryTransientSec = 120; // refused / unanswered: says nothing about the symbol
-constexpr qint64 kRetryErrorSec = 3600;    // failed some other way: still not an answer
+constexpr qint64 kRetryTransientSec = 120;               // refused / unanswered: says nothing about the symbol
+constexpr qint64 kRetryErrorSec = 3600;                  // failed some other way: still not an answer
+constexpr qint64 kNoSectorRecheckSec = 30LL * 24 * 3600; // a fund's "no sector": a ticker can be reused
 
-// Symbols that look like TSX bare tickers (letters only, 1–4 chars, no dot).
-// We try a `.TO` suffix first before giving up, since many Canadian holdings
-// in imported portfolios arrive without the exchange suffix.
+// Yahoo quote types that never carry a sector: their "Unclassified" is the
+// answer, not a lookup to repeat each launch.
+bool never_has_sector(const QString& quote_type) {
+    static const QSet<QString> kNoSectorTypes{"ETF",      "MUTUALFUND", "MONEYMARKET", "INDEX", "CRYPTOCURRENCY",
+                                              "CURRENCY", "FUTURE"};
+    return kNoSectorTypes.contains(quote_type.toUpper());
+}
+
+// The daemon's get_info writes "N/A" for a missing string field.
+QString field(const QJsonObject& info, const char* key) {
+    const QString v = info.value(QLatin1String(key)).toString().trimmed();
+    return v == QLatin1String("N/A") ? QString() : v;
+}
+
+// Symbols that look like bare TSX tickers (letters only, 1–5 chars, no
+// suffix): Canadian holdings often arrive without the exchange suffix, so one
+// Yahoo has no listing for is asked again as `.TO`.
 bool looks_like_canadian_bare(const QString& symbol) {
     if (symbol.contains('.') || symbol.contains('-') || symbol.contains('='))
         return false;
@@ -62,12 +79,13 @@ void SectorResolver::load_cache() {
         return;
 
     QSqlQuery q(db_mgr.raw_db());
-    if (!q.exec("SELECT symbol, sector, quote_type FROM sector_cache")) {
+    if (!q.exec("SELECT symbol, sector, quote_type, resolved_at FROM sector_cache")) {
         LOG_WARN("SectorResolver", "Cache load failed: " + q.lastError().text());
         return;
     }
 
     QMutexLocker lock(&mutex_);
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
     int loaded = 0;
     while (q.next()) {
         QString sym = q.value(0).toString();
@@ -78,8 +96,10 @@ void SectorResolver::load_cache() {
         // "Unclassified" — 13 of 43 such rows here were real companies. One
         // lookup per fund/ETF per launch is the price of never serving one.
         // A sector the user set (override) stands.
+        const QString quote_type = q.value(2).toString();
         const bool is_negative = sec.isEmpty() || sec == "Unclassified";
-        if (is_negative && q.value(2).toString() != QLatin1String("override"))
+        const bool settled_fund = never_has_sector(quote_type) && now - q.value(3).toLongLong() < kNoSectorRecheckSec;
+        if (is_negative && quote_type != QLatin1String("override") && !settled_fund)
             continue;
 
         if (!sec.isEmpty()) {
@@ -157,62 +177,52 @@ void SectorResolver::defer(const QString& symbol, qint64 secs) {
     retry_after_.insert(symbol, QDateTime::currentSecsSinceEpoch() + secs);
 }
 
+void SectorResolver::finish(const QString& symbol, const QString& sector, const QString& industry,
+                            const QString& quote_type) {
+    const QString final_sector = sector.isEmpty() ? fallback_for_unresolvable(symbol) : sector;
+    {
+        QMutexLocker lock(&mutex_);
+        cache_.insert(symbol, final_sector);
+        inflight_.remove(symbol);
+    }
+    persist(symbol, final_sector, industry, quote_type);
+    emit sector_resolved(symbol, final_sector);
+}
+
 void SectorResolver::resolve_async(const QString& symbol) {
     QPointer<SectorResolver> self = this;
-
-    auto finish = [self, symbol](QString sector, QString industry, QString quote_type) {
+    using InfoReply = MarketDataService::InfoReply;
+    // The company profile alone: the sector needs nothing else.
+    MarketDataService::instance().fetch_info_raw(symbol, [self, symbol](const InfoReply& r) {
         if (!self)
             return;
-        QString final_sector = sector.trimmed();
-        if (final_sector.isEmpty() || final_sector == "N/A") {
-            // yfinance didn't resolve — use a graceful fallback.
-            final_sector = SectorResolver::fallback_for_unresolvable(symbol);
-        }
-        {
-            QMutexLocker lock(&self->mutex_);
-            self->cache_.insert(symbol, final_sector);
-            self->inflight_.remove(symbol);
-        }
-        self->persist(symbol, final_sector, industry, quote_type);
-        emit self->sector_resolved(symbol, final_sector);
-    };
-
-    // Try 1: as-is.
-    MarketDataService::instance().fetch_info(symbol, [self, symbol, finish](bool ok, InfoData info) {
-        if (!self)
-            return;
-        QString sector = info.sector.trimmed();
-        bool resolved = ok && !sector.isEmpty() && sector != "N/A";
-        if (resolved) {
-            finish(sector, info.industry, {});
-            return;
-        }
-        // Only an ANSWER without a sector may become "Unclassified" — a
-        // refused or failed lookup (a 401 burst) used to be stored as one
-        // for 7 days, for companies Yahoo does classify.
-        if (!info.info_answered) {
+        // Only an ANSWER may become "Unclassified" — a refused or failed
+        // lookup (a 401 burst) used to be stored as one for 7 days, for
+        // companies Yahoo does classify.
+        if (!r.ok) {
             LOG_WARN("SectorResolver", QString("No answer for %1 — not classifying it").arg(symbol));
-            self->defer(symbol, info.info_transient ? kRetryTransientSec : kRetryErrorSec);
+            self->defer(symbol, r.transient ? kRetryTransientSec : kRetryErrorSec);
             return;
         }
-
-        // Try 2: TSX suffix fallback for bare Canadian tickers.
-        if (looks_like_canadian_bare(symbol)) {
-            QString tsx_symbol = symbol + ".TO";
-            MarketDataService::instance().fetch_info(tsx_symbol, [self, symbol, finish](bool /*ok2*/, InfoData info2) {
+        // Try 2: Yahoo has no listing by this name (no company name) and it
+        // looks like a bare TSX ticker — ask for its .TO listing. A listing
+        // without a sector (a fund, an ETF) is an answer, not a miss.
+        if (field(r.info, "company_name").isEmpty() && looks_like_canadian_bare(symbol)) {
+            MarketDataService::instance().fetch_info_raw(symbol + ".TO", [self, symbol, r](const InfoReply& r2) {
                 if (!self)
                     return;
-                // .TO is a guess: refused -> ask again later; failed for
-                // good (no such listing) -> the answer try 1 already gave.
-                if (!info2.info_answered && info2.info_transient) {
+                // .TO is a guess: refused -> ask again later; no such
+                // listing either -> the first answer stands.
+                if (!r2.ok && r2.transient) {
                     self->defer(symbol, kRetryTransientSec);
                     return;
                 }
-                finish(info2.info_answered ? info2.sector : QString{}, info2.industry, {});
+                const QJsonObject& info = r2.ok ? r2.info : r.info;
+                self->finish(symbol, field(info, "sector"), field(info, "industry"), field(info, "quote_type"));
             });
             return;
         }
-        finish({}, info.industry, {});
+        self->finish(symbol, field(r.info, "sector"), field(r.info, "industry"), field(r.info, "quote_type"));
     });
 }
 

@@ -17,6 +17,8 @@
 #include <QVBoxLayout>
 #include <QVector>
 
+#include <memory>
+
 namespace finterm::screens::widgets {
 
 /// Earnings Calendar Widget — two views over upcoming earnings prints:
@@ -111,6 +113,8 @@ class EarningsCalendarWidget : public BaseWidget {
 
     // ── Per-symbol earnings dates (yfinance) ─────────────────────────────────
     void fetch_symbol_earnings(const QStringList& symbols, qint64 epoch, bool portfolio_view);
+    /// Start the next lookup of a fetch_symbol_earnings run (kParallelLookups at a time).
+    void lookup_next(const std::shared_ptr<QStringList>& queue, qint64 epoch, bool portfolio_view, int total);
     void apply_symbol_result(const QString& symbol, const QVector<services::equity::EarningsEvent>& events,
                              bool portfolio_view);
 
@@ -172,6 +176,8 @@ class EarningsCalendarWidget : public BaseWidget {
     static constexpr int kMaxWeekRows = 120;
     // One yfinance call per symbol — bound the fan-out on large books.
     static constexpr int kMaxSymbolFetches = 50;
+    /// Half the data daemon's 6 network workers: prices keep the other half.
+    static constexpr int kParallelLookups = 3;
 };
 
 } // namespace finterm::screens::widgets
