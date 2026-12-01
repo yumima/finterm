@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Briefs as DRAFTS: generated, reviewed and corrected, then published now or
-at a scheduled time — the weekly brief and theme briefs alike.
+"""Briefs as DRAFTS: generated, reviewed and corrected, then published — the
+weekly brief and theme briefs alike. Everything is on demand: a brief is
+built when asked for, published when confirmed, posted when Post is pressed.
+Nothing here runs on a timer.
 
 A draft is a folder, data_root()/social/drafts/<id>/:
-    meta.json        state, title, schedule, the X text, what was published
+    meta.json        state, title, the X text, what was published
     files/<path>     the site files it publishes (paths relative to the repo)
     generated/<path> the same files as the generator wrote them (revert)
 
 Drafts live OUTSIDE the publishing worktree (a private git worktree of
-origin/main, data_root()/site-publish — the one tools/weekly_publish.sh has
-always used): several drafts can wait at once, and building one never wipes
+origin/main, data_root()/site-publish): several drafts can wait at once, and building one never wipes
 another. Publishing resets the worktree to origin/main, copies ONE draft's
-files in, commits and pushes; GitHub Pages then deploys the page. When the
-draft asks for it, the X post goes out once the page shows this version
-(tick(), from the timer or the Social screen) — through social_post.announce,
-whose record means nothing is ever posted twice.
+files in, commits and pushes; GitHub Pages then deploys the page. A post
+goes out when asked for (post_now), once the page shows this version —
+through social_post.announce, whose record means nothing is ever posted twice.
 
 Kinds and their fixed structure:
   weekly  tools/weekly_brief.py --site: one page — at a glance, markets and economy,
@@ -29,8 +29,7 @@ What may be edited: a page's BODY (between front matter and disclaimer — the
 code keeps those and the per-version stamp) and the X text. A weekly draft's
 evergreen /insider-cluster-buys/ page stays the generated full list.
 
-    brief_drafts.py build-weekly [--if-unedited]   (blocking; the timer)
-    brief_drafts.py tick                            publish what is due, post what is live
+    brief_drafts.py build-weekly [--if-unedited]   (blocking)
     brief_drafts.py publish ID [--accept-incomplete]
     brief_drafts.py list
 
@@ -71,10 +70,10 @@ THEME_DISCLAIMER = (
 
 # ── the owner's brief settings ───────────────────────────────────────────────
 #
-# What the weekly brief covers, how much of it, where it is posted and whether
-# the Sunday run publishes on its own. Read by the build (→ weekly_brief.py
-# --topics/--detail), by tick() (where to post) and by tools/weekly_publish.sh
-# (auto-mode). Set from finterm › NEWS › What's On › WEEKLY BRIEF.
+# What the weekly brief covers, how much of it, where Post sends it, and
+# whether publishing a brief also posts it (auto_post — off unless the owner
+# ticks it). Read by the build (→ weekly_brief.py --topics/--detail) and by
+# publish_from_app. Set from finterm › NEWS › What's On › WEEKLY BRIEF.
 
 IPO_TOPICS = ("ipo_priced", "ipo_ahead", "lockups")  # one box each since v5; "ipo" before
 TOPICS = ("summary", "macro", "earnings", *IPO_TOPICS, "insider", "funds", "screens", "mine")
@@ -90,9 +89,8 @@ def _renamed(topics):
         out += list(new) if isinstance(new, tuple) else [new]
     return out
 DETAILS = ("full", "standard", "short")
-AUTO_MODES = ("draft", "publish")
 PUBLIC_SECTIONS = ("macro", "earnings", *IPO_TOPICS, "insider", "funds", "screens")  # what a published issue can hold
-DEFAULT_SETTINGS = {"topics": list(TOPICS), "detail": "standard", "platforms": ["x"], "auto": "draft",
+DEFAULT_SETTINGS = {"topics": list(TOPICS), "detail": "standard", "platforms": ["x"], "auto_post": False,
                     "v": 5}  # 2: the one-page brief (fund moves); 3: IPOs are public; 4: earnings, your holdings;
 #                              5: IPOs priced / IPOs next week / lock-ups, a box each
 
@@ -119,7 +117,8 @@ def settings_get():
         s["topics"] = list(DEFAULT_SETTINGS["topics"])
     s["detail"] = s.get("detail") if s.get("detail") in DETAILS else "standard"
     s["platforms"] = [n for n in s.get("platforms", []) if n in sp.ENABLED_NETWORKS]
-    s["auto"] = s.get("auto") if s.get("auto") in AUTO_MODES else "draft"
+    s.pop("auto", None)  # (older files: the Sunday run that published on its own is gone)
+    s["auto_post"] = s.get("auto_post") is True
     return s
 
 
@@ -152,10 +151,8 @@ def settings_set(new):
         if bad:
             return {"error": f"not a platform this build posts to: {', '.join(bad)}"}
         cur["platforms"] = [n for n in sp.ENABLED_NETWORKS if n in new["platforms"]]
-    if "auto" in new:
-        if new["auto"] not in AUTO_MODES:
-            return {"error": f"unknown mode: {new['auto']}"}
-        cur["auto"] = new["auto"]
+    if "auto_post" in new:
+        cur["auto_post"] = new["auto_post"] is True
     settings_path().parent.mkdir(parents=True, exist_ok=True)
     tmp = settings_path().with_suffix(".tmp")
     tmp.write_text(json.dumps(cur, indent=2) + "\n", encoding="utf-8")
@@ -208,8 +205,8 @@ def log_path():
 
 
 class Lock:
-    """One publisher (or draft writer) at a time: the timer, the tick and the
-    screen. Held for seconds — never for a build (BuildLock)."""
+    """One publisher (or draft writer) at a time: the screen, a second window
+    of it, a shell. Held for seconds — never for a build (BuildLock)."""
 
     NAME = ".lock"
 
@@ -236,7 +233,7 @@ class Lock:
 
 class BuildLock(Lock):
     """One weekly build at a time (minutes to hours). Separate from Lock: a
-    build must not hold up a scheduled publish or a save."""
+    build must not hold up a publish or a save."""
 
     NAME = ".build.lock"
 
@@ -289,7 +286,7 @@ def _alive(pid):
 
 def _is_app_build(pid):
     """Is `pid` a weekly build this app started (its own process group, its
-    command line says build-weekly) — not the Sunday run, not a reused pid?"""
+    command line says build-weekly) — not one started from a shell, not a reused pid?"""
     if pid <= 1 or not _alive(pid):
         return False
     try:
@@ -371,18 +368,16 @@ def summary(m):
             "state": st, "url": m.get("url", ""), "created": m.get("created", ""),
             "built_at": m.get("built_at", ""), "saved_at": m.get("saved_at", ""), "edited": bool(m.get("edited")),
             "complete": m.get("complete", True), "notes": m.get("notes", []),
-            "schedule_at": m.get("schedule_at", ""), "accept_incomplete": bool(m.get("accept_incomplete")),
             "post_x": "x" in post_to(m), "x_ref": m.get("x_ref", ""), "x_error": m.get("x_error", ""),
             "post_to": post_to(m), "post_errors": post_errors(m),
             # Ticked but not connected: skipped, never retried (connect it, then Post).
             "skipped": _not_connected(post_to(m)),
-            # What is posted where — the shared record (timer, app, by hand).
+            # What is posted where — the shared record (the app, by hand).
             "posted": _posted_record(m),
             "topics": m.get("topics", []), "detail": m.get("detail", ""),
             "progress_path": str(progress_path(m["id"])) if st == "building" else "",
             "published_at": m.get("published_at", ""), "commit": m.get("commit", ""),
-            # A note stored on the draft (a failed rebuild, a scheduled publish
-            # being retried) — never the top-level "error", which means THIS
+            # A note stored on the draft (a failed rebuild) — never the top-level "error", which means THIS
             # call failed and would make a successful save read as refused.
             "note": m.get("error", "") or ("the build stopped without finishing — see the log"
                                            if st == "failed" and m.get("state") == "building" else "")}
@@ -531,7 +526,7 @@ def weekly_id(today=None):
 
 def symbols_path():
     """The owner's portfolio and watchlist symbols, as the app last sent them:
-    for the private block, the Sunday run's too. Local, readable by the owner."""
+    for the private block. Local, readable by the owner."""
     return _root() / "social" / "my_symbols.json"
 
 
@@ -547,16 +542,13 @@ def keep_symbols(symbols):
 
 
 def health(now=None):
-    """What is wrong with this week's brief, or "". Due from Sunday noon (it is
-    built at nine) until the week is over, published or not by Monday noon."""
+    """What is wrong with this week's brief, or "" — a build that failed, or one
+    that could not read every filing. A brief is built and published when the
+    owner asks: one that was not is nothing to report."""
     now = now or datetime.now()
-    if now.weekday() not in (6, 0, 1, 2) or (now.weekday() == 6 and now.hour < 12):
-        return ""
     m = load(weekly_id(now.date()))
     if not m:
-        # Only where there is a weekly brief at all.
-        ever = any(x.is_dir() and x.name.startswith("weekly-") for x in drafts_dir().iterdir())
-        return "This week's brief was not built." if ever else ""
+        return ""
     st = _effective_state(m)
     if st == "failed" and "cancelled" in (m.get("error") or ""):
         return ""
@@ -564,32 +556,7 @@ def health(now=None):
         return f"This week's brief failed: {m.get('error') or 'see the log'}"
     if st == "ready" and not m.get("complete", True):
         return "This week's brief is incomplete: some filings could not be read."
-    late = now.weekday() in (0, 1, 2) and (now.weekday() != 0 or now.hour >= 12)
-    if st == "ready" and late and not m.get("published_at"):
-        return "This week's brief is built but not published."
     return ""
-
-
-def notify_health():
-    """A desktop notice of health(), once per week and message (the tick timer)."""
-    msg = health()
-    if not msg:
-        return
-    mark = _root() / "social" / ".health"
-    said = f"{weekly_id()} {msg}"
-    try:
-        if mark.read_text(encoding="utf-8") == said:
-            return
-    except OSError:
-        pass
-    try:
-        subprocess.run(["notify-send", "--urgency=critical", "finterm", f"{msg} NEWS › What's On › WEEKLY BRIEF."],
-                       timeout=10, check=True)
-    except (OSError, subprocess.SubprocessError):
-        print(msg)  # not shown: the next tick tries again
-        return
-    mark.parent.mkdir(parents=True, exist_ok=True)
-    mark.write_text(said, encoding="utf-8")
 
 
 def start_weekly_build(force=False, symbols=None):
@@ -648,9 +615,9 @@ def cancel_build(did):
         return {"error": "Nothing is being built."}
     pid = int(m.get("pid") or 0)
     # Its own session / process group (start_weekly_build), so its children
-    # end with it. The Sunday run is not stopped from here: systemd owns it.
+    # end with it. A build started from a shell is not stopped from here.
     if not _is_app_build(pid):
-        return {"error": "The Sunday run is building it; it finishes by itself."}
+        return {"error": "It is being built outside finterm (a shell); it finishes by itself."}
     # Under the lock the finished draft is put in place with, and only while the
     # draft is still this build's: never in the middle of that, never another's.
     with Lock(wait=True):
@@ -672,40 +639,6 @@ def cancel_build(did):
         shutil.rmtree(_dir(did) / "build", ignore_errors=True)
         progress_path(did).unlink(missing_ok=True)
     return get(did)
-
-
-PREFETCH_EVERY_S = 3 * 3600
-PREFETCH_FOR_S = 8 * 60  # the tick that runs it holds up the next ones
-
-
-def prefetch_filings():
-    """Read the Form 4 filings published since, a day at a time (the tick timer):
-    a build then has minutes of reading done for it. Never when a publish is
-    near, and nothing depends on it."""
-    mark = _root() / "social" / ".prefetched"
-    try:
-        if time.time() - mark.stat().st_mtime < PREFETCH_EVERY_S:
-            return
-    except FileNotFoundError:
-        pass
-    soon = _now() + timedelta(minutes=20)
-    for s in list_drafts()["drafts"]:
-        due = _parse(s.get("schedule_at"))
-        if s["state"] == "building" or (due and due < soon):
-            return
-        m = load(s["id"])
-        if m and m.get("state") == "published" and pending_posts(m):
-            return
-    if not os.environ.get(wb.CONTACT_KEY):
-        c = wb.contact_from_keyring()
-        if not c:
-            return  # SEC refuses a reader that does not say who it is
-        os.environ[wb.CONTACT_KEY] = c
-    mark.parent.mkdir(parents=True, exist_ok=True)
-    mark.touch()
-    import sec_form4_market as f4
-
-    f4.scan(days=wb.WINDOW_DAYS, max_new_days=1, deadline_s=PREFETCH_FOR_S)  # gives way to another scan
 
 
 def repo_root():
@@ -748,10 +681,9 @@ def build_weekly(if_unedited=False, again=False):
         if m.get("state") == "published" and not again:
             print(f"{did} is already published")
             return 0
-        # The timer must not replace text the owner has looked at: corrected,
-        # or scheduled (scheduling is approval of THIS text).
-        if if_unedited and m.get("state") == "ready" and (m.get("edited") or m.get("schedule_at")):
-            print(f"{did} is corrected or scheduled; not rebuilt (rebuild it from the Social screen)")
+        # --if-unedited: text the owner has corrected is not replaced.
+        if if_unedited and m.get("state") == "ready" and m.get("edited"):
+            print(f"{did} is corrected; not rebuilt (rebuild it from NEWS › What's On › WEEKLY BRIEF)")
             return 0
         had = (m.get("state") == "ready" or (m.get("state") == "building" and m.get("prev_ready"))) \
             and bool(m.get("main"))
@@ -800,12 +732,11 @@ def build_weekly(if_unedited=False, again=False):
                 if (scratch / "private.md").exists():
                     shutil.copy2(scratch / "private.md", private_path(did))
                     os.chmod(private_path(did), 0o600)
-                # New text has not been reviewed: any schedule is cleared.
                 m.update({"state": "ready", "key": issue["issue"], "url": issue.get("url", ""), "main": main,
                           "files": files, "built_at": _iso(_now()), "edited": False,
                           "complete": bool(issue.get("complete", True)), "notes": issue.get("notes", []),
                           "x_text": issue.get("x", ""), "x_generated": issue.get("x", ""), "pid": None,
-                          "schedule_at": "", "accept_incomplete": False, "error": "",
+                          "error": "",
                           "prev_ready": False, "prev_published": False,
                           # Where it posts once live: the settings' platforms,
                           # unless the owner already chose for this draft.
@@ -859,7 +790,7 @@ def theme_facts(tickers, days=30, today=None):
     tickers = parse_tickers(tickers if isinstance(tickers, str) else " ".join(tickers or []))
     if not tickers:
         return {"error": "Enter at least one ticker."}
-    if not os.environ.get(wb.CONTACT_KEY):  # the app injects it; a shell or the timer reads the keyring
+    if not os.environ.get(wb.CONTACT_KEY):  # the app injects it; a shell reads the keyring
         c = wb.contact_from_keyring()
         if c:
             os.environ[wb.CONTACT_KEY] = c
@@ -1004,7 +935,7 @@ def theme_create(title, overview, facts):
     return get(did)
 
 
-# ── edit, schedule, publish ──────────────────────────────────────────────────
+# ── edit, publish ──────────────────────────────────────────────────
 
 def _editable(m):
     if not m:
@@ -1072,7 +1003,7 @@ def save(did, body=None, x_text=None, post_x=None, post_to_list=None):
             m["post_to"] = list(dict.fromkeys(post_to_list))
             m["post_to_chosen"] = True
         # Corrected = the page OR the X text differs from what was generated
-        # (the timer's rebuild and Revert both key on this).
+        # (--if-unedited and Revert both key on this).
         gen = _file(m, m["main"], "generated")
         page_now = "\n".join(split_page(_file(m, m["main"]).read_text(encoding="utf-8"))[2])
         page_gen = "\n".join(split_page(gen.read_text(encoding="utf-8"))[2]) if gen.exists() else None
@@ -1099,39 +1030,6 @@ def revert(did):
                 x_text=m.get("x_generated") or None)
 
 
-def schedule(did, at, accept_incomplete=False):
-    """Publish at @at (ISO; empty = unschedule). The timer's tick does it."""
-    m = load(did)
-    why = _editable(m)
-    if why:
-        return {"error": why}
-    if not at:
-        with Lock(wait=True):
-            m = load(did)
-            why = _editable(m)
-            if why:
-                return {"error": why}
-            m["schedule_at"] = ""
-            store(m)
-        return get(did)
-    when = _parse(at)
-    if not when:
-        return {"error": "That is not a date and time."}
-    if when < _now() - timedelta(minutes=1):
-        return {"error": "That time has passed; use Publish now."}
-    if not m.get("complete", True) and not accept_incomplete:
-        return {"error": "Some days of filings could not be read; confirm scheduling an incomplete week.",
-                "needs_confirm": True}
-    with Lock(wait=True):
-        m = load(did)  # a tick may have published it meanwhile
-        why = _editable(m)
-        if why:
-            return {"error": why}
-        m.update({"schedule_at": _iso(when), "accept_incomplete": bool(accept_incomplete)})
-        store(m)
-    return get(did)
-
-
 def _index_closes():
     """The S&P 500's closes since the record began (FRED), for its outcomes."""
     import fred_data
@@ -1156,7 +1054,7 @@ def _state_kept(m, public_main):
 
 def publish(did, accept_incomplete=False):
     """Commit and push one draft's files. GitHub Pages deploys in a minute
-    or two; tick() posts to X once the page shows this version."""
+    or two. Posting is its own step (post_now)."""
     m = load(did)
     why = _editable(m)
     if why:
@@ -1171,8 +1069,8 @@ def publish(did, accept_incomplete=False):
         except Exception as e:  # noqa: BLE001 — an unread index never holds a publish back
             print(f"track record: outcomes not updated ({type(e).__name__})")
     with Lock(wait=True):
-        # Again under the lock: another publisher (the timer's tick, the
-        # screen's) may have published it while this one waited.
+        # Again under the lock: another publisher (a second window, a
+        # shell) may have published it while this one waited.
         m = load(did)
         why = _editable(m)
         if why:
@@ -1213,7 +1111,7 @@ def publish(did, accept_incomplete=False):
         paths = [p for p in (*m["files"], *record) if (wt / p).exists() or _git("ls-files", "--", p)]
         _git("add", "-A", *paths)
         if subprocess.run(["git", "-C", str(wt), "diff", "--cached", "--quiet"]).returncode == 0:
-            m.update({"state": "published", "published_at": _iso(_now()), "schedule_at": "",
+            m.update({"state": "published", "published_at": _iso(_now()),
                       "commit": _git("rev-parse", "HEAD"), "error": ""})
             store(m)
             return get(did)  # identical to what is live: nothing to push
@@ -1226,7 +1124,7 @@ def publish(did, accept_incomplete=False):
                 pushed = subprocess.run(["git", "-C", str(wt), "push", "--quiet", "origin", "HEAD:main"],
                                         capture_output=True, text=True)
                 if pushed.returncode == 0:
-                    m.update({"state": "published", "published_at": _iso(_now()), "schedule_at": "",
+                    m.update({"state": "published", "published_at": _iso(_now()),
                               "commit": _git("rev-parse", "HEAD"), "error": ""})
                     store(m)
                     _reset_worktree()
@@ -1342,17 +1240,34 @@ def post_live(m, log=print, again=()):
     return True
 
 
-PAGE_WAIT_S = 240  # for a page just pushed, when the post cannot be left to a tick
+PAGE_WAIT_S = 240  # for a page just pushed: GitHub Pages takes a minute or two
 
 
-def post_now(did, networks, publish_first=False, again=False, accept_incomplete=False):
+def publish_from_app(did, accept_incomplete=False):
+    """Publish now (the screen's button). With "post automatically" ticked in
+    the settings, the brief is then posted to the platforms ticked on it, once
+    its page is live — waited for here, never left to a timer. What came of
+    the posting is under "auto_post"; the publish itself stands either way."""
+    r = publish(did, accept_incomplete=accept_incomplete)
+    if r.get("error") or not settings_get()["auto_post"]:
+        return r
+    nets = [n for n in post_to(load(did) or {}) if n not in (r.get("posted") or {})]
+    if not nets:
+        return {**r, "auto_post": {"error": "no platform is ticked for this brief"}}
+    p = post_now(did, nets, wait_for_page=True)
+    return {**get(did), "auto_post": {"error": p.get("error", ""), "post_errors": p.get("post_errors") or {},
+                                      "off": p.get("off") or []}}
+
+
+def post_now(did, networks, publish_first=False, again=False, accept_incomplete=False, wait_for_page=False):
     """A brief posted on demand, to @networks and no other. A draft is published
-    first when @publish_first (the screen confirms it); what is not yet posted
-    then goes out once its page is live, from here or by tick().
+    first when @publish_first (the screen confirms it), and its page waited
+    for (PAGE_WAIT_S); a page still not live then is said — Post again.
+    Nothing else posts: no timer, no poll.
 
     @again: also to platforms that already have this week's brief. Only ever
-    from here and only once: it is not stored, so no timer, poll or rerun can
-    send it, and a run that dies sends nothing twice."""
+    from here and only once: it is not stored, so no rerun can send it, and a
+    run that dies sends nothing twice."""
     import social_post as sp
     m = load(did)
     if not m:
@@ -1380,14 +1295,14 @@ def post_now(did, networks, publish_first=False, again=False, accept_incomplete=
         m["posted_late_ok"] = True  # asked for now: the 6-hour give-up does not apply
         store(m)
     repeat = {n for n in networks if n in done} if again else set()
-    live, until = page_live(m), time.time() + (PAGE_WAIT_S if pushed and repeat else 0)
+    live, until = page_live(m), time.time() + (PAGE_WAIT_S if pushed or wait_for_page else 0)
     while not live and time.time() < until:
         time.sleep(10)
         live = page_live(m)
     if not live:
         return {**get(did), "waiting": True,
-                "error": "Published. The page is not live yet: "
-                         + ("post again once it is." if repeat else "posted as soon as it is.")}
+                "error": ("Published. " if pushed else "") + "The page is not live yet (GitHub Pages takes a "
+                         "minute or two): press Post again once it is."}
     post_live(m, again=repeat)
     out = get(did)
     # What THIS call could not post: an error of another platform, or of an
@@ -1395,91 +1310,18 @@ def post_now(did, networks, publish_first=False, again=False, accept_incomplete=
     return {**out, "off": off, "post_errors": {n: e for n, e in (out.get("post_errors") or {}).items() if n in networks}}
 
 
-def tick(log=print):
-    """Publish every draft that is due; post to X every published draft that
-    asked for it once its page is live. Safe to run from several places."""
-    done = []
-    for s in list_drafts()["drafts"]:
-        m = load(s["id"])
-        if not m:
-            continue
-        due = _parse(m.get("schedule_at"))
-        if m.get("state") == "ready" and due and due <= _now():
-            try:
-                r = publish(m["id"], accept_incomplete=bool(m.get("accept_incomplete")))
-            except Exception as e:  # noqa: BLE001 — one draft failing must not stop the others
-                r = {"error": f"{type(e).__name__}: {e}"}
-            if r.get("error") and not r.get("already"):
-                # Said on the draft; the schedule stays, so the next tick retries.
-                with Lock(wait=True):
-                    m = load(m["id"]) or m
-                    m["error"] = f"scheduled publish failed: {r['error'][:300]} — retrying"
-                    store(m)
-            log(f"{m['id']}: {'published' if not r.get('error') else 'NOT published: ' + r['error']}")
-            done.append(m["id"])
-            m = load(m["id"]) or m
-        if m.get("state") == "published" and pending_posts(m):
-            if post_live(m, log):
-                done.append(m["id"])
-    return {"acted": done}
-
-
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
     if cmd == "build-weekly":
         return build_weekly(if_unedited="--if-unedited" in argv, again="--again" in argv)
-    if cmd == "tick":
-        try:
-            print(json.dumps(tick()))
-        except RuntimeError as e:  # another run holds the lock: the next tick does it
-            print(f"skipped: {e}")
-        try:
-            notify_health()
-        except Exception as e:  # noqa: BLE001
-            print(f"health: {type(e).__name__}: {e}")
-        try:
-            prefetch_filings()
-        except Exception as e:  # noqa: BLE001 — a convenience: the build reads what is missing
-            print(f"filings not read ahead: {type(e).__name__}: {e}")
-        return 0
     if cmd == "publish" and len(argv) > 2:
         m = load(argv[2])
         if m and m.get("state") == "published":
             print(f"{argv[2]} is already published")
-            return 0  # a rerun of --auto is safe
+            return 0
         out = publish(argv[2], accept_incomplete="--accept-incomplete" in argv)
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 1 if out.get("error") else 0
-    # For tools/weekly_publish.sh — no Python embedded in shell.
-    if cmd == "weekly-id":
-        print(weekly_id())
-        return 0
-    if cmd == "state" and len(argv) > 2:
-        m = load(argv[2]) or {}
-        print(_effective_state(m) if m else "none")
-        return 0
-    if cmd == "x-ref" and len(argv) > 2:
-        print((load(argv[2]) or {}).get("x_ref", ""))
-        return 0
-    if cmd == "post-x" and len(argv) > 2:  # older timer scripts
-        argv = [argv[0], "post-to", argv[2]]
-        cmd = "post-to"
-    if cmd == "post-to" and len(argv) > 2:
-        # The settings' platforms (the unattended run posts where the owner chose).
-        with Lock(wait=True):
-            m = load(argv[2])
-            if not m:
-                return 1
-            m["post_to"] = list(dict.fromkeys(post_to(m) + settings_get()["platforms"]))
-            store(m)
-        return 0
-    if cmd == "posted-all" and len(argv) > 2:  # exit 0 when nothing is left to post
-        m = load(argv[2]) or {}
-        # (A new edition not yet published: there is nothing live to wait for.)
-        return 0 if m and (m.get("state") != "published" or not pending_posts(m)) else 1
-    if cmd == "auto-mode":
-        print(settings_get()["auto"])
-        return 0
     if cmd == "list":
         print(json.dumps(list_drafts(), indent=2, ensure_ascii=False))
         return 0

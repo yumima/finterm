@@ -6,7 +6,7 @@
 //             PIN, Mastodon's code, Bluesky's app password) and Disconnect.
 //             Networks the backend has not enabled are "coming soon".
 //   BRIEFS    (BriefsPanel) generate this week's brief or a theme brief,
-//             read it, correct it, schedule it or publish it now
+//             read it, correct it, publish it, post it
 //   ISSUE     the PUBLISHED weekly brief (its rows, whether its page is live,
 //             what has been posted) and the posting HISTORY
 //   COMPOSER  per-network draft prefilled with the generated text, a live
@@ -14,8 +14,8 @@
 //             asks first and is the only way this screen posts. For Reddit
 //             and Hacker News: the launch drafts, copied by hand and recorded
 //             once posted — nothing is submitted by the app.
-// The composer posts only on Publish; a brief scheduled or published from
-// BRIEFS with "post to X" ticked is posted once its page is live. Pure logic:
+// The composer posts only on Publish; a brief from BRIEFS is posted by its
+// Post button. Nothing is posted on a timer. Pure logic:
 // SocialModel.h.
 
 #include "screens/social/SocialModel.h"

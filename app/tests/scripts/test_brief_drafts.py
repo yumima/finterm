@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brief drafts: review, correct, schedule and publish — and what must never
+"""Brief drafts: review, correct and publish — and what must never
 be published.
 
 Runs against a throwaway data folder and a throwaway git "origin" (a bare
@@ -149,18 +149,7 @@ def test_x_text_must_keep_the_link_and_lands_in_issue_json():
     assert json.loads(bd._file(m, "site/issue.json").read_text())["x"] == f"Corrected post {URL}"
 
 
-# ── schedule and publish ─────────────────────────────────────────────────────
-
-def test_schedule_rules():
-    m = make_weekly("weekly-sched", complete=False)
-    past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-    assert "passed" in bd.schedule(m["id"], past)["error"]
-    soon = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
-    assert bd.schedule(m["id"], soon).get("needs_confirm")  # an incomplete week asks first
-    r = bd.schedule(m["id"], soon, accept_incomplete=True)
-    assert r["schedule_at"] and r["accept_incomplete"], r
-    assert bd.schedule(m["id"], "")["schedule_at"] == ""
-
+# ── publish ─────────────────────────────────────────────────────
 
 def test_publish_pushes_public_files_only():
     bare = origin()
@@ -179,22 +168,35 @@ def test_publish_pushes_public_files_only():
     assert st.stdout.strip() == "", st.stdout
 
 
-def test_tick_publishes_what_is_due():
+def test_publishing_posts_only_when_the_owner_ticked_it():
     origin()
-    m = make_weekly("weekly-tick")
-    m["schedule_at"] = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
-    bd.store(m)
-    m2 = make_weekly("weekly-later")
-    m2["schedule_at"] = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-    bd.store(m2)
-    out = bd.tick(log=lambda *_: None)
-    assert "weekly-tick" in out["acted"] and "weekly-later" not in out["acted"], out
-    assert bd.load("weekly-tick")["state"] == "published" and bd.load("weekly-later")["state"] == "ready"
+    with FakeNetworks() as net:
+        assert bd.settings_get()["auto_post"] is False  # off unless ticked
+        m = make_weekly("weekly-auto-off")
+        m.update({"key": "2026-W81", "post_to": ["x"]})
+        bd.store(m)
+        r = bd.publish_from_app("weekly-auto-off")
+        assert r["state"] == "published" and "auto_post" not in r and not net.sent, (r, net.sent)
+        bd.settings_set({"auto_post": True})
+        try:
+            m = make_weekly("weekly-auto-on")
+            m.update({"key": "2026-W82", "post_to": ["x"]})
+            bd.store(m)
+            r = bd.publish_from_app("weekly-auto-on")
+            assert r["state"] == "published" and r["auto_post"]["error"] == "", r
+            assert [s[0] for s in net.sent] == ["x"], net.sent  # where it was ticked, no other
+            m = make_weekly("weekly-auto-none")
+            m.update({"key": "2026-W83", "post_to": []})
+            bd.store(m)
+            r = bd.publish_from_app("weekly-auto-none")
+            assert r["state"] == "published" and "no platform" in r["auto_post"]["error"] and len(net.sent) == 1, r
+        finally:
+            bd.settings_set({"auto_post": False})
 
 
 def test_settings_validate_and_drive_the_build():
     st = bd.settings_get()
-    assert st["detail"] == "standard" and st["auto"] == "draft" and "insider" in st["topics"], st
+    assert st["detail"] == "standard" and "auto" not in st and "insider" in st["topics"], st
     assert "error" in bd.settings_set({"topics": ["nope"]})
     assert "error" in bd.settings_set({"topics": ["summary"]})  # nothing of its own: refused
     assert bd.settings_set({"v": 4, "topics": ["ipo_private"]})["topics"] == ["ipo_priced", "ipo_ahead", "lockups"]  # its name before it was public
@@ -202,7 +204,8 @@ def test_settings_validate_and_drive_the_build():
     assert "error" in bd.settings_set({"platforms": ["myspace"]})
     assert "error" in bd.settings_set({"detail": "huge"})
     out = bd.settings_set({"v": 5, "topics": ["funds", "macro", "summary"], "detail": "short", "platforms": ["mastodon", "x"],
-                           "auto": "publish"})
+                           "auto": "publish"})  # (an older panel's key: ignored — nothing publishes by itself)
+    assert "auto" not in out, out
     assert out["topics"] == ["summary", "macro", "funds"] and out["platforms"] == ["x", "mastodon"], out  # canonical order
     assert bd.settings_get() == out
     bd.settings_set(bd.DEFAULT_SETTINGS)
@@ -321,31 +324,36 @@ def test_post_on_demand_publishes_first_and_again_only_when_asked():
         m["key"] = "2026-W77"
         bd.store(m)
         assert "Tick a platform" in bd.post_now("weekly-demand", [], publish_first=True)["error"]
-        net.live = False  # published, the page not up yet: posted by the next tick
+        # published, the page not up in the time it is waited for: said, and
+        # nothing goes out by itself afterwards — Post, pressed again, does it
+        net.live = False
+        wait, bd.PAGE_WAIT_S = bd.PAGE_WAIT_S, 0
         m["post_to"] = ["x", "bluesky"]  # an earlier choice: only what was asked for goes out
         bd.store(m)
         r = bd.post_now("weekly-demand", ["x"], publish_first=True)
-        assert r["state"] == "published" and r["waiting"] and "as soon as it is" in r["error"] and not net.sent, r
+        bd.PAGE_WAIT_S = wait
+        assert r["state"] == "published" and r["waiting"] and "press Post again" in r["error"] and not net.sent, r
         assert bd.load("weekly-demand")["post_to"] == ["x"]
         net.live = True
-        bd.tick(log=lambda *_: None)
+        bd.list_drafts()  # (what the screens poll: a listing posts nothing)
+        assert not net.sent, net.sent
+        bd.post_now("weekly-demand", ["x"])
         assert [s[0] for s in net.sent] == ["x"], net.sent
-        bd.tick(log=lambda *_: None)
         bd.post_now("weekly-demand", ["x"])  # already there, not asked for again
         assert len(net.sent) == 1, net.sent
-        # a repeat is never left for a tick: not live, nothing is kept
+        # a repeat with the page not live: said, nothing kept for later
         net.live = False
         r = bd.post_now("weekly-demand", ["x"], again=True)
-        assert r["waiting"] and "post again once it is" in r["error"], r
+        assert r["waiting"] and "press Post again" in r["error"], r
         net.live = True
-        bd.tick(log=lambda *_: None)
+        bd.post_now("weekly-demand", ["x"])
         assert len(net.sent) == 1, net.sent
-        # ...nor by a tick that runs while it is being sent
+        # ...nor is the repeat ever owed while it is being sent
         real = net.post("x")
         import social_post as sp
 
         def slow(text, creds, issue, **kw):
-            # what a tick would send meanwhile: never the repeat
+            # what is owed meanwhile: never the repeat
             assert "x" not in bd.pending_posts(bd.load("weekly-demand"))
             return real(text, creds, issue, **kw)
         sp.NETWORKS[0] = ("x", (), slow)
@@ -356,7 +364,6 @@ def test_post_on_demand_publishes_first_and_again_only_when_asked():
         again = [s for s in net.sent if s[0] == "x"][1]
         assert again[2] == {"trust_duplicate": False}, net.sent  # X's duplicate refusal is then a failure
         assert r["posted"]["x"] != "x-1", r
-        bd.tick(log=lambda *_: None)
         assert len(net.sent) == 3
         bd.post_now("weekly-demand", ["bluesky"], again=True)
         assert net.sent[3][2] == {"again": True}, net.sent
@@ -473,9 +480,9 @@ def test_health_says_what_is_missing():
     sun = d(2031, 11, 23, 13)
     did = bd.weekly_id(sun.date())
     make_weekly("weekly-2026-w40")  # there is a weekly brief here
-    assert "not built" in bd.health(sun) and bd.health(d(2031, 11, 23, 10)) == "" and bd.health(d(2031, 11, 28, 13)) == ""
+    assert bd.health(sun) == ""  # none asked for this week: nothing to report
     m = make_weekly(did)
-    assert bd.health(sun) == "" and "not published" in bd.health(d(2031, 11, 24, 13)), bd.health(d(2031, 11, 24, 13))
+    assert bd.health(sun) == "" and bd.health(d(2031, 11, 24, 13)) == ""  # built, not published: the owner's choice
     m["complete"] = False
     bd.store(m)
     assert "incomplete" in bd.health(sun)
@@ -553,11 +560,11 @@ def test_a_build_can_be_cancelled_and_the_brief_is_what_it_was():
     assert "finished" in bd.cancel_build(did)["error"] and q.poll() is None and bd.load(did)["pid"] == os.getpid()
     q.kill()
     q.wait()
-    # one that systemd started is not ours to stop
+    # one started outside the app is not ours to stop
     m = bd.load(did)
     m.update({"state": "building", "pid": os.getpid(), "prev_ready": True})
     bd.store(m)
-    assert "Sunday run" in bd.cancel_build(did)["error"]
+    assert "outside finterm" in bd.cancel_build(did)["error"]
     shutil.rmtree(bd._dir(did))
 
 
@@ -604,10 +611,10 @@ def test_refused_save_changes_nothing():
 
 def test_rebuild_guard_and_failed_rebuild_keeps_previous():
     m = make_weekly(bd.weekly_id())
-    m["schedule_at"] = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    m["edited"] = True
     bd.store(m)
-    assert bd.build_weekly(if_unedited=True) == 0  # scheduled = approved: the timer leaves it
-    assert bd.load(m["id"])["schedule_at"]
+    assert bd.build_weekly(if_unedited=True) == 0  # corrected: --if-unedited leaves it
+    assert bd.load(m["id"])["edited"]
     real = bd.repo_root
     bd.repo_root = lambda: Path(TMP) / "no-such-repo"  # the generator fails
     try:
@@ -619,28 +626,13 @@ def test_rebuild_guard_and_failed_rebuild_keeps_previous():
     assert bd._file(after, POST).exists()
 
 
-def test_tick_records_a_failing_publish_and_goes_on():
-    origin()
-    bad = make_weekly("weekly-bad")
-    bad["schedule_at"] = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
-    bad["files"] = bad["files"] + ["site/missing.md"]  # copying it raises
-    bd.store(bad)
-    good = make_weekly("weekly-good")
-    good["schedule_at"] = bad["schedule_at"]
-    bd.store(good)
-    bd.tick(log=lambda *_: None)
-    assert "scheduled publish failed" in bd.load("weekly-bad")["error"]
-    assert bd.load("weekly-bad")["schedule_at"]  # retried next tick
-    assert bd.load("weekly-good")["state"] == "published"
-
-
 def test_a_stored_note_is_not_a_call_error():
     m = make_weekly("weekly-note")
     m["error"] = "rebuild failed (x); this is the previous build"
     bd.store(m)
     r = bd.save(m["id"], post_x=True)
     assert "error" not in r and "previous build" in r["note"], r
-    # an X-text-only correction counts as corrected (Revert, the timer's guard)
+    # an X-text-only correction counts as corrected (Revert, --if-unedited)
     r = bd.save(m["id"], x_text=f"Changed {URL}")
     assert r["edited"], r
 

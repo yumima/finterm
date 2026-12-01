@@ -905,7 +905,7 @@ void SocialScreen::render_history() {
     else if (history_loaded_ && history_.isEmpty())
         history_note_->setText(QStringLiteral("Nothing posted yet."));
     else
-        history_note_->setText(QStringLiteral("Every post the app or the weekly timer made, newest issue first; "
+        history_note_->setText(QStringLiteral("Every post made, newest issue first; "
                                               "launch posts you made by hand (Reddit / HN) on top."));
 }
 

@@ -1,9 +1,9 @@
 #pragma once
-// BriefsPanel.h — SOCIAL › BRIEFS: generate, review, correct, schedule and
-// publish briefs (app/scripts/brief_drafts.py via social_app.py).
+// BriefsPanel.h — SOCIAL › BRIEFS: generate, review, correct, publish and
+// post briefs — each when asked, nothing on a timer (app/scripts/brief_drafts.py via social_app.py).
 //
 //   the list      every draft: this week's brief, theme briefs; state,
-//                 schedule, published
+//                 published
 //   the reader    the draft rendered (READ) — the week in brief, last week,
 //                 next week — or its Markdown (EDIT). Private sections (the
 //                 Nasdaq IPO calendar) show with a banner and are stripped
@@ -12,8 +12,8 @@
 //                 issue's own text for their limits), the platforms ticked
 //                 for it, and — once published — Post for any not yet
 //                 posted. Every disabled control says why.
-//   publishing    Schedule (the tick timer, or this screen while open) or
-//                 Publish now — both confirm, neither runs on unsaved edits
+//   publishing    Publish now — it confirms, and never runs on unsaved edits.
+//                 Publishing posts nothing: Post does, when pressed.
 //
 // "Generate weekly brief" builds in the background (minutes); "New theme
 // brief" gathers EDGAR facts for the tickers given, asks the AI for the
@@ -25,7 +25,6 @@
 #include <QWidget>
 
 class QCheckBox;
-class QDateTimeEdit;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
@@ -74,14 +73,11 @@ class BriefsPanel : public QWidget {
     void save();
     void revert();
     void discard();
-    void schedule(bool accept_incomplete = false);
-    void unschedule();
     void confirm_publish();
     void publish(bool accept_incomplete);
     void set_post_to();
     void post_now();
     QStringList ticked_platforms() const;
-    static QStringList awaiting_posts(const QJsonObject& draft);
 
     QJsonObject list_;  ///< the "drafts" answer
     QJsonObject draft_; ///< the selected draft (the "draft" answer)
@@ -111,9 +107,6 @@ class BriefsPanel : public QWidget {
     QMap<QString, QCheckBox*> post_to_; ///< x / bluesky / mastodon
     QPushButton* post_now_btn_ = nullptr;
     QLabel* post_why_ = nullptr;
-    QDateTimeEdit* when_ = nullptr;
-    QPushButton* schedule_btn_ = nullptr;
-    QPushButton* unschedule_btn_ = nullptr;
     QPushButton* publish_btn_ = nullptr;
     QLabel* status_ = nullptr;
     QLabel* log_ = nullptr;

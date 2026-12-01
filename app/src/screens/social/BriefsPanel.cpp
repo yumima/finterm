@@ -10,8 +10,8 @@
 #include "ui/notifications/ToastService.h"
 #include "ui/theme/Theme.h"
 
+#include <QDateTime>
 #include <QCheckBox>
-#include <QDateTimeEdit>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -66,8 +66,6 @@ QString state_label(const QJsonObject& d) {
     const QString st = d.value("state").toString();
     if (st == "published")
         return QStringLiteral("published ") + local_time(d.value("published_at").toString());
-    if (st == "ready" && !d.value("schedule_at").toString().isEmpty())
-        return QStringLiteral("scheduled ") + local_time(d.value("schedule_at").toString());
     if (st == "ready")
         return d.value("edited").toBool() ? QStringLiteral("draft · corrected") : QStringLiteral("draft");
     if (st == "building")
@@ -268,9 +266,9 @@ BriefsPanel::BriefsPanel(QWidget* parent) : QWidget(parent) {
             render_controls();
     });
     bv->addWidget(x_edit_);
-    // Where it goes once its page is live — each platform once, ever. Before
-    // publishing: saved on the draft. After: Post sends the ticked ones
-    // it has not gone to yet. A platform already posted shows ✓.
+    // Where Post sends it — each platform once, ever, and only when Post is
+    // pressed (after publishing: a post links to the page). The ticks are
+    // saved on the draft. A platform already posted shows ✓.
     auto* prow = new QHBoxLayout;
     prow->setSpacing(10);
     prow->addWidget(new QLabel(QStringLiteral("Post to:")));
@@ -299,17 +297,6 @@ BriefsPanel::BriefsPanel(QWidget* parent) : QWidget(parent) {
     // ── publishing ──
     auto* pub = new QHBoxLayout;
     pub->setSpacing(6);
-    when_ = new QDateTimeEdit;
-    when_->setCalendarPopup(true);
-    when_->setDisplayFormat(QStringLiteral("ddd d MMM yyyy HH:mm"));
-    when_->setToolTip(QStringLiteral("Local time"));
-    pub->addWidget(when_);
-    schedule_btn_ = button(QStringLiteral("Schedule"));
-    connect(schedule_btn_, &QPushButton::clicked, this, [this]() { schedule(false); });
-    pub->addWidget(schedule_btn_);
-    unschedule_btn_ = button(QStringLiteral("Unschedule"));
-    connect(unschedule_btn_, &QPushButton::clicked, this, &BriefsPanel::unschedule);
-    pub->addWidget(unschedule_btn_);
     pub->addStretch(1);
     publish_btn_ = new QPushButton(QStringLiteral("Publish now…"));
     publish_btn_->setObjectName("socialPublish");
@@ -345,7 +332,7 @@ void BriefsPanel::resizeEvent(QResizeEvent* e) {
 
 void BriefsPanel::hideEvent(QHideEvent* e) {
     QWidget::hideEvent(e);
-    poll_->stop(); // nothing to show; the timer's tick publishes on its own
+    poll_->stop(); // nothing to show
 }
 
 void BriefsPanel::refresh() {
@@ -372,11 +359,10 @@ void BriefsPanel::set_status(const QString& text, bool error) {
 
 void BriefsPanel::load_list() {
     if (list_inflight_)
-        return; // a poll never stacks behind a slow call (a tick may be publishing)
+        return; // a poll never stacks behind a slow call
     list_inflight_ = true;
     const int seq = ++list_seq_;
-    // "drafts" also ticks: a schedule that came due is published even when
-    // the systemd timer is not installed.
+    // A listing only: nothing is published or posted by looking.
     call_backend(this, QStringLiteral("drafts"), {}, kPublishMs,
                  [this, seq](const QJsonObject& o, const QString& err, Outcome) {
                      list_inflight_ = false;
@@ -386,7 +372,6 @@ void BriefsPanel::load_list() {
                          set_status(err.toHtmlEscaped(), true);
                          return;
                      }
-                     const bool acted = !o.value("acted").toArray().isEmpty();
                      list_ = o;
                      const auto drafts = list_.value("drafts").toArray();
                      bool found = false;
@@ -400,13 +385,7 @@ void BriefsPanel::load_list() {
                              building = x.value("id").toString();
                              progress = x.value("progress_path").toString();
                          }
-                         // In motion: a build, an X post waiting for its page, or a schedule
-                         // coming due in the next 20 minutes (a later one is the timer's job).
-                         const QDateTime due = QDateTime::fromString(x.value("schedule_at").toString(), Qt::ISODate);
-                         // Overdue (a failing publish) is the 10-minute timer's to retry, not a 15 s loop.
-                         const qint64 to_due = due.isValid() ? QDateTime::currentDateTimeUtc().secsTo(due) : -1;
-                         waiting |= st == "building" || (to_due >= -60 && to_due < 20 * 60) ||
-                                    (st == "published" && !awaiting_posts(x).isEmpty());
+                         waiting |= st == "building"; // the one thing that moves by itself
                      }
                      BuildWatch::instance().watch(progress);
                      // A build that begins is what the reader came to see — once, and
@@ -419,7 +398,7 @@ void BriefsPanel::load_list() {
                      if (!found)
                          current_ = drafts.isEmpty() ? QString() : drafts.first().toObject().value("id").toString();
                      render_list();
-                     // Poll while something is in motion (a build, a schedule, an X post waiting for the page).
+                     // Poll while a build runs.
                      if (waiting && !poll_->isActive() && isVisible())
                          poll_->start();
                      else if (!waiting)
@@ -428,8 +407,6 @@ void BriefsPanel::load_list() {
                          load_draft(current_);
                      else
                          render_draft();
-                     if (acted)
-                         emit published();
                  });
 }
 
@@ -445,7 +422,6 @@ void BriefsPanel::load_draft(const QString& id) {
                      }
                      const bool same = draft_.value("id").toString() == id;
                      const bool keep_edits = same && dirty();
-                     const QString old_sched = draft_.value("schedule_at").toString();
                      draft_ = o;
                      setting_ = true;
                      const QString body = o.value("body").toString(), xt = o.value("x_text").toString().trimmed();
@@ -471,16 +447,6 @@ void BriefsPanel::load_draft(const QString& id) {
                              it.value()->setText(it.value()->text().remove(QStringLiteral(" ✓")) +
                                                  (done ? QStringLiteral(" ✓") : QString()));
                          }
-                     }
-                     // The time picker follows the STORED schedule only when that changes:
-                     // a poll must not undo the time being picked.
-                     const QString sched = o.value("schedule_at").toString();
-                     if (!same || sched != old_sched) {
-                         const QDateTime at = QDateTime::fromString(sched, Qt::ISODate);
-                         if (at.isValid())
-                             when_->setDateTime(at.toLocalTime());
-                         else if (!same)
-                             when_->setDateTime(QDateTime::currentDateTime().addSecs(3600));
                      }
                      setting_ = false;
                      render_draft();
@@ -592,7 +558,6 @@ void BriefsPanel::render_controls() {
     const QString st = draft_.value("state").toString();
     const bool have = !draft_.isEmpty() && draft_.value("id").toString() == current_;
     const bool ready = have && st == "ready";
-    const bool scheduled = ready && !draft_.value("schedule_at").toString().isEmpty();
     const bool d = dirty();
     const bool weekly = draft_.value("kind").toString() == "weekly";
     read_btn_->setChecked(view_->currentIndex() == 0);
@@ -617,7 +582,7 @@ void BriefsPanel::render_controls() {
         it.value()->setToolTip(done               ? QStringLiteral("Already posted — each platform is posted once")
                                : st == "building" ? QStringLiteral("Wait for the build to finish")
                                : st == "failed"   ? QStringLiteral("The build failed — rebuild it first")
-                                                  : QStringLiteral("Post here once the page is live"));
+                                                  : QStringLiteral("Post sends it here, after publishing"));
         if (published_now && !done && it.value()->isChecked())
             pending << it.value()->text();
     }
@@ -636,16 +601,15 @@ void BriefsPanel::render_controls() {
     else if (published_now)
         why = QStringLiteral("Published — Post sends it to %1.").arg(pending.join(", "));
     else if (ready)
-        why = QStringLiteral("Posted to the ticked platforms as soon as the page is live after publishing. A "
-                             "platform not connected (ACCOUNTS) is skipped.");
+        why = list_.value("auto_post").toBool()
+                  ? QStringLiteral("Publishing also posts it to the ticked platforms, once the page is live (\"Post "
+                                   "automatically\" is on in WEEKLY BRIEF). A platform not connected is skipped.")
+                  : QStringLiteral("Nothing is posted by publishing: once it is published, Post sends it to the "
+                                   "ticked platforms. A platform not connected (ACCOUNTS) is skipped.");
     const QJsonObject errs = draft_.value("post_errors").toObject();
     for (auto it = errs.begin(); it != errs.end(); ++it)
         why += QStringLiteral("\n%1 not posted: %2").arg(it.key(), it.value().toString());
     post_why_->setText(why);
-    when_->setEnabled(ready && !busy_);
-    schedule_btn_->setEnabled(ready && !d && !busy_);
-    schedule_btn_->setToolTip(d ? QStringLiteral("Save the corrections first") : QString());
-    unschedule_btn_->setEnabled(scheduled && !busy_);
     publish_btn_->setEnabled(ready && !d && !busy_);
     publish_btn_->setToolTip(d ? QStringLiteral("Save the corrections first") : QString());
     const int n = so::post_length(x_text(), kXUrlCost, true);
@@ -774,17 +738,6 @@ void BriefsPanel::discard() {
                  });
 }
 
-QStringList BriefsPanel::awaiting_posts(const QJsonObject& d) {
-    // Ticked, not posted, not failed, not skipped: the tick still owes these.
-    QStringList out;
-    const QJsonObject posted = d.value("posted").toObject(), errs = d.value("post_errors").toObject();
-    const QJsonArray skipped = d.value("skipped").toArray();
-    for (const auto& v : d.value("post_to").toArray())
-        if (!posted.contains(v.toString()) && !errs.contains(v.toString()) && !skipped.contains(v))
-            out << v.toString();
-    return out;
-}
-
 QStringList BriefsPanel::ticked_platforms() const {
     QStringList out;
     for (auto it = post_to_.begin(); it != post_to_.end(); ++it)
@@ -845,47 +798,6 @@ void BriefsPanel::post_now() {
                  });
 }
 
-void BriefsPanel::schedule(bool accept_incomplete) {
-    const QDateTime at = when_->dateTime();
-    busy_ = true;
-    render_controls();
-    call_backend(this, QStringLiteral("draft_schedule"),
-                 {{QStringLiteral("id"), current_},
-                  {QStringLiteral("at"), at.toUTC().toString(Qt::ISODate)},
-                  {QStringLiteral("accept_incomplete"), accept_incomplete}},
-                 kQuickMs, [this, at](const QJsonObject& o, const QString& err, Outcome) {
-                     busy_ = false;
-                     if (o.value("needs_confirm").toBool()) {
-                         if (confirm(this, QStringLiteral("Incomplete week"),
-                                     err.toHtmlEscaped() + QStringLiteral("<br><br>Schedule it anyway?"),
-                                     QStringLiteral("Schedule")))
-                             schedule(true);
-                         render_controls();
-                         return;
-                     }
-                     set_status(err.isEmpty() ? QStringLiteral("Scheduled for %1%2.")
-                                                    .arg(at.toString(QStringLiteral("ddd d MMM HH:mm")),
-                                                         ticked_platforms().isEmpty()
-                                                             ? QString()
-                                                             : QStringLiteral(", then posted to %1 once live")
-                                                                   .arg(ticked_platforms().join(QStringLiteral(", "))))
-                                              : err.toHtmlEscaped(),
-                                !err.isEmpty());
-                     draft_ = {};
-                     load_list();
-                 });
-}
-
-void BriefsPanel::unschedule() {
-    call_backend(this, QStringLiteral("draft_schedule"), {{QStringLiteral("id"), current_}, {QStringLiteral("at"), ""}},
-                 kQuickMs, [this](const QJsonObject&, const QString& err, Outcome) {
-                     set_status(err.isEmpty() ? QStringLiteral("No longer scheduled.") : err.toHtmlEscaped(),
-                                !err.isEmpty());
-                     draft_ = {};
-                     load_list();
-                 });
-}
-
 void BriefsPanel::confirm_publish() {
     const bool incomplete = !draft_.value("complete").toBool(true);
     const bool has_private = loaded_body_.contains(QLatin1String("<!-- private -->"));
@@ -896,9 +808,11 @@ void BriefsPanel::confirm_publish() {
                            "unpublished from finterm.");
     if (has_private)
         html += QStringLiteral("<br>Private sections (🔒) are removed first.");
-    html += ticked_platforms().isEmpty()
-                ? QStringLiteral("<br>Nothing is posted anywhere (tick a platform for that, or Post later).")
-                : QStringLiteral("<br>Then it is posted to %1 as soon as the page is live.")
+    const bool auto_post = list_.value("auto_post").toBool();
+    html += !auto_post ? QStringLiteral("<br>Nothing is posted anywhere by this: Post does that, when you press it.")
+            : ticked_platforms().isEmpty()
+                ? QStringLiteral("<br>\"Post automatically\" is on, but no platform is ticked: nothing is posted.")
+                : QStringLiteral("<br>Then it is posted to %1 once the page is live (\"Post automatically\" is on).")
                       .arg(ticked_platforms().join(QStringLiteral(", ")));
     if (incomplete)
         html += QStringLiteral("<br><br><span style='color:%1;'><b>Some days of filings could not be read — this "
@@ -917,7 +831,7 @@ void BriefsPanel::publish(bool accept_incomplete) {
     LOG_INFO("Social", QStringLiteral("publishing brief %1 (confirmed)").arg(id));
     call_backend(this, QStringLiteral("draft_publish"),
                  {{QStringLiteral("id"), id}, {QStringLiteral("accept_incomplete"), accept_incomplete}}, kPublishMs,
-                 [this, id](const QJsonObject&, const QString& err, Outcome outcome) {
+                 [this, id](const QJsonObject& o, const QString& err, Outcome outcome) {
                      busy_ = false;
                      using Sev = ui::ToastService::Severity;
                      if (!err.isEmpty()) {
@@ -930,9 +844,25 @@ void BriefsPanel::publish(bool accept_incomplete) {
                          ui::ToastService::instance().post(Sev::Error, QStringLiteral("Brief not published"),
                                                            QStringLiteral("social"));
                      } else {
-                         set_status(QStringLiteral("Published — the page goes live in a minute or two%1.")
-                                        .arg(ticked_platforms().isEmpty() ? QString()
-                                                                          : QStringLiteral("; the posts follow it")));
+                         // With "post automatically" on, what came of the posting.
+                         const QJsonObject ap = o.value("auto_post").toObject();
+                         QStringList bad;
+                         if (!ap.value("error").toString().isEmpty())
+                             bad << ap.value("error").toString();
+                         const QJsonObject perr = ap.value("post_errors").toObject();
+                         for (auto it = perr.begin(); it != perr.end(); ++it)
+                             bad << QStringLiteral("%1: %2").arg(it.key(), it.value().toString());
+                         for (const auto& v : ap.value("off").toArray())
+                             bad << QStringLiteral("%1: not connected").arg(v.toString());
+                         if (!o.contains("auto_post"))
+                             set_status(QStringLiteral("Published — the page goes live in a minute or two. Post "
+                                                       "sends it to the ticked platforms."));
+                         else if (bad.isEmpty())
+                             set_status(QStringLiteral("Published and posted."));
+                         else
+                             set_status(QStringLiteral("Published. Not posted — %1")
+                                            .arg(bad.join(QStringLiteral("; ")).toHtmlEscaped()),
+                                        true);
                          ui::ToastService::instance().post(Sev::Success, QStringLiteral("Brief published"),
                                                            QStringLiteral("social"));
                          emit published();
