@@ -482,6 +482,9 @@ target_link_libraries(test_portfolio_ledger PRIVATE
     Qt6::Core
     Qt6::Test
 )
+# The sample file the download page links to is replayed by this test.
+target_compile_definitions(test_portfolio_ledger PRIVATE
+    FINTERM_SAMPLE_PORTFOLIO="${CMAKE_CURRENT_SOURCE_DIR}/../../site/assets/sample-portfolio.json")
 
 set_target_properties(test_portfolio_ledger PROPERTIES
     UNITY_BUILD OFF

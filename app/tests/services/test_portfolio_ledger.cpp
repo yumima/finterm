@@ -10,6 +10,11 @@
 
 #include "services/portfolio/PortfolioLedger.h"
 
+#include <QFile>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QtTest/QtTest>
 
 using namespace finterm::portfolio;
@@ -36,6 +41,7 @@ class TestPortfolioLedger : public QObject {
     Q_OBJECT
 
   private slots:
+    void sample_file_imports_clean();
     void single_buy();
     void multi_buy_average();
     void audit_worked_example();
@@ -275,6 +281,46 @@ void TestPortfolioLedger::cursor_applies_split_on_its_date() {
     c.advance_to("2026-02-05");
     QCOMPARE(c.position().quantity, 100.0);
     QCOMPARE(c.position().avg_cost, 100.0);
+}
+
+// The sample the download page links to (site/assets/sample-portfolio.json):
+// what PortfolioService::import_json requires of a file — a name, a non-empty
+// transactions array, each row a known type with a symbol and a positive
+// quantity — and every symbol's log replays without a warning.
+void TestPortfolioLedger::sample_file_imports_clean() {
+    QFile f(QStringLiteral(FINTERM_SAMPLE_PORTFOLIO));
+    QVERIFY2(f.open(QIODevice::ReadOnly), FINTERM_SAMPLE_PORTFOLIO);
+    QJsonParseError err;
+    const QJsonObject root = QJsonDocument::fromJson(f.readAll(), &err).object();
+    QCOMPARE(err.error, QJsonParseError::NoError);
+    QVERIFY(root.value("portfolio_name").isString() && !root.value("portfolio_name").toString().trimmed().isEmpty());
+    QVERIFY(root.value("transactions").isArray());
+    const QJsonArray rows = root.value("transactions").toArray();
+    QVERIFY(!rows.isEmpty());
+
+    QHash<QString, QVector<Transaction>> by_symbol;
+    for (const auto& v : rows) {
+        const QJsonObject o = v.toObject();
+        const QString type = o.value("type").toString();
+        const QString symbol = o.value("symbol").toString();
+        QVERIFY2(type == "BUY" || type == "SELL" || type == "DIVIDEND" || type == "SPLIT", qPrintable(type));
+        QVERIFY(!symbol.trimmed().isEmpty());
+        QVERIFY(o.value("quantity").toDouble() > 0);
+        QVERIFY(!o.value("date").toString().isEmpty());
+        Transaction t = txn(type, o.value("quantity").toDouble(), o.value("price").toDouble(), o.value("date").toString());
+        t.symbol = symbol;
+        by_symbol[symbol].append(t);
+    }
+    for (auto it = by_symbol.constBegin(); it != by_symbol.constEnd(); ++it) {
+        const LedgerPosition pos = replay_transactions(it.value());
+        QVERIFY2(pos.warnings.isEmpty(), qPrintable(it.key() + ": " + pos.warnings.join("; ")));
+    }
+    // The one symbol with a dividend and a sale: 10 bought at 200, 0.25 a share paid on 10, 4 sold at 210.
+    const LedgerPosition aapl = replay_transactions(by_symbol.value("AAPL"));
+    QCOMPARE(aapl.quantity, 6.0);
+    QCOMPARE(aapl.avg_cost, 200.0);
+    QCOMPARE(aapl.realized_pnl, 40.0);
+    QCOMPARE(aapl.dividend_income, 2.5);
 }
 
 QTEST_GUILESS_MAIN(TestPortfolioLedger)
