@@ -1,6 +1,7 @@
 """The Social screen's backend: channels, the weekly brief as a draft source,
 and publishing — the same code and the same "already posted" record as the
-owner's tool (tools/announce.py), so nothing is ever posted twice.
+owner's tools (tools/weekly_publish.sh, tools/announce.py), so the button and
+the weekly timer can never post the same issue twice.
 
     social_app.py <action> -     payload (JSON) on stdin → one JSON object on stdout
 
@@ -24,7 +25,8 @@ Actions:
   bsky_connect {handle, app_password}
   mastodon_connect_start {instance} / mastodon_connect_finish {code}
   disconnect {network}         remove that network's stored sign-in
-  drafts                       every brief draft (brief_drafts.py), newest first
+  drafts                       every brief draft (brief_drafts.py), newest first;
+                               also runs a tick: what is due is published
   draft {id}                   one draft: its editable body, X text, log
   draft_build_weekly {force}   (re)build this week's brief in the background
   draft_build_cancel {id}      stop a build started from the app
@@ -33,8 +35,8 @@ Actions:
                                a theme brief draft in the fixed structure
   draft_save {id, body?, x_text?, post_x?}
   draft_revert {id}            back to the generated text
-  draft_publish {id, accept_incomplete}        publish now (the UI confirms); with the
-                               settings' auto_post, then posted where ticked
+  draft_schedule {id, at, accept_incomplete}   at = ISO time, "" = unschedule
+  draft_publish {id, accept_incomplete}        publish now (the UI confirms)
   draft_delete {id}            discard an unpublished draft
   launch {issue, rows}         the Reddit / HN launch drafts (launch_posts.py)
                                filled from the issue rows the screen shows,
@@ -195,8 +197,13 @@ def _launch_mark(payload):
 
 
 def _drafts(_payload):
-    out = bd.list_drafts()  # a listing only: nothing is published or posted from here
-    out["auto_post"] = bd.settings_get()["auto_post"]
+    tick = {}
+    try:
+        tick = bd.tick(log=lambda *_: None)  # a due schedule publishes even if the timer is off
+    except RuntimeError:
+        pass  # someone else is publishing; the next refresh shows it
+    out = bd.list_drafts()
+    out["acted"] = tick.get("acted", [])
     return out
 
 
@@ -218,8 +225,10 @@ DRAFT_ACTIONS = {
     "brief_settings": lambda p: bd.settings_get(),
     "brief_settings_set": lambda p: bd.settings_set(p.get("settings") or {}),
     "draft_revert": lambda p: bd.revert(_sid(p)),
+    "draft_schedule": lambda p: bd.schedule(_sid(p), str(p.get("at") or ""),
+                                            accept_incomplete=bool(p.get("accept_incomplete"))),
     "draft_build_cancel": lambda p: bd.cancel_build(_sid(p)),
-    "draft_publish": lambda p: bd.publish_from_app(_sid(p), accept_incomplete=bool(p.get("accept_incomplete"))),
+    "draft_publish": lambda p: bd.publish(_sid(p), accept_incomplete=bool(p.get("accept_incomplete"))),
     "draft_delete": lambda p: bd.delete(_sid(p)),
 }
 

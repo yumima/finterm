@@ -1,8 +1,7 @@
 # Builds and deploys the website (site/) to GitHub Pages.
 #
-# The weekly issue itself is written and announced on the owner's machine,
-# when the owner asks for it (finterm › NEWS › What's On › WEEKLY BRIEF —
-# nothing runs on a timer): the SEC contact and the
+# The weekly issue itself is written and announced on the owner's machine
+# (tools/weekly_publish.sh, on a systemd user timer): the SEC contact and the
 # X keys stay in the local keyring and are never uploaded. Pushing the issue
 # under site/ is what triggers this deploy. No secrets are used here.
 name: Website

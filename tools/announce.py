@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Post this week's brief to the social networks whose credentials are set.
 
-Runs on the owner's machine, by hand, never in CI: the keys
+Runs on the owner's machine (tools/weekly_publish.sh), never in CI: the keys
 stay in the local keyring with finterm's other keys and are never uploaded.
 Each credential is read from the environment if set, else from the keyring
 (service "finterm", attribute "finterm-key", same as the app). A network is

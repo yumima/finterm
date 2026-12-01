@@ -161,8 +161,8 @@ NETWORK_LIMITS = {"x": (280, 23), "bluesky": (300, None), "mastodon": (500, 23)}
 MAX_CASHTAGS = {"x": 1}  # X: "Posts are limited to a maximum of one cashtag"
 
 
-# An issue covers the trading week it follows. It is made at the weekend, and
-# one made on Monday–Wednesday still
+# An issue covers the trading week it follows. The run is on Sunday, and a
+# run the timer catches up on Monday–Wednesday (machine off on Sunday) still
 # belongs to the week just ended — keyed by its own ISO week it would take
 # the NEXT week's key, and that Sunday's issue would replace it unannounced
 # (one post per key). Thursday on files under the coming week.

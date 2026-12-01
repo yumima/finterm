@@ -6,6 +6,8 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`c9f9c3f66`](https://github.com/yumima/finterm/commit/c9f9c3f66) Revert "Weekly brief: nothing runs by itself — built, published and posted when asked; auto-post is an opt-in box"
+- [`8e7da6315`](https://github.com/yumima/finterm/commit/8e7da6315) Weekly brief: nothing runs by itself — built, published and posted when asked; auto-post is an opt-in box
 - [`7fbb53572`](https://github.com/yumima/finterm/commit/7fbb53572) Windows: the uninstall is finterm's own, so an update brings its uninstaller with it
 - [`5fbdac06f`](https://github.com/yumima/finterm/commit/5fbdac06f) Windows pictures: the update over an installed copy and the uninstaller's window, after the first install
 - [`802f09e1e`](https://github.com/yumima/finterm/commit/802f09e1e) Pictures of the Windows installer, started as a user starts it (written; first tried by the next run)
