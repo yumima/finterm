@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`503f83625`](https://github.com/yumima/finterm/commit/503f83625) Site: a sample portfolio file to import replaces the first-start notes
 - [`2d7d84a90`](https://github.com/yumima/finterm/commit/2d7d84a90) Site: download page trimmed further (build and time of day, the dashboard step, update internals)
 - [`69349b635`](https://github.com/yumima/finterm/commit/69349b635) Site: the download page without what a user does not act on
 - [`29a55c3dd`](https://github.com/yumima/finterm/commit/29a55c3dd) Site: an Update and uninstall section closes the download page
