@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`69349b635`](https://github.com/yumima/finterm/commit/69349b635) Site: the download page without what a user does not act on
 - [`29a55c3dd`](https://github.com/yumima/finterm/commit/29a55c3dd) Site: an Update and uninstall section closes the download page
 - [`955ee3b0a`](https://github.com/yumima/finterm/commit/955ee3b0a) Site: the download page without its signing-and-updates section
 - [`7e4d54023`](https://github.com/yumima/finterm/commit/7e4d54023) Site: updates are on by default; first start in plain steps
