@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`d6824941b`](https://github.com/yumima/finterm/commit/d6824941b) Release: a tag publishes the installers of the run that checked that source — no second build
 
 [See all commits →](https://github.com/yumima/finterm/commits/main)
 

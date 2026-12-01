@@ -83,9 +83,9 @@ jobs:
 
   # ── A tag: is this source already built and checked? ─────────────────────
   # The latest run by hand (workflow_dispatch) that passed every job on the
-  # same source — the tagged commit, or one that differs from it only under
-  # .github (this file, CI's scripts: not what is built) — and still has its
-  # three installers. Its id; "" for none, and for any run that is not a tag's
+  # same source — the tagged commit, or one that differs from it only in what
+  # is not built: .github (this file, CI's scripts), README.md (each commit
+  # adds a line to it), plans/, site/ — and still has its three installers. Its id; "" for none, and for any run that is not a tag's
   # (those always build).
   tested:
     name: A checked build of this source
@@ -113,7 +113,7 @@ jobs:
             for row in ${rows}; do
               id="${row%%:*}"; sha="${row##*:}"
               git cat-file -e "${sha}^{commit}" 2>/dev/null || git fetch -q --depth 1 origin "${sha}" 2>/dev/null || continue
-              git diff --quiet "${sha}" "${GITHUB_SHA}" -- . ':(exclude).github' || continue
+              git diff --quiet "${sha}" "${GITHUB_SHA}" -- . ':(exclude).github' ':(exclude)README.md' ':(exclude)plans' ':(exclude)site' || continue
               n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts?per_page=100" \
                     --jq '[.artifacts[] | select(.expired | not) | .name | select(test("^finterm-(Windows-x64|Linux-x64|macOS-universal)-installer$"))] | length' || echo 0)
               [ "${n}" = 3 ] || { echo "run ${id} (${sha:0:9}) is this source, but its installers are gone"; continue; }
