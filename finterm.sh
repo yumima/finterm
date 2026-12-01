@@ -195,10 +195,12 @@ STATUS
     Auth runs in-process (no stub server).
 
 INSTALL / UNINSTALL
-    `install` writes ~/.local/share/applications/finterm.desktop with
-    Exec/Icon paths resolved to this checkout, so the launcher works no
-    matter where you cloned the repo. Then find "finterm" in your apps menu
-    and right-click → Pin to Dash / Add to Favorites.
+    `install` writes ~/.local/share/applications/finterm-dev.desktop
+    ("finterm dev") with Exec/Icon paths resolved to this checkout, so the
+    launcher works no matter where you cloned the repo. It is separate from
+    an installed finterm's own launcher (finterm.desktop). Then find
+    "finterm dev" in your apps menu and right-click → Pin to Dash / Add to
+    Favorites.
     `uninstall` removes that file. (This only adds a menu/dock entry — it
     does NOT install the application itself; use `setup` for that.)
 EOF
@@ -967,7 +969,12 @@ cmd_setup() {
 # Linux, a symlinked .app under ~/Applications on macOS.
 
 DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-DESKTOP_FILE="$DESKTOP_DIR/finterm.desktop"
+# The dev build's own launcher: the installed finterm owns finterm.desktop, and
+# a dev build ("<version>-dev") identifies itself as finterm-dev (main.cpp), so
+# the two never replace each other's launcher or share a dock icon. (A build
+# configured with FINTERM_RELEASE_BUILD is "finterm", whatever starts it.)
+DESKTOP_FILE="$DESKTOP_DIR/finterm-dev.desktop"
+LEGACY_DESKTOP_FILE="$DESKTOP_DIR/finterm.desktop"
 MACOS_APP_LINK="$HOME/Applications/finterm.app"
 
 cmd_install() {
@@ -990,21 +997,41 @@ cmd_install() {
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=finterm
+Name=finterm dev
 GenericName=Financial Terminal
-Comment=finterm (Qt)
+Comment=finterm built from $REPO_DIR
 Exec=$REPO_DIR/finterm.sh
 Icon=$icon
 Terminal=false
 Categories=Office;Finance;
-StartupWMClass=finterm
+StartupWMClass=finterm-dev
 StartupNotify=true
 EOF
+    _remove_legacy_dev_launcher move-pin
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
     fi
     echo "Installed: $DESKTOP_FILE"
-    echo "Find \"finterm\" in your apps menu and right-click → Pin to Dash / Add to Favorites."
+    echo "Find \"finterm dev\" in your apps menu and right-click → Pin to Dash / Add to Favorites."
+}
+
+# An older `finterm.sh install` wrote the dev launcher as finterm.desktop — the
+# installed finterm's name. Removed only when it is that one (runs this script).
+# From install ("move-pin"), a dock pin of it moves to the dev launcher.
+_remove_legacy_dev_launcher() {
+    if [[ -f "$LEGACY_DESKTOP_FILE" ]] && grep -qxF "Exec=$REPO_DIR/finterm.sh" "$LEGACY_DESKTOP_FILE"; then
+        rm -f "$LEGACY_DESKTOP_FILE"
+        echo "Removed the old dev launcher: $LEGACY_DESKTOP_FILE"
+        # A dock pin of it now points at nothing: pin the dev launcher in its place.
+        if [[ "${1:-}" == "move-pin" ]] && command -v gsettings >/dev/null 2>&1; then
+            local favs
+            favs=$(gsettings get org.gnome.shell favorite-apps 2>/dev/null) || favs=""
+            if [[ "$favs" == *"'finterm.desktop'"* && "$favs" != *"'finterm-dev.desktop'"* && -f "$DESKTOP_FILE" ]]; then
+                gsettings set org.gnome.shell favorite-apps "${favs//\'finterm.desktop\'/\'finterm-dev.desktop\'}" 2>/dev/null &&
+                    echo "Dock pin moved to the dev launcher."
+            fi
+        fi
+    fi
 }
 
 cmd_uninstall() {
@@ -1016,6 +1043,7 @@ cmd_uninstall() {
         fi
         return 0
     fi
+    _remove_legacy_dev_launcher
     if [[ -f "$DESKTOP_FILE" ]]; then
         rm -f "$DESKTOP_FILE"
         if command -v update-desktop-database >/dev/null 2>&1; then
