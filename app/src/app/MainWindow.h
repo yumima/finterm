@@ -121,6 +121,7 @@ class MainWindow : public QMainWindow {
     /// the window-manager controls, so a stray click used to log the user
     /// out with no confirmation.
     void confirm_and_logout();
+    void save_screenshot();
     void update_window_title();
     /// Show or hide the toolbar/status bar shell (hidden during auth screens).
     void set_shell_visible(bool visible);
