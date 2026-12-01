@@ -5,7 +5,11 @@ name: Release — Build All Installers
 #   • by hand: builds and checks all three systems, publishes nothing.
 #       gh workflow run release.yml --ref main        (or Actions › Run workflow)
 #       .github/ci/run-results.sh main                (every check, and the installers to download)
-#   • a release tag (v*): the same, then the GitHub release, README, updates.json.
+#   • a release tag (v*): publishes — the GitHub release, README, updates.json.
+#     When a run by hand has already built and checked this very source (job
+#     "tested"), the tag publishes THAT run's installers, in minutes, without
+#     building again: what is published is what was checked. Only when there
+#     is no such run does the tag build and check everything itself first.
 # ─────────────────────────────────────────────────────────────────────────────
 on:
   push:
@@ -77,16 +81,62 @@ jobs:
           if ($bad) { throw "$bad parse error(s)" }
           Write-Host "parsed"
 
+  # ── A tag: is this source already built and checked? ─────────────────────
+  # The latest run by hand (workflow_dispatch) that passed every job on the
+  # same source — the tagged commit, or one that differs from it only under
+  # .github (this file, CI's scripts: not what is built) — and still has its
+  # three installers. Its id; "" for none, and for any run that is not a tag's
+  # (those always build).
+  tested:
+    name: A checked build of this source
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Look for it
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=""
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            rows=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/release.yml/runs?event=workflow_dispatch&status=success&per_page=20" \
+                     --jq '.workflow_runs[] | "\(.id):\(.head_sha)"' || true)
+            for row in ${rows}; do
+              id="${row%%:*}"; sha="${row##*:}"
+              git cat-file -e "${sha}^{commit}" 2>/dev/null || git fetch -q --depth 1 origin "${sha}" 2>/dev/null || continue
+              git diff --quiet "${sha}" "${GITHUB_SHA}" -- . ':(exclude).github' || continue
+              n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts?per_page=100" \
+                    --jq '[.artifacts[] | select(.expired | not) | .name | select(test("^finterm-(Windows-x64|Linux-x64|macOS-universal)-installer$"))] | length' || echo 0)
+              [ "${n}" = 3 ] || { echo "run ${id} (${sha:0:9}) is this source, but its installers are gone"; continue; }
+              run="${id}"
+              echo "run ${id} built and checked this source (at ${sha:0:9}): its installers are published"
+              break
+            done
+            [ -n "${run}" ] || echo "no checked build of this source: building and checking it now"
+          fi
+          echo "run=${run}" >> "${GITHUB_OUTPUT}"
+
   # ctest on Windows, macOS, Linux (tests.yml). Runs beside the builds; the
   # release job does not publish unless it passed.
   tests:
     name: Tests
-    needs: preflight
+    needs: [preflight, tested]
+    if: needs.tested.outputs.run == ''
     uses: ./.github/workflows/tests.yml
 
   build-windows:
     name: Windows x64 Installer
-    needs: preflight
+    needs: [preflight, tested]
+    if: needs.tested.outputs.run == ''
     runs-on: windows-2022
     timeout-minutes: 240 # (above the sum of its steps' own limits; the default is six hours)
 
@@ -1083,7 +1133,8 @@ jobs:
 # ═════════════════════════════════════════════════════════════════════════════
   build-linux:
     name: Linux x64 Installer
-    needs: preflight
+    needs: [preflight, tested]
+    if: needs.tested.outputs.run == ''
     runs-on: ubuntu-22.04
     timeout-minutes: 150
 
@@ -1586,7 +1637,8 @@ jobs:
 # ═════════════════════════════════════════════════════════════════════════════
   build-macos:
     name: macOS Installer (universal)
-    needs: preflight
+    needs: [preflight, tested]
+    if: needs.tested.outputs.run == ''
     runs-on: macos-15
     timeout-minutes: 150
 
@@ -2188,18 +2240,22 @@ jobs:
 # ═════════════════════════════════════════════════════════════════════════════
   release:
     name: Create GitHub Release
-    needs: [tests, build-windows, build-linux, build-macos, test-macos-intel]
+    needs: [tested, tests, build-windows, build-linux, build-macos, test-macos-intel]
     runs-on: ubuntu-latest
+    # A tag, and this source built and checked: by this run's own jobs, or by
+    # the earlier run "tested" found (then this run built nothing).
     if: >-
       !cancelled() &&
-      needs.tests.result == 'success' &&
-      needs.build-windows.result == 'success' &&
-      needs.build-linux.result == 'success' &&
-      needs.build-macos.result == 'success' &&
-      needs.test-macos-intel.result == 'success' &&
-      startsWith(github.ref, 'refs/tags/')
+      startsWith(github.ref, 'refs/tags/') &&
+      ((needs.tested.result == 'success' && needs.tested.outputs.run != '') ||
+       (needs.tests.result == 'success' &&
+        needs.build-windows.result == 'success' &&
+        needs.build-linux.result == 'success' &&
+        needs.build-macos.result == 'success' &&
+        needs.test-macos-intel.result == 'success'))
     permissions:
       contents: write
+      actions: read   # the installers of the run that checked this source
 
     outputs:
       # Pass the tag so update-readme can use it
@@ -2213,18 +2269,24 @@ jobs:
         with:
           name: finterm-Windows-x64-installer
           path: dist/windows
+          run-id: ${{ needs.tested.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download Linux installer
         uses: actions/download-artifact@v4
         with:
           name: finterm-Linux-x64-installer
           path: dist/linux
+          run-id: ${{ needs.tested.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Download macOS installer
         uses: actions/download-artifact@v4
         with:
           name: finterm-macOS-universal-installer
           path: dist/macos
+          run-id: ${{ needs.tested.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: List release assets
         run: find dist -type f | sort
@@ -2317,7 +2379,7 @@ jobs:
 # ═════════════════════════════════════════════════════════════════════════════
   update-repo-metadata:
     name: Update README + updates.json on main
-    needs: release
+    needs: [release, tested]
     runs-on: ubuntu-latest
     # Not for a pre-release tag (v4.3.0-rc1: marked "prerelease" above): this
     # job makes a release the one every finterm updates to, the one the README
@@ -2456,6 +2518,8 @@ jobs:
           pattern: finterm-*-installer
           merge-multiple: true
           path: ${{ runner.temp }}/assets
+          run-id: ${{ needs.tested.outputs.run || github.run_id }}
+          github-token: ${{ github.token }}
 
       # ── Regenerate updates.json (auto-updater manifest) ───────────────────
       - name: Regenerate updates.json from release assets
@@ -2663,12 +2727,13 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TESTED: ${{ needs.tested.outputs.run }}   # the run whose installers were published: its checks are this release's
         run: |
           set -uo pipefail
           api="repos/${GITHUB_REPOSITORY}/actions"
           site=$(gh api "${api}/runs?per_page=100" --jq '[.workflow_runs[] | select(.name == "Website")][0].id // 0')
           gh api --paginate "${api}/runs?per_page=100" \
-            --jq ".workflow_runs[] | select(.status == \"completed\" and .id != ${GITHUB_RUN_ID} and .id != ${site}) | .id" |
+            --jq ".workflow_runs[] | select(.status == \"completed\" and .id != ${GITHUB_RUN_ID} and .id != ${site} and .id != ${TESTED:-0}) | .id" |
           while read -r run; do
             gh api -X DELETE "${api}/runs/${run}" >/dev/null 2>&1 || echo "run ${run} not deleted"
           done
@@ -2676,4 +2741,4 @@ jobs:
           while read -r artifact; do
             gh api -X DELETE "${api}/artifacts/${artifact}" >/dev/null 2>&1 || echo "artifact ${artifact} not deleted"
           done
-          echo "kept: this run (${GITHUB_RUN_ID}), runs under way, the site's latest deploy (${site})"
+          echo "kept: this run (${GITHUB_RUN_ID}), the run that checked what it published (${TESTED:-none}), runs under way, the site's latest deploy (${site})"
