@@ -1,6 +1,11 @@
 # finterm
 
-Financial terminal for markets, stocks and the economy: quant research, strategy building, backtesting, and AI agents with MCP tools. Free, local, no signup. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
+Desktop financial terminal for markets, stocks and the economy: quant research, strategy building, backtesting, and AI agents with MCP tools. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
+
+- **Runs on your machine.** A native app, not a web service. There is no finterm server and no account to sign up for.
+- **Your data stays local.** Accounts, watchlists, portfolios and cached data live in local SQLite files; API keys sit in the OS keyring. No analytics or crash reports leave the machine.
+- **Network only for what you use.** Requests go to the data sources you open and the services you connect (an LLM provider, a broker). AI can run fully local on hearth, Ollama or any OpenAI-compatible server. See [Privacy](#privacy).
+- **Free and open source** (AGPL).
 
 ```mermaid
 flowchart LR
