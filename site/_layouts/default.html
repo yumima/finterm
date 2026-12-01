@@ -9,14 +9,15 @@
   <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
 <body{% if page.compact %} class="compact"{% endif %}>
-  {% if site.hearth_url and site.hearth_url != "" %}<nav class="projects" aria-label="Projects"><a href="/">yumima</a><a href="{{ '/' | relative_url }}" aria-current="page">finterm</a><a href="{{ site.hearth_url }}">hearth</a></nav>{% endif %}
+  {% if site.hearth_url and site.hearth_url != "" %}<nav class="projects" aria-label="Projects"><a href="/">yumima</a>{% if page.url == "/" %}<span aria-current="page">finterm</span>{% else %}<a href="{{ '/' | relative_url }}" aria-current="page">finterm</a>{% endif %}<a href="{{ site.hearth_url }}">hearth</a></nav>{% endif %}
   <header class="top">
-    <a class="brand" href="{{ '/' | relative_url }}">finterm</a>
+    {% comment %}No page links to itself: its own entry is text.{% endcomment %}
+    {% if page.url == "/" %}<span class="brand">finterm</span>{% else %}<a class="brand" href="{{ '/' | relative_url }}">finterm</a>{% endif %}
     <nav>
-      <a href="{{ '/brief/' | relative_url }}">Weekly brief</a>
-      <a href="{{ '/insider-cluster-buys/' | relative_url }}">Insider buys</a>
+      {% if page.url == "/brief/" %}<span aria-current="page">Weekly brief</span>{% else %}<a href="{{ '/brief/' | relative_url }}">Weekly brief</a>{% endif %}
+      {% if page.url == "/insider-cluster-buys/" %}<span aria-current="page">Insider buys</span>{% else %}<a href="{{ '/insider-cluster-buys/' | relative_url }}">Insider buys</a>{% endif %}
       <a href="{{ site.repo_url }}">GitHub</a>
-      <a class="cta" href="{{ site.download_url }}">Download</a>
+      {% if page.url == "/download/" %}<span class="cta" aria-current="page">Download</span>{% else %}<a class="cta" href="{{ site.download_url }}">Download</a>{% endif %}
     </nav>
   </header>
 
@@ -32,7 +33,7 @@
     <p>
       finterm · AGPL-3.0 · <a href="{{ site.repo_url }}">source</a> ·
       <a href="{{ '/feed.xml' | relative_url }}">RSS</a> ·
-      <a href="{{ '/track-record/' | relative_url }}">Track record</a>
+      {% if page.url == "/track-record/" %}Track record{% else %}<a href="{{ '/track-record/' | relative_url }}">Track record</a>{% endif %}
     </p>
     <p class="fine">
       General, impersonal information from public data and fixed rules; not advice fitted to anyone's circumstances
