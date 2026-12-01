@@ -19,7 +19,8 @@
 //   PLATFORMS    where it is posted once its page is live — each platform
 //                once, unless Post is asked for again; a platform not connected says so (connect it in
 //                the workspace's CHANNELS)
-//   AUTOMATION   Sunday's run builds a draft for your review, or publishes
+//   AUTOMATION   off by default. Ticked: at the day and time set here the
+//                weekly run builds a draft for your review, or publishes
 //                and posts on its own
 // Settings: app/scripts/brief_drafts.py settings (the build and the Sunday
 // timer read the same file).
@@ -29,6 +30,7 @@
 #include <QWidget>
 
 class QButtonGroup;
+class QTimeEdit;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -88,6 +90,9 @@ class WeeklyBriefPanel : public QWidget {
     QComboBox* detail_ = nullptr;
     QMap<QString, QCheckBox*> platforms_;
     QMap<QString, QLabel*> platform_notes_;
+    QCheckBox* auto_on_ = nullptr; ///< the weekly run: off unless ticked
+    QComboBox* day_ = nullptr;
+    QTimeEdit* time_ = nullptr;
     QButtonGroup* auto_ = nullptr;
     bool refresh_inflight_ = false;
     bool settings_loaded_ = false;

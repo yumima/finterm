@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Weekly brief, run on the owner's machine (systemd user timer, see
-# tools/install-weekly-timer.sh). Keys never leave this machine: the SEC
+# Weekly brief, run on the owner's machine — by the tick timer
+# (tools/install-weekly-timer.sh) at the day and time the owner set, only
+# when the owner turned the weekly run on; or by hand. Keys never leave this machine: the SEC
 # contact and the X keys are read from the local keyring.
 #
 # Default (the timer): BUILD THIS WEEK'S DRAFT for review — nothing is
@@ -26,10 +27,16 @@ mkdir -p "$(dirname "$LOG")"
 exec > >(tee -a "$LOG") 2>&1
 echo "=== $(date -Is) weekly brief ${1:-draft}"
 
-# The owner's choice (NEWS › What's On › WEEKLY BRIEF): "publish" runs the
-# unattended path every week; "draft" (default) builds for review only.
+# The owner's choice (NEWS › What's On › WEEKLY BRIEF): off (the default)
+# does nothing; "draft" builds for review only; "publish" runs the unattended
+# path. Started by the tick at the day and time chosen there.
 mode="${1:-}"
-if [ -z "$mode" ] && [ "$(python3 "$DRAFTS" auto-mode)" = publish ]; then
+chosen="$(python3 "$DRAFTS" auto-mode)"
+if [ -z "$mode" ] && [ "$chosen" = off ]; then
+    echo "the weekly run is off (NEWS › What's On › WEEKLY BRIEF): nothing built"
+    exit 0
+fi
+if [ -z "$mode" ] && [ "$chosen" = publish ]; then
     mode=--auto
 fi
 
