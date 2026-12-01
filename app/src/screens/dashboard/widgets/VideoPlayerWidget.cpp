@@ -281,9 +281,10 @@ const QStringList kAccentPalette = {
 
 QVector<VideoPlayerWidget::ChannelDef> VideoPlayerWidget::default_channels() {
     return {
-        {"Bloomberg", "https://www.youtube.com/live/iEpJwprxDdk", {}},
-        {"CNBC Live", "https://www.youtube.com/@CNBC/live", {}},
+        {"Bloomberg Live", "https://www.youtube.com/@markets/live", {}},
         {"Yahoo Finance", "https://www.youtube.com/@YahooFinance/live", {}},
+        {"CNBC Live", "https://www.youtube.com/@CNBC/live", {}},
+        {"Schwab News", "https://www.youtube.com/@SchwabNetwork/live", {}},
         {"Euronews", "https://www.youtube.com/@euronews/live", {}},
     };
 }
@@ -3062,7 +3063,7 @@ QDialog* VideoPlayerWidget::make_config_dialog(QWidget* parent) {
 
     connect(reset_btn, &QPushButton::clicked, dlg, [dlg, fill_table]() {
         const auto ok = QMessageBox::question(
-            dlg, "Reset Channels", "Replace the current list with the default CNBC / Yahoo / Euronews seed?");
+            dlg, "Reset Channels", "Replace the list with the default channels?");
         if (ok == QMessageBox::Yes)
             fill_table(default_channels());
     });

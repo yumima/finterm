@@ -167,7 +167,7 @@ class VideoRenderWidget : public QWidget {
 /// For YouTube URLs, uses yt-dlp to extract the direct stream URL first.
 ///
 /// Channel list is user-configurable via the gear icon. Seed defaults
-/// (CNBC, Yahoo Finance, Euronews) are written once on first launch; from
+/// (default_channels()) are written once on first launch; from
 /// then on the list is owned by the user and persisted globally via
 /// SettingsRepository (key `video.channels`, category `video`).
 class VideoPlayerWidget : public BaseWidget {
