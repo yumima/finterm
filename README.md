@@ -2,41 +2,50 @@
 
 Financial terminal for markets, stocks and the economy: quant research, strategy building, backtesting, and AI agents with MCP tools. Free, local, no signup. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
 
-<a href="docs/images/portfolio.png"><img src="docs/images/portfolio.png" width="560" alt="finterm portfolio screen"></a>
+```mermaid
+flowchart LR
+  shot@{ img: "https://raw.githubusercontent.com/yumima/finterm/main/docs/images/portfolio.png", label: " ", pos: "b", w: 864, h: 486, constraint: "on" }
+```
 
 ## Architecture
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#080808", "primaryColor": "#111111", "primaryTextColor": "#e5e5e5", "primaryBorderColor": "#d97706", "lineColor": "#d97706", "secondaryColor": "#111111", "tertiaryColor": "#0a0a0a", "clusterBkg": "#0a0a0a", "clusterBorder": "#333333", "titleColor": "#d97706", "edgeLabelBackground": "#080808", "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", "fontSize": "14px"}}}%%
 flowchart LR
-  subgraph app["finterm"]
+  subgraph frame[" "]
     direction LR
-    ui["Screens · widgets"]
-    ai["AI · LLM client<br/>chat · agents · summaries"]
-    hub["DataHub<br/>topic cache · TTL"]
-    svc["Services<br/>markets · research · news<br/>economics · ownership<br/>portfolio · trading"]
-    py["Python runtime<br/>market-data daemon<br/>data · analytics · agent scripts"]
-    store[("SQLite<br/>accounts · data")]
-    keys[("Key store<br/>OS credentials")]
-    ui -- subscribe --> hub -- refresh --> svc
-    ai <-- "tools · LLM calls" --> svc
-    svc --> py
-    svc --> store
-    svc --> keys
+    subgraph app["FINTERM"]
+      direction LR
+      ui["Screens · widgets"]
+      ai["AI · LLM client<br/>chat · agents · summaries"]
+      hub["DataHub<br/>topic cache · TTL"]
+      svc["Services<br/>markets · research · news<br/>economics · ownership<br/>portfolio · trading"]
+      py["Python runtime<br/>market-data daemon<br/>data · analytics · agent scripts"]
+      store[("SQLite<br/>accounts · data")]
+      keys[("Key store<br/>OS credentials")]
+      ui -- subscribe --> hub -- refresh --> svc
+      ai <-- "tools · LLM calls" --> svc
+      svc --> py
+      svc --> store
+      svc --> keys
+    end
+
+    data[("Public data<br/>Yahoo · SEC EDGAR · FRED<br/>Nasdaq · RSS")]
+    brokers["Brokers · exchanges"]
+    llm["LLM<br/>hearth (local) · cloud API"]
+    gh["GitHub<br/>update manifest · installers"]
+
+    ai --> llm
+    svc -- HTTPS --> data
+    py --> data
+    svc --> brokers
+    app -. updates .-> gh
   end
 
-  data[("Public data<br/>Yahoo · SEC EDGAR · FRED<br/>Nasdaq · RSS")]
-  brokers["Brokers · exchanges"]
-  llm["LLM<br/>hearth (local) · cloud API"]
-  gh["GitHub<br/>update manifest · installers"]
-
-  ai --> llm
-  svc -- HTTPS --> data
-  py --> data
-  svc --> brokers
-  app -. updates .-> gh
-
-  classDef opt stroke-dasharray: 4 3
+  classDef opt stroke-dasharray: 4 3,stroke:#78350f,color:#808080
   class llm,brokers opt
+  style frame fill:#080808,stroke:#080808
+  style app fill:#0a0a0a,stroke:#333333,color:#d97706
 ```
 
 Dashed: optional. Accounts, data, settings and keys stay on your machine.
