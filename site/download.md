@@ -76,7 +76,7 @@ Every release passes the self-test on all three systems before publication.
 
 ## Signing and updates
 
-- **Signing** — installers are free and unsigned (signing is a paid service), hence the one-time Windows and macOS prompts. Built from [source]({{ site.repo_url }}) by public CI.
+- **Signing** — installers are unsigned: Windows and macOS warn once, at first start. Built from [source]({{ site.repo_url }}) by public CI.
 - **Updates** — off by default. Enable the daily check at the status-bar prompt or in About, or run Help › Check for Updates. Updates download in the background and install on restart or quit; workspace and data are kept, and a version that fails to start is rolled back, with its data as that version left it.
 
 <script src="{{ '/assets/copy.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

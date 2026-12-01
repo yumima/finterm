@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`9301be02c`](https://github.com/yumima/finterm/commit/9301be02c) Site: the command bar as wide as hearth's (688px)
 - [`1280afd30`](https://github.com/yumima/finterm/commit/1280afd30) Site: the home page without its weekly-brief section; the version line's bars are text, not a table
 - [`b30eec788`](https://github.com/yumima/finterm/commit/b30eec788) Site: no page links to itself; the download page's version line reads release notes | install guide | all releases
 - [`2758988d6`](https://github.com/yumima/finterm/commit/2758988d6) Site: no finterm box under the home page, the brief index and the download page; install guide linked from the version line
@@ -37,7 +38,7 @@ Current release: [v4.2.5](https://github.com/yumima/finterm/releases/tag/v4.2.5)
 
 ### What happens, step by step
 
-The installers are free and not code-signed (signing is a paid service), so Windows and macOS ask once before the first start. They are built from this source by the public CI.
+The installers are not code-signed: Windows and macOS warn once, at the first start. They are built from this source by the public CI.
 
 **Windows 10/11 (x64)**
 
