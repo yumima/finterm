@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`7e4d54023`](https://github.com/yumima/finterm/commit/7e4d54023) Site: updates are on by default; first start in plain steps
 - [`17da9c5b8`](https://github.com/yumima/finterm/commit/17da9c5b8) Site: the updates note as a terse list; the automatic check is the setup screen's choice, not off by default
 - [`b89210183`](https://github.com/yumima/finterm/commit/b89210183) Docs: the signing note says what the user sees, not why
 - [`9301be02c`](https://github.com/yumima/finterm/commit/9301be02c) Site: the command bar as wide as hearth's (688px)
