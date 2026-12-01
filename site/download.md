@@ -58,9 +58,11 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 
 ## First start
 
-1. **Setup** — finterm downloads its own Python and libraries: about 8 GB (10 GB free to start), 10–20 minutes, internet required, once. It uses nothing installed on the computer and changes nothing outside its own folder.
-2. **Local account** — username and a 4–6 digit PIN, then a **recovery key**, shown once: it sets a new PIN if you forget yours. Both stay on this computer.
-3. **Dashboard** — the data process starts in the background. Later starts go to the PIN.
+1. **Setup** — downloads finterm's own Python and libraries. About 8 GB (10 GB free needed), 10–20 minutes, internet required. Runs once.
+2. **Local account** — choose a username and a 4–6 digit PIN. A **recovery key** is shown once: save it, it resets a forgotten PIN.
+3. **Dashboard** — opens when setup is done.
+
+After that, starting finterm asks only for the PIN.
 
 ## Troubleshooting
 
@@ -78,7 +80,7 @@ Every release passes the self-test on all three systems before publication.
 
 - **Signing** — installers are unsigned: Windows and macOS warn once, at first start. Built from [source]({{ site.repo_url }}) by public CI.
 - **Updates**
-  - Automatic check: chosen at first-time setup; change it in About.
+  - Automatic check: on by default. Turn it off at first-time setup or in About.
   - Manual check: Help › Check for Updates.
   - Downloads in the background; installs on restart or quit.
   - Data is kept. A version that fails to start is rolled back.
