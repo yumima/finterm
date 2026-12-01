@@ -70,3 +70,23 @@ main.wide{max-width:1240px}
   .brief p{margin:0 0 4pt;color:#333}.brief>p:last-child{font-size:6.5pt}
   .brief a{color:inherit;text-decoration:none}
 }
+
+/* Code, and a command to paste in a terminal: a bar with a copy button. */
+code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:not(pre)>code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto}
+.cmd{display:flex;align-items:stretch;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cmd:focus-within{border-color:var(--accent)}
+.cmd>code{flex:1;min-width:0;padding:11px 14px;background:none;border:0;border-radius:0;white-space:nowrap;overflow-x:auto;overflow-wrap:normal;outline:0;scrollbar-width:thin}
+.cmd>code::before{content:"$ ";color:var(--muted);user-select:none;-webkit-user-select:none}
+.cmd-copy{flex:none;display:flex;align-items:center;gap:6px;min-width:44px;justify-content:center;padding:0 13px;border:0;border-left:1px solid var(--line);background:none;color:var(--muted);font:600 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.cmd-copy:hover,.cmd-copy:focus-visible{color:var(--fg);background:var(--bg);outline:0}
+.cmd-copy .i-done,.cmd[data-state=copied] .i-copy{display:none}
+.cmd[data-state=copied] .i-done{display:block}
+.cmd[data-state=copied] .cmd-copy{color:var(--accent)}
+.cmd-said:empty{display:none}
+.steps{color:var(--muted);font-size:14px;margin:-2px 0 14px}
+details.alt{margin:0 0 18px;font-size:15px}
+details.alt>summary{cursor:pointer;color:var(--muted)}
+details.alt>summary:hover,details.alt[open]>summary{color:var(--fg)}
+details.alt>p{margin:8px 0 0}
