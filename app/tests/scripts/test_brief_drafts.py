@@ -212,9 +212,23 @@ def test_the_weekly_run_is_off_until_turned_on_and_runs_once_at_its_time():
     assert not bd.auto_run(d(2031, 11, 25, 14, 29), start=go) and not started
     assert bd.auto_run(d(2031, 11, 25, 14, 31), start=go) and started == [1]  # its time has come: once
     assert not bd.auto_run(d(2031, 11, 25, 14, 41), start=go) and started == [1]  # the next tick: not again
-    # the computer was off: caught up for three days, then left to next week
+    # the computer was off: caught up while it is still that issue's week (a
+    # Tuesday run: Wednesday yes, Thursday would file it under the next week)
     bd._auto_mark(d(2031, 11, 18, 14, 30))
-    assert bd.auto_run_due(d(2031, 11, 28, 14, 0)) and not bd.auto_run_due(d(2031, 11, 29, 9, 0))
+    assert bd.auto_run_due(d(2031, 11, 26, 14, 0)) and not bd.auto_run_due(d(2031, 11, 27, 9, 0))
+    # draft to publish moves nothing: the run still owed stays owed
+    bd.settings_set({"auto": "publish"})
+    assert bd.auto_run_due(d(2031, 11, 26, 14, 0)) and bd.settings_get()["auto_last"] == "publish"
+    # a start that fails is not recorded as done: the next tick tries again
+    def broken():
+        raise OSError("no such file")
+    try:
+        bd.auto_run(d(2031, 11, 26, 14, 0), start=broken)
+    except OSError:
+        pass
+    assert bd.auto_run_due(d(2031, 11, 26, 14, 10))
+    # a settings file with a number for the time does not break reading it
+    assert bd._clock(900) is None and "error" in bd.settings_set({"time": 930})
     bd.settings_set({"auto": "off"})
     assert not bd.auto_run_due(d(2031, 11, 25, 14, 31))
     bd.settings_set(bd.DEFAULT_SETTINGS)
@@ -590,7 +604,7 @@ def test_a_build_can_be_cancelled_and_the_brief_is_what_it_was():
     m = bd.load(did)
     m.update({"state": "building", "pid": os.getpid(), "prev_ready": True})
     bd.store(m)
-    assert "Sunday run" in bd.cancel_build(did)["error"]
+    assert "weekly run" in bd.cancel_build(did)["error"]
     shutil.rmtree(bd._dir(did))
 
 

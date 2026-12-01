@@ -181,6 +181,10 @@ WeeklyBriefPanel::WeeklyBriefPanel(QWidget* parent) : QWidget(parent) {
     time_ = new QTimeEdit;
     time_->setDisplayFormat(QStringLiteral("HH:mm"));
     time_->setToolTip(QStringLiteral("Local time"));
+    // Off until the saved settings fill them (render): a time typed into a
+    // box not yet filled would be saved over the stored one.
+    for (QWidget* w : {static_cast<QWidget*>(auto_on_), static_cast<QWidget*>(day_), static_cast<QWidget*>(time_)})
+        w->setEnabled(false);
     when->addWidget(auto_on_);
     when->addWidget(day_);
     when->addWidget(new QLabel(QStringLiteral("at")));
@@ -324,7 +328,9 @@ void WeeklyBriefPanel::render() {
         time_->setTime(QTime::fromString(settings_.value("time").toString(), QStringLiteral("HH:mm")));
     day_->setEnabled(settings_loaded_);
     time_->setEnabled(settings_loaded_);
-    if (auto* b = auto_->button(mode == QLatin1String("publish") ? 1 : 0))
+    // What the run does — with the run off, what it last did (kept for when it is turned on again).
+    const QString does = on ? mode : settings_.value("auto_last").toString();
+    if (auto* b = auto_->button(does == QLatin1String("publish") ? 1 : 0))
         b->setChecked(true);
     for (auto* c : topics_)
         c->setEnabled(settings_loaded_);

@@ -96,7 +96,7 @@ AUTO_MODES = ("off", "draft", "publish")  # off: nothing is built or posted unle
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")  # as datetime.weekday()
 PUBLIC_SECTIONS = ("macro", "earnings", *IPO_TOPICS, "insider", "funds", "screens")  # what a published issue can hold
 DEFAULT_SETTINGS = {"topics": list(TOPICS), "detail": "standard", "platforms": ["x"],
-                    "auto": "off", "day": "sun", "time": "09:00",  # automation: opt-in, at the owner's time
+                    "auto": "off", "auto_last": "draft", "day": "sun", "time": "09:00",  # automation: opt-in, at the owner's time
                     "v": 5}  # 2: the one-page brief (fund moves); 3: IPOs are public; 4: earnings, your holdings;
 #                              5: IPOs priced / IPOs next week / lock-ups, a box each
 
@@ -107,7 +107,7 @@ def settings_path():
 
 def _clock(text):
     """(hour, minute) of "HH:MM", or None."""
-    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", text or "")
+    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", text) if isinstance(text, str) else None
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
@@ -133,18 +133,23 @@ def _auto_mark(moment=None):
     return moment.isoformat()
 
 
-AUTO_CATCH_UP = timedelta(days=wb.ISSUE_LAG_DAYS)  # a run missed (the computer off) still belongs to its week
-
-
 def auto_run_due(now=None):
-    """The owner's weekly run is due: automation is on, its time has come
-    (within the catch-up window) and that time has not been acted on."""
+    """The owner's weekly run is due: automation is on, its time has come and
+    has not been acted on. A run missed (the computer off) is caught up only
+    while it would still be filed under the same issue as on its own day —
+    later, it would take the next week's."""
     now = now or datetime.now()
     s = settings_get()
     if s["auto"] == "off":
         return False
     at = auto_moment(s, now)
-    return now - at <= AUTO_CATCH_UP and _auto_mark() != at.isoformat()
+    mark = _auto_mark()
+    if not mark:
+        # The first look with the run on (a choice saved before the run had a
+        # time of its own): from the next time on, not the one that passed.
+        _auto_mark(at)
+        return False
+    return wb.issue_key(now.date()) == wb.issue_key(at.date()) and mark != at.isoformat()
 
 
 def auto_run(now=None, start=None):
@@ -153,14 +158,25 @@ def auto_run(now=None, start=None):
     with "publish" publishes and posts it."""
     if not auto_run_due(now):
         return False
+    # An earlier install's fixed Sunday timer does the same run: not both.
+    if start is None and shutil.which("systemctl") and subprocess.run(
+            ["systemctl", "--user", "is-enabled", "--quiet", "finterm-weekly.timer"]).returncode == 0:
+        raise RuntimeError("the old Sunday timer is still installed: run tools/install-weekly-timer.sh once")
+    cmd = [str(repo_root() / "tools" / "weekly_publish.sh"), "--scheduled"]
+    if start:
+        start()
+    elif shutil.which("systemd-run"):
+        # In a unit of its own where there is systemd (the tick is a oneshot
+        # service: what it leaves running is stopped with it), started before
+        # this returns, and stopped by systemd should it hang.
+        subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--unit=finterm-weekly-run",
+                        "--property=RuntimeMaxSec=3h", *cmd], check=True, timeout=60,
+                       stdin=subprocess.DEVNULL, capture_output=True)
+    else:
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    # Acted on only once it has started: a start that failed is tried again by the next tick.
     _auto_mark(auto_moment(settings_get(), now))
-    cmd = [str(repo_root() / "tools" / "weekly_publish.sh")]
-    # In a unit of its own where there is systemd: the tick is a oneshot
-    # service, and what it leaves running is stopped with it.
-    if shutil.which("systemd-run"):
-        cmd = ["systemd-run", "--user", "--collect", "--quiet", "--unit=finterm-weekly-run", *cmd]
-    (start or (lambda: subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL, start_new_session=True)))()
     return True
 
 
@@ -185,6 +201,7 @@ def settings_get():
     s["auto"] = s.get("auto") if s.get("auto") in AUTO_MODES else "off"
     s["day"] = s.get("day") if s.get("day") in DAYS else "sun"
     s["time"] = s.get("time") if _clock(s.get("time")) else "09:00"
+    s["auto_last"] = s.get("auto_last") if s.get("auto_last") in ("draft", "publish") else "draft"
     return s
 
 
@@ -231,9 +248,12 @@ def settings_set(new):
             return {"error": f"not a time of day (HH:MM): {new['time']}"}
         cur["time"] = new["time"]
     # Turned on, or moved: only a time still to come runs — never the one
-    # that passed earlier this week, the moment the box is ticked.
-    if (cur["auto"], cur["day"], cur["time"]) != (before["auto"], before["day"], before["time"]):
+    # that passed earlier this week, the moment the box is ticked. (Draft to
+    # publish, or back, moves nothing: a run still owed stays owed.)
+    if (before["auto"] == "off") != (cur["auto"] == "off") or (cur["day"], cur["time"]) != (before["day"], before["time"]):
         _auto_mark(auto_moment(cur))
+    if cur["auto"] != "off":
+        cur["auto_last"] = cur["auto"]  # what the run does, remembered while it is off
     settings_path().parent.mkdir(parents=True, exist_ok=True)
     tmp = settings_path().with_suffix(".tmp")
     tmp.write_text(json.dumps(cur, indent=2) + "\n", encoding="utf-8")
@@ -367,7 +387,7 @@ def _alive(pid):
 
 def _is_app_build(pid):
     """Is `pid` a weekly build this app started (its own process group, its
-    command line says build-weekly) — not the Sunday run, not a reused pid?"""
+    command line says build-weekly) — not the weekly run, not a reused pid?"""
     if pid <= 1 or not _alive(pid):
         return False
     try:
@@ -609,7 +629,7 @@ def weekly_id(today=None):
 
 def symbols_path():
     """The owner's portfolio and watchlist symbols, as the app last sent them:
-    for the private block, the Sunday run's too. Local, readable by the owner."""
+    for the private block, the weekly run's too. Local, readable by the owner."""
     return _root() / "social" / "my_symbols.json"
 
 
@@ -625,15 +645,18 @@ def keep_symbols(symbols):
 
 
 def health(now=None):
-    """What is wrong with this week's brief, or "". Due from Sunday noon (it is
-    built at nine) until the week is over, published or not by Monday noon."""
+    """What is wrong with this week's brief, or "". Due three hours after the
+    weekly run's time (the owner's day and time) until that issue's week is
+    over; published or not from a day after that."""
     now = now or datetime.now()
-    if now.weekday() not in (6, 0, 1, 2) or (now.weekday() == 6 and now.hour < 12):
+    s = settings_get()
+    at = auto_moment(s, now)
+    if now - at < timedelta(hours=3) or wb.issue_key(now.date()) != wb.issue_key(at.date()):
         return ""
     m = load(weekly_id(now.date()))
     # A brief that was not built or published is news only when the weekly
     # run is on: with it off, both are the owner's to do or not.
-    expected = settings_get()["auto"] != "off"
+    expected = s["auto"] != "off"
     if not m:
         # Only where there is a weekly brief at all.
         ever = any(x.is_dir() and x.name.startswith("weekly-") for x in drafts_dir().iterdir())
@@ -645,7 +668,7 @@ def health(now=None):
         return f"This week's brief failed: {m.get('error') or 'see the log'}"
     if st == "ready" and not m.get("complete", True):
         return "This week's brief is incomplete: some filings could not be read."
-    late = now.weekday() in (0, 1, 2) and (now.weekday() != 0 or now.hour >= 12)
+    late = now - at >= timedelta(hours=27)
     if st == "ready" and late and expected and not m.get("published_at"):
         return "This week's brief is built but not published."
     return ""
@@ -729,9 +752,9 @@ def cancel_build(did):
         return {"error": "Nothing is being built."}
     pid = int(m.get("pid") or 0)
     # Its own session / process group (start_weekly_build), so its children
-    # end with it. The Sunday run is not stopped from here: systemd owns it.
+    # end with it. The weekly run is not stopped from here: systemd owns it.
     if not _is_app_build(pid):
-        return {"error": "The Sunday run is building it; it finishes by itself."}
+        return {"error": "The weekly run is building it; it finishes by itself."}
     # Under the lock the finished draft is put in place with, and only while the
     # draft is still this build's: never in the middle of that, never another's.
     with Lock(wait=True):

@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`3e7f2465f`](https://github.com/yumima/finterm/commit/3e7f2465f) The update box: an answer only when it could be read; tests never open on the desktop
 - [`7e74f2cd4`](https://github.com/yumima/finterm/commit/7e74f2cd4) Updates: one ticked box on the first-time setup screen — automatic checks unless unticked
 - [`550492a5b`](https://github.com/yumima/finterm/commit/550492a5b) The install and uninstall windows in finterm's own look: black and amber, a ticked box green
 - [`480fd7d0f`](https://github.com/yumima/finterm/commit/480fd7d0f) Linux install: the download goes to the Trash by a tick box, and the terminal says what was done

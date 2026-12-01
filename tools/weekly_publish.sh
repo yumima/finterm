@@ -10,6 +10,7 @@
 # what is scheduled and posts to the chosen platforms once the page is live.
 # With "publish automatically" chosen there, the timer runs --auto itself.
 #
+#   tools/weekly_publish.sh --scheduled   the tick's: off / draft / unattended, as chosen
 #   tools/weekly_publish.sh           build the draft (an edited one is kept)
 #   tools/weekly_publish.sh --auto    unattended: build, publish, post to the
 #                                     chosen platforms once live
@@ -30,21 +31,24 @@ echo "=== $(date -Is) weekly brief ${1:-draft}"
 # The owner's choice (NEWS › What's On › WEEKLY BRIEF): off (the default)
 # does nothing; "draft" builds for review only; "publish" runs the unattended
 # path. Started by the tick at the day and time chosen there.
-mode="${1:-}"
-chosen="$(python3 "$DRAFTS" auto-mode)"
-if [ -z "$mode" ] && [ "$chosen" = off ]; then
-    echo "the weekly run is off (NEWS › What's On › WEEKLY BRIEF): nothing built"
-    exit 0
-fi
-if [ -z "$mode" ] && [ "$chosen" = publish ]; then
-    mode=--auto
-fi
-
 alarm() { # a failure nobody sees is a missing week
     command -v notify-send >/dev/null 2>&1 && notify-send --urgency=critical "finterm: the weekly brief failed" \
         "See $LOG, or generate it in NEWS › What's On › WEEKLY BRIEF." || true
 }
 trap alarm ERR
+
+# --scheduled (the tick, at the owner's time): what the owner chose there —
+# nothing when the run is off, the draft, or the unattended path.
+mode="${1:-}"
+if [ "$mode" = --scheduled ]; then
+    mode=
+    chosen="$(python3 "$DRAFTS" auto-mode)"
+    if [ "$chosen" = off ]; then
+        echo "the weekly run is off (NEWS › What's On › WEEKLY BRIEF): nothing built"
+        exit 0
+    fi
+    [ "$chosen" = publish ] && mode=--auto
+fi
 
 if [ "$mode" != "--auto" ]; then
     python3 "$DRAFTS" build-weekly --if-unedited
