@@ -846,10 +846,19 @@ def site_repo():
     checkout (~/fin/site beside ~/fin/finterm)."""
     env = os.environ.get("FINTERM_SITE_REPO")
     p = Path(env).expanduser() if env else repo_root().parent / "site"
-    if not (p / ".git").exists():
+    if not (p / ".git").exists() or not (p / SITE_FOLDER / "_config.yml").exists():
         raise RuntimeError(f"publishing needs the site repository checked out at {p} "
-                           "(or its path in FINTERM_SITE_REPO)")
+                           f"(with {SITE_FOLDER}/_config.yml), or its path in FINTERM_SITE_REPO")
     return p
+
+
+def personal_data_guard(wt):
+    """finterm's commit guard (tools/check_personal_data.py) on what is
+    staged in the publishing worktree: the site repository has no finterm
+    hooks, and what is pushed there is public within minutes. "" when clean."""
+    r = subprocess.run([sys.executable, str(repo_root() / "tools" / "check_personal_data.py")], cwd=str(wt),
+                       capture_output=True, text=True)
+    return "" if r.returncode == 0 else (r.stderr or r.stdout).strip()[-600:] or f"exit {r.returncode}"
 
 
 def _ensure_worktree():
@@ -1350,6 +1359,12 @@ def publish(did, accept_incomplete=False):
                       "commit": _git("rev-parse", "HEAD"), "error": ""})
             store(m)
             return get(did)  # identical to what is live: nothing to push
+        refused = personal_data_guard(wt)
+        if refused:
+            _reset_worktree()
+            m["error"] = f"not published: {refused}"
+            store(m)
+            return {"error": f"Not published — personal data or a secret in the brief:\n{refused}"}
         _git("commit", "--quiet", "-m", f"brief: {m['key']}")
         err = ""
         for _ in range(3):

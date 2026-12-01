@@ -85,7 +85,7 @@ jobs:
   # The latest run by hand (workflow_dispatch) that passed every job on the
   # same source — the tagged commit, or one that differs from it only in what
   # is not built: .github (this file, CI's scripts), README.md (each commit
-  # adds a line to it), plans/, site/ — and still has its three installers. Its id; "" for none, and for any run that is not a tag's
+  # adds a line to it), plans/ — and still has its three installers. Its id; "" for none, and for any run that is not a tag's
   # (those always build).
   tested:
     name: A checked build of this source
@@ -113,7 +113,7 @@ jobs:
             for row in ${rows}; do
               id="${row%%:*}"; sha="${row##*:}"
               git cat-file -e "${sha}^{commit}" 2>/dev/null || git fetch -q --depth 1 origin "${sha}" 2>/dev/null || continue
-              git diff --quiet "${sha}" "${GITHUB_SHA}" -- . ':(exclude).github' ':(exclude)README.md' ':(exclude)plans' ':(exclude)site' || continue
+              git diff --quiet "${sha}" "${GITHUB_SHA}" -- . ':(exclude).github' ':(exclude)README.md' ':(exclude)plans' || continue
               n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts?per_page=100" \
                     --jq '[.artifacts[] | select(.expired | not) | .name | select(test("^finterm-(Windows-x64|Linux-x64|macOS-universal)-installer$"))] | length' || echo 0)
               [ "${n}" = 3 ] || { echo "run ${id} (${sha:0:9}) is this source, but its installers are gone"; continue; }
@@ -2677,21 +2677,34 @@ jobs:
             exit 1
           fi
           build=$(jq -r .build finterm/_data/release.json)
-          git add finterm/_data/release.json finterm/_data/downloads.json
-          if ! git diff --cached --quiet; then
-            git commit -q -m "finterm ${TAG}: download links and counts"
-            git push -q origin HEAD:main || { git pull -q --rebase origin main && git push -q origin HEAD:main; }
+          live() {  # what a visitor gets: "version build", or ""
+            curl -fsS --max-time 20 "https://yumima.github.io/finterm/release.json?run=${GITHUB_RUN_ID}-$1" 2>/dev/null \
+              | jq -r '"\(.version) \(.build)"' 2>/dev/null || true
+          }
+          if [ "$(live 0)" = "${TAG#v} ${build}" ]; then
+            echo "already live"
+            exit 0
           fi
-          for i in $(seq 1 240); do
-            live=$(curl -fsS --max-time 20 "https://yumima.github.io/finterm/release.json?run=${GITHUB_RUN_ID}-${i}" 2>/dev/null \
-                     | jq -r '"\(.version) \(.build)"' 2>/dev/null) || live=""
-            if [ "${live}" = "${TAG#v} ${build}" ]; then
-              echo "live: ${live}"
+          # Empty when the data was pushed by an earlier attempt whose deploy
+          # failed: the commit still starts the Deploy again.
+          git add finterm/_data/release.json finterm/_data/downloads.json
+          git commit -q --allow-empty -m "finterm ${TAG}: download links and counts"
+          git push -q origin HEAD:main || { git pull -q --rebase origin main && git push -q origin HEAD:main; }
+          # By the clock, so the message below is always reached before the
+          # step's own timeout.
+          end=$(( $(date +%s) + 40 * 60 ))
+          i=0
+          got=""
+          while [ "$(date +%s)" -lt "${end}" ]; do
+            i=$((i + 1))
+            got=$(live "${i}")
+            if [ "${got}" = "${TAG#v} ${build}" ]; then
+              echo "live: ${got}"
               exit 0
             fi
             sleep 10
           done
-          echo "::error::the website does not show ${TAG#v} (${build}) after 40 minutes (it shows: ${live:-nothing}); the previous release is kept"
+          echo "::error::the website does not show ${TAG#v} (${build}) after 40 minutes (it shows: ${got:-nothing}); the previous release is kept"
           exit 1
 
       # Policy: one release on GitHub — the current one. After this release
