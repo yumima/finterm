@@ -41,6 +41,7 @@ def origin():
     seed = Path(TMP) / "seed"
     (seed / "finterm/_posts").mkdir(parents=True)
     (seed / "finterm/index.md").write_text("home\n")
+    (seed / "finterm/_config.yml").write_text("title: t\n")
     git("init", "--quiet", "-b", "main", cwd=seed)
     for k, v in (("user.email", "t@example.com"), ("user.name", "t")):
         git("config", k, v, cwd=seed)
@@ -175,6 +176,22 @@ def test_publish_pushes_public_files_only():
     # published drafts are frozen
     assert "already published" in bd.save(m["id"], body="## Insider buying clusters\nx")["error"]
     # the worktree is left clean at origin/main
+    st = subprocess.run(["git", "-C", str(bd.worktree()), "status", "--porcelain"], capture_output=True, text=True)
+    assert st.stdout.strip() == "", st.stdout
+
+
+def test_publish_refuses_personal_data():
+    bare = origin()
+    head = lambda: subprocess.run(["git", "--git-dir", str(bare), "rev-parse", "main"], capture_output=True,
+                                  text=True).stdout
+    before = head()
+    m = make_weekly("weekly-personal")
+    f = bd._file(m, POST)
+    f.write_text(f.read_text().replace("## Week ahead", f"{os.path.expanduser('~')}/notes.txt\n\n## Week ahead"))
+    r = bd.publish(m["id"], accept_incomplete=True)
+    assert "personal data" in r.get("error", ""), r
+    assert head() == before, "a brief with personal data was pushed"
+    assert bd.load(m["id"])["state"] == "ready"
     st = subprocess.run(["git", "-C", str(bd.worktree()), "status", "--porcelain"], capture_output=True, text=True)
     assert st.stdout.strip() == "", st.stdout
 

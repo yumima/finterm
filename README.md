@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`f9d447aec`](https://github.com/yumima/finterm/commit/f9d447aec) Site moves to its own private repository (yumima/site)
 - [`e10a548d1`](https://github.com/yumima/finterm/commit/e10a548d1) Site: no finterm box under the weekly brief's issues
 - [`81ce089d7`](https://github.com/yumima/finterm/commit/81ce089d7) Site: Windows steps without the administrator-rights note
 - [`03475ecff`](https://github.com/yumima/finterm/commit/03475ecff) Site: download page as steps — import a portfolio (steps and a field table), self-test commands in bars, shorter update notes
