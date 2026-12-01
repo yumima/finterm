@@ -507,20 +507,7 @@ MainWindow::MainWindow(int window_id, QWidget* parent) : QMainWindow(parent), wi
     auto* act_screenshot = km.action(KeyAction::Screenshot);
     act_screenshot->setShortcutContext(Qt::WindowShortcut);
     addAction(act_screenshot);
-    connect(act_screenshot, &QAction::triggered, this, [this]() {
-        QScreen* scr = this->screen();
-        if (!scr)
-            scr = QApplication::primaryScreen();
-        QPixmap px = scr->grabWindow(winId());
-        const QString path = QFileDialog::getSaveFileName(
-            this, "Save Screenshot",
-            QDir::homePath() + "/finterm_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".png",
-            "PNG Images (*.png)");
-        if (!path.isEmpty()) {
-            px.save(path, "PNG");
-            LOG_INFO("MainWindow", QString("Screenshot saved: %1").arg(path));
-        }
-    });
+    connect(act_screenshot, &QAction::triggered, this, &MainWindow::save_screenshot);
 
     // Manual lock (default Ctrl+L). Bypasses the inactivity timer — useful
     // when stepping away from an unlocked terminal. This action is deliberately
@@ -747,18 +734,7 @@ MainWindow::MainWindow(int window_id, QWidget* parent) : QMainWindow(parent), wi
             if (!path.isEmpty())
                 WorkspaceManager::instance().export_workspace(path);
         } else if (action == "screenshot") {
-            QScreen* scr = this->screen();
-            if (!scr)
-                scr = QApplication::primaryScreen();
-            QPixmap px = scr->grabWindow(winId());
-            QString path = QFileDialog::getSaveFileName(
-                this, "Save Screenshot",
-                QDir::homePath() + "/finterm_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".png",
-                "PNG Images (*.png)");
-            if (!path.isEmpty()) {
-                px.save(path, "PNG");
-                LOG_INFO("MainWindow", QString("Screenshot saved: %1").arg(path));
-            }
+            save_screenshot();
         }
     });
 
@@ -1454,6 +1430,25 @@ void MainWindow::show_lock_overlay() {
 
 void MainWindow::hide_lock_overlay() {
     lock_screen_->hide();
+}
+
+// Ctrl+P and the toolbar's "Take Screenshot". The window renders itself:
+// QScreen::grabWindow() reads the screen, which Wayland does not allow, and
+// returns an empty picture there.
+void MainWindow::save_screenshot() {
+    const QPixmap px = grab();
+    const QString path = QFileDialog::getSaveFileName(
+        this, "Save Screenshot",
+        QDir::homePath() + "/finterm_" + QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss") + ".png",
+        "PNG Images (*.png)");
+    if (path.isEmpty())
+        return;
+    if (!px.isNull() && px.save(path, "PNG")) {
+        LOG_INFO("MainWindow", QString("Screenshot saved: %1").arg(path));
+    } else {
+        LOG_WARN("MainWindow", QString("Screenshot not saved: %1").arg(path));
+        QMessageBox::warning(this, "Screenshot", "The screenshot could not be saved to:\n" + path);
+    }
 }
 
 void MainWindow::confirm_and_logout() {
