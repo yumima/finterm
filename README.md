@@ -1,6 +1,45 @@
 # finterm
 
-A financial terminal for markets, stocks and the economy, with quant experiments, strategy building and backtesting. Connects to local or external AI engines for chat, agents and MCP tools. Free to use, 100% local, no signup. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
+Financial terminal for markets, stocks and the economy: quant research, strategy building, backtesting, and AI agents with MCP tools. Free, local, no signup. Built on open data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
+
+<a href="docs/images/portfolio.png"><img src="docs/images/portfolio.png" width="560" alt="finterm portfolio screen"></a>
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph app["finterm"]
+    direction LR
+    ui["Screens · widgets"]
+    ai["AI · LLM client<br/>chat · agents · summaries"]
+    hub["DataHub<br/>topic cache · TTL"]
+    svc["Services<br/>markets · research · news<br/>economics · ownership<br/>portfolio · trading"]
+    py["Python runtime<br/>market-data daemon<br/>data · analytics · agent scripts"]
+    store[("SQLite<br/>accounts · data")]
+    keys[("Key store<br/>OS credentials")]
+    ui -- subscribe --> hub -- refresh --> svc
+    ai <-- "tools · LLM calls" --> svc
+    svc --> py
+    svc --> store
+    svc --> keys
+  end
+
+  data[("Public data<br/>Yahoo · SEC EDGAR · FRED<br/>Nasdaq · RSS")]
+  brokers["Brokers · exchanges"]
+  llm["LLM<br/>hearth (local) · cloud API"]
+  gh["GitHub<br/>update manifest · installers"]
+
+  ai --> llm
+  svc -- HTTPS --> data
+  py --> data
+  svc --> brokers
+  app -. updates .-> gh
+
+  classDef opt stroke-dasharray: 4 3
+  class llm,brokers opt
+```
+
+Dashed: optional. Accounts, data, settings and keys stay on your machine.
 
 ## Install
 
@@ -14,133 +53,130 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 Current release: [v4.2.5](https://github.com/yumima/finterm/releases/tag/v4.2.5) · [all releases](https://github.com/yumima/finterm/releases)
 <!-- DOWNLOAD-TABLE-END -->
 
-### What happens, step by step
-
-The installers are not code-signed: Windows and macOS warn once, at the first start. They are built from this source by the public CI.
-
-**Windows 10/11 (x64)**
-
-1. Run the downloaded `.exe`. At "Windows protected your PC": **More info → Run anyway**.
-2. **Next** installs finterm for your user in `%LOCALAPPDATA%\Programs\finterm` (no administrator rights), with Start Menu and Desktop shortcuts; **Finish** starts it.
-
-Already have finterm? Run the new installer: it offers to **update** the installed one in its place, keeping your data (a copy in `C:\Program Files\finterm`, from before 4.1.0, moves to your own programs folder after Windows asks for permission). Unattended: `setup.exe install UpdateExisting=true --accept-licenses --default-answer --confirm-command`; for another folder add `TargetDir=<folder>`.
-
-**macOS 13+ (Apple Silicon or Intel — one download for every Mac)**
-
-1. Open the `.dmg` and start **finterm** from it. The first time, macOS stops it (it isn't notarized): click **Done**, then System Settings → Privacy & Security → **Open Anyway**. (On macOS 13–14, right-click finterm → **Open** → **Open** works too.)
-2. It offers to **Install**: it copies itself to Applications (`~/Applications` if you can't write to the shared one), keeps it in the Dock, starts from there and ejects the disk image. Dragging it to Applications yourself works too.
-
-A newer `.dmg` started the same way offers to **update** the installed finterm.
-
-**Linux (x86-64)**
-
-From a terminal, in one step:
+Linux, from a terminal (installs to `~/Applications`, adds a menu entry and a `finterm` command, no root):
 
 ```sh
 curl -fsSL https://yumima.github.io/finterm/install.sh | sh
 ```
 
-It downloads the current AppImage, checks it against the release's SHA-256 and installs it: to `~/Applications/finterm.AppImage`, with a menu entry, a dock favourite on GNOME, and a `finterm` command — no root (and not with `sudo`). Run again, it updates the installed one.
+First start:
 
-Or from the downloaded file:
-
-1. `chmod +x finterm-*.AppImage && ./finterm-*.AppImage` (named `-setup.run` up to 4.2.4).
-2. It offers to **Install**, to the same places. The downloaded file then goes to the Trash. **Run Without Installing** runs it where it is.
-
-A newer download started the same way offers to **update** the installed one. The AppImage mounts itself with FUSE (`fusermount3`, part of Ubuntu 22.04+, Debian 12 and Fedora); without it finterm still starts, unpacking itself each time, which is slower (Ubuntu: `sudo apt install fuse3`).
-
-**Then, on every system**
-
-1. **First start only: setup.** finterm downloads its own Python and libraries — about 8 GB of disk (10 GB free to start) and 10–20 minutes, with internet. It starts by itself and shows its progress. It uses nothing installed on the computer and changes nothing outside its own folder.
-2. **Create a local account:** a username and a 4–6 digit PIN, which signs you in and unlocks the terminal. finterm then shows a **recovery key** once — keep it: it sets a new PIN if you forget yours. Both stay on your machine.
-3. **The dashboard opens with live data.** finterm starts its own data process in the background and restarts it if it stops; there is nothing else to launch.
-
-Later starts skip setup and go straight to the PIN.
+- The installers are unsigned: Windows and macOS warn once.
+- Setup downloads finterm's own Python and libraries: about 8 GB (10 GB free), 10–20 minutes.
+- Create a local account: a username and a 4–6 digit PIN. Keep the recovery key it shows.
+- Linux, slow start: install FUSE (`fuse3`); without it the AppImage unpacks itself at every start.
 
 | | Windows | macOS | Linux |
 |---|---|---|---|
-| Your data | `%LOCALAPPDATA%\finterm` | `~/Library/Application Support/finterm` | `~/.local/share/finterm` |
-| Uninstall | Settings → Apps → **finterm** (installs before 4.2.2: `io.github.yumima.finterm`) | About → **Uninstall finterm…** | About → **Uninstall finterm…** |
-| Move to another computer | Settings → Storage & Data → **Export…** there, **Import…** here (or tick *Start with my data* when installing) | same | same |
+| Data | `%LOCALAPPDATA%\finterm` | `~/Library/Application Support/finterm` | `~/.local/share/finterm` |
+| Uninstall | Settings → Apps → **finterm** (installed before 4.2.2: `io.github.yumima.finterm`) | About → **Uninstall finterm…** | About → **Uninstall finterm…** |
+| Settings | registry, `HKCU\Software\finterm\finterm` | `~/Library/Preferences` | `~/.config/finterm` |
+| Move to another computer | Settings → Storage & Data → **Export…** / **Import…** | same | same |
 
-Uninstalling removes finterm, its launcher and the Python tools it downloaded, and asks whether to delete your data too — by default it stays. From a terminal: `finterm --uninstall` (Linux; macOS: `/Applications/finterm.app/Contents/MacOS/finterm --uninstall`), with `--remove-data` to delete the data as well. Dragging the macOS app to the Bin leaves its Python tools in the data folder. An export holds your accounts and everything in them, sign-in details included: keep it as private as the data folder. API keys and service passwords stay in the system keyring and are not part of it: enter them again on the new computer.
+Uninstalling asks before deleting your data. An export holds your accounts and sign-in details: keep it private. API keys are not exported: enter them again on the new computer.
 
-**Updating keeps your data and brings it up to date.** When a new version changes how data is stored, it first copies your databases to a private backup folder (`finterm-backups/pre-upgrade-…`, beside the data folder; the last three are kept), then upgrades and checks each one; one that fails is put back as it was. A version older than your data does not open it. If an update fails to start, finterm goes back to the previous version and puts the data back as that version left it.
+Updates are checked daily from GitHub when enabled (at setup; older installs are asked once in the status bar; change in About). They install on restart or quit (or the downloaded installer opens), keep your data, and roll back if the new version fails to start. An older version does not open newer data.
 
-**If no data appears,** run the built-in check. Close finterm first. It runs the same setup, starts the data process and fetches one quote, then writes what it found:
+Command line:
 
+- Uninstall: `finterm --uninstall`; add `--remove-data` to delete the data too. On macOS, dragging the app to the Bin leaves its Python tools in the data folder.
+- Windows unattended update:
+
+  ```bat
+  setup.exe install UpdateExisting=true --accept-licenses --default-answer --confirm-command
+  ```
+
+### No data?
+
+Close finterm and run the self-test. The report says `"ok": true` or names the failed stage.
+
+Windows (PowerShell):
+
+```powershell
+Start-Process -Wait "$env:LOCALAPPDATA\Programs\finterm\finterm.exe" -ArgumentList '--selftest', "$env:TEMP\finterm-selftest.json"
 ```
-Windows   "%LOCALAPPDATA%\Programs\finterm\finterm.exe" --selftest "%TEMP%\finterm-selftest.json"
-macOS     /Applications/finterm.app/Contents/MacOS/finterm --selftest /tmp/finterm-selftest.json
-Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
+
+macOS (or `~/Applications/finterm.app` if installed there):
+
+```sh
+/Applications/finterm.app/Contents/MacOS/finterm --selftest /tmp/finterm-selftest.json
 ```
 
-The report says `"ok": true`, or names the stage that failed (setup or data) and why. Every release is installed and put through this check on all three systems before it is published.
+Linux:
 
-- **Updates** — on a new install the first-time setup screen has a ticked box, "Check for updates automatically (once a day)": leave it ticked and finterm checks GitHub daily; untick it and finterm contacts nobody for updates. An install that was set up before 4.2.5 is asked once, in the status bar. Either way it can be changed in About, and Help › Check for Updates checks at any time. A new version downloads in the background and installs when you restart or quit finterm, keeping your workspace and data; a version that fails to start is rolled back.
+```sh
+~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
+```
 
-## What's inside
+## Features
 
-- **Markets** — one header row of pages, each a canvas of widgets with a chart that follows that page's clicks: your OVERVIEW screens (market conditions per asset class, volatility, the Treasury curve and 10Y–2Y, credit stress, fed funds / CPI / debt-to-GDP / CAPE, cross-asset correlation, sovereign spreads, SPDR sectors, Strategy's premium to its bitcoin), a FUTURES page per group (index, rates, energy, metals, grains, softs, livestock, FX, crypto — the forward curve of every listed month against a week and a month ago, calendar spreads and roll yield, CFTC positioning, contract terms, a paper ticket sized in dollars; [guide](docs/how-to/futures.md)), and WORLD.
-- **Watchlist, Dashboard** — live global quotes, charts, sector heatmap, extended-hours moves; every Markets widget can sit on the dashboard too.
-- **News** — a deduplicated feed with region and portfolio filters, reader-mode articles, an AI TL;DR, read-aloud, and the **weekly brief**: the week just ended and the one ahead, reviewed and published to the site, posted to X, Bluesky and Mastodon.
-- **Equity Research** — financials, earnings (each print's release and call, playable in the app), analyst targets, technicals, peers, ownership and sentiment per ticker, and a **Report** tab that assembles them into a quarterly investor report (charts, segment and geography revenue and the company's own words from its SEC filings, an AI-written summary) exportable as PDF or HTML ([guide](docs/how-to/company-report.md)).
-- **Portfolio** — multi-account holdings, performance, heatmap, blotter, CSV/JSON import and export.
-- **Screener, Ownership** — screens, and insider (Form 4), institutional (13F) and 5% (13D/13G) views built on public SEC EDGAR filings.
-- **Private Market** — private-company marketplace prices, funding rounds and the C50 index on a dashboard of movable widgets, plus the IPO calendar from filing to pricing with the SEC stage each projected date rests on.
-- **Quant Lab, strategy building** — experiments with factors, machine-learning models, forecasting and portfolio optimization; strategies built from entry and exit conditions with stops and targets, then backtested, optimized and walk-forward tested ([guide](docs/how-to/quant-features.md)).
-- **AI chat** — text or live voice conversation with the provider you choose, cloud or local.
-- **Knowledge** — a markets and quant curriculum with calculators and a 47-strategy catalogue.
-- **Workspaces** — multi-window docking with saved layouts, and local multi-user profiles behind a PIN.
+- **Markets** — market conditions, rates, credit, volatility, sectors, and futures curves per group ([guide](docs/how-to/futures.md)).
+- **Dashboard, Watchlist** — live quotes, charts, sector heatmap, extended-hours moves.
+- **News** — deduplicated feed, region and portfolio filters, AI summary, read-aloud, weekly brief.
+- **Equity Research** — financials, earnings and calls, targets, technicals, peers, ownership; PDF/HTML report ([guide](docs/how-to/company-report.md)).
+- **Portfolio** — multi-account holdings, performance, CSV/JSON import and export.
+- **Screener, Ownership** — screens; insider (Form 4), institutional (13F) and 5% (13D/G) holders from SEC EDGAR.
+- **Private Market** — private-company prices, funding rounds, IPO calendar with SEC filing stage.
+- **Quant Lab** — factors, ML models, forecasting, optimization; strategies backtested and walk-forward tested ([guide](docs/how-to/quant-features.md)).
+- **AI chat** — text or voice, local or cloud model.
+- **Knowledge** — markets and quant curriculum, calculators, strategy catalogue.
+- **Workspaces** — docking windows, saved layouts, local users behind a PIN.
 
 ## AI
 
-Agents, skills and MCP tools work on the same watchlist, portfolio and paper-trade book you do, on Anthropic or on a local OpenAI-compatible server (Ollama, vLLM, llama.cpp, LM Studio). Every run is traced with its prompts, tool calls and cost; per-tool kill-switches and per-agent daily spend caps apply before tokens are spent. No provider is configured by default.
-
-- [AI features](docs/how-to/ai-features.md) — set up a runtime, slash commands, scheduled agents, spend limits
-- [Quant features](docs/how-to/quant-features.md) — AI Quant Lab, backtests, paper trading
-- [Capability matrix](docs/how-to/capabilities.md) — what works on which runtime
+- Chat: OpenAI, Anthropic, Gemini, Groq, DeepSeek, OpenRouter, xAI, MiniMax, Kimi, or a local OpenAI-compatible server (hearth, Ollama, vLLM, llama.cpp, LM Studio). None is configured by default.
+- Agents run on Anthropic or a local server, and use your watchlist, portfolio and paper-trade book through MCP tools.
+- Every run is traced (prompts, tool calls, cost); per-tool kill switches; per-agent daily spend caps (partial on local servers).
+- Guides: [AI features](docs/how-to/ai-features.md) · [capability matrix](docs/how-to/capabilities.md)
 
 ## Privacy
 
-- **Goes out** — only requests to the public data sources you use (Yahoo Finance, SEC EDGAR and the like) and to an LLM provider, if you configure one.
-- **Never goes out** — analytics, crash reports, account data. There is no finterm server.
-- **Stays local** — accounts, portfolios, keys and settings, under `~/.local/share/finterm/` and `~/.config/finterm/`.
+- **Goes out:** requests to the data sources you use, and to services you connect: an LLM provider, brokers, MCP servers, posts you publish. Your contact e-mail, if set, goes to SEC, FINRA and OpenStreetMap only. The daily update check (if enabled) and the one-time Python setup download go to GitHub and PyPI.
+- **Never goes out:** analytics, crash reports, account data. There is no finterm server.
 
 ## Build from source
 
-Needs Qt 6.8+, CMake 3.27+, Python 3.11+ and GCC 12 / Clang 15 / MSVC 2022. `setup` installs what is missing, then configures and builds.
+Requires Qt 6.8+, CMake 3.27+, Python 3.11+, and GCC 12.3, Clang 15 or MSVC 2022 17.8. `setup` installs what is missing (on Linux, libsecret too, so keys go to the OS keyring), then builds.
 
-```bash
+```sh
 git clone https://github.com/yumima/finterm.git && cd finterm
-./finterm.sh setup      # Windows: .\finterm.ps1 setup
-./finterm.sh            # launch
+./finterm.sh setup
+./finterm.sh
 ```
 
-| Command | What it does |
+On Windows, use `.\finterm.ps1` in place of `./finterm.sh`.
+
+Run as `./finterm.sh <command>` (Windows: `.\finterm.ps1 <command>`):
+
+| Command | Does |
 |---|---|
-| `finterm` / `finterm start` | Launch the app |
-| `finterm build` | Incremental build (`--clean` rebuilds, `--tests` adds the tests) |
-| `finterm repair` | Fix a misbehaving app and keep your data: clears caches and window layout, rebuilds a broken Python environment |
-| `finterm reset` | Wipe to a clean install, after a confirmation and a backup |
-| `finterm install` / `uninstall` | Add or remove the desktop launcher |
-| `finterm status` / `stop` | Show or stop the running app |
+| `start` | Launch (the default) |
+| `build` | Incremental build; `--clean` rebuilds, `--tests` adds tests (Linux, macOS) |
+| `repair` | Clear caches and layout, rebuild a broken Python environment; keeps data |
+| `reset` | Wipe to a clean install, after confirming and a backup |
+| `install` / `uninstall` | Add or remove the desktop launcher |
+| `status` / `stop` | Show or stop the running app |
 
-`finterm` here is `./finterm.sh` (symlink it onto your `PATH`) or `.\finterm.ps1` on Windows. `repair` and `reset` both snapshot your data to `~/.local/share/finterm-backups/` first. Linux is the regularly tested platform; macOS and Windows build in CI and are less exercised.
+Contributing: turn on the commit hooks, which refuse personal data and secrets.
 
-Contributing? `git config core.hooksPath .githooks` turns on the commit hooks: they refuse personal data and secrets in staged files and in commit messages.
+```sh
+git config core.hooksPath .githooks
+```
 
-More: [development guide](docs/DEVELOPMENT.md) · [architecture](docs/ARCHITECTURE.md) · [AI stack](plans/ai-stack.md)
+More: [development guide](docs/DEVELOPMENT.md) · [architecture](docs/ARCHITECTURE.md)
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| Odd windows, stale layout, general flakiness | `finterm repair` |
-| Data scripts or Python environment broken | `finterm repair` |
-| Quotes stuck or timing out | `pkill -f "yfinance_data.py --daemon"` — the app restarts it |
-| Forgot your PIN | **Forgot PIN?** on the lock or sign-in screen: your recovery key sets a new PIN (keeps everything); or sign in as / create another user; or reset that user (their data goes to `finterm-backups/`); or **Start fresh** — finterm sets itself up again, moves your old data to `finterm-backups/` and keeps your saved keys under a backup name in the system keyring |
+- **No data:** run the self-test (above).
+- **Quotes stuck:** restart finterm; it restarts its data process. On Linux or macOS, without restarting:
+
+  ```sh
+  pkill -f "yfinance_data.py --daemon"
+  ```
+
+- **Odd layout or broken Python (source checkout):** `./finterm.sh repair` keeps your data.
+- **Forgot PIN:** **Forgot PIN?** on the lock or sign-in screen: the recovery key sets a new PIN. Without one: reset that user, or **Start fresh**; the old data moves to `finterm-backups/`.
 
 ## License
 
-Free and open source under [AGPL-3.0](LICENSE). A community project, not a company product.
+[AGPL-3.0](LICENSE). A community project, not a company product.
