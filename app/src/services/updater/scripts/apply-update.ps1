@@ -132,6 +132,18 @@ function Set-AppsVersion([string]$version) {
         ForEach-Object { Set-ItemProperty -LiteralPath $_.PSPath -Name DisplayVersion -Value $version }
 }
 
+# After a rollback: Settings > Apps' Uninstall is the wizard's tool again. The
+# version put back may be older than 4.2.5, whose finterm.exe has no uninstall
+# of its own; one that has names itself again when it starts.
+function Reset-AppsUninstaller {
+    $tool = Join-Path $InstallDir "FintermMaintenanceTool.exe"
+    if (-not (Test-Path -LiteralPath $tool)) { return }
+    $keys = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*"
+    Get-ItemProperty $keys -ErrorAction SilentlyContinue |
+        Where-Object { $_.InstallLocation -and $_.InstallLocation.Replace('/', '\').TrimEnd('\') -ieq $InstallDir } |
+        ForEach-Object { Set-ItemProperty -LiteralPath $_.PSPath -Name UninstallString -Value "`"$tool`"" }
+}
+
 # ── Wait for the app to be gone (it holds the files we replace) ─────────────
 if ($AppPid -gt 0) {
     $p = Get-Process -Id $AppPid -ErrorAction SilentlyContinue
@@ -164,6 +176,7 @@ try {
         $done = "restored"
         try { Remove-Tree $failed } catch {}
         try { Set-AppsVersion ($To -replace '\+.*$', '') } catch {}
+        try { Reset-AppsUninstaller } catch {}
     }
     else {
         if (-not (Test-Path -LiteralPath $Package)) { throw "the staged update is missing: $Package" }

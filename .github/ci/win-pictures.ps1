@@ -9,8 +9,8 @@
 #      finterm's first start;
 #   2  the installer again, over that copy, with finterm still open: what an
 #      update shows while it closes finterm and removes the installed copy;
-#   3  the uninstaller's own window (Settings > Apps starts the same program),
-#      finterm open again: its pages, the data question, its end.
+#   3  Uninstall as Settings > Apps starts it (the command the Apps entry
+#      names), finterm open again: its question, its progress, its last word.
 # Frames that repeat the one before are dropped; each file is named by its
 # pass and the seconds since the start (1-welcome-002.4.png), so the strip
 # also says how long each window took to appear and whether anything came
@@ -141,28 +141,44 @@ if ((Test-Path $exe) -and (Get-Process -Name finterm -ErrorAction SilentlyContin
     Said "pass 2 skipped: finterm is not installed and open after pass 1"
 }
 
-# -- 3: the uninstaller's window, finterm open --------------------------------
-# Its pages go on by Enter (each page's own button is the default one); the
-# data question's default is No (the data is kept).
-if (Test-Path $tool) {
-    Said "pass 3: starting the uninstaller"
-    Start-Process -FilePath $tool
-    $name = "FintermMaintenanceTool"
-    if (Watch "3-uninstall" 30 { [bool](WindowOf $name) }) { Said "the uninstaller's window is up" }
+# -- 3: Uninstall, as Settings > Apps starts it, finterm open ------------------
+# What the Apps entry names: finterm itself (--uninstall --ask) once the
+# installed finterm has started - its question (Alt+U: Uninstall, the data
+# kept), a window while it works, and what it says at the end.
+$entry = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue |
+    Get-ItemProperty | Where-Object { $_.InstallLocation -and $_.InstallLocation.Replace('/', '\').TrimEnd('\') -ieq $pu } |
+    Select-Object -First 1
+if ($entry -and $entry.UninstallString) {
+    # ("program" arguments, or a bare path - the wizard's tool.)
+    $program = [string]$entry.UninstallString; $rest = ""
+    if ($program -match '^"([^"]+)"\s*(.*)$') { $program = $Matches[1]; $rest = $Matches[2] }
+    Said "pass 3: Settings > Apps starts: $($entry.UninstallString)"
+    $u = if ($rest) { Start-Process -FilePath $program -ArgumentList $rest -PassThru } else { Start-Process -FilePath $program -PassThru }
+    $mine = { Get-Process -Id $u.Id -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } }
+    if (Watch "3-uninstall" 30 { [bool](& $mine) }) { Said "the uninstall's window is up" }
     [void](Watch "3-uninstall" 4)
-    [void](Press $name "{ENTER}" "Next")
-    [void](Watch "3-uninstall" 4)
-    [void](Press $name "{ENTER}" "Uninstall")
-    # The data question comes first; then the removal. Enter answers it (No),
-    # and is tried again while the program is still there.
-    for ($i = 0; $i -lt 6 -and (Test-Path $exe); $i++) {
-        [void](Watch "3-uninstall" 8 { -not (Test-Path $exe) })
-        if (Test-Path $exe) { [void](Press $name "{ENTER}" "the question's default answer") }
-    }
-    [void](Watch "3-uninstall" 60 { -not (Test-Path $exe) })
-    [void](Watch "3-uninstall" 5)
-    [void](Press $name "{ENTER}" "Finish")
-    [void](Watch "3-uninstall" 4)
+    $w = & $mine
+    if ($w) {
+        [void][Fin.Win]::SetForegroundWindow($w.MainWindowHandle)
+        Start-Sleep -Milliseconds 400
+        [Windows.Forms.SendKeys]::SendWait("%u")
+        Said "Uninstall (%u)"
+    } else { Said "no window to press Uninstall in" }
+    # While it works, to the end: the program folder gone (four minutes at most).
+    $removed = Watch "3-uninstall" 240 { -not (Test-Path $pu) -and -not (Test-Path "$pu.removing") }
+    Said "the program folder is gone: $removed"
+    [void](Watch "3-uninstall" 6)
+    # What it says at the end is a message box: seen, then closed.
+    try {
+        if ((New-Object -ComObject WScript.Shell).AppActivate("finterm")) {
+            Start-Sleep -Milliseconds 400
+            [Windows.Forms.SendKeys]::SendWait("{ENTER}")
+            Said "the last message closed ({ENTER})"
+        }
+    } catch {}
+    [void](Watch "3-uninstall" 3)
+} else {
+    Said "pass 3 skipped: no entry for $pu in Settings > Apps"
 }
 
 # -- Away, whatever happened above --------------------------------------------

@@ -351,7 +351,8 @@ check("what the in-app updater kept beside the install, and its sign-in recovery
     const { ctx } = stubs({ uninstall: true });
     vm.runInContext(controlSource, ctx);
     const re = new RegExp(vm.runInContext('updaterLeftoverPattern("finterm")', ctx));
-    const yes = ["finterm.previous", "finterm.previous.old", "finterm.new", "finterm.ready-20261127120000", "finterm.failed"];
+    const yes = ["finterm.previous", "finterm.previous.old", "finterm.new", "finterm.ready-20261127120000", "finterm.failed",
+                 "finterm.removing", "finterm.removing-20261201120000"];
     const no = ["finterm", "finterm-backups", "finterm.previousX", "finterm.previous.bak", "otherfinterm.previous",
                 "finterm.new-123"];
     check("the updater's leftover names are matched, nothing else", yes.every(n => re.test(n)) && no.every(n => !re.test(n)));

@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`5fbdac06f`](https://github.com/yumima/finterm/commit/5fbdac06f) Windows pictures: the update over an installed copy and the uninstaller's window, after the first install
 - [`802f09e1e`](https://github.com/yumima/finterm/commit/802f09e1e) Pictures of the Windows installer, started as a user starts it (written; first tried by the next run)
 - [`d086d4b01`](https://github.com/yumima/finterm/commit/d086d4b01) Pictures of the install screens, taken from the real program by each run (Linux)
 - [`ff5cda6d5`](https://github.com/yumima/finterm/commit/ff5cda6d5) A check for the rule that puts the previous version back when an update cannot start

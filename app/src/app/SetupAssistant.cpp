@@ -8,6 +8,7 @@
 #include "core/setup/DataTransfer.h"
 #include "core/setup/Install.h"
 #include "core/setup/SetupPaths.h"
+#include "core/setup/WindowsInstall.h"
 #include "core/util/HostCpu.h"
 #include "screens/settings/DataTransferDialog.h"
 #include "services/updater/UpdateInstaller.h"
@@ -246,6 +247,7 @@ QStringList remove_all_data(bool* ok) {
     return done;
 }
 
+#if !defined(Q_OS_WIN)
 /// What the in-app uninstall did, said once it is done (its window is gone).
 void tell_uninstalled(const install::Result& r, bool data_removed, const QString& root) {
     QString text;
@@ -261,6 +263,7 @@ void tell_uninstalled(const install::Result& r, bool data_removed, const QString
     QMessageBox box(r.ok ? QMessageBox::Information : QMessageBox::Warning, QStringLiteral("finterm"), text);
     box.exec();
 }
+#endif
 
 /// Linux: this package is a download (in the Downloads folder, where a
 /// browser saves it — not when that is the home folder itself) — then, once
@@ -437,6 +440,207 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
     return a;
 }
 
+/// The uninstall's question — the same on every system. `where`: the install.
+/// `shared_with`: another install that uses the same data and Python tools
+/// (Windows), which are then kept and not asked about.
+struct UninstallChoice {
+    bool go = false;
+    bool data = false;
+    bool engine = false;
+};
+
+UninstallChoice ask_uninstall(QWidget* parent, const QString& where, const QString& shared_with) {
+    QDialog dlg(parent);
+    dlg.setWindowTitle(QStringLiteral("Uninstall finterm"));
+    dlg.setMinimumWidth(520);
+    auto* lay = new QVBoxLayout(&dlg);
+    lay->setContentsMargins(24, 20, 24, 16);
+    lay->setSpacing(12);
+#if defined(Q_OS_WIN)
+    const QString with = QStringLiteral("its shortcuts");
+#elif defined(Q_OS_MACOS)
+    const QString with = QStringLiteral("its launcher and its Dock tile");
+#else
+    const QString with = QStringLiteral("its launcher and its favourite");
+#endif
+    auto* body = new QLabel(
+        shared_with.isEmpty()
+            ? QStringLiteral("This removes finterm from %1, %2, and the Python tools and downloads it set up (about "
+                             "8 GB).\n\nYour data — accounts, portfolios, settings and saved keys — stays in %3 "
+                             "unless you tick below.")
+                  .arg(QDir::toNativeSeparators(where), with, QDir::toNativeSeparators(AppPaths::root()))
+            : QStringLiteral("This removes finterm from %1, and %2.\n\nAnother finterm is installed in %3 and uses "
+                             "the same data and Python tools: both are kept.")
+                  .arg(QDir::toNativeSeparators(where), with, QDir::toNativeSeparators(shared_with)));
+    body->setWordWrap(true);
+    lay->addWidget(body);
+    QCheckBox* data = nullptr;
+    if (shared_with.isEmpty()) {
+        data = new QCheckBox(QStringLiteral("Also delete my data, in every profile (this can't be undone)"));
+        lay->addWidget(data);
+    }
+    QCheckBox* engine = nullptr;
+    if (!ai_chat_engine_program().isEmpty()) {
+        engine = new QCheckBox(QStringLiteral("Also remove the local AI engine (hearth) — other programs may use it"));
+        lay->addWidget(engine);
+    }
+    auto* buttons = new QDialogButtonBox;
+    QPushButton* go = buttons->addButton(QStringLiteral("&Uninstall"), QDialogButtonBox::DestructiveRole);
+    QPushButton* cancel = buttons->addButton(QDialogButtonBox::Cancel);
+    cancel->setDefault(true);
+    lay->addWidget(buttons);
+    QObject::connect(go, &QPushButton::clicked, &dlg, &QDialog::accept);
+    QObject::connect(cancel, &QPushButton::clicked, &dlg, &QDialog::reject);
+    UninstallChoice choice;
+    choice.go = dlg.exec() == QDialog::Accepted;
+    choice.data = choice.go && data && data->isChecked();
+    choice.engine = choice.go && engine && engine->isChecked();
+    return choice;
+}
+
+#if defined(Q_OS_WIN)
+/// Windows: `finterm.exe --uninstall` — what Settings › Apps starts (--ask:
+/// the question first, a window while it works, the outcome said at the end),
+/// and the command line's (no window; the report is printed).
+///
+/// The same steps as elsewhere, in the order Windows allows: every finterm
+/// closed (all profiles), the Python tools removed, the data only when asked
+/// — and last, once this process has exited, the program's own folder, its
+/// shortcuts and its Apps entry (install::win). With another finterm
+/// installed, which shares the data and the tools, both are kept.
+int uninstall_on_windows(const QStringList& args) {
+    const bool ask = args.contains(QStringLiteral("--ask"));
+    bool remove_data = args.contains(QStringLiteral("--remove-data"));
+    bool remove_hearth = args.contains(QStringLiteral("--remove-hearth"));
+    const QString root = AppPaths::root();
+    install::Result r;
+    r.installed = QDir::toNativeSeparators(QCoreApplication::applicationDirPath());
+    bool data_removed = false;
+    const auto ended = [&]() {
+        if (!data_removed)
+            log_install(r); // (into the data folder: not when that is gone)
+        QJsonObject o = report(r, "uninstall");
+        if (!data_removed)
+            o[QStringLiteral("data_kept")] = QDir::toNativeSeparators(root);
+        print_json(o);
+        return r.ok ? 0 : 1;
+    };
+    const auto refused = [&](const QString& why) {
+        r.ok = false;
+        r.error = why;
+        if (ask)
+            QMessageBox::warning(nullptr, QStringLiteral("finterm"),
+                                 QStringLiteral("finterm was not uninstalled: %1.").arg(why));
+        return ended();
+    };
+    if (!install::win::installed())
+        return refused(QStringLiteral("this finterm is not an installed copy (Settings › Apps does not list %1)")
+                           .arg(r.installed));
+    // Before anything is removed: what removes the program at the end is there.
+    if (const QString why = install::win::prepare_removal(); !why.isEmpty())
+        return refused(why);
+    const QString other = install::win::other_install();
+    if (ask) {
+        const UninstallChoice choice = ask_uninstall(nullptr, r.installed, other);
+        if (!choice.go)
+            return 0;
+        remove_data = choice.data;
+        remove_hearth = choice.engine;
+    }
+
+    // What stays although it was to go: said at the end, and the exit code.
+    QStringList stayed;
+    const auto work = [&]() -> bool {
+        const QStringList asked = close_running_finterms();
+        if (services::update_install::helper_in_flight()) {
+            // (An update being put in place replaces the files this removes.)
+            r.error = QStringLiteral("an update of finterm is still being put in place — uninstall again in a minute");
+            return false;
+        }
+        if (!other.isEmpty()) {
+            r.done << QStringLiteral("kept the data and the Python tools: %1 uses them too").arg(other);
+        } else if (const QString user = data_user(); !user.isEmpty()) {
+            r.error = QStringLiteral("%1 still uses finterm's data and did not close when asked — quit it, "
+                                     "then uninstall again (asked: %2)")
+                          .arg(user, asked.isEmpty() ? QStringLiteral("nobody: no other profile is listed")
+                                                     : asked.join(QStringLiteral("; ")));
+            return false;
+        } else {
+            bool runtime_ok = true;
+            r.done << install::remove_runtime(root, &runtime_ok);
+            if (!runtime_ok)
+                stayed << QStringLiteral("some of the Python tools could not be removed (a file is open) and stay in "
+                                         "%1")
+                              .arg(QDir::toNativeSeparators(root));
+            // The data only once the Python tools have gone, as elsewhere.
+            if (remove_data && runtime_ok) {
+                bool ok = true;
+                r.done << remove_all_data(&ok);
+                data_removed = ok;
+                if (!ok)
+                    stayed << QStringLiteral("some of your data could not be removed (a file is open, or a saved key "
+                                             "could not be cleared) and stays in %1")
+                                  .arg(QDir::toNativeSeparators(root));
+            } else if (remove_data) {
+                stayed << QStringLiteral("your data was not deleted (it goes once the Python tools have)");
+            }
+        }
+        if (remove_hearth) {
+            bool ok = true;
+            r.done << remove_engine(&ok);
+            if (!ok)
+                stayed << QStringLiteral("the local AI engine (hearth) could not be removed");
+        }
+        return true;
+    };
+    bool go = false;
+    if (ask) {
+        // It takes a while (about 8 GB of small files): a window that says so,
+        // the work beside it.
+        QProgressDialog busy(QStringLiteral("Uninstalling finterm — closing it and removing what it set up…"),
+                             QString(), 0, 0);
+        busy.setWindowTitle(QStringLiteral("finterm"));
+        busy.setCancelButton(nullptr);
+        busy.setMinimumDuration(0);
+        busy.setWindowFlag(Qt::WindowCloseButtonHint, false);
+        QEventLoop loop;
+        QFutureWatcher<bool> done;
+        QObject::connect(&done, &QFutureWatcher<bool>::finished, &loop, &QEventLoop::quit);
+        done.setFuture(QtConcurrent::run(work));
+        busy.show();
+        loop.exec(QEventLoop::ExcludeUserInputEvents); // (not closed by Esc while it works)
+        go = done.result();
+    } else {
+        go = work();
+    }
+    if (!go)
+        return refused(r.error);
+
+    // (What stayed is said after it: then no more is claimed than the program.)
+    QString said =
+        !stayed.isEmpty() ? QStringLiteral("finterm's program is uninstalled.")
+        : data_removed    ? QStringLiteral("finterm is uninstalled, with its Python tools and all your data.")
+        : other.isEmpty()
+            ? QStringLiteral("finterm is uninstalled, with its Python tools. Your data is kept in %1 — delete that "
+                             "folder to remove it too.")
+                  .arg(QDir::toNativeSeparators(root))
+            : QStringLiteral("finterm is uninstalled from %1. The finterm in %2 uses the same data and Python "
+                             "tools: both are kept.")
+                  .arg(r.installed, other);
+    if (!stayed.isEmpty())
+        said += QStringLiteral("\n\nBut: ") + stayed.join(QStringLiteral("; ")) + QStringLiteral(".");
+    if (!install::win::remove_program_after_exit(ask || args.contains(QStringLiteral("--notify")) ? said : QString()))
+        return refused(QStringLiteral("the removal of %1 could not be started (Windows PowerShell did not start); "
+                                      "what finterm set up is removed, the program is still installed")
+                           .arg(r.installed));
+    r.done << QStringLiteral("%1, its shortcuts and its Settings › Apps entry go once this process has exited")
+                  .arg(r.installed);
+    r.ok = stayed.isEmpty();
+    r.error = stayed.join(QStringLiteral("; "));
+    return ended();
+}
+#endif
+
 } // namespace
 
 int handle_command_line() {
@@ -506,6 +710,9 @@ int handle_command_line() {
         return stayed.isEmpty() ? 0 : 1;
     }
     if (args.contains(QStringLiteral("--uninstall"))) {
+#if defined(Q_OS_WIN)
+        return uninstall_on_windows(args);
+#else
         const bool remove_data = args.contains(QStringLiteral("--remove-data"));
         const bool remove_hearth = args.contains(QStringLiteral("--remove-hearth"));
         const bool notify = args.contains(QStringLiteral("--notify"));
@@ -519,11 +726,7 @@ int handle_command_line() {
             r.ok = false;
             r.error += (r.error.isEmpty() ? QString() : QStringLiteral("; ")) + bad.join(QStringLiteral("; "));
         };
-        // (Not where there is nothing to uninstall this way — Windows, whose
-        // uninstall is Settings › Apps: no window is closed for a refusal.)
-        QStringList asked;
-        if (!install::state(install::current_env()).path.isEmpty())
-            asked = close_running_finterms();
+        const QStringList asked = close_running_finterms();
         if (services::update_install::helper_in_flight()) {
             // (An update being put in place replaces the files this removes.)
             r.error = QStringLiteral("an update of finterm is still being put in place — uninstall again in a minute");
@@ -568,55 +771,34 @@ int handle_command_line() {
         if (notify)
             tell_uninstalled(r, data_removed, root);
         return r.ok ? 0 : 1;
+#endif
     }
     return -1;
 }
 
 void offer_uninstall(QWidget* parent) {
+#if defined(Q_OS_WIN)
+    // Its own process asks and does it (as Settings › Apps starts it), with
+    // this finterm among those it closes.
+    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(),
+                                 {QStringLiteral("--uninstall"), QStringLiteral("--ask")}, QDir::tempPath()))
+        QMessageBox::warning(parent, QStringLiteral("finterm"),
+                             QStringLiteral("The uninstall could not be started. Use Settings › Apps › finterm › "
+                                            "Uninstall."));
+#else
     const install::Env env = install::current_env();
     const install::State st = install::state(env);
     if (!st.running_installed)
         return;
-    QDialog dlg(parent);
-    dlg.setWindowTitle(QStringLiteral("Uninstall finterm"));
-    dlg.setMinimumWidth(520);
-    auto* lay = new QVBoxLayout(&dlg);
-    lay->setContentsMargins(24, 20, 24, 16);
-    lay->setSpacing(12);
-    auto* body = new QLabel(QStringLiteral("This removes finterm from %1, its launcher%2, and the Python tools and "
-                                           "downloads it set up (about 8 GB).\n\nYour data — accounts, portfolios, "
-                                           "settings and saved keys — stays in %3 unless you tick below.")
-                                .arg(QDir::toNativeSeparators(st.path),
-#if defined(Q_OS_MACOS)
-                                     QStringLiteral(" and its Dock tile"),
-#else
-                                     QStringLiteral(" and its favourite"),
-#endif
-                                     QDir::toNativeSeparators(AppPaths::root())));
-    body->setWordWrap(true);
-    lay->addWidget(body);
-    auto* data = new QCheckBox(QStringLiteral("Also delete my data, in every profile (this can't be undone)"));
-    lay->addWidget(data);
-    QCheckBox* engine = nullptr;
-    if (!ai_chat_engine_program().isEmpty()) {
-        engine = new QCheckBox(QStringLiteral("Also remove the local AI engine (hearth) — other programs may use it"));
-        lay->addWidget(engine);
-    }
-    auto* buttons = new QDialogButtonBox;
-    QPushButton* go = buttons->addButton(QStringLiteral("Uninstall"), QDialogButtonBox::DestructiveRole);
-    QPushButton* cancel = buttons->addButton(QDialogButtonBox::Cancel);
-    cancel->setDefault(true);
-    lay->addWidget(buttons);
-    QObject::connect(go, &QPushButton::clicked, &dlg, &QDialog::accept);
-    QObject::connect(cancel, &QPushButton::clicked, &dlg, &QDialog::reject);
-    if (dlg.exec() != QDialog::Accepted)
+    const UninstallChoice choice = ask_uninstall(parent, st.path, QString());
+    if (!choice.go)
         return;
     // The installed copy does it once this one has gone (--wait-for-pid):
     // nothing of finterm may run while its Python and data are removed.
     QStringList args{QStringLiteral("--uninstall"), QStringLiteral("--notify")};
-    if (data->isChecked())
+    if (choice.data)
         args << QStringLiteral("--remove-data");
-    if (engine && engine->isChecked())
+    if (choice.engine)
         args << QStringLiteral("--remove-hearth");
     if (!install::launch_installed(st.path, args + profile_args())) {
         QMessageBox::warning(parent, QStringLiteral("finterm"),
@@ -626,6 +808,7 @@ void offer_uninstall(QWidget* parent) {
     }
     services::UpdateService::instance().hold_apply(); // a staged update is not put in place under the uninstall
     QCoreApplication::quit();
+#endif
 }
 
 bool offer(bool another_running) {

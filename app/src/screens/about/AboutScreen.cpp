@@ -3,6 +3,7 @@
 #include "app/SetupAssistant.h"
 #include "core/config/BuildInfo.h"
 #include "core/setup/Install.h"
+#include "core/setup/WindowsInstall.h"
 #include "services/updater/UpdateService.h"
 #include "ui/theme/Theme.h"
 
@@ -185,19 +186,22 @@ AboutScreen::AboutScreen(QWidget* parent) : QWidget(parent) {
                 [](bool on) { services::UpdateService::instance().set_auto_check(on); });
         right->addWidget(auto_box, 0, Qt::AlignRight);
 
-#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
-        // The installed copy only (Windows: Settings › Apps, its own uninstaller).
+        // The installed copy only (on Windows: the one Settings › Apps lists,
+        // whose Uninstall there does the same).
+#if defined(Q_OS_WIN)
+        if (install::win::installed()) {
+#else
         if (install::state(install::current_env()).running_installed) {
+#endif
             auto* uninstall_btn = new QPushButton(QStringLiteral("Uninstall finterm…"));
             uninstall_btn->setStyleSheet(LINK_BTN());
             uninstall_btn->setCursor(Qt::PointingHandCursor);
-            uninstall_btn->setToolTip(QStringLiteral("Removes finterm, its launcher and its Python tools; asks "
+            uninstall_btn->setToolTip(QStringLiteral("Removes finterm, its shortcuts and its Python tools; asks "
                                                      "whether to delete your data too."));
             connect(uninstall_btn, &QPushButton::clicked, this,
                     [this]() { setup_assistant::offer_uninstall(window()); });
             right->addWidget(uninstall_btn, 0, Qt::AlignRight);
         }
-#endif
         bhl->addLayout(right);
 
         pvl->addWidget(body);

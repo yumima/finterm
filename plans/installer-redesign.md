@@ -38,6 +38,11 @@ happen) or **[judgement]**. A step is done only when its "Done when" has been ob
    is decided by program path + user + profile. A default-profile check run from the build folder
    was a second instance of the owner's live finterm and sent it a quit request (not taken).
 
+9. **An update did not update the uninstaller.** [source, 2026-11-30] The Windows update helper copies
+   the installed maintenance tool into the new version (4.2.4's helper does, and it is what brings a
+   4.2.4 install to 4.2.5). Fixed at the cause, the uninstall half of design 1 brought forward:
+   Settings › Apps starts `finterm.exe --uninstall` (see `install-journey.md` section 6).
+
 ## Open questions (not explained; nothing is built on a guess about them)
 
 - **CI, Linux: the uninstall's `--quit` does not reach the open finterm** (runs 46508372032,

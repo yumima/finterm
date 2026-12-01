@@ -10,7 +10,8 @@
 //            works) when the runtime can't mount it.
 //   macOS    the bundle is copied to /Applications (or ~/Applications when
 //            that can't be written), quarantine cleared; once, a Dock tile.
-//   Windows  the QtIFW installer does it; nothing here.
+//   Windows  the QtIFW installer does it; nothing here. (The uninstall is
+//            finterm's own there too: WindowsInstall.h.)
 //
 // An existing install is replaced in one rename and the version it replaces is
 // kept beside it, under the name the updater's rollback uses. A pin or

@@ -7,10 +7,16 @@
 //   - Installing over an installed finterm updates it: the installed copy
 //     (and an older one in Program Files, 4.0.10 and before) is removed by its
 //     own uninstaller, which keeps the user's data, then this one installs.
-//   - Uninstalling (Settings › Apps' maintenance tool, or `purge`): asks about
-//     the user's data, then has finterm itself close every finterm and remove
-//     what it set up (`finterm.exe --uninstall-support`), then IFW removes the
-//     program.
+//   - Uninstalling, when this maintenance tool is what is started (`purge`,
+//     or Settings › Apps before the installed finterm has started once): asks
+//     about the user's data, then has finterm itself close every finterm and
+//     remove what it set up (`finterm.exe --uninstall-support`), then IFW
+//     removes the program.
+//     Settings › Apps' Uninstall is otherwise finterm's own
+//     (`finterm.exe --uninstall --ask`, core/setup/WindowsInstall.h): the
+//     installed finterm names itself there when it starts, because this tool
+//     is not part of a version — an in-place update carries it forward as it
+//     was installed.
 //
 // When it does it (Qt IFW 4.7/4.8 source)
 //   - The wizard: at `installationStarted`, on the Installing page. NOT from
@@ -549,7 +555,7 @@ function updateExisting()
         // Its maintenance tool already gone: its uninstaller is removing it
         // (one left open, closed meanwhile) — only wait for that.
         while (installer.fileExists(dir + "/FintermMaintenanceTool.exe")) {
-            say("Removing the installed finterm from " + here + " (your data is kept)…");
+            say("Removing the installed finterm (your data is kept)…"); // short: the page cuts a long line off
             var r = removeInstall(dir);
             if (r === null)
                 return cannotCheck("remove the installed copy in " + here);
@@ -745,8 +751,9 @@ function onUninstallationFinished()
 // ---------------------------------------------------------------------------
 // The in-place updater (apply-update.ps1) keeps the previous version beside
 // the install — <TargetDir>.previous — for a rollback, and an interrupted
-// update can leave <TargetDir>.new / .ready / .failed / .previous.old (each
-// possibly with a -yyyyMMddHHmmss suffix), and its recovery in the user's
+// update can leave <TargetDir>.new / .ready / .failed / .previous.old, and
+// finterm's own uninstall <TargetDir>.removing (each possibly with a
+// -yyyyMMddHHmmss suffix), and its recovery in the user's
 // RunOnce key (it would move .previous back at the next sign-in). They are
 // program files, not the user's data: they go with the program, whatever the
 // data answer was.
@@ -756,7 +763,7 @@ function updaterLeftoverPattern(name)
 {
     // ("@" as \x40: IFW cuts "@...@" out of the arguments.)
     return "^" + name.replace(/[.^$*+?()[\]{}|\\]/g, "\\$&").replace(/@/g, "\\x40") +
-           "\\.(previous(\\.old)?|new|ready|failed)(-\\d{14})?$";
+           "\\.(previous(\\.old)?|new|ready|failed|removing)(-\\d{14})?$";
 }
 
 function removeUpdaterLeftovers()

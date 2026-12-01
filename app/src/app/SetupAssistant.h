@@ -20,8 +20,9 @@ int handle_command_line();
 /// `another_running`: finterm already runs (this is a secondary instance).
 bool offer(bool another_running);
 
-/// About › Uninstall finterm… (Linux and macOS, the installed copy only):
-/// asks, then quits; the installed copy, started with --uninstall once this
+/// About › Uninstall finterm… (the installed copy only). Windows: starts
+/// `finterm.exe --uninstall --ask`, as Settings › Apps does — that process
+/// asks and does it. Linux and macOS: asks, then quits; the installed copy, started with --uninstall once this
 /// process has gone, removes the program, its launcher and its Python tools
 /// (and the data, or hearth, when ticked) and says what it did. Nothing
 /// happens when this isn't the installed copy.
