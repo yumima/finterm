@@ -2816,6 +2816,7 @@ if(FINTERM_BUILD_INSTALLER)
     # finterm's own look (black and amber, as its first-run setup screen): the
     # wizard's style sheet.
     set(CPACK_IFW_PACKAGE_STYLE_SHEET "${CMAKE_CURRENT_SOURCE_DIR}/packaging/installer/config/style.qss")
+    set(CPACK_IFW_PACKAGE_TITLE_COLOR "#d97706")
     # Installing over an installed finterm updates it (Windows): the control
     # script removes the installed copy before IFW's folder check, then waits
     # until its uninstaller has removed the whole folder — which it does with

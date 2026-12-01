@@ -22,8 +22,8 @@
 //   AUTOMATION   off by default. Ticked: at the day and time set here the
 //                weekly run builds a draft for your review, or publishes
 //                and posts on its own
-// Settings: app/scripts/brief_drafts.py settings (the build and the Sunday
-// timer read the same file).
+// Settings: app/scripts/brief_drafts.py settings (the build and the weekly
+// run read the same file).
 
 #include <QJsonObject>
 #include <QMap>

@@ -12,13 +12,13 @@ QWidget {
     font-size: 13px;
 }
 
-/* The page's title, and the step in hand in the list at the left. */
-QLabel#TitleLabel, QLabel#qt_wizard_title {
-    color: #d97706;
-    font-size: 18px;
-    font-weight: bold;
-}
-QLabel#qt_wizard_subtitle { color: #808080; }
+/* (The page title's colour is the installer's TitleColor, set beside this
+   file's name in CMakeLists.txt: the wizard gives its title no name a rule
+   here could match.) */
+
+/* What the wizard says in red stays red (it colours these by palette, which
+   the rule above would otherwise replace). */
+QLabel#WarningLabel, QLabel#ErrorLabel { color: #dc2626; }
 
 QPushButton {
     background-color: #111111;

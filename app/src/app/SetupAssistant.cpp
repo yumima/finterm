@@ -501,9 +501,11 @@ UninstallChoice ask_uninstall(QWidget* parent, const QString& where, const QStri
     auto* lay = new QVBoxLayout(&dlg);
     lay->setContentsMargins(24, 20, 24, 16);
     lay->setSpacing(12);
-    auto* head = new QLabel(QStringLiteral("Uninstall finterm"));
-    head->setObjectName(QStringLiteral("setupTitle"));
-    lay->addWidget(head);
+    if (!parent) { // (inside the app the window's title says it, and the app's theme has no such heading)
+        auto* head = new QLabel(QStringLiteral("Uninstall finterm"));
+        head->setObjectName(QStringLiteral("setupTitle"));
+        lay->addWidget(head);
+    }
 #if defined(Q_OS_WIN)
     const QString with = QStringLiteral("its shortcuts");
 #elif defined(Q_OS_MACOS)
