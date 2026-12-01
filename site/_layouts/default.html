@@ -25,7 +25,8 @@
     {{ content }}
   </main>
 
-  {% include cta.html %}
+  {% comment %}Not on the home page, the brief's index or the download page: they say it themselves.{% endcomment %}
+  {% unless page.url == "/" or page.url == "/brief/" or page.url == "/download/" %}{% include cta.html %}{% endunless %}
 
   <footer class="bottom">
     <p>
