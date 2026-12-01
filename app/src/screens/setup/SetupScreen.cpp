@@ -232,7 +232,7 @@ void SetupScreen::build_ui() {
     // to be read (kReadSeconds). Unticked, finterm contacts nobody for updates.
     if (auto& updates = services::UpdateService::instance();
         updates.updates_supported() && updates.auto_check() == services::UpdateService::AutoCheck::Unasked) {
-        auto_update_ = new QCheckBox("Check for updates automatically (once a day)", center);
+        auto_update_ = new QCheckBox("Update automatically", center);
         auto_update_->setChecked(true);
         // What "automatically" comes to depends on whether this copy can replace itself.
         auto_update_->setToolTip(
