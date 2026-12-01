@@ -49,6 +49,9 @@ NOT_CREDENTIALS = {
     # for the loopback-TCP transport (PythonWorker). Not a user credential, and
     # not passed through the allow-list: it must never appear in Settings.
     "FINTERM_DAEMON_TOKEN",
+    # Where the owner's checkout of the website repository is (brief publishing,
+    # brief_drafts.site_repo). A path, not a secret.
+    "FINTERM_SITE_REPO",
 }
 
 # Human labels for the providers users are most likely to configure. Anything

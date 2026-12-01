@@ -2314,12 +2314,13 @@ if(APPLE)
     target_link_libraries(finterm PRIVATE "-framework Security" "-framework CoreFoundation")
 endif()
 
-# Linux: optionally link libsecret for cryptographically-secure credential
-# storage (Secret Service / GNOME Keyring / KWallet via the freedesktop
-# compatibility layer). Without libsecret, SecureStorage falls back to
-# XOR-obfuscated QSettings which is NOT secure. Install libsecret-1-dev
-# (Debian/Ubuntu), libsecret-devel (Fedora), or libsecret (Arch) and
-# reconfigure to enable.
+# Linux: link libsecret for cryptographically-secure credential storage
+# (Secret Service / GNOME Keyring / KWallet via the freedesktop compatibility
+# layer). Without it SecureStorage can only use XOR-obfuscated QSettings, which
+# is NOT secure — so a release build refuses to configure without it, rather
+# than depend on the CI image happening to carry the package. Install
+# libsecret-1-dev (Debian/Ubuntu), libsecret-devel (Fedora), or libsecret
+# (Arch) and reconfigure.
 if(UNIX AND NOT APPLE)
     find_package(PkgConfig QUIET)
     if(PkgConfig_FOUND)
@@ -2328,13 +2329,19 @@ if(UNIX AND NOT APPLE)
             target_link_libraries(finterm PRIVATE PkgConfig::LIBSECRET)
             target_compile_definitions(finterm PRIVATE FINTERM_HAVE_LIBSECRET)
             message(STATUS "libsecret found — Linux SecureStorage will use Secret Service backend")
-        else()
+        elseif(NOT FINTERM_RELEASE_BUILD) # a release stops below instead
             message(WARNING
                 "libsecret-1 not found — Linux credential storage falls back to "
                 "XOR-obfuscated QSettings (NOT cryptographically secure). "
                 "Install libsecret-1-dev and rebuild for production deployments.")
         endif()
     endif()
+endif()
+# Outside the pkg-config branch: a release configured without pkg-config must
+# fail too. (FINTERM_RELEASE_BUILD comes from -D; the option() is declared below.)
+if(UNIX AND NOT APPLE AND FINTERM_RELEASE_BUILD AND NOT LIBSECRET_FOUND)
+    message(FATAL_ERROR "libsecret-1 not found: a release build must store keys in the OS keyring. "
+                        "Install pkg-config and libsecret-1-dev.")
 endif()
 
 # Windows: link dbghelp for the crash-handler minidump writer (see
