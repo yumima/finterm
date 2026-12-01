@@ -1,6 +1,7 @@
 #include "screens/dashboard/widgets/BaseWidget.h"
 
 #include "core/errors/DataFailure.h"
+#include "datahub/DataHub.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -87,7 +88,11 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
                 "QPushButton:hover { color: %4; border-color: %4; background: %5; }")
             .arg(accent_color_, ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(), ui::colors::TEXT_PRIMARY(),
                  ui::colors::BG_HOVER()));
-    connect(refresh_btn_, &QPushButton::clicked, this, &BaseWidget::refresh_requested);
+    // A click is the user's own retry: it skips the hub's failure backoff.
+    connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
+        datahub::DataHub::UserRetry user;
+        emit refresh_requested();
+    });
     hl->addWidget(refresh_btn_);
 
     // Close button
@@ -157,7 +162,10 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     buttons->addStretch();
     ev->addLayout(buttons);
     ev->addStretch();
-    connect(error_retry_, &QPushButton::clicked, this, &BaseWidget::refresh_requested);
+    connect(error_retry_, &QPushButton::clicked, this, [this]() {
+        datahub::DataHub::UserRetry user;
+        emit refresh_requested();
+    });
     connect(error_details_btn_, &QPushButton::clicked, this, [this]() {
         error_detail_->setVisible(!error_detail_->isVisible());
         error_details_btn_->setText(error_detail_->isVisible() ? QStringLiteral("Hide details")

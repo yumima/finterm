@@ -150,6 +150,7 @@ void DataStatusIndicator::fill_panel() {
             auto* retry = ds_link(QStringLiteral("Retry now"));
             const QStringList keys = p.keys;
             connect(retry, &QPushButton::clicked, this, [keys, retry]() {
+                datahub::DataHub::UserRetry user;
                 datahub::DataHub::instance().request(keys, /*force=*/true);
                 retry->setText(QStringLiteral("Retrying…"));
                 retry->setEnabled(false);

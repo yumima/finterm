@@ -475,6 +475,8 @@ void DataHub::do_publish(const QString& topic, const QVariant& value, std::chron
             st.last_publish_ms = now_ms();
             st.in_flight = false;
             st.last_error.clear(); // successful publish clears any stored error
+            st.consecutive_errors = 0;
+            st.retry_after_ms = 0;
         }
         if (ttl_override.count() > 0) {
             st.policy.ttl_ms = static_cast<int>(ttl_override.count());
@@ -559,6 +561,7 @@ void DataHub::publish(const QString& topic, const QVariant& value, std::chrono::
 QMetaObject::Connection DataHub::subscribe_errors(QObject* owner, const QString& topic,
                                                   std::function<void(const QString&)> slot) {
     Q_ASSERT(owner && "subscribe_errors requires a non-null owner");
+    bool replay = false;
     {
         QMutexLocker lock(&mutex_);
         ErrorSub e;
@@ -567,6 +570,37 @@ QMetaObject::Connection DataHub::subscribe_errors(QObject* owner, const QString&
         e.is_pattern = false;
         error_subscriptions_[topic].append(std::move(e));
         error_owner_topics_[owner].insert(topic);
+        if (auto it = topics_.constFind(topic);
+            it != topics_.constEnd() && now_ms() < it->retry_after_ms && !it->last_error.isEmpty())
+            replay = true;
+    }
+    if (replay) {
+        // Subscribing while the topic backs off: no ask answers it until the
+        // backoff ends, so it is told the failure now (queued: after this call
+        // returns) — if, by then, it still follows the topic and it still fails.
+        QPointer<QObject> who(owner);
+        QMetaObject::invokeMethod(
+            this,
+            [this, who, topic]() {
+                if (!who)
+                    return;
+                std::function<void(const QString&)> slot;
+                QString error;
+                {
+                    QMutexLocker lock(&mutex_);
+                    const auto st = topics_.constFind(topic);
+                    if (st == topics_.constEnd() || now_ms() >= st->retry_after_ms || st->last_error.isEmpty())
+                        return;
+                    error = st->last_error;
+                    if (auto subs = error_subscriptions_.constFind(topic); subs != error_subscriptions_.constEnd())
+                        for (const auto& e : subs.value())
+                            if (e.owner == who)
+                                slot = e.single_slot; // the newest, if subscribed twice
+                }
+                if (slot)
+                    slot(error);
+            },
+            Qt::QueuedConnection);
     }
     return connect(owner, &QObject::destroyed, this, &DataHub::on_owner_destroyed,
                    Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
@@ -605,6 +639,21 @@ void DataHub::unsubscribe_errors(QObject* owner, const QString& topic) {
     }
 }
 
+namespace {
+/// The cadence a topic is asked at when healthy (min_interval, at least its
+/// TTL up to 30 s, at least 1 s) — the floor of every wait after a failure.
+qint64 healthy_cadence_ms(const TopicPolicy& p) {
+    return std::max<qint64>({1'000, p.min_interval_ms, std::min(p.ttl_ms, 30'000)});
+}
+} // namespace
+
+void DataHub::TopicState::note_failure(qint64 now) {
+    consecutive_errors += 1;
+    const qint64 base = healthy_cadence_ms(policy);
+    const qint64 cap = std::max<qint64>(base, 5 * 60'000);
+    retry_after_ms = now + std::min(cap, base << std::clamp(consecutive_errors - 1, 0, 10));
+}
+
 void DataHub::publish_error(const QString& topic, const QString& error) {
     if (QThread::currentThread() != this->thread()) {
         QMetaObject::invokeMethod(this, [this, topic, error]() { publish_error(topic, error); }, Qt::QueuedConnection);
@@ -623,10 +672,15 @@ void DataHub::publish_error(const QString& topic, const QString& error) {
     {
         QMutexLocker lock(&mutex_);
         auto& st = state_for(topic);
+        const bool answers_a_refresh = st.in_flight;
         st.in_flight = false;
         st.last_error = error;
         st.last_error_ms = now_ms();
         st.total_errors += 1;
+        // One failure per refresh: a late error after the refresh already
+        // timed out (counted then) does not double the wait again.
+        if (answers_a_refresh || st.last_error_ms >= st.retry_after_ms)
+            st.note_failure(st.last_error_ms);
         pending_state = record_state_transition_locked(st);
 
         if (auto it = error_subscriptions_.find(topic); it != error_subscriptions_.end()) {
@@ -790,6 +844,14 @@ void DataHub::request_impl(const QStringList& topics, bool force, bool waiting) 
                 (t - st.last_refresh_request_ms) < st.policy.min_interval_ms) {
                 continue;
             }
+            // Failing: wait out the backoff — a screen shown again or a cold
+            // start must not re-ask a refusal. Only the user's own retry goes
+            // now. A forced ask is owed: sent when the backoff ends.
+            if (t < st.retry_after_ms && !UserRetry::active()) {
+                if (force)
+                    st.force_pending = true;
+                continue;
+            }
             Producer* p = find_producer(topic);
             if (!p) {
                 orphan_topics.append(topic);
@@ -913,6 +975,7 @@ void DataHub::scheduler_body() {
                 continue;
             if ((t - it->last_refresh_request_ms) >= it->policy.refresh_timeout_ms) {
                 it->in_flight = false;
+                it->note_failure(t); // no answer is a failure too: back off, don't re-ask every timeout
                 timed_out_topics.append(it.key());
             }
         }
@@ -965,6 +1028,8 @@ void DataHub::scheduler_body() {
             const bool ttl_expired = !have_value || (t - st.last_publish_ms) >= st.policy.ttl_ms;
             const bool min_interval_ok = (t - st.last_refresh_request_ms) >= st.policy.min_interval_ms;
             if (!st.force_pending && (!ttl_expired || !min_interval_ok)) // a turned-away forced ask goes now
+                continue;
+            if (t < st.retry_after_ms) // failing: the backoff decides, owed asks included
                 continue;
 
             Producer* p = find_producer(topic);
@@ -1076,6 +1141,8 @@ void DataHub::sweep_stale_topics_locked() {
             continue; // never published — leave alone
         if ((t - st.last_publish_ms) < kStaleTopicTtlMs)
             continue;
+        if (t < st.retry_after_ms)
+            continue; // still backing off: evicting would forget the failures
 
         // Concrete subscribers?
         if (auto sub_it = subscriptions_.constFind(it.key());

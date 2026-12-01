@@ -1,5 +1,6 @@
 #include "screens/markets/MarketsScreen.h"
 
+#include "datahub/DataHub.h"
 #include "core/events/EventBus.h"
 #include "screens/dashboard/canvas/LayoutCodec.h"
 #include "screens/dashboard/widgets/ConditionWidgets.h"
@@ -687,7 +688,10 @@ QWidget* MarketsScreen::build_header_bar() {
     refresh_btn->setObjectName("dtBtn");
     refresh_btn->setCursor(Qt::PointingHandCursor);
     refresh_btn->setToolTip("Ask every widget on this page for a fresh answer now (they refresh on their own too)");
-    connect(refresh_btn, &QPushButton::clicked, this, &MarketsScreen::refresh_all);
+    connect(refresh_btn, &QPushButton::clicked, this, [this]() {
+        datahub::DataHub::UserRetry user; // the user's own retry: skips the failure backoff
+        refresh_all();
+    });
     h->addWidget(refresh_btn);
     h->addSpacing(4);
     // The dashboard's own controls: + ADD a widget (the same picker), a
