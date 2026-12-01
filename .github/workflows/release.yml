@@ -1247,6 +1247,29 @@ jobs:
         working-directory: app
         run: xvfb-run -a env QT_QPA_PLATFORM=xcb bash tests/updater/test_boot_count.sh "build/${{ env.APP_NAME }}.bin"
 
+      # ── Pictures of the install screens ───────────────────────────────────
+      # For a person to look at — how it reads, what is cut off, what it says
+      # when it fails — which no check can judge: the offer to install, the
+      # first-run setup at work, failed, with packages missing, done, and what
+      # opens after (tests/screens/capture_screens.sh; the states are staged
+      # with the stand-in tools). Not a check: a run does not fail for it.
+      - name: Pictures of the install screens
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: app
+        run: |
+          python3 -m pip install -q python-xlib pillow
+          xvfb-run -a --server-args="-screen 0 1920x1080x24" env QT_QPA_PLATFORM=xcb \
+              bash tests/screens/capture_screens.sh "build/${{ env.APP_NAME }}.bin" "${RUNNER_TEMP}/screens"
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finterm-screens-linux
+          path: ${{ runner.temp }}/screens/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
       # ── Run it and prove it gets data ─────────────────────────────────────
       # The same check as the Windows job, on the file a Linux user downloads:
       # the AppImage itself, started the way they start it. See SelfTest.h.

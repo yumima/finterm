@@ -63,12 +63,12 @@ if [ -n "${failed}" ]; then
 fi
 
 echo
-echo "### Installers ready"
+echo "### Ready to download"
 arts="$(gh api "repos/${repo}/actions/runs/${run}/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false) | "\(.name)\t\(.size_in_bytes / 1048576 | floor)"')"
 if [ -z "${arts}" ]; then
     echo "None yet."
 else
-    echo "\"-unverified\": as built, before that system's checks have run on it."
+    echo "\"-unverified\": an installer as built, before that system's checks have run on it. \"screens\": pictures of the install screens."
     echo
     while IFS=$'\t' read -r name mb; do
         echo "- ${name} (${mb} MB): \`gh run download ${run} --repo ${repo} -n ${name}\`"

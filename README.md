@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`ff5cda6d5`](https://github.com/yumima/finterm/commit/ff5cda6d5) A check for the rule that puts the previous version back when an update cannot start
 - [`bf02d1f52`](https://github.com/yumima/finterm/commit/bf02d1f52) A check for the first-run setup when things go wrong, run by CI and by hand
 - [`603ab7048`](https://github.com/yumima/finterm/commit/603ab7048) First-run setup: the bars show what is true, and "taking longer than expected" comes after the time the screen states
 - [`846a48fcd`](https://github.com/yumima/finterm/commit/846a48fcd) First-run setup: a few packages that will not install no longer bring the whole setup screen back at every start
