@@ -27,7 +27,7 @@ UA = "finterm-weekly-brief/1.0 (+https://github.com/yumima/finterm)"
 # brief's platform list (NEWS › What's On › WEEKLY BRIEF) offers these, greys
 # out any other ("coming soon"), and social_app.py refuses their publish /
 # connect / mark actions. Enabling one is adding it here. Each still posts
-# only once its account is connected (credentials in the keyring). tools/announce.py (by hand) is not gated: it
+# only once its account is connected (credentials in the keyring). The weekly timer (tools/announce.py) is not gated: it
 # posts wherever credentials were stored by hand.
 ENABLED_NETWORKS = ("x", "bluesky", "mastodon")
 MANUAL_NETWORKS = ("reddit", "hackernews")  # posted by hand; see launch_posts.py
@@ -498,7 +498,7 @@ def record_launch(target_id, record, *, replace=False, state_path=None):
     with _Locked(state_path):
         # Strict, unlike load_state(): rewriting an unreadable record with
         # only this entry would erase what was posted for every issue, and
-        # a later Post would then send them again.
+        # the timer would then post them again.
         try:
             with open(state_path, encoding="utf-8") as f:
                 state = json.load(f)
@@ -516,7 +516,7 @@ def record_launch(target_id, record, *, replace=False, state_path=None):
 
 def default_state_path():
     """One record per machine, NOT per profile: the app (any profile) and the
-    owner's tools must read and write the same file."""
+    weekly timer must read and write the same file."""
     try:
         import finterm_paths
 

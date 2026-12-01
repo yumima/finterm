@@ -5,6 +5,7 @@
 #include "services/social/SocialBackend.h"
 #include "ui/theme/Theme.h"
 
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
@@ -13,6 +14,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -24,7 +26,7 @@ using services::social_backend::Outcome;
 namespace {
 constexpr int kQuickMs = 60'000;
 constexpr int kPostMs = 180'000;
-constexpr int kLongMs = 600'000; // a publish (fetch, commit, push), then its page waited for
+constexpr int kTickMs = 600'000; // as BriefsPanel's: a tick may publish (fetch, commit, push)
 
 struct Opt {
     const char* key;
@@ -158,23 +160,28 @@ WeeklyBriefPanel::WeeklyBriefPanel(QWidget* parent) : QWidget(parent) {
     });
     v->addWidget(connect_btn, 0, Qt::AlignLeft);
 
-    // Off unless ticked: publishing then posts nothing, and Post does it.
-    auto_post_ = new QCheckBox(QStringLiteral("Post automatically when a brief is published"));
-    auto_post_->setToolTip(QStringLiteral("Ticked: publishing a brief (Review ▸ Publish now) also posts it to the "
-                                          "platforms ticked on it, once its page is live. Unticked: nothing is "
-                                          "posted until you press Post."));
-    connect(auto_post_, &QCheckBox::clicked, this, [this]() { save_settings(); });
-    v->addWidget(auto_post_);
-
-    auto* hint = new QLabel(QStringLiteral("Topics and detail apply to the next build. Nothing is built or published by "
-                                           "itself, and nothing is posted by itself unless the box above is ticked."));
+    v->addWidget(caption(QStringLiteral("EVERY SUNDAY 09:00")));
+    auto_ = new QButtonGroup(this);
+    auto* draft = new QRadioButton(QStringLiteral("Draft for my review"));
+    auto* publish = new QRadioButton(QStringLiteral("Publish && post automatically"));
+    publish->setToolTip(QStringLiteral("The Sunday run builds the brief, publishes the page and posts it to the "
+                                       "platforms ticked above — without review. An incomplete week is never "
+                                       "published."));
+    auto_->addButton(draft, 0);
+    auto_->addButton(publish, 1);
+    connect(auto_, &QButtonGroup::idClicked, this, [this](int) { save_settings(); });
+    draft->setToolTip(QStringLiteral("The Sunday run builds a draft; nothing is published or posted until you "
+                                     "do it"));
+    v->addWidget(draft);
+    v->addWidget(publish);
+    auto* hint = new QLabel(QStringLiteral("Topics and detail apply to the next build."));
     hint->setWordWrap(true);
     hint->setStyleSheet(QStringLiteral("color:%1;font-size:11px;padding-top:6px;").arg(ui::colors::TEXT_TERTIARY()));
     v->addWidget(hint);
     v->addStretch(1);
 
     poll_ = new QTimer(this);
-    poll_->setInterval(15'000); // a build finishing
+    poll_->setInterval(15'000); // a build or a post finishing
     connect(poll_, &QTimer::timeout, this, &WeeklyBriefPanel::refresh);
 }
 
@@ -216,12 +223,14 @@ void WeeklyBriefPanel::load_settings() {
 }
 
 void WeeklyBriefPanel::refresh() {
-    // A listing only (nothing is published or posted by it); one at a time.
+    // "drafts" also runs the tick (a due publish, a pending post): one at a
+    // time, and never cut short — a killed tick could leave a push or a post
+    // half done.
     if (refresh_inflight_)
         return;
     refresh_inflight_ = true;
     QPointer<WeeklyBriefPanel> self = this;
-    call_backend(this, QStringLiteral("drafts"), {}, kLongMs,
+    call_backend(this, QStringLiteral("drafts"), {}, kTickMs,
                  [self](const QJsonObject& o, const QString& err, Outcome) {
                      if (!self)
                          return;
@@ -263,7 +272,7 @@ void WeeklyBriefPanel::render() {
         const bool enabled = c.isEmpty() || c.value("enabled").toBool(true);
         it.value()->setEnabled(enabled && settings_loaded_);
         it.value()->setToolTip(!c.isEmpty() && !c.value("configured").toBool()
-                                   ? QStringLiteral("Not connected: Post skips it until it is. "
+                                   ? QStringLiteral("Not connected: while it is not, a tick here is skipped. "
                                                     "Connect accounts ▸ signs it in.")
                                    : QString());
         QString note;
@@ -276,11 +285,13 @@ void WeeklyBriefPanel::render() {
             note = QStringLiteral("<span style='color:%1'>not connected</span>").arg(ui::colors::WARNING());
         platform_notes_.value(it.key())->setText(note);
     }
+    if (auto* b = auto_->button(settings_.value("auto").toString() == QLatin1String("publish") ? 1 : 0))
+        b->setChecked(true);
     for (auto* c : topics_)
         c->setEnabled(settings_loaded_);
     detail_->setEnabled(settings_loaded_);
-    auto_post_->setChecked(settings_.value("auto_post").toBool());
-    auto_post_->setEnabled(settings_loaded_);
+    for (auto* b : auto_->buttons())
+        b->setEnabled(settings_loaded_);
     loading_ = false;
 
     // This week.
@@ -296,6 +307,11 @@ void WeeklyBriefPanel::render() {
                             ? QStringLiteral("<span style='color:%1'>published</span>").arg(ui::colors::POSITIVE())
                         : st == QLatin1String("failed")
                             ? QStringLiteral("<span style='color:%1'>build failed</span>").arg(ui::colors::NEGATIVE())
+                        : !d.value("schedule_at").toString().isEmpty()
+                            ? QStringLiteral("scheduled %1")
+                                  .arg(QDateTime::fromString(d.value("schedule_at").toString(), Qt::ISODate)
+                                           .toLocalTime()
+                                           .toString(QStringLiteral("ddd d MMM HH:mm")))
                             : QStringLiteral("draft ready for review");
         lines << QStringLiteral("<b>%1</b> · %2").arg(key.toHtmlEscaped(), state);
         if (!d.value("published_at").toString().isEmpty() && !d.value("url").toString().isEmpty())
@@ -363,7 +379,7 @@ void WeeklyBriefPanel::save_settings() {
                         {"topics", topics},
                         {"detail", detail_->currentData().toString()},
                         {"platforms", plats},
-                        {"auto_post", auto_post_->isChecked()}};
+                        {"auto", auto_->checkedId() == 1 ? QStringLiteral("publish") : QStringLiteral("draft")}};
     QPointer<WeeklyBriefPanel> self = this;
     call_backend(this, QStringLiteral("brief_settings_set"), {{QStringLiteral("settings"), s}}, kQuickMs,
                  [self](const QJsonObject& o, const QString& err, Outcome) {
@@ -523,7 +539,7 @@ void WeeklyBriefPanel::post() {
                   {QStringLiteral("publish"), !published},
                   {QStringLiteral("again"), again},
                   {QStringLiteral("accept_incomplete"), incomplete}},
-                 published ? kPostMs : kLongMs, [self](const QJsonObject& o, const QString& err, Outcome) {
+                 published ? kPostMs : kTickMs, [self](const QJsonObject& o, const QString& err, Outcome) {
                      if (!self)
                          return;
                      self->busy_ = false;
@@ -534,7 +550,7 @@ void WeeklyBriefPanel::post() {
                      for (const auto& v : o.value("off").toArray())
                          bad << QStringLiteral("%1: not connected").arg(v.toString());
                      if (o.value("waiting").toBool())
-                         self->say(err); // the page is not live yet: Post again once it is
+                         self->say(err); // published; the post follows the page
                      else if (!err.isEmpty())
                          self->say(err, ui::colors::WARNING());
                      else if (bad.isEmpty())
