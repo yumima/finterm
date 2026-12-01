@@ -888,6 +888,14 @@ jobs:
           New-Item -ItemType Directory -Force -Path $data | Out-Null
           Set-Content -Path $mark -Value "mine"
           $toolWas = (Get-FileHash $toolPath).Hash
+          # Nothing of it may be running: its finterm starts the helper as it
+          # quits. (Run 46585479572: the helper refused — "a program is still
+          # running from" the folder; which one is printed here.)
+          $from = { Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase) } }
+          Start-Sleep -Seconds 5
+          foreach ($r in @(& $from)) { Write-Host "running from the install after $tag's setup: $($r.ProcessName) (pid $($r.Id)) - stopped"; Stop-Process -Id $r.Id -Force -ErrorAction SilentlyContinue }
+          for ($i = 0; @(& $from).Count -gt 0 -and $i -lt 30; $i++) { Start-Sleep -Seconds 1 }
+          if (@(& $from).Count -gt 0) { throw "a program is still running from $dir" }
 
           # 2. Updated in place by that release's own helper (what its finterm runs).
           $helper = Join-Path $work "apply-update-$tag.ps1"
