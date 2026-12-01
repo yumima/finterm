@@ -102,6 +102,14 @@ script it starts, with hand-made inputs]
 | Cannot update in place (no write access, a development build) | downloads the installer and starts it; no word on why |
 | Never | down to an older version [seen: unit test] |
 
+Proof since 2026-11-30: `app/tests/updater/test_boot_count.sh` runs the program itself (Linux job, and
+by hand) through the put-back rule — two starts that die are counted, the third restores and starts
+the previous version and reports it; a version that comes up is confirmed; another profile's update
+and an update that never happened are left alone. Seen to fail with the count and the confirmation
+each broken on purpose. **Still without a test:** check → download → verify → stage. It runs only in
+a release build against the real manifest address, and making that address overridable for a test
+would be a way to redirect updates; it stays read-in-code until there is a safer way.
+
 Known thin spots [code — to confirm]: a crash before the start is counted never triggers the
 put-back; killed twice within 5 s of starting, a good version is put back; a version released again
 under the same number leaves the manifest with the old hash until the release's last job has run;
@@ -133,7 +141,7 @@ Each has my recommendation; none is built. "Confirm first" means: reproduce it b
 | 5 | "ALREADY COMPLETE" dead end | Confirm first; if real, that state goes straight to the main window. **Done** 5967976e8 (seen before and after). |
 | 6 | Linux: no install without a display | Ship the `offscreen` display plugin in the AppImage and make CI stop borrowing the build machine's. Small; needed for the checks to be hermetic anyway. **Written** 4a0fb56dd — not yet built by CI. |
 | 7 | Linux: profile switch starts the program inside the quitting mount; two unpack-mode instances share a folder | Confirm both first (each is one experiment with the shipped AppImage). |
-| 8 | The updater's own code has no test | Before any change to it: tests for download-verify-stage and for the start count / put-back, driven with a local manifest. This is the largest untested part of the journey. |
+| 8 | The updater's own code has no test | Before any change to it: tests for download-verify-stage and for the start count / put-back, driven with a local manifest. This is the largest untested part of the journey. **Half done** (this commit): the start count / put-back has its check. Download-verify-stage has none yet (see section 5). |
 | 9 | Update when in place is impossible gives no reason | Say why ("finterm cannot write to …"), then offer the installer. |
 | 10 | Windows wizard → self-install | As in `installer-redesign.md` step 3: a trial first. |
 | 11 | A screenshot of every installer and setup screen, per system, saved by each CI run | Try it on one system first; if it works, the owner reviews the real screens in minutes without installing. |
