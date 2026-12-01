@@ -6,6 +6,7 @@
 #include "core/net/NetSpeedMeter.h"
 #include "python/PythonSetupManager.h"
 #include "screens/settings/EnginePanel.h"
+#include "services/updater/UpdateService.h"
 #include "ui/theme/Theme.h"
 #include "ui/widgets/SpeedSparkline.h"
 
@@ -221,6 +222,28 @@ void SetupScreen::build_ui() {
             .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY, colors::BG_RAISED()));
     connect(skip_btn_, &QPushButton::clicked, this, &SetupScreen::on_skip_clicked);
     cl->addWidget(skip_btn_);
+
+    // Updates: one box, ticked — the one thing asked here, because it is the
+    // same on every system (the Windows wizard and the Linux / macOS install
+    // offer need no box of their own). Only where this build can update
+    // itself, and only while the user has not answered: taken as the answer
+    // when setup hands over to the app (keep_update_choice), so the status
+    // bar does not ask again. Unticked, finterm contacts nobody for updates.
+    if (auto& updates = services::UpdateService::instance();
+        updates.updates_supported() && updates.auto_check() == services::UpdateService::AutoCheck::Unasked) {
+        auto_update_ = new QCheckBox("Check for updates automatically (once a day)", center);
+        auto_update_->setChecked(true);
+        auto_update_->setToolTip("finterm then asks GitHub once a day whether there is a newer version, downloads "
+                                 "it, and puts it in when you restart. Change it any time in About.");
+        auto_update_->setStyleSheet(
+            QString("QCheckBox { color:%1; font-family:%2; font-size:12px; margin-top:14px; spacing:8px; }"
+                    "QCheckBox::indicator { width:13px; height:13px; border:1px solid %3; border-radius:2px;"
+                    " background:%4; }"
+                    "QCheckBox::indicator:checked { background:%5; border-color:%5; }")
+                .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY, colors::BORDER_MED(), colors::BG_RAISED(),
+                     colors::POSITIVE()));
+        cl->addWidget(auto_update_);
+    }
 
     // Local AI is installed by itself, or already here: said, not asked — there
     // is no user yet whose answer could be kept (the question comes once, in
@@ -456,7 +479,10 @@ void SetupScreen::on_setup_done(bool success, const QString& error) {
         begin_btn_->setText("LAUNCHING...");
         if (timeout_timer_)
             timeout_timer_->stop();
-        QTimer::singleShot(missing.isEmpty() ? 1500 : 6000, this, [this]() { emit setup_complete(); });
+        QTimer::singleShot(missing.isEmpty() ? 1500 : 6000, this, [this]() {
+            keep_update_choice();
+            emit setup_complete();
+        });
     } else {
         for (auto it = steps_.keyBegin(); it != steps_.keyEnd(); ++it)
             set_busy(*it, false);
@@ -499,7 +525,15 @@ void SetupScreen::on_skip_clicked() {
         elapsed_timer_->stop();
     for (auto it = steps_.keyBegin(); it != steps_.keyEnd(); ++it)
         set_busy(*it, false);
+    keep_update_choice();
     emit setup_complete();
+}
+
+void SetupScreen::keep_update_choice() {
+    auto& updates = services::UpdateService::instance();
+    // (Still unanswered: an answer given elsewhere meanwhile stands.)
+    if (auto_update_ && updates.auto_check() == services::UpdateService::AutoCheck::Unasked)
+        updates.set_auto_check(auto_update_->isChecked());
 }
 
 void SetupScreen::on_setup_timeout() {

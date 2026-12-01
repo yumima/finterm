@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`550492a5b`](https://github.com/yumima/finterm/commit/550492a5b) The install and uninstall windows in finterm's own look: black and amber, a ticked box green
 - [`480fd7d0f`](https://github.com/yumima/finterm/commit/480fd7d0f) Linux install: the download goes to the Trash by a tick box, and the terminal says what was done
 - [`13e0dbee9`](https://github.com/yumima/finterm/commit/13e0dbee9) CI: the in-place check closes what the published installer left running before its helper is run
 - [`9549106cc`](https://github.com/yumima/finterm/commit/9549106cc) Weekly brief: the weekly run is opt-in (off by default) and at a day and time the owner sets

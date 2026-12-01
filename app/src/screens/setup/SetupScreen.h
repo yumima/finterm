@@ -3,6 +3,7 @@
 // Displays setup steps with progress bars; setup starts by itself (RETRY SETUP if it stops).
 #pragma once
 
+#include <QCheckBox>
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
@@ -45,12 +46,14 @@ class SetupScreen : public QWidget {
     void build_ui();
     QWidget* build_step_row(const QString& key, const QString& label, const QString& sublabel);
     void prefill_completed_steps();
+    void keep_update_choice(); ///< the update box, taken as the answer when setup hands over
     void mark_step_done(const QString& key);
     void mark_step_active(const QString& key); // highlights the currently running step
     void set_busy(const QString& key, bool busy); // a step at work with no figure to show
 
     QPushButton* begin_btn_ = nullptr;
     QPushButton* skip_btn_ = nullptr;
+    QCheckBox* auto_update_ = nullptr; ///< "check for updates automatically": only while unanswered
     QLabel* status_label_ = nullptr;
     QLabel* subtitle_lbl_ = nullptr;
     QLabel* summary_lbl_ = nullptr;
