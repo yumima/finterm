@@ -25,25 +25,25 @@ QVector<DashboardTemplate> all_dashboard_templates() {
     return {
 
         // ── Market Desk (the first-run dashboard) ────────────────────────────
-        // The owner's own working dashboard, taken as the default. 8 rows: the
-        // canvas stretches rows to fill the window, so it fits any height.
-        //   Row 0–2 : Indices [3]           | Live TV [6], rows 0–6 | Earnings [3], rows 0–3
-        //   Row 2–5 : Portfolio Summary [3] |                       | Top Movers [3], rows 3–5
-        //   Row 5–7 : Sentiment [3]         |                       | IPO Calendar [3], rows 5–7
-        //   Row 6–8 :                       | News [6]              |
+        // The owner's own working dashboard, taken as the default, cell for
+        // cell. 7 rows; the canvas stretches rows to fill the window.
+        //   Cols 0–2 : Indices 0–2 · Portfolio Summary 2–5 · Sentiment 5–7
+        //   Cols 3–8 : Live TV 0–4 · News 4–6
+        //   Cols 9–11: Sector Heatmap 0–2 · Earnings 2–4 · Top Movers 4–5 · IPO Calendar 5–6
         // Earnings follows every portfolio (no ids: those are the owner's).
         {"market_desk",
          "Market Desk",
-         "Indices, live TV, news, portfolio, earnings, movers, sentiment and IPOs",
+         "Indices, live TV, news, portfolio, sectors, earnings, movers, sentiment and IPOs",
          {
              gi("indices", 0, 0, 3, 2, 3, 1),
-             gi("video_player", 3, 0, 6, 6, 3, 1),
-             gi("earnings_calendar", 9, 0, 3, 3, 2, 1, QJsonObject{{"mode", "portfolio"}, {"all_portfolios", true}}),
+             gi("video_player", 3, 0, 6, 4, 3, 1),
+             gi("sector_heatmap", 9, 0, 3, 2, 3, 1),
              gi("portfolio_summary", 0, 2, 3, 3, 2, 1),
-             gi("top_movers", 9, 3, 3, 2, 3, 1),
+             gi("earnings_calendar", 9, 2, 3, 2, 2, 1, QJsonObject{{"mode", "portfolio"}, {"all_portfolios", true}}),
+             gi("news", 3, 4, 6, 2, 3, 1),
+             gi("top_movers", 9, 4, 3, 1, 3, 1),
              gi("sentiment", 0, 5, 3, 2, 2, 1),
-             gi("ipo_calendar", 9, 5, 3, 2, 2, 1),
-             gi("news", 3, 6, 6, 2, 3, 1),
+             gi("ipo_calendar", 9, 5, 3, 1, 2, 1, QJsonObject{{"window", "priced"}}),
          }},
 
         // ── Portfolio Manager ────────────────────────────────────────────────
