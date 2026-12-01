@@ -85,8 +85,6 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:8px;paddin
 .cmd[data-state=copied] .i-done{display:block}
 .cmd[data-state=copied] .cmd-copy{color:var(--accent)}
 .cmd-said:empty{display:none}
-.steps{color:var(--muted);font-size:14px;margin:-2px 0 14px}
-details.alt{margin:0 0 18px;font-size:15px}
-details.alt>summary{cursor:pointer;color:var(--muted)}
-details.alt>summary:hover,details.alt[open]>summary{color:var(--fg)}
-details.alt>p{margin:8px 0 0}
+h3{margin:26px 0 8px;font-size:18px}
+.opt{margin:16px 0 0;font-weight:600}
+.opt>b:first-child{display:inline-block;margin-right:8px;padding:1px 8px;border:1.5px solid var(--accent);border-radius:5px;color:var(--accent);font:700 12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;letter-spacing:.04em}

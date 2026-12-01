@@ -20,31 +20,50 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 
 ## Install
 
-**Linux (x86-64)** — paste in a terminal:
+### Linux (x86-64)
+
+<p class="opt"><b>Option 1</b> Install script</p>
 
 {% capture one_line %}curl -fsSL {{ site.url }}{{ site.baseurl }}/install.sh | sh{% endcapture %}
 {% include cmd.html cmd=one_line %}
 
-<p class="steps">Downloads finterm, checks it, installs it for you alone (no <code>sudo</code>). Then start <strong>finterm</strong> from the applications menu. Run the command again to update.</p>
+- Fetches the release AppImage, verifies its SHA-256, runs its `--install`.
+- Installs to `~/Applications/finterm.AppImage`; adds a menu entry and `~/.local/bin/finterm`.
+- No root. Do not use `sudo`.
+- Re-run to update.
+- Requires `curl` or `wget`, and `sha256sum`.
 
-<details class="alt">
-<summary>Downloaded the AppImage with the button above instead?</summary>
-<p>Run it from the folder it was saved in, then click <strong>Install</strong>:</p>
+<p class="opt"><b>Option 2</b> AppImage from the <b>Linux</b> button above</p>
+
 {% include cmd.html cmd="chmod +x finterm-*.AppImage && ./finterm-*.AppImage" %}
-</details>
 
-**Windows 10/11 (x64)**
+- Run in the download folder, then click **Install**.
+- Same install location, menu entry and command as option 1.
+- **Run Without Installing** runs the file in place.
+- Without FUSE (`fusermount3`) it runs unpacked: slower start.
 
-1. Run the installer. At SmartScreen: **More info → Run anyway**.
-2. Click **Next**, then **Finish**. No administrator rights needed.
+### Windows 10/11 (x64)
 
-**macOS 13+ (Apple Silicon or Intel)**
+1. Run `finterm-{{ r.version | default: "<version>" }}-windows-x64-setup.exe`.
+2. SmartScreen: **More info → Run anyway**.
+3. **Next**, then **Finish**.
 
-1. Open the disk image and start **finterm** from it.
-2. macOS stops it the first time: click **Done**, then System Settings → Privacy & Security → **Open Anyway** (macOS 13–14: right-click → **Open** → **Open**).
+- Installs to `%LOCALAPPDATA%\Programs\finterm`; Start Menu and Desktop shortcuts.
+- No administrator rights.
+
+### macOS 13+ (Apple Silicon or Intel)
+
+1. Open the `.dmg`; start **finterm** from it.
+2. Gatekeeper blocks the first start: **Done**, then System Settings → Privacy & Security → **Open Anyway**. macOS 13–14: right-click → **Open** → **Open**.
 3. Click **Install**.
 
-**Updating, moving, removing** — the same download over an installed finterm offers **Update**, keeping your data; when a version changes how data is stored, the data is backed up first (`finterm-backups/`, beside the data folder). Settings › Storage & Data › **Export…** / **Import…** moves your data to another computer: keep the file private (it holds your accounts); API keys stay in the keyring. Uninstall: Windows Settings › Apps; macOS and Linux About › **Uninstall finterm…** (or `finterm --uninstall`). It removes the Python tools too, and asks whether to delete your data.
+- Installs to `/Applications/finterm.app` (`~/Applications` if not writable); adds a Dock icon; ejects the disk image.
+
+### Update, move, remove
+
+- **Update** — run the new download (or the Linux script) over the installed version. Data is kept; before a storage-format change it is backed up to `finterm-backups/`, beside the data folder.
+- **Move** — Settings › Storage & Data › **Export…** / **Import…**. The export contains your accounts: keep it private. API keys stay in the system keyring and are not exported.
+- **Remove** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…**, or `finterm --uninstall`. Removes the Python tools; asks before deleting data.
 
 ## First start
 
