@@ -1267,7 +1267,6 @@ void MarketDataService::fetch_info(const QString& symbol, InfoCallback cb) {
     fetch_info_raw(symbol, [shared, symbol, try_complete](const InfoReply& reply) {
         shared->info_done = true;
         if (!reply.ok) {
-            shared->info.info_transient = reply.transient;
             try_complete();
             return;
         }
@@ -1311,7 +1310,6 @@ void MarketDataService::fetch_info(const QString& symbol, InfoCallback cb) {
                 shared->info.officers.append(co);
         }
         shared->info_ok = true;
-        shared->info.info_answered = true;
         try_complete();
     });
 

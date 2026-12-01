@@ -4,13 +4,15 @@
 // Resolution order per symbol:
 //   1. In-memory cache (populated from `sector_cache` SQLite table at startup).
 //   2. Explicit override passed via remember().
-//   3. yfinance `info` lookup through MarketDataService. We retry with a `.TO`
-//      suffix for Canadian TSX symbols that didn't resolve bare.
+//   3. The company profile (MarketDataService::fetch_info_raw — one daemon
+//      call). A bare ticker Yahoo has no listing for is tried once more as
+//      its TSX listing (`.TO`).
 //   4. Persistent fallback "Unclassified".
 //
-// Negative hits (yfinance returns N/A or request fails) are cached with a
-// 7-day TTL so we don't hammer the script every launch for tickers that
-// genuinely don't have a sector (mutual funds, cash, obscure ETFs).
+// Only an answer is stored; no answer is asked again later (defer). A stored
+// "Unclassified" is re-checked once per launch — unless Yahoo said what the
+// symbol is and that kind never has a sector (a fund, an ETF: kNoSectorTypes);
+// those are re-checked after 30 days (a ticker can be reused).
 //
 // The resolver is sync-for-cache-hits and async-for-misses. Consumers should
 // either:
@@ -56,6 +58,8 @@ class SectorResolver : public QObject {
     void load_cache();
     void persist(const QString& symbol, const QString& sector, const QString& industry, const QString& quote_type);
     void resolve_async(const QString& symbol);
+    /// Store and announce an answered lookup (an empty sector → the fallback).
+    void finish(const QString& symbol, const QString& sector, const QString& industry, const QString& quote_type);
     static QString normalize(const QString& symbol);
     static QString fallback_for_unresolvable(const QString& symbol);
     // No answer from Yahoo is not "no sector": nothing is cached or stored,

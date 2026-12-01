@@ -122,7 +122,7 @@ QJsonObject PythonWorker::merge_background_payload(const QJsonObject& a, const Q
 }
 
 QTimer* PythonWorker::make_deadline(int id, const QString& action, int timeout_ms) {
-    // Started in send_to_daemon (queue wait doesn't count against the budget).
+    // Started in send_to_daemon, restarted on the daemon's "started" frame.
     auto* t = new QTimer(this);
     t->setSingleShot(true);
     t->setInterval(timeout_ms);
@@ -133,18 +133,21 @@ QTimer* PythonWorker::make_deadline(int id, const QString& action, int timeout_m
         Pending tp = std::move(it.value());
         in_flight_.erase(it);
         const int ms = tp.deadline ? tp.deadline->interval() : 0;
-        LOG_WARN("PythonWorker", QString("action '%1' (id=%2) timed out after %3ms — "
+        // Never started: the daemon is wedged — ours, not the source's to answer.
+        const QString err = tp.started ? QString("timeout (%1ms)").arg(ms)
+                                       : QString("data service busy: request not started after %1 s").arg(ms / 1000);
+        LOG_WARN("PythonWorker", QString("action '%1' (id=%2): %3 — "
                                          "daemon may still be working on it; UI callback failed")
                                      .arg(action)
                                      .arg(id)
-                                     .arg(ms));
+                                     .arg(err));
         if (tp.deadline)
             tp.deadline->deleteLater();
         // A timeout is no answer: back off BEFORE the callbacks, so one that
         // re-submits synchronously meets it instead of the free slot.
         if (is_background_action(action))
             bg_backoff_.setRemainingTime(kBackgroundBackoffMs);
-        answer(tp, false, {}, QString("timeout (%1ms)").arg(ms));
+        answer(tp, false, {}, err);
         // If it was a background action, unblock the next queued background
         // (after the back-off: a timeout is no answer).
         if (is_background_action(action))
@@ -260,10 +263,13 @@ void PythonWorker::send_to_daemon(int id, Pending p) {
     req["id"] = id;
     req["action"] = p.action;
     req["payload"] = p.payload;
-    // Start the deadline timer here — not at submit() time — so queue
-    // wait time doesn't count against the caller's timeout budget.
-    if (p.deadline)
-        p.deadline->start();
+    // Start the deadline here — not at submit() — so the host queue doesn't
+    // count; the daemon's queue doesn't either: its "started" frame restarts
+    // the deadline with the caller's budget (kDaemonQueueMs).
+    if (p.deadline) {
+        p.budget_ms = p.deadline->interval();
+        p.deadline->start(p.budget_ms + kDaemonQueueMs);
+    }
     in_flight_.insert(id, std::move(p));
     socket_->write(encode_frame(req));
 }
@@ -633,6 +639,14 @@ void PythonWorker::try_drain_frames() {
         const int id = obj.value("id").toInt();
 
         auto it = in_flight_.find(id);
+        if (obj.contains(QStringLiteral("started"))) {
+            // A worker took it up: from now the caller's own budget runs.
+            if (it != in_flight_.end() && it->deadline) {
+                it->started = true;
+                it->deadline->start(it->budget_ms);
+            }
+            continue;
+        }
         if (it == in_flight_.end()) {
             LOG_DEBUG("PythonWorker", QString("Unknown response id=%1 — ignoring").arg(id));
             continue;

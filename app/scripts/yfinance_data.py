@@ -438,7 +438,7 @@ def _install_auth_probe():
             strategy = self._cookie_strategy
             r = request_method(**kw)
             cookie_now = _session_a3(self)
-            if r.status_code == 401 or cookie_now != cookie_sent:
+            if r.status_code == 401:
                 try:
                     set_cookie = "A3" if "A3=" in (r.headers.get("set-cookie") or "") else "-"
                 except Exception:
@@ -5006,47 +5006,22 @@ def main(args=None):
 
 # ── Daemon mode ──────────────────────────────────────────────────────────────
 #
-# Long-lived worker invoked by PythonWorker on the C++ side. Reads length-prefixed
-# JSON request frames from stdin, writes length-prefixed JSON response frames to
-# stdout. Keeps yfinance + pandas loaded so MarketDataService refreshes don't pay
-# the 2–3s import cost on every spawn.
+# Long-lived worker invoked by PythonWorker on the C++ side over a Unix socket
+# (--socket PATH) or, on Windows, loopback TCP (--tcp, token-authenticated):
+# run_daemon_socket. Keeps yfinance + pandas loaded so MarketDataService
+# refreshes don't pay the 2–3s import cost on every spawn.
 #
-# Frame format (stdin + stdout, network byte order):
+# Frame format (network byte order):
 #   [4 bytes big-endian uint32 length N] [N bytes UTF-8 JSON]
 #
 # Request JSON:  {"id": <int>, "action": "batch_all"|"batch_quotes"|..., "payload": {...}}
+# Started JSON:  {"id": <int>, "started": true}  — a worker took it up; the host
+#                times the request from here (PythonWorker kDaemonQueueMs)
 # Response JSON: {"id": <int>, "ok": true, "result": <any>}  or
 #                {"id": <int>, "ok": false, "error": "<msg>"}
+# Push JSON:     {"event": "ticks", ...}  — the price stream, no request behind it
 #
-# Special action "shutdown" causes a clean exit. EOF on stdin also exits.
-
-def _daemon_read_frame(stream):
-    """Read one length-prefixed frame. Returns bytes payload, or None on EOF."""
-    header = b""
-    while len(header) < 4:
-        chunk = stream.read(4 - len(header))
-        if not chunk:
-            return None
-        header += chunk
-    n = int.from_bytes(header, byteorder="big", signed=False)
-    if n == 0 or n > 64 * 1024 * 1024:  # sanity: cap frames at 64 MB
-        return None
-    buf = b""
-    while len(buf) < n:
-        chunk = stream.read(n - len(buf))
-        if not chunk:
-            return None
-        buf += chunk
-    return buf
-
-
-def _daemon_write_frame(stream, data_bytes):
-    """Write one length-prefixed frame. `data_bytes` must be bytes."""
-    n = len(data_bytes)
-    stream.write(n.to_bytes(4, byteorder="big", signed=False))
-    stream.write(data_bytes)
-    stream.flush()
-
+# Special action "shutdown" causes a clean exit.
 
 def _sanitize_for_json(obj):
     """Replace NaN / +Inf / -Inf with None recursively.
@@ -6650,6 +6625,92 @@ class _QuoteStreamer:
                     return  # host gone; the daemon is exiting
 
 
+class _StallWatch:
+    """Diagnostics for daemon stalls: the pool full while requests wait.
+    When a request has waited unstarted past STALL_S, write every thread's
+    stack (what the workers are stuck on: network, a lock, the GIL), the
+    queue and the process CPU to stderr (→ finterm.log), once per stall. A
+    long-running job alone is not a stall. Any request whose answer took
+    > SLOW_S logs its wait/run split.
+    """
+    STALL_S = 6.0
+    SLOW_S = 8.0
+    TICK_S = 1.0
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._queued = {}    # req_id -> (action, queued_at)
+        self._running = {}   # req_id -> (action, queued_at, started_at, thread name)
+        self._cpu = []       # (monotonic, process cpu seconds), last few ticks
+        self._in_stall = False
+        t = threading.Thread(target=self._loop, name="stall-watch", daemon=True)
+        t.start()
+
+    def queued(self, req_id, action):
+        with self._lock:
+            self._queued[req_id] = (action, time.monotonic())
+
+    def started(self, req_id):
+        with self._lock:
+            action, q = self._queued.pop(req_id, ("?", time.monotonic()))
+            self._running[req_id] = (action, q, time.monotonic(), threading.current_thread().name)
+
+    def finished(self, req_id):
+        now = time.monotonic()
+        with self._lock:
+            item = self._running.pop(req_id, None)
+        if item:
+            action, q, s, th = item
+            if now - q > self.SLOW_S:
+                print(f"[daemon-slow] {action} id={req_id} waited={s - q:.1f}s ran={now - s:.1f}s "
+                      f"thread={th}", file=sys.stderr, flush=True)
+
+    def _loop(self):
+        import traceback
+        while True:
+            time.sleep(self.TICK_S)
+            try:
+                now = time.monotonic()
+                t = os.times()
+                self._cpu.append((now, t.user + t.system))
+                self._cpu = self._cpu[-8:]
+                with self._lock:
+                    running = dict(self._running)
+                    queued = dict(self._queued)
+                waits = [now - q for _a, q in queued.values()]
+                if not waits or max(waits) < self.STALL_S:
+                    self._in_stall = False
+                    continue
+                # One dump per stall: it lasts until nothing has waited past
+                # STALL_S (the oldest waiter changes as a backlog drains).
+                if self._in_stall:
+                    continue
+                self._in_stall = True
+                (t0, c0), (t1, c1) = self._cpu[0], self._cpu[-1]
+                cpu = (c1 - c0) / (t1 - t0) * 100 if t1 > t0 else 0.0
+                lines = [f"[daemon-stall] oldest waiting {max(waits):.1f}s; running={len(running)} "
+                         f"queued={len(queued)} cpu={cpu:.0f}% over {t1 - t0:.0f}s "
+                         f"threads={threading.active_count()}"]
+                for rid, (a, q, s, th) in sorted(running.items(), key=lambda kv: kv[1][2]):
+                    lines.append(f"  running id={rid} {a} on {th}: waited {s - q:.1f}s, running {now - s:.1f}s")
+                qa = {}
+                for a, _q in queued.values():
+                    qa[a] = qa.get(a, 0) + 1
+                if qa:
+                    lines.append("  queued: " + ", ".join(f"{a}×{n}" for a, n in sorted(qa.items())))
+                names = {th.ident: th.name for th in threading.enumerate()}
+                for ident, frame in sys._current_frames().items():
+                    name = names.get(ident, str(ident))
+                    if name == "stall-watch":
+                        continue
+                    stack = traceback.format_stack(frame)[-12:]
+                    lines.append(f"  --- thread {name}")
+                    lines.extend("    " + ln.rstrip().replace("\n", "\n    ") for ln in stack)
+                print("\n".join(lines), file=sys.stderr, flush=True)
+            except Exception as exc:  # a diagnostic must never take the daemon down
+                print(f"[daemon-stall] watch error: {exc}", file=sys.stderr, flush=True)
+
+
 def run_daemon_socket(socket_path=None, tcp=False):
     """Multi-threaded daemon over a Unix domain socket — or, with `tcp`, over a
     loopback TCP connection.
@@ -6696,7 +6757,7 @@ def run_daemon_socket(socket_path=None, tcp=False):
         srv.bind(socket_path)
     srv.listen(1)
 
-    # Signal ready to the C++ host via stdout (same framing as run_daemon)
+    # Signal ready to the C++ host via stdout, in the frame format above
     try:
         ready_bytes = json.dumps(ready).encode("utf-8")
         n = len(ready_bytes)
@@ -6733,16 +6794,23 @@ def run_daemon_socket(socket_path=None, tcp=False):
             conn.sendall(frame)
 
     streamer = _QuoteStreamer(_send_response)
+    stall_watch = _StallWatch()
 
     def _handle(req_id, action, payload):
         # Pool threads are reused: this request's trace starts empty, so a
         # failure is never judged by an earlier request's statuses.
         _trace_reset()
+        stall_watch.started(req_id)
         try:
+            # The host times a request from here: time queued behind other
+            # requests is ours, not the source's (PythonWorker kDaemonQueueMs).
+            _send_response({"id": req_id, "started": True})
             result = _daemon_dispatch(action, payload)
             _send_response(_reply_for(req_id, result))
         except Exception as exc:
             _send_response(_exception_reply(req_id, exc))
+        finally:
+            stall_watch.finished(req_id)
 
     network_pool = concurrent.futures.ThreadPoolExecutor(
         max_workers=6, thread_name_prefix="yf-net")
@@ -6799,6 +6867,7 @@ def run_daemon_socket(socket_path=None, tcp=False):
                 if action == "stream_set":
                     # Inline (no pool): it only swaps a set; the stream thread
                     # does the network work.
+                    _send_response({"id": req_id, "started": True})
                     try:
                         n_syms = streamer.set_symbols((payload or {}).get("symbols") or [])
                         _send_response({"id": req_id, "ok": True, "result": {"streaming": n_syms}})
@@ -6809,6 +6878,7 @@ def run_daemon_socket(socket_path=None, tcp=False):
                     continue
 
                 pool = compute_pool if action in _COMPUTE_ACTIONS else network_pool
+                stall_watch.queued(req_id, action)
                 pool.submit(_handle, req_id, action, payload)
     finally:
         network_pool.shutdown(wait=False)
@@ -6820,61 +6890,6 @@ def run_daemon_socket(socket_path=None, tcp=False):
                 os.unlink(socket_path)
         except OSError:
             pass
-
-
-def run_daemon():
-    """Main daemon loop — read frame, dispatch, write frame, repeat."""
-    import io
-    # Use the raw binary stdio streams; we do our own framing.
-    stdin = sys.stdin.buffer
-    stdout = sys.stdout.buffer
-    # Ready marker so the C++ host knows imports are done and the worker is
-    # ready to accept requests. Uses the same framing.
-    try:
-        ready = json.dumps({"ready": True, "pid": __import__("os").getpid()}).encode("utf-8")
-        _daemon_write_frame(stdout, ready)
-    except Exception:
-        pass
-
-    while True:
-        frame = _daemon_read_frame(stdin)
-        if frame is None:
-            break  # EOF or bad frame — exit
-        try:
-            req = json.loads(frame.decode("utf-8"))
-        except Exception as e:
-            err = {"id": 0, "ok": False, "error": f"bad request JSON: {e}"}
-            _daemon_write_frame(stdout, json.dumps(err).encode("utf-8"))
-            continue
-
-        req_id = req.get("id", 0)
-        action = req.get("action", "")
-        if action == "shutdown":
-            resp = {"id": req_id, "ok": True, "result": {"shutdown": True}}
-            _daemon_write_frame(stdout, json.dumps(resp).encode("utf-8"))
-            break
-
-        try:
-            _trace_reset()   # this request's trace only (see _handle)
-            result = _daemon_dispatch(action, req.get("payload"))
-            resp = _reply_for(req_id, result)   # same rule as the socket transport
-        except Exception as e:
-            resp = _exception_reply(req_id, e)
-        try:
-            # allow_nan=False is the safety net — if anything still slips
-            # through _sanitize_for_json (e.g. numpy.float64 NaN we missed),
-            # we get a ValueError here instead of writing invalid JSON that
-            # the C++ side will silently drop.
-            body = json.dumps(resp, allow_nan=False).encode("utf-8")
-        except (ValueError, TypeError) as e:
-            err_resp = {"id": req_id, "ok": False,
-                        "error": f"non-JSON-safe result: {e}",
-                        "result": {"error": f"non-JSON-safe result: {e}", "transient": False}}
-            body = json.dumps(err_resp).encode("utf-8")
-        try:
-            _daemon_write_frame(stdout, body)
-        except Exception:
-            break
 
 
 if __name__ == "__main__":
@@ -6891,6 +6906,6 @@ if __name__ == "__main__":
         elif socket_path:
             run_daemon_socket(socket_path)
         else:
-            run_daemon()   # fallback: stdin/stdout (backward compat)
+            sys.exit("--daemon needs --socket PATH or --tcp")
     else:
         main()

@@ -644,75 +644,87 @@ void EarningsCalendarWidget::fetch_symbol_earnings(const QStringList& symbols, q
     last_refusal_.clear();
     status_label_->setToolTip(QString());
 
+    // A few lookups at a time, each starting the next as it lands: one per
+    // holding at once (43) filled every daemon worker, so quotes and movers
+    // queued behind them past their timeout. Each run owns its queue.
+    auto queue = std::make_shared<QStringList>(symbols);
+    for (int i = 0; i < kParallelLookups; ++i)
+        lookup_next(queue, epoch, portfolio_view, symbols.size());
+}
+
+void EarningsCalendarWidget::lookup_next(const std::shared_ptr<QStringList>& queue, qint64 epoch, bool portfolio_view,
+                                         int total) {
+    if (queue->isEmpty() || epoch != epoch_)
+        return;
+    const QString sym = queue->takeFirst();
     QPointer<EarningsCalendarWidget> self = this;
-    for (const QString& sym : symbols) {
-        // The ER chart's earnings dates (one cache, one call per symbol): the
-        // last ~5 years cover the year-ago quarter and the last reported
-        // surprise; 180 days forward covers the next scheduled print.
-        services::equity::EquityResearchService::instance().read_earnings(
-            sym, [self, sym, epoch, portfolio_view,
-                  total = symbols.size()](const services::equity::EquityResearchService::EarningsDatesReply& r) {
-                if (!self || epoch != self->epoch_)
-                    return;
+    // The ER chart's earnings dates (one cache, one call per symbol): the
+    // last ~5 years cover the year-ago quarter and the last reported
+    // surprise; 180 days forward covers the next scheduled print.
+    services::equity::EquityResearchService::instance().read_earnings(
+        sym, [self, queue, sym, epoch, portfolio_view,
+              total](const services::equity::EquityResearchService::EarningsDatesReply& r) {
+            if (!self || epoch != self->epoch_)
+                return;
 
-                if (r.ok) {
-                    ++self->ok_symbols_;
-                    self->apply_symbol_result(sym, r.events, portfolio_view);
-                } else if (r.transient) {
-                    // A refusal or no answer at all — named in the note, never
-                    // read as "no upcoming earnings".
-                    LOG_WARN("EarningsCal", QString("earnings_dates failed for %1: %2").arg(sym, r.error.left(120)));
-                    self->refused_symbols_.append(sym);
-                    self->last_refusal_ = r.error;
+            if (r.ok) {
+                ++self->ok_symbols_;
+                self->apply_symbol_result(sym, r.events, portfolio_view);
+            } else if (r.transient) {
+                // A refusal or no answer at all — named in the note, never
+                // read as "no upcoming earnings".
+                LOG_WARN("EarningsCal", QString("earnings_dates failed for %1: %2").arg(sym, r.error.left(120)));
+                self->refused_symbols_.append(sym);
+                self->last_refusal_ = r.error;
+            } else {
+                // Not a refusal: usually an ETF/index with no earnings —
+                // logged quietly so a real parse bug is still findable.
+                LOG_DEBUG("EarningsCal", QString("earnings_dates: no data for %1: %2").arg(sym, r.error.left(120)));
+            }
+
+            // read_earnings always answers later, never inside this call.
+            self->lookup_next(queue, epoch, portfolio_view, total);
+            if (--self->pending_symbols_ > 0)
+                return;
+
+            self->set_loading(false);
+            if (portfolio_view && self->ok_symbols_ == 0) {
+                // Blame Yahoo only when it refused them all; some may
+                // simply have no earnings (ETFs).
+                if (self->refused_symbols_.size() == total) {
+                    // Why, and what to do — in the line, its tooltip and the status bar.
+                    const auto f = data_failure::classify(self->last_refusal_, QStringLiteral("Yahoo Finance"));
+                    self->show_status(data_failure::one_line(QStringLiteral("earnings dates"), f));
+                    self->status_label_->setToolTip(QStringLiteral("What to do: %1\n\n%2").arg(f.action, f.raw));
+                    services::DataHealth::instance().report_failure(
+                        QStringLiteral("dashboard:earnings_calendar"), QStringLiteral("Earnings calendar"),
+                        self->last_refusal_, QStringLiteral("Yahoo Finance"));
                 } else {
-                    // Not a refusal: usually an ETF/index with no earnings —
-                    // logged quietly so a real parse bug is still findable.
-                    LOG_DEBUG("EarningsCal", QString("earnings_dates: no data for %1: %2").arg(sym, r.error.left(120)));
+                    self->show_status(QStringLiteral("Couldn't load earnings dates for these holdings."));
                 }
-
-                if (--self->pending_symbols_ > 0)
-                    return;
-
-                self->set_loading(false);
-                if (portfolio_view && self->ok_symbols_ == 0) {
-                    // Blame Yahoo only when it refused them all; some may
-                    // simply have no earnings (ETFs).
-                    if (self->refused_symbols_.size() == total) {
-                        // Why, and what to do — in the line, its tooltip and the status bar.
-                        const auto f = data_failure::classify(self->last_refusal_, QStringLiteral("Yahoo Finance"));
-                        self->show_status(data_failure::one_line(QStringLiteral("earnings dates"), f));
-                        self->status_label_->setToolTip(QStringLiteral("What to do: %1\n\n%2").arg(f.action, f.raw));
-                        services::DataHealth::instance().report_failure(
-                            QStringLiteral("dashboard:earnings_calendar"), QStringLiteral("Earnings calendar"),
-                            self->last_refusal_, QStringLiteral("Yahoo Finance"));
-                    } else {
-                        self->show_status(QStringLiteral("Couldn't load earnings dates for these holdings."));
-                    }
-                    return;
-                }
-                if (self->ok_symbols_ > 0)
-                    services::DataHealth::instance().report_success(QStringLiteral("dashboard:earnings_calendar"));
-                // Refused lookups are named, not left to read as "no upcoming
-                // earnings" — per fetch (replaced, not appended to note_). In
-                // the week view they are only an enrichment of rows already
-                // shown, so the calendar stays.
-                // At most five names, so a burst on a big book can't flood the tile.
-                const auto& rs = self->refused_symbols_;
-                self->refused_note_ =
-                    rs.isEmpty() ? QString()
-                    : rs.size() <= 5
-                        ? QStringLiteral("No answer from Yahoo for: %1.").arg(rs.join(QStringLiteral(", ")))
-                        : QStringLiteral("No answer from Yahoo for %1 symbols (%2, …).")
-                              .arg(rs.size())
-                              .arg(rs.mid(0, 5).join(QStringLiteral(", ")));
-                if (portfolio_view) {
-                    std::sort(self->entries_.begin(), self->entries_.end(), [](const Entry& a, const Entry& b) {
-                        return a.date != b.date ? a.date < b.date : a.symbol < b.symbol;
-                    });
-                }
-                self->populate();
-            });
-    }
+                return;
+            }
+            if (self->ok_symbols_ > 0)
+                services::DataHealth::instance().report_success(QStringLiteral("dashboard:earnings_calendar"));
+            // Refused lookups are named, not left to read as "no upcoming
+            // earnings" — per fetch (replaced, not appended to note_). In
+            // the week view they are only an enrichment of rows already
+            // shown, so the calendar stays.
+            // At most five names, so a burst on a big book can't flood the tile.
+            const auto& rs = self->refused_symbols_;
+            self->refused_note_ =
+                rs.isEmpty()     ? QString()
+                : rs.size() <= 5 ? QStringLiteral("No answer from Yahoo for: %1.").arg(rs.join(QStringLiteral(", ")))
+                                 : QStringLiteral("No answer from Yahoo for %1 symbols (%2, …).")
+                                       .arg(rs.size())
+                                       .arg(rs.mid(0, 5).join(QStringLiteral(", ")));
+            if (portfolio_view) {
+                std::sort(self->entries_.begin(), self->entries_.end(), [](const Entry& a, const Entry& b) {
+                    return a.date != b.date ? a.date < b.date : a.symbol < b.symbol;
+                });
+            }
+            self->populate();
+        });
 }
 
 void EarningsCalendarWidget::apply_symbol_result(const QString& symbol,

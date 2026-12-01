@@ -85,6 +85,24 @@ def test_serves_the_host_that_knows_the_token():
         assert d.p.wait(timeout=15) == 0
 
 
+def test_a_pooled_request_says_when_it_starts():
+    # The host times a request from its {"started"} frame, not from sending
+    # it: a burst queued behind the daemon's workers is ours, not the source's
+    # (PythonWorker kDaemonQueueMs). An unknown action has no network behind it.
+    with Daemon() as d:
+        port = d.ready()["port"]
+        with d.connect(port) as s:
+            s.sendall(frame({"id": 0, "action": "auth", "payload": {"token": TOKEN}}))
+            s.sendall(frame({"id": 9, "action": "no_such_action", "payload": {}}))
+            started = read_frame(s.recv)
+            reply = read_frame(s.recv)
+            s.sendall(frame({"id": 10, "action": "shutdown", "payload": {}}))
+            read_frame(s.recv)
+        assert started == {"id": 9, "started": True}, started
+        assert reply and reply.get("id") == 9 and "started" not in reply, reply
+        assert d.p.wait(timeout=15) == 0
+
+
 def test_listens_on_loopback_only():
     with Daemon() as d:
         port = d.ready()["port"]
