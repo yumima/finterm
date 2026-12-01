@@ -27,20 +27,14 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 {% capture one_line %}curl -fsSL {{ site.url }}{{ site.baseurl }}/install.sh | sh{% endcapture %}
 {% include cmd.html cmd=one_line %}
 
-- Fetches the release AppImage, verifies its SHA-256, runs its `--install`.
-- Installs to `~/Applications/finterm.AppImage`; adds a menu entry and `~/.local/bin/finterm`.
-- No root. Do not use `sudo`.
+- Checks SHA-256; installs to `~/Applications`. No `sudo`.
 - Re-run to update.
-- Requires `curl` or `wget`, and `sha256sum`.
 
 <p class="opt"><b>Option 2</b> AppImage from the <b>Linux</b> button above</p>
 
 {% include cmd.html cmd="chmod +x finterm-*.AppImage && ./finterm-*.AppImage" %}
 
-- Run in the download folder, then click **Install**.
-- Same install location, menu entry and command as option 1.
-- **Run Without Installing** runs the file in place.
-- Without FUSE (`fusermount3`) it runs unpacked: slower start.
+- Then click **Install**.
 
 ### Windows 10/11 (x64)
 
@@ -48,22 +42,19 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 2. SmartScreen: **More info → Run anyway**.
 3. **Next**, then **Finish**.
 
-- Installs to `%LOCALAPPDATA%\Programs\finterm`; Start Menu and Desktop shortcuts.
-- No administrator rights.
+- Per user, in `%LOCALAPPDATA%\Programs\finterm`. No administrator rights.
 
 ### macOS 13+ (Apple Silicon or Intel)
 
 1. Open the `.dmg`; start **finterm** from it.
-2. Gatekeeper blocks the first start: **Done**, then System Settings → Privacy & Security → **Open Anyway**. macOS 13–14: right-click → **Open** → **Open**.
+2. First start is blocked: **Done**, then System Settings → Privacy & Security → **Open Anyway**.
 3. Click **Install**.
-
-- Installs to `/Applications/finterm.app` (`~/Applications` if not writable); adds a Dock icon; ejects the disk image.
 
 ### Update, move, remove
 
-- **Update** — run the new download (or the Linux script) over the installed version. Data is kept; before a storage-format change it is backed up to `finterm-backups/`, beside the data folder.
-- **Move** — Settings › Storage & Data › **Export…** / **Import…**. The export contains your accounts: keep it private. API keys stay in the system keyring and are not exported.
-- **Remove** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…**, or `finterm --uninstall`. Removes the Python tools; asks before deleting data.
+- **Update** — install the new version over the old one. Data is kept.
+- **Move** — Settings › Storage & Data › **Export…** / **Import…**. Keep the export private; API keys are not in it.
+- **Remove** — Windows: Settings › Apps. macOS, Linux: About › **Uninstall finterm…** or `finterm --uninstall`.
 
 ## First start
 
