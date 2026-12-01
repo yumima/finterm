@@ -291,6 +291,7 @@ struct Answer {
     bool favourite = true;
     bool favourite_offered = false; ///< the checkbox was shown
     QString import_file; ///< an exported data file to start with ("" = none)
+    bool trash_download = false; ///< Linux: the downloaded file goes to the Trash once installed (ticked)
 };
 
 Answer ask(const install::Env& env, const install::State& st, bool running_now) {
@@ -353,8 +354,6 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
         text += QStringLiteral("\n\nYour data is kept, and brought up to date (a copy is made first) when it needs "
                                "to be.");
 #if defined(Q_OS_LINUX)
-    if (is_download(env) && st.found != Found::Newer)
-        text += QStringLiteral("\n\nOnce finterm is installed from it, the downloaded file goes to the Trash.");
     if (st.foreign_launcher && st.found != Found::Newer)
         text += QStringLiteral("\n\nThere is already a finterm launcher (from a source checkout). It is kept as "
                                "finterm.desktop.bak.");
@@ -376,6 +375,15 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
         favourite = new QCheckBox(favourite_label());
         favourite->setChecked(true);
         lay->addWidget(favourite);
+    }
+    // The downloaded file is done with once installed: to the Trash
+    // (recoverable), unless the user keeps it.
+    QCheckBox* trash = nullptr;
+    if (is_download(env) && st.found != Found::Newer) {
+        trash = new QCheckBox(QStringLiteral("Move the downloaded file to the Trash once finterm is installed"));
+        trash->setChecked(true);
+        trash->setToolTip(QDir::toNativeSeparators(env.package));
+        lay->addWidget(trash);
     }
     // A new computer: start from the data exported on the old one.
     QCheckBox* import = nullptr;
@@ -437,6 +445,7 @@ Answer ask(const install::Env& env, const install::State& st, bool running_now) 
     a.favourite = favourite && favourite->isChecked();
     a.favourite_offered = favourite != nullptr;
     a.import_file = import && import->isChecked() ? import_file : QString();
+    a.trash_download = trash && trash->isChecked();
     return a;
 }
 
@@ -888,13 +897,29 @@ bool offer(bool another_running) {
                                  .arg(QDir::toNativeSeparators(st.path)));
         return true;
     }
-    // Installed, and the installed copy started: the download is done with.
+    // Said on the terminal too, for whoever started it there: what was done
+    // is still on the screen after this returns.
+    const auto say = [](const QString& line) {
+        std::printf("%s\n", line.toLocal8Bit().constData());
+        std::fflush(stdout);
+    };
+    if (installed_now)
+        say(QStringLiteral("finterm %1 is installed in %2 and has been started from there.")
+                .arg(env.version, QDir::toNativeSeparators(st.path)));
+    // Installed, and the installed copy started: the download is done with,
+    // when the user left that ticked.
     // (This process runs from it still: moved, it stays open until this exits.)
-    if (installed_now && is_download(env)) {
+    if (installed_now && is_download(env) && !a.trash_download) {
+        say(QStringLiteral("The downloaded file stays where it is: %1").arg(QDir::toNativeSeparators(env.package)));
+    } else if (installed_now && is_download(env)) {
         QString trashed;
         if (QFile::moveToTrash(env.package, &trashed)) {
             LOG_INFO("Install", "The downloaded " + env.package + " is in the Trash: " + trashed);
+            say(QStringLiteral("The downloaded file %1 was moved to the Trash (it can be restored from there).")
+                    .arg(QDir::toNativeSeparators(env.package)));
         } else {
+            say(QStringLiteral("The downloaded file could not be moved to the Trash: %1")
+                    .arg(QDir::toNativeSeparators(env.package)));
             LOG_WARN("Install", "Could not move the downloaded " + env.package + " to the Trash");
             QMessageBox::information(nullptr, QStringLiteral("finterm"),
                                      QStringLiteral("finterm is installed. The downloaded file could not be moved to "
