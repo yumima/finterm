@@ -42,7 +42,7 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 2. SmartScreen: **More info → Run anyway**.
 3. **Next**, then **Finish**.
 
-- Per user, in `%LOCALAPPDATA%\Programs\finterm`. No administrator rights.
+- No administrator rights needed.
 
 ### macOS 13+ (Apple Silicon or Intel)
 
@@ -60,15 +60,13 @@ After that, starting finterm asks only for the PIN.
 
 ## Troubleshooting
 
-If no data appears, close finterm and run the self-test. It repeats setup, starts the data process, fetches one quote and reports `"ok": true` or the stage that failed:
+If no data appears, close finterm and run the self-test. It reports `"ok": true` or the stage that failed:
 
 ```
 Windows   "%LOCALAPPDATA%\Programs\finterm\finterm.exe" --selftest "%TEMP%\finterm-selftest.json"
 macOS     /Applications/finterm.app/Contents/MacOS/finterm --selftest /tmp/finterm-selftest.json
 Linux     ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
 ```
-
-Every release passes the self-test on all three systems before publication.
 
 ## Update and uninstall
 
