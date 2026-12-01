@@ -13,7 +13,7 @@ permalink: /download/
 
 {% include counter.html short=true %}
 
-Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.released }}">{{ r.released | date: "%-d %B %Y, %H:%M" }} UTC</time>{% endif %}{% if r.build %} · build {{ r.build }}{% endif %} · [release notes]({{ r.page }}) · [all releases]({{ site.repo_url }}/releases)
+Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.released }}">{{ r.released | date: "%-d %B %Y, %H:%M" }} UTC</time>{% endif %}{% if r.build %} · build {{ r.build }}{% endif %} · [release notes]({{ r.page }}) · [all releases]({{ site.repo_url }}/releases) · [install guide]({{ site.install_url }})
 {% else %}
 <p><a class="button" href="{{ site.repo_url }}/releases/latest">Get the latest release</a></p>
 {% endif %}
