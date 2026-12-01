@@ -245,6 +245,15 @@ if(UNIX) # a POSIX sh script (the Windows helper is exercised in release.yml)
                      ${CMAKE_CURRENT_SOURCE_DIR}/../src/services/updater/scripts/apply-update.sh)
 endif()
 
+# ── Terminal installer (site/install.sh) ─────────────────────────────────────
+# The one-line Linux install: reads the Linux entry of the manifest, checks the
+# download's SHA-256, starts it with --install; errors leave nothing behind.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME install_sh
+             COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/installer/test_install_sh.sh
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../../site/install.sh)
+endif()
+
 # ── Market clock ─────────────────────────────────────────────────────────────
 # The toolbar's NYSE/Nasdaq clock: New York time, session state, countdown to
 # the bell — DST, weekend, holiday, early close.

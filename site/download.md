@@ -32,6 +32,8 @@ Version {{ r.version }}{% if r.released %} · released <time datetime="{{ r.rele
 
 **Linux (x86-64)**
 
+In a terminal: `curl -fsSL {{ site.url }}{{ site.baseurl }}/install.sh | sh` downloads the AppImage, checks its SHA-256 and installs it. Or from the downloaded file:
+
 1. `chmod +x finterm-*.AppImage && ./finterm-*.AppImage`.
 2. **Install** copies it to `~/Applications/finterm.AppImage`, with a menu entry, a GNOME dock favourite and a `finterm` command; no root. The download then goes to the Trash. Without FUSE (`fusermount3`; Ubuntu: `sudo apt install fuse3`) it still runs, unpacking itself each start.
 

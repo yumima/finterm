@@ -6,6 +6,7 @@ A financial terminal for markets, stocks and the economy, with quant experiments
 
 Latest first.
 
+- [`e392ad53c`](https://github.com/yumima/finterm/commit/e392ad53c) Release: the Linux download link is the AppImage, not its .zsync file
 - [`f7510913d`](https://github.com/yumima/finterm/commit/f7510913d) **chore(release):** download counts of the releases before v4.2.5
 - [`847960b05`](https://github.com/yumima/finterm/commit/847960b05) **chore(release):** update README download links and updates.json for v4.2.5
 - [`45de239f6`](https://github.com/yumima/finterm/commit/45de239f6) Release: the checked-build lookup ignores what is not built (README.md, plans/, site/)
@@ -45,8 +46,18 @@ A newer `.dmg` started the same way offers to **update** the installed finterm.
 
 **Linux (x86-64)**
 
+From a terminal, in one step:
+
+```sh
+curl -fsSL https://yumima.github.io/finterm/install.sh | sh
+```
+
+It downloads the current AppImage, checks it against the release's SHA-256 and installs it: to `~/Applications/finterm.AppImage`, with a menu entry, a dock favourite on GNOME, and a `finterm` command — no root (and not with `sudo`). Run again, it updates the installed one.
+
+Or from the downloaded file:
+
 1. `chmod +x finterm-*.AppImage && ./finterm-*.AppImage` (named `-setup.run` up to 4.2.4).
-2. It offers to **Install**: to `~/Applications/finterm.AppImage`, with a menu entry, a dock favourite on GNOME, and a `finterm` command — no root. The downloaded file then goes to the Trash. **Run Without Installing** runs it where it is.
+2. It offers to **Install**, to the same places. The downloaded file then goes to the Trash. **Run Without Installing** runs it where it is.
 
 A newer download started the same way offers to **update** the installed one. The AppImage mounts itself with FUSE (`fusermount3`, part of Ubuntu 22.04+, Debian 12 and Fedora); without it finterm still starts, unpacking itself each time, which is slower (Ubuntu: `sudo apt install fuse3`).
 
