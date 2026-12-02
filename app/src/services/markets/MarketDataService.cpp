@@ -778,9 +778,14 @@ void MarketDataService::ensure_registered_with_hub() {
     // Quotes: 30s TTL, 2s min interval. Dropped min_interval from 5s → 2s so
     // user-triggered refreshes and initial cold-start paint don't queue behind
     // the gate. 2s still prevents hammering yfinance on scheduler ticks.
+    // Quotes, sparklines and history ride PythonWorker's one background slot
+    // (batch_*): the hub waits as long as a request can be held there.
+    constexpr int kBackgroundTopicTimeoutMs = python::PythonWorker::kMaxBackgroundHoldMs + 10'000;
+
     datahub::TopicPolicy quote_p;
     quote_p.ttl_ms = 30'000;
     quote_p.min_interval_ms = 2'000;
+    quote_p.refresh_timeout_ms = kBackgroundTopicTimeoutMs;
     hub.set_policy_pattern(QStringLiteral("market:quote:*"), quote_p);
 
     // Sparklines: 5-day hourly data, changes slowly — cache 10 minutes,
@@ -790,6 +795,7 @@ void MarketDataService::ensure_registered_with_hub() {
     datahub::TopicPolicy spark_p;
     spark_p.ttl_ms = 10 * 60'000;
     spark_p.min_interval_ms = 30'000;
+    spark_p.refresh_timeout_ms = kBackgroundTopicTimeoutMs;
     hub.set_policy_pattern(QStringLiteral("market:sparkline:*"), spark_p);
 
     // History: OHLCV series. One-shot per chart; policies are conservative to
@@ -799,6 +805,7 @@ void MarketDataService::ensure_registered_with_hub() {
     datahub::TopicPolicy hist_p;
     hist_p.ttl_ms = 30 * 60'000;
     hist_p.min_interval_ms = 60'000;
+    hist_p.refresh_timeout_ms = kBackgroundTopicTimeoutMs;
     hub.set_policy_pattern(QStringLiteral("market:history:*"), hist_p);
 
     // Movers: Yahoo's day_gainers/day_losers screeners refresh about once a

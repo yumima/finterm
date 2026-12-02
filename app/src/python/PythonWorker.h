@@ -12,6 +12,7 @@
 #include <QTimer>
 #include <QVector>
 
+#include <algorithm>
 #include <functional>
 
 namespace finterm::python {
@@ -67,10 +68,21 @@ class PythonWorker : public QObject {
     /// of lookups is our queue, not the source failing to answer. Until it
     /// starts it may wait this much longer — the daemon is wedged past that
     /// (bursts measured 6–8 s of queue; a wedged daemon fails within 30 s).
-    /// DataHub's refresh_timeout_ms (TopicPolicy) must exceed the longest a
-    /// background request can hold its caller here: 2 × (kMaxMergedTimeoutMs
-    /// + this) + kBackgroundBackoffMs, the wait behind the slot included.
     static constexpr int kDaemonQueueMs = 20'000;
+    static constexpr int kReadyTimeoutMs = 15'000;      ///< a relaunched daemon must say ready within this
+    static constexpr int kFirstReadyTimeoutMs = 45'000; ///< a session's first start: cold imports
+    /// One request can hold its caller 2 × budget + kDaemonQueueMs: budget +
+    /// queue to start, then the budget again from its {"started"} frame.
+    /// The longest a background request (batch_all / batch_quotes /
+    /// batch_sparklines) can hold its caller: the one slot's request and one
+    /// queued of another action ahead of it, each maybe followed by the
+    /// failure backoff, then its own — every budget capped at
+    /// kMaxMergedTimeoutMs — plus the wait for the daemon: a first start, or
+    /// one relaunch of ours (restart(): ready, then the request sent again).
+    /// A hub topic fed by one must outwait this.
+    static constexpr int kMaxBackgroundHoldMs =
+        3 * (2 * kMaxMergedTimeoutMs + kDaemonQueueMs) + 2 * kBackgroundBackoffMs +
+        std::max(kFirstReadyTimeoutMs, kReadyTimeoutMs + 2 * kMaxMergedTimeoutMs + kDaemonQueueMs); // 265 s
 
     /// The daemon sends an action's {"error": …} as ok:false WITH its body
     /// (yfinance_data._reply_for). The body says whether it was a refusal
@@ -140,9 +152,7 @@ class PythonWorker : public QObject {
     bool shutting_down_ = false;
     int restart_count_ = 0;
     static constexpr int kMaxRestarts = 5;
-    static constexpr int kReadyTimeoutMs = 15'000;
     bool stopped_ = false;
-    static constexpr int kFirstReadyTimeoutMs = 45'000; ///< a session's first start: cold imports
 
     QHash<int, Pending> in_flight_;
     QDeadlineTimer bg_backoff_{0}; // no background sends until it expires (monotonic)
