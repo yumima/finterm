@@ -874,7 +874,7 @@ void ReportBuilderScreen::show_template_dialog() {
     auto* desc_lbl = new QLabel("Pick a template from the list to see a description.");
     desc_lbl->setWordWrap(true);
     desc_lbl->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    desc_lbl->setStyleSheet(QString("color: %1; font-size: 12px; line-height: 160%;").arg(ui::colors::GRAY()));
+    desc_lbl->setStyleSheet(QString("color: %1; font-size: 12px;").arg(ui::colors::GRAY()));
     rvl->addWidget(desc_lbl, 1);
 
     auto* bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);

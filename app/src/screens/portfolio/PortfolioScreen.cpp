@@ -453,8 +453,8 @@ static QPushButton* make_cta_card(const QString& glyph, const QString& title, co
 
     auto* p = new QLabel(subtitle);
     p->setWordWrap(true);
-    p->setStyleSheet(QString("color:%1; font-size:12px; line-height:1.4; background:transparent; border:none;")
-                         .arg(ui::colors::TEXT_SECONDARY()));
+    p->setStyleSheet(
+        QString("color:%1; font-size:12px; background:transparent; border:none;").arg(ui::colors::TEXT_SECONDARY()));
     v->addWidget(p);
 
     v->addStretch(1);

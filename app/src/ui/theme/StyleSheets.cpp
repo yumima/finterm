@@ -185,7 +185,7 @@ QString news_screen_styles() {
                NewsFeedDelegate.cpp), 12pt, regular weight (not bold). BG_BASE
                black background per the user's request — visually distinct from
                the headline / body which sit on the panel's BG_SURFACE. */
-            "#newsDetailSummary { color: #f0e8d0; font-size: 12pt; line-height: 1.4;"
+            "#newsDetailSummary { color: #f0e8d0; font-size: 12pt;"
             "  background: %1; padding: 4px 6px; }"
             "#newsDetailImpact { color: %16; font-size: 11px; background: transparent; }"
             "#newsDetailTickers { color: %16; font-size: 11px; font-weight: 700; background: transparent; }"
@@ -243,7 +243,7 @@ QString news_screen_styles() {
             // the accent colour and would vanish into it.
             "#newsDetailHeaderBtn:hover { background: %13; border-color: %12; }"
             "#newsDetailHeaderBtn:disabled { border-color: %3; }"
-            "#newsDetailAiSummary { color: #f0e8d0; font-size: 12pt; line-height: 1.4; background: transparent; }"
+            "#newsDetailAiSummary { color: #f0e8d0; font-size: 12pt; background: transparent; }"
             "#newsDetailAiSentiment { font-size: 12px; font-weight: 700; background: transparent; }"
             "#newsDetailAiUrgency { color: %16; font-size: 12px; background: transparent; }"
             "#newsDetailKeyPoint { color: #f0e8d0; font-size: 11px; background: transparent; }"
@@ -260,7 +260,7 @@ QString news_screen_styles() {
             "#newsTldrSection { background: transparent; border-bottom: 1px solid %3; }"
             "#newsTldrTitle { color: %14; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 1px; background: transparent; padding: 2px 0; }"
-            "#newsTldrBody { color: #f0e8d0; font-size: 12pt; line-height: 1.4; "
+            "#newsTldrBody { color: #f0e8d0; font-size: 12pt; "
             "  background: transparent; padding: 2px 0 4px; }"
             "#newsMonitorMatchLabel { color: %7; font-size: 11px; background: transparent; }"
 

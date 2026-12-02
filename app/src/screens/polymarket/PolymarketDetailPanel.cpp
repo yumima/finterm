@@ -100,9 +100,8 @@ QWidget* PolymarketDetailPanel::create_overview_page() {
 
     // ── Market question / title ───────────────────────────────────────────
     question_label_ = new QLabel("Select a market to view details");
-    question_label_->setStyleSheet(QString("color: %1; font-size: 13px; font-weight: 700; background: transparent; "
-                                           "line-height: 1.4;")
-                                       .arg(colors::TEXT_PRIMARY()));
+    question_label_->setStyleSheet(
+        QString("color: %1; font-size: 13px; font-weight: 700; background: transparent;").arg(colors::TEXT_PRIMARY()));
     question_label_->setWordWrap(true);
     question_label_->setMinimumHeight(36);
     vl->addWidget(question_label_);
@@ -198,7 +197,7 @@ QWidget* PolymarketDetailPanel::create_overview_page() {
 
     // ── Description ───────────────────────────────────────────────────────
     description_label_ = new QLabel;
-    description_label_->setStyleSheet(QString("color: %1; font-size: 10px; line-height: 1.5; background: transparent; "
+    description_label_->setStyleSheet(QString("color: %1; font-size: 10px; background: transparent; "
                                               "border-top: 1px solid %2; padding-top: 12px;")
                                           .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM()));
     description_label_->setWordWrap(true);
@@ -763,8 +762,8 @@ void PolymarketDetailPanel::set_comments(const QVector<pmx::Comment>& comments) 
                 QString("color: %1; font-size: 9px; font-weight: 700; background: transparent;").arg(colors::AMBER()));
 
             auto* body = new QLabel(c.body.left(280));
-            body->setStyleSheet(QString("color: %1; font-size: 10px; background: transparent; line-height: 1.4;")
-                                    .arg(colors::TEXT_PRIMARY()));
+            body->setStyleSheet(
+                QString("color: %1; font-size: 10px; background: transparent;").arg(colors::TEXT_PRIMARY()));
             body->setWordWrap(true);
 
             auto* meta = new QLabel(

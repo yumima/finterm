@@ -115,7 +115,7 @@ static QWidget* make_result_card(const NodeExecutionResult& result) {
             text->setWordWrap(true);
             text->setTextInteractionFlags(Qt::TextSelectableByMouse);
             text->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 10px;"
-                                        " background: transparent; line-height: 1.4;")
+                                        " background: transparent;")
                                     .arg(ui::colors::TEXT_PRIMARY()));
             vl->addWidget(text);
 

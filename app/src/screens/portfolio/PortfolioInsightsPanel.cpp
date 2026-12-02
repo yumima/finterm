@@ -435,7 +435,7 @@ QWidget* PortfolioInsightsPanel::build_agent_page() {
 
     agent_desc_ = new QLabel;
     agent_desc_->setWordWrap(true);
-    agent_desc_->setStyleSheet(QString("color:%1; font-size:12px; line-height:1.5;").arg(text2));
+    agent_desc_->setStyleSheet(QString("color:%1; font-size:12px;").arg(text2));
     cl->addWidget(agent_desc_);
 
     agent_run_ = new QPushButton("RUN AGENT");
