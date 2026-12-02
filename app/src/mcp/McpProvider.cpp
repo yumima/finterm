@@ -273,8 +273,9 @@ QFuture<ToolResult> McpProvider::call_tool_async(const QString& name, const QJso
 
     // Authorization gate: MCP-spec elicitation. If the caller wired
     // ctx.on_elicit, send a structured boolean prompt and allow only on
-    // `true`. Without an answer, we fail closed for Verified+ and pass with an
-    // advisory log for purely-destructive lesser-required tools.
+    // `true`; a dismissed prompt (Cancel/Esc) is the user's no. Without an
+    // answer (no prompt surface, timeout), we fail closed for Verified+ and
+    // pass with an advisory log for purely-destructive lesser-required tools.
     if (auth_required != AuthLevel::None || is_destructive) {
         bool gated = false;
         bool allowed = false;
@@ -288,7 +289,9 @@ QFuture<ToolResult> McpProvider::call_tool_async(const QString& name, const QJso
                 {"description", QStringLiteral("True to allow, false to deny")},
             };
             const ElicitResponse er = ctx.elicit(req);
-            if (er.error.isEmpty() && !er.declined && er.value.isBool()) {
+            if (er.declined) {
+                gated = true;
+            } else if (er.error.isEmpty() && er.value.isBool()) {
                 gated = true;
                 allowed = er.value.toBool();
             }
