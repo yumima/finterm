@@ -1,6 +1,6 @@
 # Earnings backtest — what is predictable before a print (2026-10-02)
 
-Companion to `plans/PLAN_EARNINGS_REDESIGN.md`. Scripts and raw output in
+Research behind the Earnings tab redesign (shipped 2026-10-02). Scripts and raw output in
 `plans/research/earnings_backtest/` (`collect.py` → `prints.jsonl`, then
 `analyze.py`, then `analyze2.py`; full output in `results_2026-10-02.txt`).
 

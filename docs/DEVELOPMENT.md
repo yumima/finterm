@@ -69,7 +69,7 @@ Deeper background: [ARCHITECTURE.md](./ARCHITECTURE.md) (whole app),
 - **Formatting goes through `ui/formatting/NumberFormat.h`** —
   don't roll inline formatters.
 - **Migrations are append-only** (`storage/sqlite/migrations/vNNN_*`),
-  registered in `MigrationRunner.h` + `app/main.cpp`.
+  registered in `MigrationRunner.h` + `app/src/app/main.cpp`.
 - **Screens pull, services own data.** Screens subscribe via
   `QueryStore`; blanket-unsubscribe by owner, never from inside a
   feed callback.

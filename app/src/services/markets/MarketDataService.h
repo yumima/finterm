@@ -123,8 +123,8 @@ struct RegionalMarket {
 /// Features:
 ///   - Request batching: collects symbols over a 100ms window, deduplicates, single Python call
 ///   - Quote caching: returns cached data immediately, refreshes in background
-///   - DataHub producer: owns the `market:quote:*` topic family. Phase 2 —
-///     see app/docs/datahub-phases/phase-02-market-data-pilot.md.
+///   - DataHub producer: owns the `market:quote:*` topic family
+///     (app/DATAHUB_ARCHITECTURE.md).
 /// One trade print from the push price stream, as it arrived — every session.
 /// MarketDataService lays REGULAR-session prints on market:quote:* itself;
 /// extended-hours and futures-contract prints are for the surfaces that own

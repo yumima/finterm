@@ -4,8 +4,8 @@
 // Its install script, by hash: what runs is the script that was looked at for
 // this finterm, whatever the address serves by then. It carries the hashes of
 // everything it downloads in turn. hearth updates itself afterwards, so this
-// need not be the newest. Filled in when hearth is released (plans/hearth-install.md
-// 6.1); empty, the button opens hearth's page instead.
+// need not be the newest. Filled in when hearth is released;
+// empty, the button opens hearth's page instead.
 
 #include <QString>
 

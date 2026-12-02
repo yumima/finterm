@@ -106,9 +106,7 @@ Part of **finterm** - a financial intelligence platform built with:
 
 ## Documentation
 
-- **Root CLAUDE.md**: `../../CLAUDE.md`
-- **App CLAUDE.md**: `../../../CLAUDE.md`
-- **Architecture**: `../../../../docs/ARCHITECTURE.md`
+- **Architecture**: `../../docs/ARCHITECTURE.md`
 
 ## Performance Notes
 
