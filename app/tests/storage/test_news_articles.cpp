@@ -77,16 +77,19 @@ class TestNewsArticles : public QObject {
 
     void a_story_has_the_same_id_on_every_fetch() {
         using finterm::services::stable_article_id;
-        const QString a = stable_article_id("https://wire.test/story-1", "Fed holds rates", "AP", 100);
-        QCOMPARE(stable_article_id(" https://wire.test/story-1 ", "Fed holds rates, updated", "AP", 200),
+        const QString a = stable_article_id("https://wire.test/story-1", "Fed holds rates", "AP", 100, {});
+        QCOMPARE(stable_article_id(" https://wire.test/story-1 ", "Fed holds rates, updated", "AP", 200, {}),
                  a); // the link decides
-        QVERIFY(stable_article_id("https://wire.test/story-2", "Fed holds rates", "AP", 100) != a);
+        QVERIFY(stable_article_id("https://wire.test/story-2", "Fed holds rates", "AP", 100, {}) != a);
         // No link: outlet, headline (case and spacing aside) and publication time.
-        const QString b = stable_article_id({}, "Fed  holds rates", "AP", 100);
-        QCOMPARE(stable_article_id({}, "fed holds RATES", "AP", 100), b);
-        QVERIFY(stable_article_id({}, "Fed cuts rates", "AP", 100) != b);
-        QVERIFY(stable_article_id({}, "Fed holds rates", "BBC", 100) != b);  // another outlet
-        QVERIFY(stable_article_id({}, "Fed holds rates", "AP", 86500) != b); // the next day's
+        const QString b = stable_article_id({}, "Fed  holds rates", "AP", 100, {});
+        QCOMPARE(stable_article_id({}, "fed holds RATES", "AP", 100, {}), b);
+        QVERIFY(stable_article_id({}, "Fed cuts rates", "AP", 100, {}) != b);
+        QVERIFY(stable_article_id({}, "Fed holds rates", "BBC", 100, {}) != b);  // another outlet
+        QVERIFY(stable_article_id({}, "Fed holds rates", "AP", 86500, {}) != b); // the next day's
+        // Undated: its text tells one day's item from the next.
+        QVERIFY(stable_article_id({}, "Morning briefing", "AP", 0, "Stocks rose") !=
+                stable_article_id({}, "Morning briefing", "AP", 0, "Stocks fell"));
     }
 
     void an_unstored_story_cannot_be_bookmarked() {
