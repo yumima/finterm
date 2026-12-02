@@ -6640,9 +6640,10 @@ class _QuoteStreamer:
                 batch, self._pending = self._pending, {}
             if batch:
                 try:
-                    self._send({"id": 0, "event": "ticks", "ticks": list(batch.values())})
+                    if self._send({"id": 0, "event": "ticks", "ticks": list(batch.values())}) is False:
+                        return  # host gone; the daemon is exiting
                 except Exception:
-                    return  # host gone; the daemon is exiting
+                    return
 
 
 class _StallWatch:
@@ -6811,7 +6812,16 @@ def run_daemon_socket(socket_path=None, tcp=False):
             }).encode("utf-8")
         frame = len(body).to_bytes(4, "big") + body
         with write_lock:
-            conn.sendall(frame)
+            try:
+                conn.sendall(frame)
+                return True
+            except TimeoutError:
+                raise  # a slow host is still there (the socket is blocking today)
+            except OSError:
+                # The host closed its end (quit, or our restart; on Windows's
+                # TCP often ConnectionAbortedError): no one to answer. Said to
+                # the caller, which stops — not a traceback per pending frame.
+                return False
 
     streamer = _QuoteStreamer(_send_response)
     stall_watch = _StallWatch()
@@ -6824,7 +6834,8 @@ def run_daemon_socket(socket_path=None, tcp=False):
         try:
             # The host times a request from here: time queued behind other
             # requests is ours, not the source's (PythonWorker kDaemonQueueMs).
-            _send_response({"id": req_id, "started": True})
+            if not _send_response({"id": req_id, "started": True}):
+                return  # host gone: no one to fetch for (or to spend Yahoo's budget on)
             result = _daemon_dispatch(action, payload)
             _send_response(_reply_for(req_id, result))
         except Exception as exc:
