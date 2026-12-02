@@ -17,8 +17,6 @@ Updated to use proper SDMX dataflow structure based on OECD API documentation.
 import sys
 import json
 import requests
-import ssl
-import urllib3
 import pandas as pd
 import numpy as np
 from datetime import datetime, date, timedelta
@@ -235,29 +233,11 @@ class OECDWrapper:
     def __init__(self, cache_dir: Optional[str] = None):
         self.cache_dir = cache_dir or str(cache_dir_for("oecd"))
         Path(self.cache_dir).mkdir(parents=True, exist_ok=True)
-        self.session = self._get_legacy_session()
-
-    def _get_legacy_session(self):
-        """Create a custom session for OECD compatibility"""
-        ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
-        ctx.options |= 0x4  # OP_LEGACY_SERVER_CONNECT
-        session = requests.Session()
-        session.mount("https://", self.CustomHttpAdapter(ctx))
-        return session
-
-    class CustomHttpAdapter(requests.adapters.HTTPAdapter):
-        """Transport adapter that allows us to use custom ssl_context."""
-        def __init__(self, ssl_context=None, **kwargs):
-            self.ssl_context = ssl_context
-            super().__init__(**kwargs)
-
-        def init_poolmanager(self, connections, maxsize, block=False):
-            self.poolmanager = urllib3.poolmanager.PoolManager(
-                num_pools=connections,
-                maxsize=maxsize,
-                block=block,
-                ssl_context=self.ssl_context,
-            )
+        # A plain session (sdmx.oecd.org speaks TLS 1.3 now). The legacy-
+        # renegotiation adapter it once needed made its own context per
+        # connection after a proxy tunnel opened, which a VPN app closes
+        # first (SSL EOF); a plain session gets requests_tls's context.
+        self.session = requests.Session()
 
     def _make_request(self, url: str, method: str = 'GET', params: Optional[Dict] = None,
                      format_type: str = 'csv', api_version: str = 'v1') -> Dict[str, Any]:
