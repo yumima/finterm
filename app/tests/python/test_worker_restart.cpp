@@ -58,8 +58,14 @@ class TestWorkerRestart : public QObject {
 
   private slots:
     void initTestCase() {
+#ifndef Q_OS_LINUX
+        QSKIP("the temp data root below is the Linux layout (~/.local/share/finterm)");
+#endif
+        // The app's own venv (yfinance, pandas), not whatever python3 CMake
+        // found: on a CI runner without one, FINTERM_TEST_VENV is the system
+        // prefix, where the daemon cannot start.
         const QString venv = QStringLiteral(FINTERM_TEST_VENV);
-        if (!QFileInfo::exists(venv + "/bin/python3"))
+        if (!QFileInfo::exists(venv + "/pyvenv.cfg") || !QFileInfo::exists(venv + "/bin/python3"))
             QSKIP("the app's venv is not set up");
         QVERIFY(data_.isValid());
         qputenv("HOME", data_.path().toUtf8());
