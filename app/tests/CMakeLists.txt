@@ -589,24 +589,25 @@ add_test(NAME portfolio_fx COMMAND test_portfolio_fx)
 
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
-    # Prefer the app's analytics venv: it carries talipp, so the end-to-end
-    # tests actually run there. The system interpreter usually lacks it, and
+    # Prefer the app's analytics venv (_APP_TEST_PY, used by every test that
+    # needs the app's packages): it carries talipp, so the end-to-end tests
+    # actually run there. The system interpreter usually lacks it, and
     # the test then exits 77 (skip) after its static drift checks — green CI
     # with zero coverage of the code under test.
-    set(_TALIPP_TEST_PY "${Python3_EXECUTABLE}")
+    set(_APP_TEST_PY "${Python3_EXECUTABLE}")
     # The app's data root (AppPaths::root), or an older build's not yet moved.
     foreach(_root finterm com.fincept.terminal)
         if(EXISTS "$ENV{HOME}/.local/share/${_root}/venv-numpy2/bin/python3")
-            set(_TALIPP_TEST_PY "$ENV{HOME}/.local/share/${_root}/venv-numpy2/bin/python3")
+            set(_APP_TEST_PY "$ENV{HOME}/.local/share/${_root}/venv-numpy2/bin/python3")
             break()
         elseif(EXISTS "$ENV{LOCALAPPDATA}/${_root}/venv-numpy2/Scripts/python.exe")
-            set(_TALIPP_TEST_PY "$ENV{LOCALAPPDATA}/${_root}/venv-numpy2/Scripts/python.exe")
+            set(_APP_TEST_PY "$ENV{LOCALAPPDATA}/${_root}/venv-numpy2/Scripts/python.exe")
             break()
         endif()
     endforeach()
     add_test(
         NAME equity_talipp
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_equity_talipp.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_equity_talipp.py
     )
     set_tests_properties(equity_talipp PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
     # SCREENER backend: universe parse, price signals, the ten screens and the
@@ -614,7 +615,7 @@ if(Python3_Interpreter_FOUND)
     # because it has pandas; 77 = skipped without it.
     add_test(
         NAME screener_data
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_screener.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_screener.py
     )
     set_tests_properties(screener_data PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 endif()
@@ -677,6 +678,30 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_daemon_tcp_transport.py
     )
     set_tests_properties(daemon_tcp_transport PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
+endif()
+
+# ── Session boundaries per product ───────────────────────────────────────────
+# The previous-session close each product is measured against: equity 16:00,
+# FX 17:00 NY, crude's 14:30 settle, crypto at UTC midnight, weekends and US
+# holidays walked back (the holiday case needs pandas, skipped without it).
+if(Python3_Interpreter_FOUND)
+    add_test(
+        NAME exchange_sessions
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_exchange_sessions.py
+    )
+endif()
+
+# ── Agent runtime suites ─────────────────────────────────────────────────────
+# The pytest suites kept beside the agent code (finagent_core/tests,
+# evals/tests, evals/conformance): agent facade, persona and memory isolation,
+# MCP bridge, skills loader, stream handler, eval harness. 77 = the app's
+# agent Python environment is not present (skipped).
+if(Python3_Interpreter_FOUND)
+    add_test(
+        NAME agent_suites
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_agent_suites.py
+    )
+    set_tests_properties(agent_suites PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 endif()
 
 # ── Statement lines replaced by the filed figure ─────────────────────────────
@@ -1405,13 +1430,13 @@ if(Python3_Interpreter_FOUND)
     # non-US → zeros, never Yahoo's frozen quote. Imports the daemon: venv.
     add_test(
         NAME orderbook
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_orderbook.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_orderbook.py
     )
     set_tests_properties(orderbook PROPERTIES SKIP_RETURN_CODE 77)
     # The OS proxy (a VPN in system-proxy mode) reaches curl_cffi/yfinance.
     add_test(
         NAME system_proxy
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_system_proxy.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_system_proxy.py
     )
     set_tests_properties(system_proxy PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
     # FRED keyless (fred_data.py): error page ≠ empty series, "." ≠ 0, keyed shape
@@ -1421,7 +1446,7 @@ if(Python3_Interpreter_FOUND)
     )
     # Vendor price sources → the daemon's payload (NY-midnight bars, total-return
     # basis, Yahoo fallback). Runs the daemon-merge case only where yfinance is
-    # importable; the venv interpreter is preferred when present (see _TALIPP_TEST_PY).
+    # importable; the venv interpreter is preferred when present (see _APP_TEST_PY).
     # QStringLiteral is UTF-16: a \xNN escape is one code unit, so UTF-8 byte
     # escapes there render as garbage. Guards every source file.
     add_test(
@@ -1430,7 +1455,7 @@ if(Python3_Interpreter_FOUND)
     )
     add_test(
         NAME price_sources
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_price_sources.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_price_sources.py
     )
 endif()
 
@@ -1540,18 +1565,18 @@ if(Python3_Interpreter_FOUND)
     # Futures curve + COT shaping: absent stays None, expired/foreign rows drop.
     add_test(
         NAME futures_curve
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_futures_curve.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_futures_curve.py
     )
     set_tests_properties(futures_curve PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
     add_test(
         NAME pre_ipo_listings
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_pre_ipo_listings.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_pre_ipo_listings.py
     )
     set_tests_properties(pre_ipo_listings PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
     # ER Report data shaping: filing excerpts and quarterly rows.
     add_test(
         NAME report_data
-        COMMAND ${_TALIPP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_report_data.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_report_data.py
     )
     set_tests_properties(report_data PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 endif()
