@@ -74,6 +74,8 @@ QString kind_label(Kind kind) {
             return QStringLiteral("no data");
         case Kind::NeedsKey:
             return QStringLiteral("needs an API key");
+        case Kind::Busy:
+            return QStringLiteral("data service busy");
         case Kind::LocalService:
             return QStringLiteral("data service failed");
         case Kind::Unknown:
@@ -209,6 +211,12 @@ Failure classify(const QString& error, const QString& source_hint) {
         f.reason = QStringLiteral("%1 answered, but had nothing for this request.").arg(src);
         f.action = QStringLiteral("It may have no data for this symbol or period yet — or it held this one back. "
                                   "Refresh in a while.");
+        f.transient = true;
+    } else if (df_has(lower, {"data service busy"})) {
+        f.kind = Kind::Busy;
+        f.reason = QStringLiteral("finterm's data service was busy with other requests; this one did not start.");
+        f.action = QStringLiteral("finterm tries again by itself. If it keeps happening, fewer open screens means "
+                                  "fewer requests at once.");
         f.transient = true;
     } else if (df_has(lower,
                       {"modulenotfounderror", "no module named", "importerror", "traceback", "python", "data service",

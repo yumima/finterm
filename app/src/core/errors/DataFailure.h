@@ -28,6 +28,7 @@ enum class Kind {
     NotFound,     ///< no such symbol / page (HTTP 404, "possibly delisted")
     NoData,       ///< answered, with nothing for this request
     NeedsKey,     ///< the source needs an API key that is missing or wrong
+    Busy,         ///< finterm's own data service is busy: the request never started
     LocalService, ///< finterm's own data service (Python) failed
     Unknown,
 };

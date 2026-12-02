@@ -74,6 +74,8 @@ class TestDataFailure : public QObject {
         row("hub timeout", "refresh_timeout", Kind::Timeout, "", 0);
         row("no quote", "no quote returned", Kind::NoData, "", 0);
         row("python", "ModuleNotFoundError: No module named 'yfinance'", Kind::LocalService, "Yahoo Finance", 0);
+        // PythonWorker: a backlog in our own queue, not a broken install
+        row("busy", "data service busy: request not started after 20 s", Kind::Busy, "", 0);
         row("fred key", "FRED fetch failed: set FRED_API_KEY", Kind::NeedsKey, "FRED", 0);
         row("gibberish", "something odd", Kind::Unknown, "", 0);
         // Ticker symbols that spell protocol words are not network failures
