@@ -81,8 +81,9 @@ def personal_markers(repo):
                    if l.strip() and not l.lstrip().startswith("#")]
     home = os.path.expanduser("~")
     if home and home != "/":
-        # On Windows the home appears with either separator.
-        markers.extend({home + os.sep, home.replace(os.sep, "/") + "/"})
+        # On Windows the home appears with either separator, and a path
+        # joined in code may mix them (C:\Users\me/notes.txt).
+        markers.extend({h + s for h in (home, home.replace(os.sep, "/")) for s in ("/", os.sep)})
     return markers
 
 
