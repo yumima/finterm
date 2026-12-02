@@ -119,7 +119,6 @@ void DataStreamManager::wire_stream_signals(AccountDataStream* stream) {
     connect(stream, &AccountDataStream::candles_fetched, this, &DataStreamManager::candles_fetched);
     connect(stream, &AccountDataStream::orderbook_fetched, this, &DataStreamManager::orderbook_fetched);
     connect(stream, &AccountDataStream::time_sales_fetched, this, &DataStreamManager::time_sales_fetched);
-    connect(stream, &AccountDataStream::latest_trade_fetched, this, &DataStreamManager::latest_trade_fetched);
     connect(stream, &AccountDataStream::calendar_fetched, this, &DataStreamManager::calendar_fetched);
     connect(stream, &AccountDataStream::clock_fetched, this, &DataStreamManager::clock_fetched);
     connect(stream, &AccountDataStream::connection_state_changed, this, &DataStreamManager::connection_state_changed);

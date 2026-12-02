@@ -565,14 +565,6 @@ void EquityBottomPanel::set_time_sales(const QVector<trading::BrokerTrade>& trad
         time_sales_table_->scrollToBottom();
 }
 
-void EquityBottomPanel::prepend_trade(const trading::BrokerTrade& trade) {
-    // Insert at row 0 (newest at top), cap at 500 rows to avoid unbounded growth
-    time_sales_table_->insertRow(0);
-    fill_trade_row(time_sales_table_, 0, trade, condition_codes_);
-    if (time_sales_table_->rowCount() > 500)
-        time_sales_table_->removeRow(500);
-}
-
 // ── Calendar Tab ───────────────────────────────────────────────────────────
 
 void EquityBottomPanel::setup_calendar_tab() {

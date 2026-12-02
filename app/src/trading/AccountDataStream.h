@@ -61,7 +61,6 @@ class AccountDataStream : public QObject {
     void orderbook_fetched(const QString& account_id, const QVector<QPair<double, double>>& bids,
                            const QVector<QPair<double, double>>& asks, double spread, double spread_pct);
     void time_sales_fetched(const QString& account_id, const QVector<BrokerTrade>& trades);
-    void latest_trade_fetched(const QString& account_id, const BrokerTrade& trade);
     void calendar_fetched(const QString& account_id, const QVector<MarketCalendarDay>& days);
     void clock_fetched(const QString& account_id, const MarketClock& clock);
     void connection_state_changed(const QString& account_id, ConnectionState state);
