@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Unit tests for scripts/exchange_sessions.py.
 
-Run directly: `python3 test_exchange_sessions.py` from the scripts/ dir.
-Returns non-zero on any failure. No pytest dependency — uses unittest
-to match the rest of the scripts/ test files (e.g. agents/.../tests/*.py).
+Runs under ctest (exchange_sessions). Standard library only; the holiday
+case needs pandas and skips without it. Non-zero on any failure.
 
 Covers the math that's most likely to silently regress as the futures
 product registry grows:
@@ -20,16 +19,15 @@ product registry grows:
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import sys
 import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-# Ensure imports work whether invoked from scripts/ or repo root.
-HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts")
+sys.path.insert(0, SCRIPTS)
 
 from exchange_sessions import (  # noqa: E402
     _is_crypto_spot,
@@ -107,6 +105,9 @@ class TestPreviousSessionEnd(unittest.TestCase):
         got = previous_session_end_utc("ES=F", now)
         self.assertEqual(got.astimezone(ET), datetime(2026, 5, 8, 16, 0, tzinfo=ET))
 
+    # The holiday calendar is pandas'; without pandas the module falls back
+    # to "no holidays" by design (callers' bar masks cover the gap).
+    @unittest.skipUnless(importlib.util.find_spec("pandas"), "pandas (holiday calendar) not installed")
     def test_tuesday_after_memorial_day_skips_holiday(self):
         # Memorial Day 2026 = Mon May 25. Tuesday May 26 at 10:00 ET
         # → Friday May 22 16:00 ET (skip Mon holiday + weekend).
