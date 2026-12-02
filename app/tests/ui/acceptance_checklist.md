@@ -1,8 +1,7 @@
 # UI Acceptance Checklist — finterm AI stack
 
 Manual sign-off list for release of the AI/MCP/agent surface.
-Mirrors §13 of `plans/ai-stack-free-local.md` — see that document
-for the rationale behind each item.
+The rationale behind each item is in `plans/ai-stack.md`.
 
 The criteria split into three flavours that should *all* pass on
 each release: Local-only (A), Anthropic (B), and Always-on (C).

@@ -3,7 +3,7 @@
 **Status:** Current
 **Date:** 2026-05-20
 **Owner:** yumima
-**Related:** `plans/ai-stack.md`, `plans/local-ai-engine.md`
+**Related:** `plans/ai-stack.md`
 
 ---
 

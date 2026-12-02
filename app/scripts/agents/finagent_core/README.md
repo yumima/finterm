@@ -76,13 +76,9 @@ Loads and validates tab configurations (for future use).
 
 ## Usage from the Qt/C++ app
 
-```python
-# Via agent_manager.py
-python agent_manager.py execute_single_agent \
-  '{"query": "Analyze NVDA stock"}' \
-  '{"model": {"provider": "anthropic", "model_id": "claude-sonnet-4-5"}, "instructions": "Portfolio analyst"}' \
-  '{"ANTHROPIC_API_KEY": "sk-..."}'
-```
+AgentService runs `finagent_core/main.py` with one JSON payload
+(`{"action": ..., "api_keys": {...}, "params": {...}}`); `--stream` streams
+`CHUNK_TYPE: content` lines. The actions are listed in `main()`'s docstring.
 
 ## Supported Models
 

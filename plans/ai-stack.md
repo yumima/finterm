@@ -488,11 +488,9 @@ Categorised by why each item isn't done yet.  Anything that says
 
 ### Blocked on Engine M1 (sibling repo)
 
-- **Engine M1 — `local-ai-engine` packaging.** Curated bundle of
-  Ollama / vLLM / faster-whisper / sqlite-vec behind one
-  OpenAI-compatible service.  finterm's local-runtime adapter
-  already works against any OpenAI-compat server today; this is
-  the opinionated install path.  See `plans/local-ai-engine.md`.
+- ~~**Engine M1 — local AI engine packaging.**~~ ✅ Shipped as
+  hearth (its own repo, installed separately; finterm detects and
+  connects to it).
 - ~~**sqlite-vec semantic search in MemoryTools.**~~ ✅ Done a
   different way (v040): `memory_search` now embeds via the local
   engine (`EmbeddingsClient` → hearth `/v1/embeddings`) and does
@@ -567,8 +565,6 @@ External libraries / docs that this stack leans on:
 
 Companion docs in this repo:
 
-- `plans/local-ai-engine.md` — sibling project's vision /
-  requirements (separate repo concern).
 - `plans/testing-strategy.md` — three-layer test plan (unit +
   integration + UI).
 - `app/tests/ui/acceptance_checklist.md` — manual

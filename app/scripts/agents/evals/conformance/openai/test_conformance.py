@@ -1,6 +1,6 @@
 """OpenAI API conformance suite (skeleton — populated by Track 2).
 
-Verifies that the local AI engine (plans/local-ai-engine.md)
+Verifies that the local AI engine (hearth, its own repo)
 accepts and emits OpenAI-compatible Chat Completions / Embeddings
 / Audio Transcriptions traffic.
 

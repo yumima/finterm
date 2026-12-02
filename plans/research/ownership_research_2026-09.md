@@ -1,6 +1,6 @@
 # Ownership research — products and evidence (2026-09-05)
 
-Companion to `plans/PLAN_OWNERSHIP_REDESIGN.md`. Compiled by a research pass over 25+ products and ~60 papers; the verification key below is the researcher's own; anything it marks as unverified must not be cited from this file.
+Research behind the Ownership redesign (shipped 2026-09). Compiled by a research pass over 25+ products and ~60 papers; the verification key below is the researcher's own; anything it marks as unverified must not be cited from this file.
 
 ---
 

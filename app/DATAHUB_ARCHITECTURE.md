@@ -343,7 +343,7 @@ type so each subscriber knows what it's getting.
 - Slots are invoked on the subscriber's thread (auto-connection rules).
 - Internal registry is protected by `QMutex` for the rare case of cross-thread subscribe/unsubscribe.
 
-This matches `CLAUDE.md` rule P15 (thread safety) and P1 (never block UI).
+Thread safety, and the UI thread never blocks.
 
 ---
 
@@ -490,7 +490,7 @@ Rejected alternative: wrapping the payload in `{list, is_final}` struct. Most co
 
 ## 12. Enforcement Rules (after migration)
 
-To prevent regression, a new set of CLAUDE.md rules:
+To prevent regression, these rules hold:
 
 - **D1.** Screens and UI **must not** reach Python or the daemon (`PythonRunner` / `PythonWorker`) — the owning service does (§4.1, CI-enforced).
 - **D2.** Services that fetch external data **must** implement `Producer` and publish results via `DataHub::publish()`.

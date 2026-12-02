@@ -39,14 +39,9 @@ AI Quant Lab combines Microsoft's Qlib quantitative investment platform with RDA
 | **Rolling Retraining** | `qlib_rolling_retraining.py` | Automated model retraining scheduler |
 | **Advanced Models** | `qlib_advanced_models.py` | Time-series models (LSTM_TS, Transformer_TS, Localformer, etc.) |
 
-## RDAgent System (`/rdagent/`)
+## RD-Agent
 
-| Module | File | Purpose |
-|--------|------|---------|
-| **Hypothesis Generation** | `core/hypothesis_gen.py` | AI-generated trading hypotheses |
-| **Knowledge Base** | `core/knowledge_base.py` | Research knowledge storage, retrieval |
-| **Proposal System** | `core/proposal_system.py` | Strategy proposal and ranking |
-| **Service** | `rd_agent_service.py` | RDAgent main service |
+Lives in `scripts/agents/rdagents/` (jobs, worker, finterm scenarios).
 
 ## Qlib Features
 
@@ -194,21 +189,6 @@ factors = create_alpha_factors(
 )
 ```
 
-### RDAgent Hypothesis Generation
-```python
-from ai_quant_lab.rd_agent_service import generate_hypothesis
-
-# AI generates trading hypothesis
-hypothesis = generate_hypothesis(
-    market_regime='bull_market',
-    asset_class='equities',
-    timeframe='daily'
-)
-
-print(f"Hypothesis: {hypothesis['description']}")
-print(f"Factors: {hypothesis['factors']}")
-```
-
 ### Portfolio Optimization
 ```python
 from ai_quant_lab.qlib_portfolio_opt import optimize_portfolio
@@ -265,7 +245,6 @@ Services exposed via C++ commands:
 - `qlib_meta_learning.py`: Meta-learning & AutoML
 - `qlib_rolling_retraining.py`: Automated retraining
 - `qlib_advanced_models.py`: Advanced neural networks
-- `rd_agent_service.py`: RDAgent interface
 
 Called from the Qt/C++ application via `PythonRunner`.
 
