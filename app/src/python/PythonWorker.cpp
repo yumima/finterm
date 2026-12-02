@@ -476,10 +476,22 @@ void PythonWorker::on_process_finished(int exit_code, QProcess::ExitStatus statu
     }
 
     // Our own restart (a new environment): not a crash — no count, no cap.
+    // What was in flight is asked again of the new daemon, not failed: the
+    // source never refused it, we stopped the process answering it.
     if (restarting_) {
         restarting_ = false;
+        QVector<QPair<int, Pending>> again;
+        for (auto it = lost.begin(); it != lost.end(); ++it) {
+            Pending& p = it.value();
+            if (p.deadline) {
+                p.deadline->stop();
+                p.deadline->setInterval(p.budget_ms); // send_to_daemon adds the queue allowance again
+            }
+            p.started = false;
+            again.append({it.key(), std::move(p)});
+        }
+        queue_ = again + std::move(queue_);
         launch_process();
-        answer_lost();
         return;
     }
 

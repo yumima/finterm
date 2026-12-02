@@ -1147,6 +1147,14 @@ int main(int argc, char* argv[]) {
         QObject::connect(
             &mgr, &finterm::python::PythonSetupManager::setup_complete, &mgr,
             [](bool success, const QString& error) {
+                // The data daemon started (warm_up, below) before the sync
+                // swapped its packages: it still runs the old ones from
+                // memory, and anything it imports from now on would come
+                // from the new files. Relaunch it on what is on disk now —
+                // after a failed sync the files may be half replaced, and
+                // the running daemon is the better one.
+                if (success)
+                    finterm::python::PythonWorker::instance().restart();
                 const QStringList failed = finterm::python::PythonSetupManager::instance().failed_packages();
                 if (success && failed.isEmpty())
                     LOG_INFO("App", "Background package sync completed successfully");
