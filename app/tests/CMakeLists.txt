@@ -1488,6 +1488,13 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_system_proxy.py
     )
     set_tests_properties(system_proxy PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+    # requests reuses one TLS context built before the proxy tunnel (a VPN app
+    # closed the idle tunnel while requests built one per connection: SSL EOF).
+    add_test(
+        NAME requests_tls
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_requests_tls.py
+    )
+    set_tests_properties(requests_tls PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
     # FRED keyless (fred_data.py): error page ≠ empty series, "." ≠ 0, keyed shape
     add_test(
         NAME fred_data

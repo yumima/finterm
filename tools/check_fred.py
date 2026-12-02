@@ -38,8 +38,9 @@ and records every byte, so the passing handshake (P6) and the failing one
 field by field, what came back, and who closed the connection when.
 
 L — a ladder from P6 (passes) to requests (fails), swapping ONE piece per
-step; the first step that fails names the piece. X — requests with
-truststore taken out (pip_system_certs puts it into every Python start).
+step; the first step that fails names the piece. L10/L11 are requests with
+the fix finterm makes (one at a time, four at once); T times building a TLS
+context on this computer.
 
 Send the whole output. If F shows failures, run it again after picking a
 different node in the VPN app, and once more in Rule mode; send those too.
@@ -608,6 +609,27 @@ def wire(proxy_url):
         relay.close()
 
 
+FIX_URL = "https://raw.githubusercontent.com/yumima/finterm/main/app/scripts/requests_tls.py"
+
+
+def fetch_fix():
+    """requests_tls as a module: from beside this file, else from the repository."""
+    import os
+    import types
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "scripts", "requests_tls.py")
+    try:
+        if os.path.exists(here):
+            source = open(here, encoding="utf-8").read()
+        else:
+            with urllib.request.urlopen(FIX_URL, timeout=TIMEOUT) as r:  # follows the system proxy
+                source = r.read().decode("utf-8")
+        module = types.ModuleType("requests_tls")
+        exec(compile(source, "requests_tls.py", "exec"), module.__dict__)
+        return module
+    except Exception as e:
+        return f"{type(e).__name__}: {e}"
+
+
 # ------------------------------------------------------- L: P6 → requests ladder
 def ladder(proxy_url):
     p = urllib.parse.urlsplit(proxy_url)
@@ -682,8 +704,13 @@ def ladder(proxy_url):
         lambda: tls_done(ctx.wrap_socket(u3_socket_hand_connect(), server_hostname=host)))
     run("L3 urllib3 socket+CONNECT (http.client), prebuilt context",
         lambda: tls_done(ctx.wrap_socket(u3_socket_and_tunnel(), server_hostname=host)))
-    run("L4 hand socket+CONNECT, context built fresh as urllib3 does",
+    run("L4 hand socket+CONNECT, context built fresh BEFORE the tunnel",
         lambda: tls_done(fresh_ctx().wrap_socket(tunnel(proxy, host, 443)[0], server_hostname=host)))
+
+    def built_after_tunnel():
+        sock = tunnel(proxy, host, 443)[0]
+        return tls_done(fresh_ctx().wrap_socket(sock, server_hostname=host))
+    run("L4b same, context built fresh AFTER the tunnel opens", built_after_tunnel)
     run("L5 hand socket+CONNECT, urllib3's TLS call",
         lambda: tls_done(u3_tls(tunnel(proxy, host, 443)[0])))
     run("L6 urllib3 socket+CONNECT, urllib3's TLS call",
@@ -712,25 +739,46 @@ def ladder(proxy_url):
         return f"HTTP {s.get(FRED, proxies={'http': proxy_url, 'https': proxy_url}, timeout=TIMEOUT).status_code}"
     run("L9 requests GET (= G)", req)
 
-    # X: the same, without truststore (pip_system_certs injects it at start-up)
-    try:
-        try:
-            from pip._vendor import truststore as ts
-        except ImportError:
-            import truststore as ts
-        injected = isinstance(ssl.create_default_context(), ts.SSLContext)
-    except Exception:
-        ts, injected = None, False
-    print(f"  (truststore injected into ssl: {injected})")
-    if injected:
-        ts.extract_from_ssl()
-        try:
-            run("X1 requests GET, truststore taken out", req)
-            run("X2 hand socket+CONNECT, plain ssl context",
-                lambda: tls_done(fresh_ctx().wrap_socket(tunnel(proxy, host, 443)[0], server_hostname=host)))
-        finally:
-            ts.inject_into_ssl()
+    # The fix finterm makes: app/scripts/requests_tls.py itself, taken from the
+    # repository (or from beside this file), installed into this requests.
+    fix = fetch_fix()
+    if isinstance(fix, str):
+        print(f"  L10 the fix: could not load requests_tls.py ({fix})")
+    else:
+        fix.install()
 
+        def one():
+            s = requests.Session()
+            s.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+            return f"HTTP {s.get(FRED, proxies={'http': proxy_url, 'https': proxy_url}, timeout=TIMEOUT).status_code}"
+        run("L10 requests GET with finterm's fix (requests_tls)", one)
+        run("L10 again (a new connection)", one)
+
+        def four():
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(4) as pool:
+                futures = [pool.submit(one) for _ in range(4)]
+            got = []
+            for fu in futures:
+                try:
+                    got.append(fu.result())
+                except Exception as e:
+                    got.append(f"{type(e).__name__}: {str(e)[-60:]}")
+            if not all(g.startswith("HTTP") for g in got):
+                raise RuntimeError(" | ".join(got))
+            return ", ".join(got)
+        run("L11 four at once with the fix (as fred_data fetches)", four)
+
+    # Where the time of building a context goes on this computer
+    from urllib3.util.ssl_ import create_urllib3_context
+    for _ in range(2):
+        t0 = time.monotonic()
+        c = create_urllib3_context(cert_reqs=ssl.CERT_REQUIRED)
+        t1 = time.monotonic()
+        c.load_verify_locations(certifi.where())
+        t2 = time.monotonic()
+        print(f"  T  build a context: create {(t1 - t0) * 1000:.0f} ms, load the CA bundle {(t2 - t1) * 1000:.0f} ms "
+              f"({type(c).__module__}.{type(c).__name__})")
 
 if __name__ == "__main__":
     main()
