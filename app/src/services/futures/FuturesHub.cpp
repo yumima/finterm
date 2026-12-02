@@ -3,6 +3,7 @@
 #include "core/logging/Logger.h"
 #include "datahub/DataHub.h"
 #include "datahub/TopicPolicy.h"
+#include "python/PythonWorker.h"
 #include "services/futures/FuturesService.h"
 #include "services/markets/MarketDataService.h"
 
@@ -38,17 +39,22 @@ void FuturesHub::ensure_registered_with_hub() {
     auto& hub = datahub::DataHub::instance();
     hub.register_producer(this);
 
+    // Curve, past settlements and spreads are PythonWorker compute requests:
+    // the hub waits as long as one can be held there.
+    constexpr int kWorkerTopicTimeoutMs =
+        python::PythonWorker::max_hold_ms(python::PythonWorker::kComputeActionTimeoutMs) + 10'000;
+
     // The batch quote runs ~10 minutes behind; a minute between reads is plenty.
     datahub::TopicPolicy curve;
     curve.ttl_ms = 60'000;
     curve.min_interval_ms = 30'000;
-    curve.refresh_timeout_ms = 60'000;
+    curve.refresh_timeout_ms = kWorkerTopicTimeoutMs;
     hub.set_policy_pattern(QStringLiteral("fut:curve:*"), curve);
     // Settlements a week / a month ago do not change during the day.
     datahub::TopicPolicy past;
     past.ttl_ms = 6 * 3600'000;
     past.min_interval_ms = 5 * 60'000;
-    past.refresh_timeout_ms = 2 * 60'000;
+    past.refresh_timeout_ms = kWorkerTopicTimeoutMs;
     hub.set_policy_pattern(QStringLiteral("fut:past:*"), past);
     // The CFTC publishes once a week.
     datahub::TopicPolicy cot;
@@ -59,7 +65,7 @@ void FuturesHub::ensure_registered_with_hub() {
     datahub::TopicPolicy spread;
     spread.ttl_ms = 30 * 60'000;
     spread.min_interval_ms = 2 * 60'000;
-    spread.refresh_timeout_ms = 2 * 60'000;
+    spread.refresh_timeout_ms = kWorkerTopicTimeoutMs;
     hub.set_policy_pattern(QStringLiteral("fut:spread:*"), spread);
 
     connect(&MarketDataService::instance(), &MarketDataService::stream_ticks, this, &FuturesHub::on_ticks);

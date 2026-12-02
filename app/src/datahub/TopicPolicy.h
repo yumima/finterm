@@ -20,10 +20,11 @@ struct TopicPolicy {
     /// silently-failing producer from pinning a topic forever. Above the
     /// longest the producer's own request may take, so a slow answer is
     /// never reported as the source's silence: the default covers a
-    /// PythonWorker network request (2 × 10 s budget + 20 s queue + 45 s
-    /// first daemon start = 85 s); topics fed by its background slot set
-    /// PythonWorker::kMaxBackgroundHoldMs (MarketDataService).
-    int refresh_timeout_ms = 90'000;
+    /// PythonWorker network request (PythonWorker::max_hold_ms(10 s) = 95 s);
+    /// topics fed by longer requests set their own from max_hold_ms
+    /// (FuturesHub), and those fed by its background slot from
+    /// kMaxBackgroundHoldMs (MarketDataService).
+    int refresh_timeout_ms = 120'000;
 
     /// If true, the scheduler never touches this topic — producers are
     /// expected to push updates as they arrive (e.g. WebSocket feeds).

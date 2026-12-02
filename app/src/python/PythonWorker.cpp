@@ -719,6 +719,14 @@ void PythonWorker::dispatch_queued() {
         }
     }
     queue_ = std::move(remaining);
+    // Held by the backoff on a (re)connect: nothing else is in flight to
+    // free the slot, so arm the backoff's own retry.
+    if (!bg_backoff_.hasExpired())
+        for (const auto& e : std::as_const(queue_))
+            if (is_background_action(e.second.action)) {
+                on_background_complete(false);
+                break;
+            }
 }
 
 void PythonWorker::on_background_complete(bool failed) {
