@@ -3,13 +3,16 @@
 // Bookmarks (SAVED) and read marks are columns on a stored story: from
 // April to December 2026 nothing stored the fetched stories, so every
 // bookmark failed with "Article not found" and read marks were lost on
-// restart. NewsService stores each fetch with upsert_batch; this pins what
-// that row makes possible, and that the 30-day prune keeps a bookmark.
+// restart. NewsService stores each fetch with insert_new under an id made
+// from the story (stable_article_id) — it was "<feed>-<fetch ms>-<n>", new
+// on every fetch. This pins the id, what the stored row makes possible, and
+// that the 30-day prune keeps a bookmark.
 //
 // Runs the real repository and migrations against a temp SQLite file. The
 // enum <-> string helpers live in NewsService.cpp (the whole news stack);
 // they are given here in the same shape.
 
+#include "services/news/NewsArticleId.h"
 #include "storage/repositories/NewsArticleRepository.h"
 #include "storage/sqlite/Database.h"
 #include "storage/sqlite/migrations/MigrationRunner.h"
@@ -72,6 +75,20 @@ class TestNewsArticles : public QObject {
         repo.ensure_saved_column();
     }
 
+    void a_story_has_the_same_id_on_every_fetch() {
+        using finterm::services::stable_article_id;
+        const QString a = stable_article_id("https://wire.test/story-1", "Fed holds rates", "AP", 100);
+        QCOMPARE(stable_article_id(" https://wire.test/story-1 ", "Fed holds rates, updated", "AP", 200),
+                 a); // the link decides
+        QVERIFY(stable_article_id("https://wire.test/story-2", "Fed holds rates", "AP", 100) != a);
+        // No link: outlet, headline (case and spacing aside) and publication time.
+        const QString b = stable_article_id({}, "Fed  holds rates", "AP", 100);
+        QCOMPARE(stable_article_id({}, "fed holds RATES", "AP", 100), b);
+        QVERIFY(stable_article_id({}, "Fed cuts rates", "AP", 100) != b);
+        QVERIFY(stable_article_id({}, "Fed holds rates", "BBC", 100) != b);  // another outlet
+        QVERIFY(stable_article_id({}, "Fed holds rates", "AP", 86500) != b); // the next day's
+    }
+
     void an_unstored_story_cannot_be_bookmarked() {
         QVERIFY(NewsArticleRepository::instance().toggle_saved("never-stored").is_err());
     }
@@ -79,8 +96,8 @@ class TestNewsArticles : public QObject {
     void a_stored_story_is_bookmarked_and_listed() {
         auto& repo = NewsArticleRepository::instance();
         const int64_t now = QDateTime::currentSecsSinceEpoch();
-        QVERIFY(repo.upsert_batch({story("a", now), story("b", now)}).is_ok());
-        QVERIFY(repo.upsert_batch({story("a", now)}).is_ok()); // the next refresh: no duplicate
+        QVERIFY(repo.insert_new({story("a", now), story("b", now)}).is_ok());
+        QVERIFY(repo.insert_new({story("a", now)}).is_ok()); // the next refresh: no duplicate
         QCOMPARE(repo.count(), 2);
 
         auto t = repo.toggle_saved("a");
@@ -91,7 +108,7 @@ class TestNewsArticles : public QObject {
         QCOMPARE(saved.value().first().headline, QStringLiteral("Headline a"));
     }
 
-    void a_read_mark_survives_a_restart() {
+    void a_read_mark_is_stored() {
         auto& repo = NewsArticleRepository::instance();
         QVERIFY(repo.mark_seen("b").is_ok());
         auto seen = repo.load_seen_ids(0);
@@ -102,7 +119,7 @@ class TestNewsArticles : public QObject {
     void the_prune_keeps_a_bookmark() {
         auto& repo = NewsArticleRepository::instance();
         const int64_t old = QDateTime::currentSecsSinceEpoch() - 60LL * 86400;
-        QVERIFY(repo.upsert_batch({story("old-kept", old), story("old-gone", old)}).is_ok());
+        QVERIFY(repo.insert_new({story("old-kept", old), story("old-gone", old)}).is_ok());
         QVERIFY(repo.toggle_saved("old-kept").is_ok());
         QVERIFY(repo.prune_older_than(QDateTime::currentSecsSinceEpoch() - 30LL * 86400).is_ok());
         auto saved = repo.load_saved();

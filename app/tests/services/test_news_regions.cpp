@@ -140,8 +140,17 @@ class TestNewsRegions : public QObject {
                                     art("world-2", "https://bbc.test/b", "GLOBAL"), art("nolink-1", "", "GLOBAL")});
         merge_feed_batch(all, idx, {art("china-1", " https://bbc.test/a ", "CHINA"), art("nolink-2", "", "CHINA")});
         QCOMPARE(all.size(), 4);
-        QCOMPARE(all[0].id, QStringLiteral("world-1"));
+        QCOMPARE(all[0].id, QStringLiteral("china-1")); // undated copies: the smaller id, whichever came first
         QCOMPARE(all[0].region, QStringLiteral("CHINA"));
+        {
+            // The next fetch, feeds answering in the other order: the same row id.
+            QVector<NewsArticle> again;
+            finterm::news::FeedMergeIndex idx2;
+            merge_feed_batch(again, idx2, {art("china-1", " https://bbc.test/a ", "CHINA")});
+            merge_feed_batch(again, idx2, {art("world-1", "https://bbc.test/a", "GLOBAL")});
+            QCOMPARE(again.size(), 1);
+            QCOMPARE(again[0].id, all[0].id);
+        }
         QCOMPARE(all[1].region, QStringLiteral("GLOBAL"));
 
         // A specific tag already kept is never overwritten, and GLOBAL never
@@ -216,7 +225,9 @@ class TestNewsRegions : public QObject {
         QCOMPARE(all.size(), 4);
         // A dated copy is never displaced by an undated one, and a row keeps
         // its id whichever copy it shows.
-        merge_feed_batch(all, idx, {story("AP", "Undated wire copy must not blank the time", 5000, 2, "https://ap.test/u")});
+        auto first = story("AP", "Undated wire copy must not blank the time", 5000, 2, "https://ap.test/u");
+        first.id = QStringLiteral("first-id");
+        merge_feed_batch(all, idx, {first});
         const QString kept_id = all.last().id;
         auto undated = story("AP", "Undated wire copy must not blank the time", 0, 1, "https://ap.test/u");
         undated.id = QStringLiteral("other-id");
@@ -227,7 +238,24 @@ class TestNewsRegions : public QObject {
         newer.id = QStringLiteral("newer-id");
         merge_feed_batch(all, idx, {newer});
         QCOMPARE(all.last().sort_ts, qint64(6000)); // the better copy shows…
-        QCOMPARE(all.last().id, kept_id);           // …under the row's original id
+        QCOMPARE(all.last().id, kept_id);           // …under the row's id (its earliest copy's)
+        {
+            // The earliest dated copy holds the id even when its id sorts
+            // later, in either arrival order: a newer item joining a row
+            // (a series) never moves it.
+            auto early = story("AP", "Id stays with the first report", 1000, 2, "https://ap.test/e");
+            early.id = QStringLiteral("z-early");
+            auto late = story("AP", "Id stays with the first report", 2000, 1, "https://ap.test/l");
+            late.id = QStringLiteral("a-late");
+            for (const bool early_first : {true, false}) {
+                QVector<NewsArticle> rows;
+                finterm::news::FeedMergeIndex ix;
+                merge_feed_batch(rows, ix, {early_first ? early : late});
+                merge_feed_batch(rows, ix, {early_first ? late : early});
+                QCOMPARE(rows.size(), 1);
+                QCOMPARE(rows[0].id, QStringLiteral("z-early"));
+            }
+        }
 
         // Undated items fold only by link.
         merge_feed_batch(all, idx, {story("RTE", "Irish budget passes final vote in the Dail", 0, 4, "https://rte.test/a"),

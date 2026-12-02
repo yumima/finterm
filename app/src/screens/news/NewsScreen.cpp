@@ -335,12 +335,28 @@ void NewsScreen::connect_signals() {
     // Detail reading pane (permanent right pane)
     connect(detail_panel_, &NewsDetailPanel::analyze_requested, this, &NewsScreen::on_analyze_requested);
     connect(detail_panel_, &NewsDetailPanel::bookmark_requested, this, [this](const services::NewsArticle& article) {
-        auto r = finterm::NewsArticleRepository::instance().toggle_saved(article.id);
-        if (r.is_ok()) {
-            auto saved_r = finterm::NewsArticleRepository::instance().load_saved();
-            if (saved_r.is_ok())
-                side_panel_->update_saved(saved_r.value());
-        }
+        // Off the UI thread: a fetch's store may hold the database. A story
+        // shown from the cache may not be stored yet: store it first.
+        QPointer<NewsScreen> self = this;
+        (void)QtConcurrent::run([self, article]() {
+            auto& repo = finterm::NewsArticleRepository::instance();
+            auto stored = repo.insert_new({article});
+            auto toggled = stored.is_ok() ? repo.toggle_saved(article.id) : Result<bool>::err(stored.error());
+            if (toggled.is_err()) {
+                LOG_WARN("NewsScreen", QString("bookmark failed: %1").arg(QString::fromStdString(toggled.error())));
+                return;
+            }
+            auto saved = repo.load_saved();
+            if (saved.is_err())
+                return;
+            QMetaObject::invokeMethod(
+                self,
+                [self, list = std::move(saved.value())]() {
+                    if (self)
+                        self->side_panel_->update_saved(list);
+                },
+                Qt::QueuedConnection);
+        });
     });
 
     // RTL toggle
@@ -380,19 +396,18 @@ void NewsScreen::connect_signals() {
             return;
         const QSet<QString> ids = std::move(pending_seen_ids_);
         pending_seen_ids_.clear();
-        QPointer<NewsScreen> self = this;
-        (void)QtConcurrent::run([ids, self]() {
+        // A read mark is a column on the stored story: store the story first
+        // (one read before its fetch's store commits, or shown from the cache).
+        QVector<services::NewsArticle> read;
+        for (const auto& a : std::as_const(all_articles_))
+            if (ids.contains(a.id))
+                read.append(a);
+        (void)QtConcurrent::run([ids, read]() {
+            auto& repo = finterm::NewsArticleRepository::instance();
+            repo.insert_new(read);
             for (const auto& id : ids)
-                finterm::NewsArticleRepository::instance().mark_seen(id);
-            if (self) {
-                QMetaObject::invokeMethod(
-                    self,
-                    [self]() {
-                        if (self)
-                            LOG_INFO("NewsScreen", QString("Flushed %1 seen IDs to DB").arg(0));
-                    },
-                    Qt::QueuedConnection);
-            }
+                repo.mark_seen(id);
+            LOG_DEBUG("NewsScreen", QString("Flushed %1 seen IDs to DB").arg(ids.size()));
         });
     });
 
@@ -1089,35 +1104,41 @@ void NewsScreen::apply_filters_async() {
     const bool ptf_active = portfolio_filter_active_;
     const QSet<QString> ptf_tickers = portfolio_tickers_;
 
-    // For 7D / 30D ranges, merge DB history
-    if (time_range == "7D" || time_range == "30D") {
-        const int64_t window_sec = (time_range == "30D") ? (30LL * 86400) : (7LL * 86400);
-        const int64_t cutoff = QDateTime::currentSecsSinceEpoch() - window_sec;
-
-        QSet<QString> live_ids;
-        live_ids.reserve(articles_copy.size());
-        for (const auto& a : std::as_const(articles_copy))
-            live_ids.insert(a.id);
-
-        auto merge_into = [&](const QVector<services::NewsArticle>& extras) {
-            for (const auto& a : extras)
-                if (!live_ids.contains(a.id))
-                    articles_copy.append(a);
-        };
-
-        if (!search_lower.isEmpty()) {
-            auto fts_result = finterm::NewsArticleRepository::instance().search_fts(search_lower, cutoff, 1000);
-            if (fts_result.is_ok())
-                merge_into(fts_result.value());
-        } else {
-            auto db_result = finterm::NewsArticleRepository::instance().load_recent(cutoff, {}, 5000);
-            if (db_result.is_ok())
-                merge_into(db_result.value());
-        }
-    }
-
     (void)QtConcurrent::run([self, gen, articles_copy = std::move(articles_copy), category, time_range, search_lower,
-                             sort, variant, ptf_active, ptf_tickers]() {
+                             sort, variant, ptf_active, ptf_tickers]() mutable {
+        // 7D / 30D: the stored history too, read here off the UI thread (the
+        // table holds every story of the last 30 days).
+        if (time_range == "7D" || time_range == "30D") {
+            const int64_t window_sec = (time_range == "30D") ? (30LL * 86400) : (7LL * 86400);
+            const int64_t cutoff = QDateTime::currentSecsSinceEpoch() - window_sec;
+
+            // A stored story already showing live is skipped by id, or by
+            // link (stored under another copy's id).
+            QSet<QString> live_ids, live_links;
+            live_ids.reserve(articles_copy.size());
+            for (const auto& a : std::as_const(articles_copy)) {
+                live_ids.insert(a.id);
+                if (!a.link.trimmed().isEmpty())
+                    live_links.insert(a.link.trimmed());
+            }
+
+            auto merge_into = [&](const QVector<services::NewsArticle>& extras) {
+                for (const auto& a : extras)
+                    if (!live_ids.contains(a.id) && !live_links.contains(a.link.trimmed()))
+                        articles_copy.append(a);
+            };
+
+            if (!search_lower.isEmpty()) {
+                auto fts_result = finterm::NewsArticleRepository::instance().search_fts(search_lower, cutoff, 1000);
+                if (fts_result.is_ok())
+                    merge_into(fts_result.value());
+            } else {
+                auto db_result = finterm::NewsArticleRepository::instance().load_recent(cutoff, {}, 5000);
+                if (db_result.is_ok())
+                    merge_into(db_result.value());
+            }
+        }
+
         int64_t window_sec = 0;
         if (time_range == "1H")
             window_sec = 3600;

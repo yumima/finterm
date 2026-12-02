@@ -3,6 +3,7 @@
 #include "core/logging/Logger.h"
 #include "storage/sqlite/Database.h"
 
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 
@@ -33,6 +34,9 @@ NewsArticle NewsArticleRepository::map_row(QSqlQuery& q) {
     a.category = q.value(5).toString();
     a.link = q.value(6).toString();
     a.sort_ts = q.value(7).toLongLong();
+    // EVENT-STAMP: a publication instant, shown in the viewer's local time as the feed parser does
+    if (a.sort_ts > 0)
+        a.time = QDateTime::fromSecsSinceEpoch(a.sort_ts).toString("MMM dd, HH:mm");
     a.priority = services::priority_from_string(q.value(8).toString());
     a.sentiment = services::sentiment_from_string(q.value(9).toString());
     a.impact = services::impact_from_string(q.value(10).toString());
@@ -84,9 +88,9 @@ int NewsArticleRepository::count() const {
     return q.next() ? q.value(0).toInt() : 0;
 }
 
-// ── upsert_batch ─────────────────────────────────────────────────────────────
+// ── insert_new ───────────────────────────────────────────────────────────────
 
-Result<void> NewsArticleRepository::upsert_batch(const QVector<NewsArticle>& articles) {
+Result<void> NewsArticleRepository::insert_new(const QVector<NewsArticle>& articles) {
     if (articles.isEmpty())
         return Result<void>::ok();
 
@@ -141,8 +145,7 @@ Result<void> NewsArticleRepository::upsert_batch(const QVector<NewsArticle>& art
         const QString sql = kSqlPrefix + placeholders.join(QStringLiteral(","));
         auto r = database.execute(sql, params);
         if (r.is_err()) {
-            LOG_ERROR("NewsArticleRepo",
-                      QString("upsert_batch chunk failed: %1").arg(QString::fromStdString(r.error())));
+            LOG_ERROR("NewsArticleRepo", QString("insert_new chunk failed: %1").arg(QString::fromStdString(r.error())));
             database.rollback();
             return Result<void>::err(r.error());
         }
@@ -158,7 +161,7 @@ Result<void> NewsArticleRepository::upsert_batch(const QVector<NewsArticle>& art
         return ct;
     }
 
-    LOG_DEBUG("NewsArticleRepo", QString("upsert_batch: %1 new / %2 total").arg(inserted).arg(articles.size()));
+    LOG_DEBUG("NewsArticleRepo", QString("insert_new: %1 new / %2 total").arg(inserted).arg(articles.size()));
     return Result<void>::ok();
 }
 

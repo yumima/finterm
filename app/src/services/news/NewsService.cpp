@@ -8,6 +8,7 @@
 #include "network/http/HttpClient.h"
 #include "python/PythonRunner.h"
 #include "services/app_context/AppContextService.h"
+#include "services/news/NewsArticleId.h"
 #include "services/news/NewsBriefCacheKey.h"
 #include "services/news/NewsBriefPrompts.h"
 #include "services/news/NewsBriefSelection.h"
@@ -308,7 +309,7 @@ void NewsService::request_feed(bool force, bool progressive, ArticlesCallback cb
                          QString("Fetched %1 articles from %2 sources").arg(all.size()).arg(sources.size()));
                 // The stored copy is what bookmarks (SAVED) and read marks
                 // attach to: a story not in news_articles can't be either.
-                (void)QtConcurrent::run([all]() { finterm::NewsArticleRepository::instance().upsert_batch(all); });
+                (void)QtConcurrent::run([all]() { finterm::NewsArticleRepository::instance().insert_new(all); });
             } else {
                 LOG_WARN("NewsService", QString("No feed of %1 returned an article").arg(total));
             }
@@ -1181,7 +1182,6 @@ QVector<NewsArticle> NewsService::parse_rss_xml(const QByteArray& xml, const RSS
     bool in_item = false;
     NewsArticle current;
     QString current_tag;
-    int item_idx = 0;
 
     while (!reader.atEnd()) {
         auto token = reader.readNext();
@@ -1191,13 +1191,11 @@ QVector<NewsArticle> NewsService::parse_rss_xml(const QByteArray& xml, const RSS
 
             if (current_tag == "item" || current_tag == "entry") {
                 in_item = true;
-                item_idx++;
                 current = {};
                 current.category = feed.category;
                 current.source = feed.source;
                 current.region = feed.region;
                 current.tier = feed.tier;
-                current.id = QString("%1-%2-%3").arg(feed.id).arg(QDateTime::currentMSecsSinceEpoch()).arg(item_idx);
             }
 
             // Atom <link href="..."/> or <link rel="alternate" href="..."/>
@@ -1235,7 +1233,8 @@ QVector<NewsArticle> NewsService::parse_rss_xml(const QByteArray& xml, const RSS
                         dt = QDateTime::fromString(text, "ddd, dd MMM yyyy HH:mm:ss");
                     if (dt.isValid()) {
                         current.sort_ts = dt.toSecsSinceEpoch();
-                        current.time = dt.toString("MMM dd, HH:mm");
+                        current.time =
+                            dt.toLocalTime().toString("MMM dd, HH:mm"); // the viewer's time, as every news path
                     } else {
                         current.time = text.left(22);
                     }
@@ -1252,6 +1251,7 @@ QVector<NewsArticle> NewsService::parse_rss_xml(const QByteArray& xml, const RSS
                 // time empty) rather than stamping it with the fetch time —
                 // time-window filters exclude undated items.
 
+                current.id = stable_article_id(current.link, current.headline, current.source, current.sort_ts);
                 enrich_article(current);
                 articles.append(std::move(current));
             }
