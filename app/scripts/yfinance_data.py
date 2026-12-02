@@ -2452,13 +2452,25 @@ def _yahoo_batch_quotes(symbols):
         if no_close:
             # ONE extra batched request for all of them — never one per
             # symbol, which turns a 50-holding refresh into tens of seconds.
+            # Its refusals are read like the daily download's: a symbol this
+            # fetch could not price because Yahoo refused or never answered is
+            # a refusal row (below), never dropped — dropped, the screen said
+            # "Yahoo answered, but had nothing" for a connection timeout.
+            # (Read under the lock, judged after it: _download_refusals may
+            # probe Yahoo, and every other download would wait on that.)
+            intra_errors = {}
             try:
-                with contextlib.redirect_stdout(io.StringIO()):
+                with contextlib.redirect_stdout(io.StringIO()), _DOWNLOAD_LOCK:
                     intra = yf.download(list(no_close), period="1d", interval="1m",
                                         group_by="ticker", progress=False, threads=True,
                                         auto_adjust=False, prepost=False)
-            except Exception:
+                    intra_errors = dict(getattr(getattr(yf, "shared", None), "_ERRORS", {}) or {})
+            except Exception as e:
                 intra = None
+                # A refusal only when it says so — a local fault is not Yahoo's.
+                if _is_refusal_text(str(e)):
+                    intra_errors = {sym: f"{type(e).__name__}: {e}" for sym in no_close}
+            intra_refused = _download_refusals(list(no_close), intra_errors)
             for symbol, hist in no_close.items():
                 try:
                     q = _quote_from_intraday(symbol, hist, intra)
@@ -2466,6 +2478,13 @@ def _yahoo_batch_quotes(symbols):
                     q = None
                 if q is not None:
                     results.append(q)
+                elif symbol in intra_refused:
+                    refused.setdefault(symbol, intra_refused[symbol])
+                else:
+                    # Yahoo answered, with no bar of this session to price it
+                    # from: an answer without a quote — said, not dropped.
+                    results.append({"symbol": symbol,
+                                    "error": "no price yet: today's daily bar has no close and no intraday bar"})
 
         # Session-aware fix-up for non-equity instruments (futures, FX, crypto
         # spot). The daily-bar iloc[-2] above gives the wrong denominator for
@@ -2476,8 +2495,9 @@ def _yahoo_batch_quotes(symbols):
         # exchange session-end. See exchange_sessions.py for the registry.
         try:
             from exchange_sessions import batch_prior_references, is_non_equity
-            prior_refs = batch_prior_references([r["symbol"] for r in results])
-            for r in results:
+            priced = [r for r in results if "error" not in r]
+            prior_refs = batch_prior_references([r["symbol"] for r in priced])
+            for r in priced:
                 sym = r["symbol"]
                 if not is_non_equity(sym) or sym not in prior_refs:
                     continue
