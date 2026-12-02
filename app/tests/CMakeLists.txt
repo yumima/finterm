@@ -1101,6 +1101,28 @@ target_link_libraries(test_auth_gate PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::T
 set_target_properties(test_auth_gate PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME auth_gate COMMAND test_auth_gate)
 
+# ── A request in flight survives our own daemon restart ──────────────────────
+add_executable(test_worker_restart
+    python/test_worker_restart.cpp
+    ../src/python/PythonWorker.cpp
+    ../src/python/PythonRunner.cpp
+    ../src/python/PythonSetupManager.cpp
+    ../src/core/config/AppPaths.cpp
+    ../src/core/config/ProfileManager.cpp
+    ../src/core/util/AppLifecycle.cpp
+    ../src/core/util/HostCpu.cpp
+    ../src/core/util/SecureRandom.cpp
+    ../src/core/logging/Logger.cpp
+)
+get_filename_component(_app_test_venv "${_APP_TEST_PY}" DIRECTORY)
+get_filename_component(_app_test_venv "${_app_test_venv}" DIRECTORY)
+target_compile_definitions(test_worker_restart PRIVATE FINTERM_TEST_VENV="${_app_test_venv}")
+target_include_directories(test_worker_restart PRIVATE ../src)
+target_link_libraries(test_worker_restart PRIVATE Qt6::Core Qt6::Network Qt6::Concurrent Qt6::Test)
+set_target_properties(test_worker_restart PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME worker_restart COMMAND test_worker_restart)
+set_tests_properties(worker_restart PROPERTIES TIMEOUT 300)
+
 # ── hearth: its states, and what finterm offers for each ─────────────────────
 add_executable(test_engine_state ai_chat/test_engine_state.cpp)
 target_include_directories(test_engine_state PRIVATE ../src)
