@@ -1251,7 +1251,8 @@ QVector<NewsArticle> NewsService::parse_rss_xml(const QByteArray& xml, const RSS
                 // time empty) rather than stamping it with the fetch time —
                 // time-window filters exclude undated items.
 
-                current.id = stable_article_id(current.link, current.headline, current.source, current.sort_ts);
+                current.id =
+                    stable_article_id(current.link, current.headline, current.source, current.sort_ts, current.summary);
                 enrich_article(current);
                 articles.append(std::move(current));
             }

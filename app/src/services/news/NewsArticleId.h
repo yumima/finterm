@@ -12,12 +12,18 @@ namespace finterm::services {
 
 /// The link is the story. An item without one is its outlet, headline and
 /// publication time: two outlets' "Market update", or one outlet's daily
-/// "Morning briefing", are different stories.
-inline QString stable_article_id(const QString& link, const QString& headline, const QString& source, int64_t sort_ts) {
+/// "Morning briefing", are different stories. Undated too, its text tells
+/// one day's item from the next.
+inline QString stable_article_id(const QString& link, const QString& headline, const QString& source, int64_t sort_ts,
+                                 const QString& summary) {
     const QString l = link.trimmed();
-    const QString key = !l.isEmpty() ? l
-                                     : source + QLatin1Char('\n') + headline.simplified().toLower() +
-                                           QLatin1Char('\n') + QString::number(sort_ts);
+    QString key = l;
+    if (key.isEmpty()) {
+        key =
+            source + QLatin1Char('\n') + headline.simplified().toLower() + QLatin1Char('\n') + QString::number(sort_ts);
+        if (sort_ts <= 0)
+            key += QLatin1Char('\n') + summary.simplified();
+    }
     return QStringLiteral("n") +
            QString::fromLatin1(QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha1).toHex().left(16));
 }

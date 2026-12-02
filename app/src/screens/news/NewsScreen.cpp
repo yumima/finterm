@@ -44,6 +44,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace finterm::screens {
 
@@ -337,25 +338,23 @@ void NewsScreen::connect_signals() {
     connect(detail_panel_, &NewsDetailPanel::bookmark_requested, this, [this](const services::NewsArticle& article) {
         // Off the UI thread: a fetch's store may hold the database. A story
         // shown from the cache may not be stored yet: store it first.
-        QPointer<NewsScreen> self = this;
-        (void)QtConcurrent::run([self, article]() {
+        // The saved list comes back on this screen's thread, and not at all
+        // once the screen is gone (the continuation's context).
+        (void)QtConcurrent::run([article]() -> std::optional<QVector<services::NewsArticle>> {
             auto& repo = finterm::NewsArticleRepository::instance();
             auto stored = repo.insert_new({article});
             auto toggled = stored.is_ok() ? repo.toggle_saved(article.id) : Result<bool>::err(stored.error());
             if (toggled.is_err()) {
                 LOG_WARN("NewsScreen", QString("bookmark failed: %1").arg(QString::fromStdString(toggled.error())));
-                return;
+                return std::nullopt;
             }
             auto saved = repo.load_saved();
             if (saved.is_err())
-                return;
-            QMetaObject::invokeMethod(
-                self,
-                [self, list = std::move(saved.value())]() {
-                    if (self)
-                        self->side_panel_->update_saved(list);
-                },
-                Qt::QueuedConnection);
+                return std::nullopt;
+            return saved.value();
+        }).then(this, [this](const std::optional<QVector<services::NewsArticle>>& list) {
+            if (list)
+                side_panel_->update_saved(*list);
         });
     });
 
