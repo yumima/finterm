@@ -618,6 +618,23 @@ bool LlmService::use_ollama_native(const PersonaScope& persona, bool use_tools) 
     return !use_tools;
 }
 
+// A caller's own instruction travels as a "system" entry in history (the ER
+// quant forecast, the chat pane's context). Every provider gets it the same
+// way: folded into the ONE system prompt at the start. Passing it on as a second
+// system message breaks chat templates that require a single leading one
+// (Qwen 3.x raises "System message must be at the beginning" -> Ollama 500), and
+// the Anthropic/Gemini builders used to drop it outright.
+static QString with_history_system(QString sys, const std::vector<ConversationMessage>& history) {
+    for (const auto& m : history) {
+        if (m.role != QLatin1String("system") || m.content.trimmed().isEmpty())
+            continue;
+        if (!sys.isEmpty())
+            sys += QStringLiteral("\n\n");
+        sys += m.content;
+    }
+    return sys;
+}
+
 QString LlmService::ollama_native_url(const PersonaScope& persona) const {
     // Called with mutex_ held. Mirrors get_endpoint_url's base resolution so a
     // custom base_url reaches both routes.
@@ -631,11 +648,13 @@ QJsonObject LlmService::build_ollama_native_request(const QString& user_message,
     // Called with mutex_ held.
     QJsonArray messages;
     // Only reached for tool-less one-shots (see use_ollama_native).
-    const QString sys = compose_system_prompt(persona, /*with_tools=*/false, /*with_suffix=*/false);
+    const QString sys =
+        with_history_system(compose_system_prompt(persona, /*with_tools=*/false, /*with_suffix=*/false), history);
     if (!sys.isEmpty())
         messages.append(QJsonObject{{"role", "system"}, {"content", sys}});
     for (const auto& m : history)
-        messages.append(QJsonObject{{"role", m.role}, {"content", m.content}});
+        if (m.role != QLatin1String("system"))
+            messages.append(QJsonObject{{"role", m.role}, {"content", m.content}});
     messages.append(QJsonObject{{"role", "user"}, {"content", user_message}});
 
     QJsonObject req;
@@ -940,11 +959,13 @@ QJsonObject LlmService::build_openai_request(const QString& user_message,
     // the caller's intent: every persona prompt instructs tool use, so pairing
     // it with "No tools are attached to this request" (global toggle off, or a
     // model that rejects tools) hands the model contradictory orders.
-    const QString sys = compose_system_prompt(persona, attaches_tools, /*with_suffix=*/attaches_tools);
+    const QString sys =
+        with_history_system(compose_system_prompt(persona, attaches_tools, /*with_suffix=*/attaches_tools), history);
     if (!sys.isEmpty())
         messages.append(QJsonObject{{"role", "system"}, {"content", sys}});
     for (const auto& m : history)
-        messages.append(QJsonObject{{"role", m.role}, {"content", m.content}});
+        if (m.role != QLatin1String("system"))
+            messages.append(QJsonObject{{"role", m.role}, {"content", m.content}});
     messages.append(QJsonObject{{"role", "user"}, {"content", user_message}});
 
     QJsonObject req;
@@ -1042,7 +1063,8 @@ QJsonObject LlmService::build_anthropic_request(const QString& user_message,
     // tool-less one-shot call. with_tools is the caller's per-request choice;
     // tools_enabled_ is the user's global switch, and both must agree.
     const bool attaches_tools = with_tools && tools_enabled_;
-    const QString sys = compose_system_prompt(persona, attaches_tools, /*with_suffix=*/attaches_tools);
+    const QString sys =
+        with_history_system(compose_system_prompt(persona, attaches_tools, /*with_suffix=*/attaches_tools), history);
     if (!sys.isEmpty())
         req["system"] = sys;
     if (stream)
@@ -1190,7 +1212,8 @@ QJsonObject LlmService::build_gemini_request(bool use_tools, const QString& user
     req["generationConfig"] = gen_cfg;
     {
         const bool gem_tools = use_tools && tools_enabled_;
-        const QString sys = compose_system_prompt(persona, gem_tools, /*with_suffix=*/gem_tools);
+        const QString sys =
+            with_history_system(compose_system_prompt(persona, gem_tools, /*with_suffix=*/gem_tools), history);
         req["systemInstruction"] = QJsonObject{{"parts", QJsonArray{QJsonObject{{"text", sys}}}}};
     }
 
@@ -1548,7 +1571,8 @@ LlmResponse LlmService::do_request(const QString& user_message, const std::vecto
             fu["messages"] = loop_msgs;
             fu["max_tokens"] = resolved_max_tokens(persona);
             // Temperature intentionally omitted — Anthropic default.
-            fu["system"] = compose_system_prompt(persona, /*with_tools=*/false, /*with_suffix=*/true);
+            fu["system"] =
+                with_history_system(compose_system_prompt(persona, /*with_tools=*/false, /*with_suffix=*/true), history);
 
             auto fu_http = blocking_post(url, fu, hdr);
             if (fu_http.success) {
@@ -1634,7 +1658,9 @@ LlmResponse LlmService::do_request(const QString& user_message, const std::vecto
                     fu_body["generationConfig"] = gen_cfg;
                     fu_body["systemInstruction"] = QJsonObject{
                         {"parts", QJsonArray{QJsonObject{
-                                      {"text", compose_system_prompt(persona, false, /*with_suffix=*/true)}}}}};
+                                      {"text", with_history_system(compose_system_prompt(persona, false,
+                                                                                         /*with_suffix=*/true),
+                                                                   history)}}}}};
 
                     auto fu = blocking_post(url, fu_body, hdr);
                     if (fu.success) {
@@ -1684,9 +1710,11 @@ LlmResponse LlmService::do_request(const QString& user_message, const std::vecto
                 QJsonArray loop_msgs;
                 loop_msgs.append(QJsonObject{
                     {"role", "system"},
-                    {"content", compose_system_prompt(persona, /*with_tools=*/true, /*with_suffix=*/true)}});
+                    {"content", with_history_system(
+                                    compose_system_prompt(persona, /*with_tools=*/true, /*with_suffix=*/true), history)}});
                 for (const auto& h : history)
-                    loop_msgs.append(QJsonObject{{"role", h.role}, {"content", h.content}});
+                    if (h.role != QLatin1String("system"))
+                        loop_msgs.append(QJsonObject{{"role", h.role}, {"content", h.content}});
                 loop_msgs.append(QJsonObject{{"role", "user"}, {"content", user_message}});
                 loop_msgs.append(msg); // assistant message with tool_calls
 
@@ -1734,7 +1762,7 @@ LlmResponse LlmService::do_request(const QString& user_message, const std::vecto
     // execute the tools, then ask the LLM to summarize the results.
     if (!resp.content.isEmpty()) {
         LOG_INFO(TAG, "Checking response for text-based tool calls, content starts with: " + resp.content.left(120));
-        auto text_tool_result = try_extract_and_execute_text_tool_calls(resp.content, user_message, url, hdr, persona);
+        auto text_tool_result = try_extract_and_execute_text_tool_calls(resp.content, user_message, url, hdr, history, persona);
         if (text_tool_result.has_value()) {
             resp = text_tool_result.value();
             if (resp.success)
@@ -1842,9 +1870,11 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
     // so the chat doesn't go silent.
     LOG_WARN(TAG, "TOOL LOOP: exceeded max rounds — forcing summary turn (no tools)");
     {
-        // Append a synthetic system nudge instructing the model to wrap up.
+        // Append a synthetic nudge instructing the model to wrap up. A user
+        // turn, not a system one: a system message after the first is refused
+        // by single-leading-system chat templates (see with_history_system).
         loop_messages.append(
-            QJsonObject{{"role", "system"},
+            QJsonObject{{"role", "user"},
                         {"content", "You have used your tool-call budget. Reply now with a final answer to the user "
                                     "summarizing what you accomplished and what (if anything) is incomplete. Do not "
                                     "request any more tools."}});
@@ -1889,6 +1919,7 @@ std::optional<LlmResponse> LlmService::try_extract_and_execute_text_tool_calls(c
                                                                                const QString& user_message,
                                                                                const QString& url,
                                                                                const QMap<QString, QString>& headers,
+                                                                               const std::vector<ConversationMessage>& history,
                                                                                const PersonaScope& persona) {
 
     // ── Pattern 1: <tool_call>{"name":"...", "arguments":{...}}</tool_call>
@@ -2108,11 +2139,12 @@ std::optional<LlmResponse> LlmService::try_extract_and_execute_text_tool_calls(c
         follow_body["messages"] = msgs;
         follow_body["max_tokens"] = resolved_max_tokens(persona);
         // Temperature intentionally omitted — Anthropic default.
-        follow_body["system"] = compose_system_prompt(persona, false, true);
+        follow_body["system"] = with_history_system(compose_system_prompt(persona, false, true), history);
     } else {
         // OpenAI-compatible
         QJsonArray msgs;
-        msgs.append(QJsonObject{{"role", "system"}, {"content", compose_system_prompt(persona, false, true)}});
+        msgs.append(QJsonObject{
+            {"role", "system"}, {"content", with_history_system(compose_system_prompt(persona, false, true), history)}});
         msgs.append(QJsonObject{{"role", "user"}, {"content", follow_prompt}});
         follow_body["model"] = eff_model(persona);
         follow_body["messages"] = msgs;

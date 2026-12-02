@@ -475,6 +475,7 @@ class LlmService : public QObject {
     std::optional<LlmResponse> try_extract_and_execute_text_tool_calls(const QString& content,
                                                                        const QString& user_message, const QString& url,
                                                                        const QMap<QString, QString>& headers,
+                                                                       const std::vector<ConversationMessage>& history,
                                                                        const PersonaScope& persona = {});
 
     // Models-list helpers

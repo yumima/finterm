@@ -154,5 +154,23 @@ for provider, want in (("hearth", {"web_search": False}), ("groq", None)):
     check(f"RD-Agent: {provider}", calls[0][1].get("extra_body") == want, calls)
     check(f"RD-Agent: {provider}'s embeddings are left alone", "extra_body" not in calls[1][1], calls)
 
+# ── one leading system message ──────────────────────────────────────────────
+# A caller's instruction rides in history as role "system" (the ER quant
+# forecast). Copied through as a second system message, Qwen 3.x's chat
+# template raises "System message must be at the beginning" and Ollama answers
+# 500; Anthropic/Gemini used to drop it. Every history copy skips system
+# entries, and every system prompt sent with history folds them in.
+for m in re.finditer(r"for \(const auto& (\w+) : history\)\s*(\{?[^;]*;)", src, re.S):
+    var, after = m.group(1), m.group(2)
+    if f"ev.add({var}.content)" in after:
+        continue  # grounding evidence, not a request body
+    check(f"history copy at offset {m.start()} skips system entries",
+          re.search(rf'{var}\.role (!=|==) (QLatin1String\()?"system"', after), after[:120])
+check("no system message appended mid-conversation",
+      not re.search(r'loop_messages\.append\(\s*QJsonObject\{\{"role", "system"\}', src))
+check("every builder with history folds its system entries in",
+      len(re.findall(r"with_history_system\(\s*compose_system_prompt", src)) == 9,
+      len(re.findall(r"with_history_system\(\s*compose_system_prompt", src)))
+
 print("ok" if not fails else f"{len(fails)} failed")
 sys.exit(bool(fails))
