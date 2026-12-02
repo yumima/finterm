@@ -147,6 +147,9 @@ class EarningsCalendarWidget : public BaseWidget {
     // the user flips views or portfolios can't paint over the newer request.
     qint64 epoch_ = 0;
     int pending_symbols_ = 0;
+    // The current lookup run's queue. A newer run replaces it, and the older
+    // run's lookups then stop and are ignored: the counters belong to one run.
+    std::shared_ptr<QStringList> lookup_queue_;
     int ok_days_ = 0;
     int failed_days_ = 0;             // days Nasdaq did not answer (named in the note)
     bool week_script_failed_ = false; // the local script failed — not Nasdaq refusing

@@ -67,6 +67,8 @@ class PythonWorker : public QObject {
     /// of lookups is our queue, not the source failing to answer. Until it
     /// starts it may wait this much longer — the daemon is wedged past that
     /// (bursts measured 6–8 s of queue; a wedged daemon fails within 30 s).
+    /// kMaxMergedTimeoutMs + this must stay under DataHub's refresh_timeout_ms
+    /// (TopicPolicy) so the hub never times out a request still queued here.
     static constexpr int kDaemonQueueMs = 20'000;
 
     /// The daemon sends an action's {"error": …} as ok:false WITH its body

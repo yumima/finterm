@@ -648,13 +648,14 @@ void EarningsCalendarWidget::fetch_symbol_earnings(const QStringList& symbols, q
     // holding at once (43) filled every daemon worker, so quotes and movers
     // queued behind them past their timeout. Each run owns its queue.
     auto queue = std::make_shared<QStringList>(symbols);
+    lookup_queue_ = queue;
     for (int i = 0; i < kParallelLookups; ++i)
         lookup_next(queue, epoch, portfolio_view, symbols.size());
 }
 
 void EarningsCalendarWidget::lookup_next(const std::shared_ptr<QStringList>& queue, qint64 epoch, bool portfolio_view,
                                          int total) {
-    if (queue->isEmpty() || epoch != epoch_)
+    if (queue->isEmpty() || epoch != epoch_ || queue != lookup_queue_)
         return;
     const QString sym = queue->takeFirst();
     QPointer<EarningsCalendarWidget> self = this;
@@ -664,7 +665,7 @@ void EarningsCalendarWidget::lookup_next(const std::shared_ptr<QStringList>& que
     services::equity::EquityResearchService::instance().read_earnings(
         sym, [self, queue, sym, epoch, portfolio_view,
               total](const services::equity::EquityResearchService::EarningsDatesReply& r) {
-            if (!self || epoch != self->epoch_)
+            if (!self || epoch != self->epoch_ || queue != self->lookup_queue_)
                 return;
 
             if (r.ok) {
@@ -711,13 +712,16 @@ void EarningsCalendarWidget::lookup_next(const std::shared_ptr<QStringList>& que
             // the week view they are only an enrichment of rows already
             // shown, so the calendar stays.
             // At most five names, so a burst on a big book can't flood the tile.
+            // Who failed is not named: a lookup our own data service never
+            // started fails the same way as one Yahoo refused.
             const auto& rs = self->refused_symbols_;
             self->refused_note_ =
-                rs.isEmpty()     ? QString()
-                : rs.size() <= 5 ? QStringLiteral("No answer from Yahoo for: %1.").arg(rs.join(QStringLiteral(", ")))
-                                 : QStringLiteral("No answer from Yahoo for %1 symbols (%2, …).")
-                                       .arg(rs.size())
-                                       .arg(rs.mid(0, 5).join(QStringLiteral(", ")));
+                rs.isEmpty() ? QString()
+                : rs.size() <= 5
+                    ? QStringLiteral("No earnings dates (no answer) for: %1.").arg(rs.join(QStringLiteral(", ")))
+                    : QStringLiteral("No earnings dates (no answer) for %1 symbols (%2, …).")
+                          .arg(rs.size())
+                          .arg(rs.mid(0, 5).join(QStringLiteral(", ")));
             if (portfolio_view) {
                 std::sort(self->entries_.begin(), self->entries_.end(), [](const Entry& a, const Entry& b) {
                     return a.date != b.date ? a.date < b.date : a.symbol < b.symbol;
