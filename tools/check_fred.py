@@ -28,8 +28,8 @@ secure connection through the proxy dies and on what:
 Each line says what came back first and after how long: a close in ~0 ms is
 the proxy program on this computer; a close after a round trip is further on.
 
-G — requests itself, as finterm calls it, ONE attempt, with each step of
-its real code path timed: the proxy tunnel (CONNECT), the TLS handshake,
+G — requests itself through the system proxy, ONE attempt (finterm makes
+four), with each step of its real code path timed: the proxy tunnel (CONNECT), the TLS handshake,
 sending the request, reading the answer — so the line says which step fails.
 
 Send the whole output. If F shows failures, run it again after picking a
@@ -249,26 +249,20 @@ def curl_handshake(proxy_url, host, impersonate):
 
 
 def requests_steps(proxy_url, url):
-    """One real requests.get (no retry) with urllib3's four steps timed:
-    CONNECT (_tunnel), TLS (_ssl_wrap_socket_and_match_hostname), sending
-    (request), reading (getresponse)."""
+    """One real requests.get through the given proxy, one attempt, with
+    urllib3's four steps timed: CONNECT (_tunnel), TLS
+    (_ssl_wrap_socket_and_match_hostname), sending (request), reading
+    (getresponse). The TLS context urllib3 finally hands to ssl is recorded
+    at ssl_wrap_socket, after urllib3 has set it up."""
     import requests
     import urllib3.connection as uconn
     from urllib3.connection import HTTPConnection
-    steps, settings = [], []
+    steps, settings, patched = [], [], []
 
     def timed(owner, name, label):
         original = getattr(owner, name)
 
         def run(*a, **kw):
-            if label == "TLS" and not settings:
-                c = kw.get("ssl_context")
-                settings.append(f"context {type(c).__module__}.{type(c).__name__}" if c is not None else "context built by urllib3")
-                for k in ("cert_reqs", "ca_certs", "ssl_minimum_version", "ssl_maximum_version", "tls_in_tls"):
-                    if kw.get(k) is not None:
-                        settings.append(f"{k}={kw[k]}")
-                if c is not None:
-                    settings.append(f"min={c.minimum_version.name} max={c.maximum_version.name} verify={c.verify_mode.name}")
             t = time.monotonic()
             try:
                 out = original(*a, **kw)
@@ -278,25 +272,42 @@ def requests_steps(proxy_url, url):
                 steps.append(f"{label} FAILED after {ms(t)}: {type(e).__name__}: {str(e)[:120]}")
                 raise
         setattr(owner, name, run)
-        return owner, name, original
+        patched.append((owner, name, original))
 
-    patched = [timed(HTTPConnection, "_tunnel", "tunnel"),
-               timed(uconn, "_ssl_wrap_socket_and_match_hostname", "TLS"),
-               timed(HTTPConnection, "request", "send"),
-               timed(HTTPConnection, "getresponse", "read")]
+    def record_context(owner, name):
+        original = getattr(owner, name)
+
+        def run(*a, **kw):
+            c = kw.get("ssl_context")
+            if c is not None and not settings:
+                sni = kw.get("server_hostname")
+                settings.append(f"{type(c).__module__}.{type(c).__name__}, min={c.minimum_version.name} "
+                                f"max={c.maximum_version.name} verify={c.verify_mode.name} "
+                                f"check_hostname={c.check_hostname} options={int(c.options):#x} sni={sni}")
+            return original(*a, **kw)
+        setattr(owner, name, run)
+        patched.append((owner, name, original))
+
     t0 = time.monotonic()
     try:
+        timed(HTTPConnection, "_tunnel", "tunnel")
+        timed(uconn, "_ssl_wrap_socket_and_match_hostname", "TLS")
+        timed(HTTPConnection, "request", "send")
+        timed(HTTPConnection, "getresponse", "read")
+        record_context(uconn, "ssl_wrap_socket")
         s = requests.Session()
         s.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
         r = s.get(url, proxies={"http": proxy_url, "https": proxy_url}, timeout=TIMEOUT)
         result = f"PASS — HTTP {r.status_code} in {ms(t0)}"
     except Exception as e:
         result = f"FAIL — {type(e).__name__} after {ms(t0)}"
+        if not steps:
+            result += f": {str(e)[:200]}"
     finally:
-        for owner, name, original in patched:
+        for owner, name, original in reversed(patched):
             setattr(owner, name, original)
     return (result + " | " + "; ".join(steps or ["no step reached"])
-            + ("\n        TLS call: " + ", ".join(settings) if settings else ""))
+            + ("\n        TLS context: " + ", ".join(settings) if settings else ""))
 
 
 def with_requests(name, url, expect, proxies):
@@ -370,9 +381,11 @@ def main():
 
 
 def steps(proxy_url):
-    if urllib.parse.urlsplit(proxy_url).username:
+    p = urllib.parse.urlsplit(proxy_url)
+    print(f"\nG — requests through {p.scheme}://{p.hostname}:{p.port}, one attempt, each step timed")
+    if p.scheme.lower() != "http" or p.username:
+        print("  skipped: G speaks only to a plain http:// proxy without a login")
         return
-    print(f"\nG — requests through {shown(proxy_url)}, one attempt, each step timed")
     for name, url in (("FRED", FRED), ("Google", GOOGLE)):
         print(f"  G  {name:6s}", requests_steps(proxy_url, url), flush=True)
 
