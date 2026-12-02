@@ -18,10 +18,12 @@ struct TopicPolicy {
     /// publish_error() (failure) within this window, the hub clears the
     /// `in_flight` flag and logs a warning. Prevents a crashed / hung /
     /// silently-failing producer from pinning a topic forever. Above the
-    /// longest a daemon request may hold its caller (PythonWorker: a merged
-    /// 20 s budget + 20 s queue allowance), so the worker always answers
-    /// first and a queued request is never reported as the source's silence.
-    int refresh_timeout_ms = 60'000;
+    /// longest a daemon request may hold its caller, so the worker always
+    /// answers first and a queued request is never reported as the source's
+    /// silence. PythonWorker, background slot: wait behind the one request in
+    /// it (20 s merged budget + 20 s daemon queue) and a 5 s backoff after a
+    /// failure, then its own 20 s + 20 s = 85 s.
+    int refresh_timeout_ms = 90'000;
 
     /// If true, the scheduler never touches this topic — producers are
     /// expected to push updates as they arrive (e.g. WebSocket feeds).
