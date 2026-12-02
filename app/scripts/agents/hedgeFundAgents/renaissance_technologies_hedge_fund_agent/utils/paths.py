@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_app_data_dir() -> Path:
-    """
+    r"""
     Get the finterm application data directory.
 
     Returns the appropriate directory for the current platform:
@@ -56,7 +56,7 @@ def get_app_data_dir() -> Path:
 
 
 def get_rentech_data_dir() -> Path:
-    """
+    r"""
     Get the RenTech agent data directory.
 
     Returns:
@@ -74,7 +74,7 @@ def get_rentech_data_dir() -> Path:
 
 
 def get_knowledge_base_path() -> Path:
-    """
+    r"""
     Get the path for knowledge base storage (LanceDB).
 
     Returns:
@@ -92,7 +92,7 @@ def get_knowledge_base_path() -> Path:
 
 
 def get_memory_db_path() -> Path:
-    """
+    r"""
     Get the path for memory database (SQLite).
 
     Returns:
@@ -103,7 +103,7 @@ def get_memory_db_path() -> Path:
 
 
 def get_logs_dir() -> Path:
-    """
+    r"""
     Get the path for logs directory.
 
     Returns:
@@ -121,7 +121,7 @@ def get_logs_dir() -> Path:
 
 
 def get_cache_dir() -> Path:
-    """
+    r"""
     Get the path for cache directory.
 
     Returns:
