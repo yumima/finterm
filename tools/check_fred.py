@@ -22,9 +22,15 @@ secure connection through the proxy dies and on what:
   P3  same, no server name (SNI)    — the site name?
   P4  same hello, sent in 2 pieces  — the first packet's shape?
   P5  same, hello padded to a browser's size (extra ALPN names) — its size?
+  P6  same as P1 on a normal socket (wrap_socket, as urllib3 does) instead
+      of in memory (wrap_bio)
   CF  curl_cffi handshake only: no disguise / Chrome / Firefox / Safari
 Each line says what came back first and after how long: a close in ~0 ms is
 the proxy program on this computer; a close after a round trip is further on.
+
+G — requests itself, as finterm calls it, ONE attempt, with each step of
+its real code path timed: the proxy tunnel (CONNECT), the TLS handshake,
+sending the request, reading the answer — so the line says which step fails.
 
 Send the whole output. If F shows failures, run it again after picking a
 different node in the VPN app, and once more in Rule mode; send those too.
@@ -190,6 +196,24 @@ def py_tls(proxy, host, ctx, sni=True, split=False):
         s.close()
 
 
+def py_tls_socket(proxy, host, ctx):
+    """P1 on a blocking socket with a timeout — the way urllib3 wraps — not
+    through memory BIOs."""
+    try:
+        s, head, t_connect = tunnel(proxy, host, 443)
+    except Exception as e:
+        return f"CONNECT failed: {type(e).__name__}: {e}"
+    t0 = time.monotonic()
+    try:
+        t = ctx.wrap_socket(s, server_hostname=host)
+        out = f"PASS — handshake done in {ms(t0)} ({t.version()}, {t.cipher()[0]})"
+        t.close()
+        return out
+    except Exception as e:
+        s.close()
+        return f"FAIL — {type(e).__name__} after {ms(t0)}: {e}"
+
+
 def plain_http(proxy, host):
     try:
         s, head, t_connect = tunnel(proxy, host, 80)
@@ -222,6 +246,57 @@ def curl_handshake(proxy_url, host, impersonate):
         return f"PASS — handshake done in {ms(t0)}"
     except Exception as e:
         return f"FAIL — {type(e).__name__} after {ms(t0)}: {str(e)[:160]}"
+
+
+def requests_steps(proxy_url, url):
+    """One real requests.get (no retry) with urllib3's four steps timed:
+    CONNECT (_tunnel), TLS (_ssl_wrap_socket_and_match_hostname), sending
+    (request), reading (getresponse)."""
+    import requests
+    import urllib3.connection as uconn
+    from urllib3.connection import HTTPConnection
+    steps, settings = [], []
+
+    def timed(owner, name, label):
+        original = getattr(owner, name)
+
+        def run(*a, **kw):
+            if label == "TLS" and not settings:
+                c = kw.get("ssl_context")
+                settings.append(f"context {type(c).__module__}.{type(c).__name__}" if c is not None else "context built by urllib3")
+                for k in ("cert_reqs", "ca_certs", "ssl_minimum_version", "ssl_maximum_version", "tls_in_tls"):
+                    if kw.get(k) is not None:
+                        settings.append(f"{k}={kw[k]}")
+                if c is not None:
+                    settings.append(f"min={c.minimum_version.name} max={c.maximum_version.name} verify={c.verify_mode.name}")
+            t = time.monotonic()
+            try:
+                out = original(*a, **kw)
+                steps.append(f"{label} ok {ms(t)}")
+                return out
+            except BaseException as e:
+                steps.append(f"{label} FAILED after {ms(t)}: {type(e).__name__}: {str(e)[:120]}")
+                raise
+        setattr(owner, name, run)
+        return owner, name, original
+
+    patched = [timed(HTTPConnection, "_tunnel", "tunnel"),
+               timed(uconn, "_ssl_wrap_socket_and_match_hostname", "TLS"),
+               timed(HTTPConnection, "request", "send"),
+               timed(HTTPConnection, "getresponse", "read")]
+    t0 = time.monotonic()
+    try:
+        s = requests.Session()
+        s.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+        r = s.get(url, proxies={"http": proxy_url, "https": proxy_url}, timeout=TIMEOUT)
+        result = f"PASS — HTTP {r.status_code} in {ms(t0)}"
+    except Exception as e:
+        result = f"FAIL — {type(e).__name__} after {ms(t0)}"
+    finally:
+        for owner, name, original in patched:
+            setattr(owner, name, original)
+    return (result + " | " + "; ".join(steps or ["no step reached"])
+            + ("\n        TLS call: " + ", ".join(settings) if settings else ""))
 
 
 def with_requests(name, url, expect, proxies):
@@ -282,6 +357,7 @@ def main():
         print("\ncurl_cffi not available:", e)
         if proxy:
             handshakes(proxy)
+            steps(proxy)
         return
     print("\nD — curl_cffi (browser TLS handshake), direct")
     with_curl_cffi("FRED  fredgraph", FRED, "observation_date", None)
@@ -289,6 +365,16 @@ def main():
         print(f"\nE — curl_cffi, through the system proxy {shown(proxy)}")
         with_curl_cffi("FRED  fredgraph", FRED, "observation_date", proxy)
         handshakes(proxy)
+    if proxy:
+        steps(proxy)
+
+
+def steps(proxy_url):
+    if urllib.parse.urlsplit(proxy_url).username:
+        return
+    print(f"\nG — requests through {shown(proxy_url)}, one attempt, each step timed")
+    for name, url in (("FRED", FRED), ("Google", GOOGLE)):
+        print(f"  G  {name:6s}", requests_steps(proxy_url, url), flush=True)
 
 
 def handshakes(proxy_url):
@@ -328,6 +414,7 @@ def handshakes(proxy_url):
         print("  P3 Python TLS, no SNI:      ", py_tls(proxy, host, ctx_nosni, sni=False), flush=True)
         print("  P4 Python TLS, hello split: ", py_tls(proxy, host, ctx, split=True), flush=True)
         print("  P5 Python TLS, hello padded:", py_tls(proxy, host, ctx_big), flush=True)
+        print("  P6 Python TLS, real socket: ", py_tls_socket(proxy, host, ctx), flush=True)
         for imp in ((None, "chrome", "firefox", "safari") if have_curl else ()):
             print(f"  CF curl_cffi {imp or 'no disguise':12s}   ", curl_handshake(proxy_url, host, imp), flush=True)
 
