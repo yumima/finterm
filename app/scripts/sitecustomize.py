@@ -1,10 +1,13 @@
 """Run by Python at start-up for every finterm Python process (the scripts
-folder is on PYTHONPATH). Two things, neither of which may stop the
+folder is on PYTHONPATH). Three things, none of which may stop the
 interpreter:
 
 1. system_proxy.install(): curl_cffi (yfinance) follows the OS proxy, as the
    other HTTP libraries do (Windows/macOS; nothing is loaded elsewhere).
-2. The interpreter's own sitecustomize, if it has one further down sys.path
+2. requests_tls.install(): requests reuses one TLS context instead of building
+   one per connection after the proxy tunnel opens (a VPN app closed the idle
+   tunnel first: SSL EOF for every HTTPS request through it).
+3. The interpreter's own sitecustomize, if it has one further down sys.path
    (a distro or corporate hook): this file shadows it, so it is run here.
 """
 import os
@@ -14,6 +17,13 @@ try:
     import system_proxy as _system_proxy
 
     _system_proxy.install()
+except Exception:
+    pass
+
+try:
+    import requests_tls as _requests_tls
+
+    _requests_tls.install()
 except Exception:
     pass
 
