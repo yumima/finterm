@@ -17,8 +17,11 @@ struct TopicPolicy {
     /// If a producer's refresh() doesn't publish() (success) or
     /// publish_error() (failure) within this window, the hub clears the
     /// `in_flight` flag and logs a warning. Prevents a crashed / hung /
-    /// silently-failing producer from pinning a topic forever.
-    int refresh_timeout_ms = 30'000;
+    /// silently-failing producer from pinning a topic forever. Above the
+    /// longest a daemon request may hold its caller (PythonWorker: a merged
+    /// 20 s budget + 20 s queue allowance), so the worker always answers
+    /// first and a queued request is never reported as the source's silence.
+    int refresh_timeout_ms = 60'000;
 
     /// If true, the scheduler never touches this topic — producers are
     /// expected to push updates as they arrive (e.g. WebSocket feeds).

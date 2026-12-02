@@ -1204,7 +1204,9 @@ void MarketDataService::request_info(const QString& symbol, int tries_left) {
             // One retry after a TIMEOUT of the daemon call itself (no body):
             // usually a network blip (a DNS resolve that timed out took every
             // provider down for four minutes on 2026-09-06). A vendor error
-            // ({"error": …}) is a fact about the symbol and is not retried.
+            // ({"error": …}) is a fact about the symbol and is not retried, nor
+            // is "data service busy" (never started): asking again only joins
+            // the same backlog.
             if (!ok && !obj.contains("error") && tries_left > 0 &&
                 err.contains(QLatin1String("timeout"), Qt::CaseInsensitive)) {
                 LOG_WARN("MarketData", QString("info timed out for %1 — retrying once").arg(symbol));
