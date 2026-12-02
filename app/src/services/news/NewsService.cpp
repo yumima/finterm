@@ -17,6 +17,7 @@
 #include "services/news/NewsPromo.h"
 #include "services/news/NewsTickers.h"
 #include "storage/cache/CacheManager.h"
+#include "storage/repositories/NewsArticleRepository.h"
 #include "storage/repositories/PortfolioRepository.h"
 
 #include <QAtomicInt>
@@ -305,6 +306,9 @@ void NewsService::request_feed(bool force, bool progressive, ArticlesCallback cb
                     kArticleCacheTtlSec, "news");
                 LOG_INFO("NewsService",
                          QString("Fetched %1 articles from %2 sources").arg(all.size()).arg(sources.size()));
+                // The stored copy is what bookmarks (SAVED) and read marks
+                // attach to: a story not in news_articles can't be either.
+                (void)QtConcurrent::run([all]() { finterm::NewsArticleRepository::instance().upsert_batch(all); });
             } else {
                 LOG_WARN("NewsService", QString("No feed of %1 returned an article").arg(total));
             }

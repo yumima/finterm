@@ -435,6 +435,21 @@ set_target_properties(test_chat_sessions PROPERTIES
 
 add_test(NAME chat_sessions COMMAND test_chat_sessions)
 
+# ── News: a stored story can be bookmarked; the prune keeps bookmarks ────────
+add_executable(test_news_articles
+    storage/test_news_articles.cpp
+    ../src/storage/sqlite/Database.cpp
+    ../src/storage/sqlite/ThreadConnections.cpp
+    ../src/storage/sqlite/migrations/MigrationRunner.cpp
+    ../src/storage/sqlite/migrations/v013_news_articles.cpp
+    ../src/storage/repositories/NewsArticleRepository.cpp
+    ../src/core/logging/Logger.cpp
+)
+target_include_directories(test_news_articles PRIVATE ../src)
+target_link_libraries(test_news_articles PRIVATE Qt6::Core Qt6::Network Qt6::Sql Qt6::Test)
+set_target_properties(test_news_articles PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME news_articles COMMAND test_news_articles)
+
 # ── Cache age derivation ─────────────────────────────────────────────────────
 # "How old is this value" must come from the cache row, not from a field a
 # writer has to remember to stamp. A forgotten stamp silently disabled quote

@@ -17,6 +17,10 @@ class NewsArticleRepository : public BaseRepository<finterm::services::NewsArtic
     Result<QVector<finterm::services::NewsArticle>> load_recent(int64_t since_ts, const QString& category = {},
                                                                 int limit = 2000) const;
 
+    /// Insert a batch of articles; ignores duplicates (same id).
+    /// Call this off the UI thread — wraps in a single transaction for speed.
+    Result<void> upsert_batch(const QVector<finterm::services::NewsArticle>& articles);
+
     /// Total number of stored articles.
     int count() const;
 
