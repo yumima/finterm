@@ -71,8 +71,15 @@ class PythonWorker : public QObject {
     static constexpr int kDaemonQueueMs = 20'000;
     static constexpr int kReadyTimeoutMs = 15'000;      ///< a relaunched daemon must say ready within this
     static constexpr int kFirstReadyTimeoutMs = 45'000; ///< a session's first start: cold imports
-    /// One request can hold its caller 2 × budget + kDaemonQueueMs: budget +
-    /// queue to start, then the budget again from its {"started"} frame.
+    /// The longest one request with `budget_ms` can hold its caller: budget +
+    /// queue to start, then the budget again from its {"started"} frame, plus
+    /// the wait for the daemon — a first start, or one relaunch of ours
+    /// (restart(): ready, then the request sent again in full). A hub topic
+    /// fed by such a request must outwait it.
+    static constexpr int max_hold_ms(int budget_ms) {
+        return 2 * budget_ms + kDaemonQueueMs +
+               std::max(kFirstReadyTimeoutMs, kReadyTimeoutMs + 2 * budget_ms + kDaemonQueueMs);
+    }
     /// The longest a background request (batch_all / batch_quotes /
     /// batch_sparklines) can hold its caller: the one slot's request and one
     /// queued of another action ahead of it, each maybe followed by the
