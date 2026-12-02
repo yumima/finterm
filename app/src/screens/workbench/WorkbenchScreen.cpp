@@ -176,32 +176,6 @@ QWidget* build_table_section(const QString& title_text, const QString& descripti
 
 } // anonymous namespace
 
-QWidget* WorkbenchScreen::build_section_placeholder(const QString& name, const QString& description,
-                                                    const QString& cta_text) {
-    // Placeholder for sections whose underlying widget hasn't been
-    // ported into the Workbench yet.  Tells the user where to find
-    // the equivalent today; the eventual port will replace this
-    // widget with the real surface.
-    auto* w = new QWidget;
-    auto* layout = new QVBoxLayout(w);
-    layout->setContentsMargins(40, 40, 40, 40);
-    layout->setSpacing(16);
-
-    auto* title = new QLabel(QStringLiteral("<h2>%1</h2>").arg(name));
-    auto* desc = new QLabel(description);
-    desc->setWordWrap(true);
-    desc->setStyleSheet(QStringLiteral("color: #aaa;"));
-    auto* hint = new QLabel(cta_text);
-    hint->setWordWrap(true);
-    hint->setStyleSheet(QStringLiteral("color: #888; font-style: italic;"));
-
-    layout->addWidget(title);
-    layout->addWidget(desc);
-    layout->addWidget(hint);
-    layout->addStretch();
-    return w;
-}
-
 QWidget* WorkbenchScreen::build_chat_section() {
     // Recent chat sessions, newest first.  Read-only — opening or
     // resuming a session still goes through the dedicated Chat

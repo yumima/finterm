@@ -73,16 +73,6 @@ void WorkflowService::list_workflows() {
     emit workflows_listed(workflows);
 }
 
-void WorkflowService::delete_workflow(const QString& id) {
-    auto r = WorkflowRepository::instance().remove(id);
-    if (r.is_err()) {
-        LOG_ERROR("WorkflowService", QString("Delete failed: %1").arg(QString::fromStdString(r.error())));
-        return;
-    }
-    emit workflow_deleted(id);
-    LOG_INFO("WorkflowService", QString("Deleted workflow: %1").arg(id));
-}
-
 // ── Import/Export ──────────────────────────────────────────────────────
 
 // ── Execution ──────────────────────────────────────────────────────────

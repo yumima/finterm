@@ -16,8 +16,6 @@ class AppConfig {
 
     // Typed accessors for common settings
     QString api_base_url() const;
-    bool dark_mode() const;
-    int refresh_interval_ms() const;
 
   private:
     AppConfig();

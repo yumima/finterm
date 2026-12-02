@@ -4,11 +4,7 @@
 #include "trading/BrokerRegistry.h"
 #include "trading/TradingTypes.h"
 
-#include <QMutex>
-#include <QThread>
-
-#include <atomic>
-#include <optional>
+#include <QObject>
 
 namespace finterm::trading {
 
@@ -17,15 +13,7 @@ class UnifiedTrading : public QObject {
   public:
     static UnifiedTrading& instance();
 
-    // Session management (legacy single-session API — kept for backward compat)
-    TradingSession init_session(const QString& broker, const QString& mode, const QString& paper_portfolio_id = "");
-    std::optional<TradingSession> get_session() const;
-
-    // Order routing (legacy — uses session_)
-    UnifiedOrderResponse place_order(const UnifiedOrder& order);
-    UnifiedOrderResponse cancel_order(const QString& order_id);
-
-    // Account-aware order routing (new — uses AccountManager for credentials)
+    // Order routing per account (AccountManager holds the credentials)
     UnifiedOrderResponse place_order(const QString& account_id, const UnifiedOrder& order);
     UnifiedOrderResponse cancel_order(const QString& account_id, const QString& order_id);
     UnifiedOrderResponse modify_order(const QString& account_id, const QString& order_id,
@@ -47,15 +35,8 @@ class UnifiedTrading : public QObject {
   private:
     UnifiedTrading() = default;
 
-    UnifiedOrderResponse place_paper_order(const TradingSession& session, const UnifiedOrder& order);
-    UnifiedOrderResponse place_live_order(const TradingSession& session, const UnifiedOrder& order);
-
-    // Account-aware helpers
     UnifiedOrderResponse place_paper_order_for_account(const QString& account_id, const UnifiedOrder& order);
     UnifiedOrderResponse place_live_order_for_account(const QString& account_id, const UnifiedOrder& order);
-
-    std::optional<TradingSession> session_;
-    mutable QMutex mutex_;
 };
 
 } // namespace finterm::trading

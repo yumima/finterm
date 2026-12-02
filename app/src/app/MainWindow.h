@@ -133,15 +133,9 @@ class MainWindow : public QMainWindow {
     /// All login/register/info transitions go through here.
     void enter_auth_stack(QWidget* page);
 
-    // Info screens stack (Contact, Terms, Privacy, Trademarks, Help)
-    QStackedWidget* info_stack_ = nullptr;
-
   private slots:
     void show_login();
     void show_register();
-    void show_info_contact();
-    void show_info_terms();
-    void show_info_privacy();
 };
 
 } // namespace finterm

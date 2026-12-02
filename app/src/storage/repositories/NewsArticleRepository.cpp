@@ -10,108 +10,14 @@
 
 namespace finterm {
 
-using finterm::services::Impact;
 using finterm::services::NewsArticle;
-using finterm::services::Priority;
-using finterm::services::Sentiment;
 using finterm::services::SourceFlag;
-using finterm::services::ThreatLevel;
 
 // ── Singleton ────────────────────────────────────────────────────────────────
 
 NewsArticleRepository& NewsArticleRepository::instance() {
     static NewsArticleRepository s;
     return s;
-}
-
-// ── Helpers: enum ↔ string ───────────────────────────────────────────────────
-
-static QString priority_str(Priority p) {
-    switch (p) {
-        case Priority::FLASH:
-            return "FLASH";
-        case Priority::URGENT:
-            return "URGENT";
-        case Priority::BREAKING:
-            return "BREAKING";
-        default:
-            return "ROUTINE";
-    }
-}
-
-static Priority priority_from(const QString& s) {
-    if (s == "FLASH")
-        return Priority::FLASH;
-    if (s == "URGENT")
-        return Priority::URGENT;
-    if (s == "BREAKING")
-        return Priority::BREAKING;
-    return Priority::ROUTINE;
-}
-
-static QString sentiment_str(Sentiment s) {
-    switch (s) {
-        case Sentiment::BULLISH:
-            return "BULLISH";
-        case Sentiment::BEARISH:
-            return "BEARISH";
-        default:
-            return "NEUTRAL";
-    }
-}
-
-static Sentiment sentiment_from(const QString& s) {
-    if (s == "BULLISH")
-        return Sentiment::BULLISH;
-    if (s == "BEARISH")
-        return Sentiment::BEARISH;
-    return Sentiment::NEUTRAL;
-}
-
-static QString impact_str(Impact i) {
-    switch (i) {
-        case Impact::HIGH:
-            return "HIGH";
-        case Impact::MEDIUM:
-            return "MEDIUM";
-        default:
-            return "LOW";
-    }
-}
-
-static Impact impact_from(const QString& s) {
-    if (s == "HIGH")
-        return Impact::HIGH;
-    if (s == "MEDIUM")
-        return Impact::MEDIUM;
-    return Impact::LOW;
-}
-
-static QString threat_level_str(ThreatLevel l) {
-    switch (l) {
-        case ThreatLevel::CRITICAL:
-            return "CRITICAL";
-        case ThreatLevel::HIGH:
-            return "HIGH";
-        case ThreatLevel::MEDIUM:
-            return "MEDIUM";
-        case ThreatLevel::LOW:
-            return "LOW";
-        default:
-            return "INFO";
-    }
-}
-
-static ThreatLevel threat_level_from(const QString& s) {
-    if (s == "CRITICAL")
-        return ThreatLevel::CRITICAL;
-    if (s == "HIGH")
-        return ThreatLevel::HIGH;
-    if (s == "MEDIUM")
-        return ThreatLevel::MEDIUM;
-    if (s == "LOW")
-        return ThreatLevel::LOW;
-    return ThreatLevel::INFO;
 }
 
 // ── Row mapper ───────────────────────────────────────────────────────────────
@@ -126,12 +32,12 @@ NewsArticle NewsArticleRepository::map_row(QSqlQuery& q) {
     a.category = q.value(5).toString();
     a.link = q.value(6).toString();
     a.sort_ts = q.value(7).toLongLong();
-    a.priority = priority_from(q.value(8).toString());
-    a.sentiment = sentiment_from(q.value(9).toString());
-    a.impact = impact_from(q.value(10).toString());
+    a.priority = services::priority_from_string(q.value(8).toString());
+    a.sentiment = services::sentiment_from_string(q.value(9).toString());
+    a.impact = services::impact_from_string(q.value(10).toString());
     a.tier = q.value(12).toInt();
     a.lang = q.value(13).toString();
-    a.threat.level = threat_level_from(q.value(14).toString());
+    a.threat.level = services::threat_level_from_string(q.value(14).toString());
     a.threat.category = q.value(15).toString();
     // Column 16 (threat_conf) is legacy: the keyword classifier never had a
     // calibrated confidence, so it is no longer read or written (bound NULL).
@@ -145,83 +51,6 @@ NewsArticle NewsArticleRepository::map_row(QSqlQuery& q) {
             a.tickers << v.toString();
     }
     return a;
-}
-
-// ── upsert_batch ─────────────────────────────────────────────────────────────
-
-Result<void> NewsArticleRepository::upsert_batch(const QVector<NewsArticle>& articles) {
-    if (articles.isEmpty())
-        return Result<void>::ok();
-
-    auto& database = db();
-    auto bt = database.begin_transaction();
-    if (bt.is_err())
-        return bt;
-
-    // Multi-row INSERT to amortise SQL parsing + statement-prep cost across
-    // each chunk. The previous one-row-per-INSERT loop reparsed the same
-    // statement N times — fine at 5 articles, perceptible at 500.
-    //
-    // Chunk size 50 = 50 × 18 cols = 900 bound parameters per statement,
-    // safely under SQLite's SQLITE_MAX_VARIABLE_NUMBER limit (999 on old
-    // builds, 32766 on >= 3.32). Larger chunks would let us amortise more
-    // but offer diminishing returns past a few hundred rows.
-    constexpr int kCols = 18;
-    constexpr int kChunkRows = 50;
-    static const QString kRowPlaceholder = QStringLiteral("(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-    static const QString kSqlPrefix = QStringLiteral("INSERT OR IGNORE INTO news_articles "
-                                                     "(id, headline, summary, source, region, category, link, sort_ts, "
-                                                     " priority, sentiment, impact, tickers, tier, lang, "
-                                                     " threat_level, threat_cat, threat_conf, source_flag) VALUES ");
-
-    int inserted = 0;
-    const int total_rows = static_cast<int>(articles.size());
-    for (int start = 0; start < total_rows; start += kChunkRows) {
-        const int end = std::min(start + kChunkRows, total_rows);
-        const int rows_here = end - start;
-
-        QStringList placeholders;
-        placeholders.reserve(rows_here);
-        QVariantList params;
-        params.reserve(rows_here * kCols);
-
-        for (int i = start; i < end; ++i) {
-            const auto& a = articles[i];
-            QJsonArray tickers_arr;
-            for (const auto& t : a.tickers)
-                tickers_arr.append(t);
-            const QString tickers_json = QString::fromUtf8(QJsonDocument(tickers_arr).toJson(QJsonDocument::Compact));
-
-            placeholders.append(kRowPlaceholder);
-            params << a.id << a.headline << a.summary << a.source << a.region << a.category << a.link
-                   << static_cast<qint64>(a.sort_ts) << priority_str(a.priority) << sentiment_str(a.sentiment)
-                   << impact_str(a.impact) << tickers_json << a.tier << a.lang << threat_level_str(a.threat.level)
-                   << a.threat.category
-                   << QVariant() /* threat_conf: not computed */ << static_cast<int>(a.source_flag);
-        }
-
-        const QString sql = kSqlPrefix + placeholders.join(QStringLiteral(","));
-        auto r = database.execute(sql, params);
-        if (r.is_err()) {
-            LOG_ERROR("NewsArticleRepo",
-                      QString("upsert_batch chunk failed: %1").arg(QString::fromStdString(r.error())));
-            database.rollback();
-            return Result<void>::err(r.error());
-        }
-        // numRowsAffected() reflects how many rows were actually inserted
-        // (INSERT OR IGNORE skips duplicates without affecting the row
-        // count) so the log line stays honest.
-        inserted += r.value().numRowsAffected();
-    }
-
-    auto ct = database.commit();
-    if (ct.is_err()) {
-        database.rollback();
-        return ct;
-    }
-
-    LOG_DEBUG("NewsArticleRepo", QString("upsert_batch: %1 new / %2 total").arg(inserted).arg(articles.size()));
-    return Result<void>::ok();
 }
 
 // ── load_recent ──────────────────────────────────────────────────────────────

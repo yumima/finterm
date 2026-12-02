@@ -82,7 +82,6 @@ inline constexpr ColorToken DARK{&ThemeTokens::bg_base};
 inline constexpr ColorToken PANEL{&ThemeTokens::bg_surface};
 inline constexpr ColorToken HEADER{&ThemeTokens::bg_raised};
 inline constexpr ColorToken BORDER{&ThemeTokens::border_dim};
-inline constexpr ColorToken CARD_BG{&ThemeTokens::bg_surface};
 inline constexpr ColorToken ROW_ALT{&ThemeTokens::row_alt};
 
 } // namespace colors
@@ -131,9 +130,6 @@ QString change_color(double value);
 /// the string is identical. Paths that run on every live tick (a colour that
 /// rarely flips) call this instead.
 void set_style_if_changed(QWidget* w, const QString& style);
-
-/// Applies the default theme at startup (delegates to ThemeManager).
-void apply_global_stylesheet();
 
 bool is_rtl();
 void set_rtl(bool rtl);

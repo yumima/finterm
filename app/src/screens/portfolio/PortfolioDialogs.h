@@ -132,16 +132,6 @@ class EditTransactionDialog : public QDialog {
     int sign_ = 1; // +1 for a BUY lot, -1 for a SELL lot
 };
 
-/// Dialog for mapping symbols to sectors.
-class SectorMappingDialog : public QDialog {
-    Q_OBJECT
-  public:
-    explicit SectorMappingDialog(const QVector<portfolio::HoldingWithQuote>& holdings, QWidget* parent = nullptr);
-
-  private:
-    QHash<QString, QComboBox*> combos_;
-};
-
 /// Dialog for recording a dividend payment for a holding.
 class AddDividendDialog : public QDialog {
     Q_OBJECT

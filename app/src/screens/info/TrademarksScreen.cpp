@@ -3,7 +3,6 @@
 #include "ui/theme/Theme.h"
 
 #include <QLabel>
-#include <QPushButton>
 #include <QScrollArea>
 #include <QVBoxLayout>
 
@@ -53,15 +52,6 @@ TrademarksScreen::TrademarksScreen(QWidget* parent) : QWidget(parent) {
     auto* vl = new QVBoxLayout(page);
     vl->setContentsMargins(24, 24, 24, 24);
     vl->setSpacing(6);
-
-    // Back
-    auto* back_btn = new QPushButton("< BACK");
-    back_btn->setCursor(Qt::PointingHandCursor);
-    back_btn->setStyleSheet(QString("QPushButton { color: %1; background: transparent; border: none; "
-                                    "font-size: 12px; %2 } QPushButton:hover { color: %3; }")
-                                .arg(colors::TEXT_SECONDARY(), MF, colors::TEXT_PRIMARY()));
-    connect(back_btn, &QPushButton::clicked, this, &TrademarksScreen::navigate_back);
-    vl->addWidget(back_btn, 0, Qt::AlignLeft);
 
     auto* title = new QLabel("TRADEMARKS & ACKNOWLEDGMENTS");
     title->setStyleSheet(QString("color: %1; font-size: 20px; font-weight: 700; letter-spacing: 1px; "

@@ -29,12 +29,4 @@ QString AppConfig::api_base_url() const {
     return settings_.value("api/base_url", "http://127.0.0.1:8765").toString();
 }
 
-bool AppConfig::dark_mode() const {
-    return settings_.value("ui/dark_mode", true).toBool();
-}
-
-int AppConfig::refresh_interval_ms() const {
-    return settings_.value("data/refresh_interval_ms", 30000).toInt();
-}
-
 } // namespace finterm

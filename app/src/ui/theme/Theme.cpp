@@ -35,8 +35,4 @@ QString change_color(double value) {
                       : QString(ThemeManager::instance().tokens().negative);
 }
 
-void apply_global_stylesheet() {
-    ThemeManager::instance().apply_theme("Obsidian");
-}
-
 } // namespace finterm::ui

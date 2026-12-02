@@ -4,10 +4,8 @@
 #include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
 #include "python/PythonRunner.h"
-#include "storage/cache/CacheManager.h"
 #include "storage/sqlite/SqliteFiles.h"
 
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QPointer>
@@ -16,9 +14,6 @@
 #include <QUuid>
 
 namespace finterm::services::algo {
-
-static constexpr int kDeploymentsTtlSec = 30;
-static constexpr const char* kDeploymentsCacheKey = "algo:deployments";
 
 // ── DB path helper ────────────────────────────────────────────────────────────
 // True when the SQLite file at `path` holds the app's main tables (users'
@@ -148,96 +143,6 @@ void AlgoTradingService::list_strategies() {
                        return;
                    }
                    emit strategies_loaded(parse_strategies(obj["strategies"].toArray()));
-               });
-}
-
-void AlgoTradingService::delete_strategy(const QString& id) {
-    run_python("algo_trading/backtest_engine.py", {"delete_strategy", id, "--db", algo_db_path()}, "delete_strategy",
-               [this, id](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("delete_strategy", out);
-                       return;
-                   }
-                   list_strategies(); // show the change at once
-                   emit strategy_deleted(id);
-               });
-}
-
-void AlgoTradingService::stop_deployment(const QString& deployment_id) {
-    run_python("algo_trading/algo_manager.py", {"stop", deployment_id, "--db", algo_db_path()}, "stop_deployment",
-               [this, deployment_id](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("stop_deployment", out);
-                       return;
-                   }
-                   emit deployment_stopped(deployment_id);
-               });
-}
-
-void AlgoTradingService::stop_all_deployments() {
-    run_python("algo_trading/algo_manager.py", {"stop_all", "--db", algo_db_path()}, "stop_all",
-               [this](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("stop_all", out);
-                       return;
-                   }
-                   LOG_INFO("AlgoTrading", "All deployments stopped");
-               });
-}
-
-static QVector<AlgoDeployment> parse_deployments(const QJsonArray& arr) {
-    QVector<AlgoDeployment> deployments;
-    deployments.reserve(arr.size());
-    for (const auto& v : arr) {
-        auto o = v.toObject();
-        AlgoDeployment d;
-        d.id = o["id"].toString();
-        d.strategy_id = o["strategy_id"].toString();
-        d.strategy_name = o["strategy_name"].toString();
-        d.symbol = o["symbol"].toString();
-        d.mode = o["mode"].toString();
-        d.status = o["status"].toString();
-        d.timeframe = o["timeframe"].toString();
-        d.quantity = o["quantity"].toDouble();
-        d.error_message = o["error_message"].toString();
-        d.total_pnl = o["total_pnl"].toDouble();
-        d.unrealized_pnl = o["unrealized_pnl"].toDouble();
-        d.total_trades = o["total_trades"].toInt();
-        d.win_rate = o["win_rate"].toDouble();
-        d.max_drawdown = o["max_drawdown"].toDouble();
-        d.position_qty = o["current_position_qty"].toDouble();
-        d.position_side = o["current_position_side"].toString();
-        d.position_entry = o["current_position_entry"].toDouble();
-        d.created_at = o["created_at"].toString();
-        d.updated_at = o["updated_at"].toString();
-        deployments.append(d);
-    }
-    return deployments;
-}
-
-void AlgoTradingService::list_deployments() {
-    const QVariant cached = finterm::CacheManager::instance().get(kDeploymentsCacheKey);
-    if (!cached.isNull()) {
-        auto doc = QJsonDocument::fromJson(cached.toString().toUtf8());
-        if (!doc.isNull()) {
-            emit deployments_loaded(parse_deployments(doc.object()["deployments"].toArray()));
-            return;
-        }
-    }
-
-    run_python("algo_trading/algo_manager.py", {"list_deployments", "--db", algo_db_path()}, "list_deployments",
-               [this](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("list_deployments", out);
-                       return;
-                   }
-                   auto doc = QJsonDocument::fromJson(python::extract_json(out).toUtf8());
-                   auto obj = doc.object();
-                   finterm::CacheManager::instance().put(
-                       kDeploymentsCacheKey,
-                       QVariant(QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact))),
-                       kDeploymentsTtlSec, "algo_trading");
-                   emit deployments_loaded(parse_deployments(obj["deployments"].toArray()));
                });
 }
 

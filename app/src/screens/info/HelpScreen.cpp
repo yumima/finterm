@@ -161,11 +161,6 @@ HelpScreen::HelpScreen(QWidget* parent) : QWidget(parent) {
             const char* desc;
         };
         const Action actions[] = {
-            {"👤", "Create Account", "Register for full access"},
-            // "Reset Password" was removed in the localhost-only fork: there
-            // is no email-recovery flow. Users reset by deleting their local
-            // user (Login screen → Forgot PIN? Reset this user) and signing
-            // up again.
             {"📖", "Documentation", "Guides, tutorials & API ref"},
             {"🐛", "Report a Bug", "Open an issue on GitHub"},
         };
@@ -209,9 +204,11 @@ HelpScreen::HelpScreen(QWidget* parent) : QWidget(parent) {
             }
             grid->addWidget(btn, row, col++);
 
-            // Wire known actions
-            if (QString(a.label) == "Create Account")
-                connect(btn, &QPushButton::clicked, this, &HelpScreen::navigate_register);
+            if (QString(a.label) == "Documentation")
+                connect(btn, &QPushButton::clicked, this, &HelpScreen::navigate_docs);
+            else if (QString(a.label) == "Report a Bug")
+                connect(btn, &QPushButton::clicked, btn,
+                        []() { QDesktopServices::openUrl(QUrl("https://github.com/yumima/finterm/issues")); });
         }
 
         vl->addLayout(grid);

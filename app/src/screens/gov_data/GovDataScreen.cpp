@@ -9,7 +9,6 @@
 #include "screens/gov_data/GovDataHKPanel.h"
 #include "screens/gov_data/GovDataProviderPanel.h"
 #include "screens/gov_data/GovDataTreasuryPanel.h"
-#include "screens/gov_data/GovDataUKPanel.h"
 #include "services/gov_data/GovDataService.h"
 #include "ui/theme/Theme.h"
 

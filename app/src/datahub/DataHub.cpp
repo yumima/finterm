@@ -250,21 +250,6 @@ void DataHub::remove_owner(QObject* owner, bool by_address) {
         }
         prune_index(error_owner_topics_, kept);
     }
-    if (auto err_pats_it = error_owner_patterns_.find(owner); err_pats_it != error_owner_patterns_.end()) {
-        QSet<QString> kept;
-        const QSet<QString> patterns = err_pats_it.value();
-        for (const auto& pattern : patterns) {
-            auto sub_it = error_pattern_subscriptions_.find(pattern);
-            if (sub_it == error_pattern_subscriptions_.end())
-                continue;
-            auto& vec = sub_it.value();
-            if (sweep(vec))
-                kept.insert(pattern);
-            if (vec.isEmpty())
-                error_pattern_subscriptions_.erase(sub_it);
-        }
-        prune_index(error_owner_patterns_, kept);
-    }
 }
 
 void DataHub::deliver_initial_value(QObject* owner, const std::function<void(const QVariant&)>& slot,
@@ -567,7 +552,6 @@ QMetaObject::Connection DataHub::subscribe_errors(QObject* owner, const QString&
         ErrorSub e;
         e.owner = owner;
         e.single_slot = std::move(slot);
-        e.is_pattern = false;
         error_subscriptions_[topic].append(std::move(e));
         error_owner_topics_[owner].insert(topic);
         if (auto it = topics_.constFind(topic);
@@ -601,22 +585,6 @@ QMetaObject::Connection DataHub::subscribe_errors(QObject* owner, const QString&
                     slot(error);
             },
             Qt::QueuedConnection);
-    }
-    return connect(owner, &QObject::destroyed, this, &DataHub::on_owner_destroyed,
-                   Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
-}
-
-QMetaObject::Connection DataHub::subscribe_pattern_errors(QObject* owner, const QString& pattern,
-                                                          std::function<void(const QString&, const QString&)> slot) {
-    Q_ASSERT(owner && "subscribe_pattern_errors requires a non-null owner");
-    {
-        QMutexLocker lock(&mutex_);
-        ErrorSub e;
-        e.owner = owner;
-        e.pattern_slot = std::move(slot);
-        e.is_pattern = true;
-        error_pattern_subscriptions_[pattern].append(std::move(e));
-        error_owner_patterns_[owner].insert(pattern);
     }
     return connect(owner, &QObject::destroyed, this, &DataHub::on_owner_destroyed,
                    Qt::ConnectionType(Qt::QueuedConnection | Qt::UniqueConnection));
@@ -660,15 +628,9 @@ void DataHub::publish_error(const QString& topic, const QString& error) {
         return;
     }
     StateTransition pending_state;
-    // Snapshot per-topic and pattern error subscribers under the lock so we
-    // invoke their slots outside it (same pattern as emit_to_subscribers).
-    struct PendingErr {
-        QPointer<QObject> owner;
-        std::function<void(const QString&)> single_slot;
-        std::function<void(const QString&, const QString&)> pattern_slot;
-        bool is_pattern = false;
-    };
-    QVector<PendingErr> error_targets;
+    // Snapshot the topic's error subscribers under the lock so we invoke
+    // their slots outside it (same pattern as emit_to_subscribers).
+    QVector<ErrorSub> error_targets;
     {
         QMutexLocker lock(&mutex_);
         auto& st = state_for(topic);
@@ -686,24 +648,12 @@ void DataHub::publish_error(const QString& topic, const QString& error) {
         if (auto it = error_subscriptions_.find(topic); it != error_subscriptions_.end()) {
             for (const auto& e : it.value())
                 if (e.owner)
-                    error_targets.append({e.owner, e.single_slot, {}, false});
-        }
-        for (auto it = error_pattern_subscriptions_.begin(); it != error_pattern_subscriptions_.end(); ++it) {
-            if (!pattern_matches(it.key(), topic))
-                continue;
-            for (const auto& e : it.value())
-                if (e.owner)
-                    error_targets.append({e.owner, {}, e.pattern_slot, true});
+                    error_targets.append(e);
         }
     }
-    for (const auto& t : error_targets) {
-        if (!t.owner)
-            continue;
-        if (t.is_pattern)
-            t.pattern_slot(topic, error);
-        else
+    for (const auto& t : error_targets)
+        if (t.owner)
             t.single_slot(error);
-    }
 
     LOG_WARN("DataHub", QString("publish_error topic='%1' error='%2'").arg(topic).arg(error.left(200)));
     emit topic_error(topic, error);

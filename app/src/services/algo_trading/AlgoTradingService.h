@@ -6,7 +6,7 @@
 
 namespace finterm::services::algo {
 
-/// Singleton service for Algo Trading — strategy CRUD, deployment, scanning, backtesting.
+/// Singleton service for Algo Trading — strategy CRUD, scanning, backtesting.
 class AlgoTradingService : public QObject {
     Q_OBJECT
   public:
@@ -15,12 +15,6 @@ class AlgoTradingService : public QObject {
     // ── Strategy CRUD ───────────────────────────────────────────────────────
     void save_strategy(const AlgoStrategy& strategy);
     void list_strategies();
-    void delete_strategy(const QString& id);
-
-    // ── Deployment lifecycle ────────────────────────────────────────────────
-    void stop_deployment(const QString& deployment_id);
-    void stop_all_deployments();
-    void list_deployments();
 
     // ── Backtesting ─────────────────────────────────────────────────────────
     void run_backtest(const QString& strategy_id, const QString& symbol, const QString& start_date,
@@ -33,9 +27,6 @@ class AlgoTradingService : public QObject {
   signals:
     void strategy_saved(QString id);
     void strategies_loaded(QVector<finterm::services::algo::AlgoStrategy> strategies);
-    void strategy_deleted(QString id);
-    void deployments_loaded(QVector<finterm::services::algo::AlgoDeployment> deployments);
-    void deployment_stopped(QString deployment_id);
     void backtest_result(QJsonObject data);
     void scan_result(QJsonObject data);
     void error_occurred(QString context, QString message);

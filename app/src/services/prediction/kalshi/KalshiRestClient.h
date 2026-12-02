@@ -71,8 +71,6 @@ class KalshiRestClient : public QObject {
 
     /// GET /series/{series_ticker} — single series detail (fees, frequency).
     void fetch_series_detail(const QString& series_ticker);
-    /// GET /series/fee_changes — upcoming fee adjustments.
-    void fetch_series_fee_changes();
 
     // ── Batch market data ────────────────────────────────────────────────
 
@@ -85,17 +83,10 @@ class KalshiRestClient : public QObject {
     /// GET /historical/markets — archived markets, paginated.
     void fetch_historical_markets(const QString& series_ticker = QString(), int limit = 100,
                                   const QString& cursor = QString());
-    /// GET /historical/markets/{ticker}/candlesticks — archived candles.
-    void fetch_historical_candlesticks(const QString& ticker, int period_interval_min, qint64 start_ts, qint64 end_ts);
     /// GET /historical/trades — archived trade tape.
     void fetch_historical_trades(const QString& ticker = QString(), int limit = 100, const QString& cursor = QString());
 
     // ── Search / filter metadata ─────────────────────────────────────────
-
-    /// GET /search/tags_by_categories — tag taxonomy for browse filters.
-    void fetch_search_tags_by_categories();
-    /// GET /search/filters_by_sport — sport-specific filter options.
-    void fetch_search_filters_by_sport(const QString& sport);
 
   signals:
     // Each signal carries (markets, cursor) so callers can paginate.
@@ -116,9 +107,6 @@ class KalshiRestClient : public QObject {
     void exchange_status_ready(const QJsonObject& status);
     void exchange_schedule_ready(const QJsonObject& schedule);
     void series_detail_ready(const QJsonObject& series);
-    void series_fee_changes_ready(const QJsonArray& fee_changes);
-    void search_tags_ready(const QJsonObject& tags_by_categories);
-    void search_filters_ready(const QJsonObject& filters);
 
     // Batch candlesticks: map of ticker → history.
     void batch_candlesticks_ready(const QHash<QString, finterm::services::prediction::PriceHistory>& histories);
@@ -126,8 +114,6 @@ class KalshiRestClient : public QObject {
     // Historical (matches the live counterparts).
     void historical_markets_ready(const QVector<finterm::services::prediction::PredictionMarket>& markets,
                                   const QString& next_cursor);
-    void historical_candlesticks_ready(const finterm::services::prediction::PriceHistory& history,
-                                       const QString& ticker);
     void historical_trades_ready(const QVector<finterm::services::prediction::PredictionTrade>& trades,
                                  const QString& next_cursor);
 

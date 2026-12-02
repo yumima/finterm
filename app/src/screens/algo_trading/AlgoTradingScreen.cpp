@@ -3,7 +3,6 @@
 
 #include "core/logging/Logger.h"
 #include "core/session/ScreenStateManager.h"
-#include "screens/algo_trading/DeploymentDashboard.h"
 #include "screens/algo_trading/ScannerPanel.h"
 #include "screens/algo_trading/StrategyBuilderPanel.h"
 #include "screens/algo_trading/StrategyListPanel.h"
@@ -20,39 +19,15 @@ using namespace finterm::services::algo;
 AlgoTradingScreen::AlgoTradingScreen(QWidget* parent) : QWidget(parent) {
     build_ui();
 
-    poll_timer_ = new QTimer(this);
-    poll_timer_->setInterval(5000); // 5s deployment polling
-    connect(poll_timer_, &QTimer::timeout, this, [this]() {
-        if (active_tab_ == 3) // Dashboard tab
-            AlgoTradingService::instance().list_deployments();
-    });
-
-    // Keep deploy count badge in sync whenever deployments are loaded
-    connect(&AlgoTradingService::instance(), &AlgoTradingService::deployments_loaded, this,
-            [this](const QVector<AlgoDeployment>& deps) {
-                int active = 0;
-                for (const auto& d : deps) {
-                    if (d.status == "running" || d.status == "starting")
-                        ++active;
-                }
-                deploy_count_label_->setText(QString("%1 LIVE").arg(active));
-            });
-
     LOG_INFO("AlgoTrading", "Screen constructed");
 }
 
 void AlgoTradingScreen::showEvent(QShowEvent* e) {
     QWidget::showEvent(e);
-    poll_timer_->start();
     if (first_show_) {
         first_show_ = false;
         on_tab_changed(0);
     }
-}
-
-void AlgoTradingScreen::hideEvent(QHideEvent* e) {
-    QWidget::hideEvent(e);
-    poll_timer_->stop();
 }
 
 void AlgoTradingScreen::build_ui() {
@@ -66,12 +41,10 @@ void AlgoTradingScreen::build_ui() {
     builder_ = new StrategyBuilderPanel(this);
     strategies_ = new StrategyListPanel(this);
     scanner_ = new ScannerPanel(this);
-    dashboard_ = new DeploymentDashboard(this);
 
     content_stack_->addWidget(builder_);
     content_stack_->addWidget(strategies_);
     content_stack_->addWidget(scanner_);
-    content_stack_->addWidget(dashboard_);
     root->addWidget(content_stack_, 1);
 
     root->addWidget(build_status_bar());
@@ -95,7 +68,7 @@ QWidget* AlgoTradingScreen::build_top_bar() {
                              .arg(ui::colors::TEXT_PRIMARY()));
     hl->addWidget(title);
 
-    auto* subtitle = new QLabel("strategy builder · backtesting · live deployment", bar);
+    auto* subtitle = new QLabel("strategy builder · backtesting · scanner", bar);
     subtitle->setStyleSheet(
         QString("color:%1; font-size:12px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     hl->addWidget(subtitle);
@@ -106,8 +79,8 @@ QWidget* AlgoTradingScreen::build_top_bar() {
     hl->addWidget(div);
 
     // Tab buttons
-    QStringList tabs = {"BUILDER", "MY STRATEGIES", "SCANNER", "DASHBOARD"};
-    QStringList colors = {"#FF6B35", "#00E5FF", "#FFC400", "#00D66F"};
+    QStringList tabs = {"BUILDER", "MY STRATEGIES", "SCANNER"};
+    QStringList colors = {"#FF6B35", "#00E5FF", "#FFC400"};
 
     for (int i = 0; i < tabs.size(); ++i) {
         auto* btn = new QPushButton(tabs[i], bar);
@@ -125,15 +98,6 @@ QWidget* AlgoTradingScreen::build_top_bar() {
     }
 
     hl->addStretch(1);
-
-    // Deployment count badge
-    deploy_count_label_ = new QLabel("0 LIVE", bar);
-    deploy_count_label_->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2;"
-                                               "padding:3px 8px; background:rgba(22,163,74,0.08);"
-                                               "border:1px solid rgba(22,163,74,0.25); border-radius:2px;")
-                                           .arg(ui::colors::POSITIVE())
-                                           .arg(ui::fonts::DATA_FAMILY()));
-    hl->addWidget(deploy_count_label_);
 
     return bar;
 }
@@ -177,12 +141,10 @@ void AlgoTradingScreen::on_tab_changed(int index) {
     // Refresh data when switching tabs
     if (index == 1)
         AlgoTradingService::instance().list_strategies();
-    if (index == 3)
-        AlgoTradingService::instance().list_deployments();
 }
 
 void AlgoTradingScreen::update_tab_buttons() {
-    QStringList colors = {"#FF6B35", "#00E5FF", "#FFC400", "#00D66F"};
+    QStringList colors = {"#FF6B35", "#00E5FF", "#FFC400"};
     for (int i = 0; i < tab_buttons_.size(); ++i) {
         bool active = (i == active_tab_);
         tab_buttons_[i]->setStyleSheet(active ? QString("QPushButton { color:%1; font-size:12px; font-family:%2;"

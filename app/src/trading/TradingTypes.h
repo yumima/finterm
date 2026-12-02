@@ -426,13 +426,6 @@ struct ExchangeCredentials {
 // Unified Trading Types
 // ============================================================================
 
-struct TradingSession {
-    QString broker;
-    QString mode; // "live" or "paper"
-    QString paper_portfolio_id;
-    bool is_connected = false;
-};
-
 struct UnifiedOrderResponse {
     bool success = false;
     QString order_id;

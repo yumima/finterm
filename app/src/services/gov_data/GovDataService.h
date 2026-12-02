@@ -55,9 +55,6 @@ class GovDataService : public QObject, public finterm::datahub::Producer {
     /// Get the static provider list
     static const QVector<GovProviderInfo>& providers();
 
-    /// Find provider by id
-    static const GovProviderInfo* provider_by_id(const QString& id);
-
     void ensure_registered_with_hub();
     QStringList topic_patterns() const override;
     void refresh(const QStringList& topics) override;

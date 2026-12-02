@@ -30,8 +30,6 @@ finterm::services::util::DiskCache& disk_cache() {
 constexpr const char* kOhlcvFile = "ohlcv.json";
 constexpr const char* kVolFile = "vol.json";
 constexpr const char* kFuturesFile = "futures.json";
-constexpr const char* kDatasetsFile = "datasets.json";
-constexpr const char* kSchemasFile = "schemas.json";
 
 // A surface cell the provider could not compute arrives as JSON null. It
 // becomes NaN (a gap the renderers skip), never 0 — a 0 would read as a real
@@ -137,31 +135,6 @@ DatabentoService::DatabentoService() {
                 const QFileInfo fi(disk_cache().path(QString::fromLatin1(kFuturesFile)));
                 if (fi.exists())
                     last_fetch_time_ = fi.lastModified();
-            }
-        }
-    }
-    // Metadata: simple string maps, save/load as plain JSON.
-    {
-        const QJsonDocument doc = disk_cache().load(QString::fromLatin1(kDatasetsFile));
-        if (doc.isArray()) {
-            for (const auto& v : doc.array()) {
-                const QString s = v.toString();
-                if (!s.isEmpty())
-                    cached_datasets_ << s;
-            }
-        }
-    }
-    {
-        const QJsonDocument doc = disk_cache().load(QString::fromLatin1(kSchemasFile));
-        if (doc.isObject()) {
-            const QJsonObject root = doc.object();
-            for (auto it = root.constBegin(); it != root.constEnd(); ++it) {
-                QStringList vals;
-                for (const auto& v : it.value().toArray())
-                    if (!v.toString().isEmpty())
-                        vals << v.toString();
-                if (!vals.isEmpty())
-                    cached_schemas_.insert(it.key(), vals);
             }
         }
     }
@@ -764,94 +737,6 @@ surface::CommodityForwardData DatabentoService::parse_commodity_forward(const QJ
         data.z.push_back(row);
     }
     return data;
-}
-
-// ── Metadata: list datasets ────────────────────────────────────────────────
-void DatabentoService::list_datasets(std::function<void(QStringList)> cb) {
-    if (!cached_datasets_.isEmpty()) {
-        cb(cached_datasets_);
-        return;
-    }
-    QPointer<DatabentoService> self = this;
-    run_script({"list_datasets"}, [self, cb](bool ok, const QJsonObject& j) {
-        QStringList out;
-        if (self && ok && !j["error"].toBool(false)) {
-            for (const auto& v : j["datasets"].toArray()) {
-                QString id = v.toObject()["id"].toString();
-                if (!id.isEmpty())
-                    out << id;
-            }
-            self->cached_datasets_ = out;
-            QJsonArray arr;
-            for (const auto& s : out)
-                arr.append(s);
-            disk_cache().save(QString::fromLatin1(kDatasetsFile), QJsonDocument(arr));
-        }
-        cb(out);
-    });
-}
-
-// ── Metadata: list schemas for a dataset ───────────────────────────────────
-void DatabentoService::list_schemas(const QString& dataset, std::function<void(QStringList)> cb) {
-    if (cached_schemas_.contains(dataset)) {
-        cb(cached_schemas_.value(dataset));
-        return;
-    }
-    QPointer<DatabentoService> self = this;
-    QString ds = dataset;
-    run_script({"list_schemas", "dataset", dataset}, [self, ds, cb](bool ok, const QJsonObject& j) {
-        QStringList out;
-        if (self && ok && !j["error"].toBool(false)) {
-            for (const auto& v : j["schemas"].toArray()) {
-                QString id = v.toObject()["id"].toString();
-                if (!id.isEmpty())
-                    out << id;
-            }
-            self->cached_schemas_[ds] = out;
-            // Re-flatten the full schemas map to a single file so we
-            // accumulate across datasets the user has visited rather
-            // than truncating the file every time.
-            QJsonObject root;
-            for (auto it = self->cached_schemas_.constBegin(); it != self->cached_schemas_.constEnd(); ++it) {
-                QJsonArray arr;
-                for (const auto& s : it.value())
-                    arr.append(s);
-                root.insert(it.key(), arr);
-            }
-            disk_cache().save(QString::fromLatin1(kSchemasFile), QJsonDocument(root));
-        }
-        cb(out);
-    });
-}
-
-// ── Metadata: list publishers (optionally filtered to one dataset) ─────────
-void DatabentoService::list_publishers(const QString& dataset, std::function<void(QList<DbPublisher>)> cb) {
-    QString cache_key = dataset.isEmpty() ? "*" : dataset;
-    if (cached_publishers_.contains(cache_key)) {
-        cb(cached_publishers_.value(cache_key));
-        return;
-    }
-    QPointer<DatabentoService> self = this;
-    QStringList args = {"list_publishers"};
-    if (!dataset.isEmpty()) {
-        args << "dataset" << dataset;
-    }
-    run_script(args, [self, cache_key, cb](bool ok, const QJsonObject& j) {
-        QList<DbPublisher> out;
-        if (self && ok && !j["error"].toBool(false)) {
-            for (const auto& v : j["publishers"].toArray()) {
-                QJsonObject o = v.toObject();
-                DbPublisher p;
-                p.publisher_id = o["publisher_id"].toInt();
-                p.dataset = o["dataset"].toString();
-                p.venue = o["venue"].toString();
-                p.description = o["description"].toString();
-                out.push_back(p);
-            }
-            self->cached_publishers_[cache_key] = out;
-        }
-        cb(out);
-    });
 }
 
 // ── Metadata: dataset date range ───────────────────────────────────────────

@@ -24,9 +24,7 @@ class AIQuantLabService : public QObject {
     // ── Qlib core ───────────────────────────────────────────────────────────
     void list_models();
     void get_factor_library();
-    void train_model(const QJsonObject& params);
     void run_backtest(const QJsonObject& params);
-    void optimize_portfolio(const QJsonObject& params);
 
     // ── RL Trading ──────────────────────────────────────────────────────────
     void train_rl_agent(const QJsonObject& params);
@@ -40,9 +38,6 @@ class AIQuantLabService : public QObject {
     void gs_backtest(const QJsonObject& params);
     void gs_statistics(const QJsonObject& params);
 
-    // ── CFA Quant ───────────────────────────────────────────────────────────
-    void cfa_stationarity_test(const QJsonObject& params);
-
     // ── Deep Agent (LangGraph multi-agent) ──────────────────────────────────
     void run_deep_agent(const QJsonObject& params);
     /// What the agents' scripts build their model from; empty when there is no
@@ -55,7 +50,6 @@ class AIQuantLabService : public QObject {
     void rd_agent_start_model_optimization(const QJsonObject& params);
     void rd_agent_start_quant_research(const QJsonObject& params);
     void rd_agent_get_discovered_factors(const QString& task_id);
-    void rd_agent_get_optimized_model(const QString& task_id);
     void rd_agent_list_tasks(const QString& status_filter = {});
     void rd_agent_stop_task(const QString& task_id);
     void rd_agent_resume_task(const QString& task_id, const QJsonObject& config = {});

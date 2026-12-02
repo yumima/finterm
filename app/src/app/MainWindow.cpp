@@ -948,47 +948,19 @@ void MainWindow::toggle_workbench() {
 }
 
 void MainWindow::setup_auth_screens() {
-    // Local accounts only (username + PIN): login, register and info pages.
+    // Local accounts only (username + PIN): login and register.
     auto* login = new screens::LoginScreen;
     auto* reg = new screens::RegisterScreen;
-
-    // Info screens stack (shared between auth and app via master stack index 2)
-    info_stack_ = new QStackedWidget;
-    auto* contact = new screens::ContactScreen;
-    auto* terms = new screens::TermsScreen;
-    auto* privacy = new screens::PrivacyScreen;
-    auto* trademarks = new screens::TrademarksScreen;
-    auto* help = new screens::HelpScreen;
-
-    info_stack_->addWidget(contact);    // index 0
-    info_stack_->addWidget(terms);      // index 1
-    info_stack_->addWidget(privacy);    // index 2
-    info_stack_->addWidget(trademarks); // index 3
-    info_stack_->addWidget(help);       // index 4
 
     // Pages are addressed by widget (enter_auth_stack), never by index.
     login_page_ = login;
     register_page_ = reg;
     auth_stack_->addWidget(login);
     auth_stack_->addWidget(reg);
-    auth_stack_->addWidget(info_stack_);
 
     // ── Auth navigation ──────────────────────────────────────────────────────
     connect(login, &screens::LoginScreen::navigate_register, this, &MainWindow::show_register);
     connect(reg, &screens::RegisterScreen::navigate_login, this, &MainWindow::show_login);
-
-    // ── Info screen navigation ───────────────────────────────────────────────
-    // Back from info → return to previous auth screen (login by default)
-    connect(contact, &screens::ContactScreen::navigate_back, this, &MainWindow::show_login);
-    connect(terms, &screens::TermsScreen::navigate_back, this, &MainWindow::show_login);
-    connect(terms, &screens::TermsScreen::navigate_privacy, this, &MainWindow::show_info_privacy);
-    connect(terms, &screens::TermsScreen::navigate_contact, this, &MainWindow::show_info_contact);
-    connect(privacy, &screens::PrivacyScreen::navigate_back, this, &MainWindow::show_login);
-    connect(privacy, &screens::PrivacyScreen::navigate_terms, this, &MainWindow::show_info_terms);
-    connect(privacy, &screens::PrivacyScreen::navigate_contact, this, &MainWindow::show_info_contact);
-    connect(trademarks, &screens::TrademarksScreen::navigate_back, this, &MainWindow::show_login);
-    connect(help, &screens::HelpScreen::navigate_back, this, &MainWindow::show_login);
-    connect(help, &screens::HelpScreen::navigate_register, this, &MainWindow::show_register);
 }
 
 void MainWindow::setup_docking_mode() {
@@ -1185,11 +1157,20 @@ void MainWindow::setup_dock_screens() {
     });
 
     // Info/legal pages: static content, safe to construct eagerly.
+    auto* terms = new screens::TermsScreen;
+    auto* privacy = new screens::PrivacyScreen;
+    auto* help = new screens::HelpScreen;
+    auto go = [this](const char* id) { return [this, id]() { dock_router_->go_to(QString::fromLatin1(id)); }; };
+    connect(terms, &screens::TermsScreen::navigate_privacy, this, go("privacy"));
+    connect(terms, &screens::TermsScreen::navigate_contact, this, go("contact"));
+    connect(privacy, &screens::PrivacyScreen::navigate_terms, this, go("terms"));
+    connect(privacy, &screens::PrivacyScreen::navigate_contact, this, go("contact"));
+    connect(help, &screens::HelpScreen::navigate_docs, this, go("docs"));
     dock_router_->register_screen("contact", new screens::ContactScreen);
-    dock_router_->register_screen("terms", new screens::TermsScreen);
-    dock_router_->register_screen("privacy", new screens::PrivacyScreen);
+    dock_router_->register_screen("terms", terms);
+    dock_router_->register_screen("privacy", privacy);
     dock_router_->register_screen("trademarks", new screens::TrademarksScreen);
-    dock_router_->register_screen("help", new screens::HelpScreen);
+    dock_router_->register_screen("help", help);
 }
 
 void MainWindow::on_auth_state_changed() {
@@ -1328,19 +1309,6 @@ void MainWindow::show_login() {
 void MainWindow::show_register() {
     enter_auth_stack(register_page_);
 }
-void MainWindow::show_info_contact() {
-    info_stack_->setCurrentIndex(0);
-    enter_auth_stack(info_stack_);
-}
-void MainWindow::show_info_terms() {
-    info_stack_->setCurrentIndex(1);
-    enter_auth_stack(info_stack_);
-}
-void MainWindow::show_info_privacy() {
-    info_stack_->setCurrentIndex(2);
-    enter_auth_stack(info_stack_);
-}
-
 void MainWindow::try_boot_prefetch() {
     if (boot_prefetched_)
         return;

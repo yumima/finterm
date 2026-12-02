@@ -88,20 +88,6 @@ class McpProvider {
     /// default_timeout_ms unless overridden via the ToolContext).
     QFuture<ToolResult> call_tool_async(const QString& name, const QJsonObject& args, ToolContext ctx = {});
 
-    // ── Authorization hook ─────────────────────────────────────────────────
-
-    /// Caller-supplied predicate that returns true iff the call should
-    /// proceed. The hook receives the tool's required AuthLevel and
-    /// is_destructive flag; it is responsible for checking the active
-    /// session and prompting the user. Hook lives in the app layer to
-    /// avoid pulling auth/UI headers into McpTypes.h.
-    ///
-    /// When unset, tools with auth_required >= Verified fail closed.
-    /// Tools tagged AuthLevel::None pass through; Authenticated + is_destructive
-    /// pass through with a log line until the modal lands.
-    using AuthChecker = std::function<bool(AuthLevel required, bool is_destructive)>;
-    void set_auth_checker(AuthChecker checker);
-
     // ── Default ToolContext handlers (Track 5 production wiring) ───────────
     //
     // ToolContext is per-call — callers (chat surface, AgentService,
@@ -149,7 +135,6 @@ class McpProvider {
     QHash<QString, Resource> resources_;
     QHash<QString, Prompt> prompts_;
     quint64 generation_ = 0;
-    AuthChecker auth_checker_;
     SampleHandler default_sample_handler_;
     ElicitHandler default_elicit_handler_;
     LogHandler default_log_handler_;

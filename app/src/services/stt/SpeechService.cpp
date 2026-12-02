@@ -426,10 +426,6 @@ void SpeechService::reload_config() {
     }
 }
 
-bool SpeechService::is_listening() const noexcept {
-    return listening_.load(std::memory_order_relaxed);
-}
-
 // ── Provider lifecycle ───────────────────────────────────────────────────────
 
 void SpeechService::install_provider() {

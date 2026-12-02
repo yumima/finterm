@@ -44,9 +44,6 @@ class AccountManager : public QObject {
     // --- Connection state (memory-only) ---
     void set_connection_state(const QString& account_id, ConnectionState state, const QString& error = {});
 
-    // --- Convenience ---
-    IBroker* broker_for(const QString& account_id) const;
-
   signals:
     void account_added(const QString& account_id);
     void account_removed(const QString& account_id);

@@ -28,9 +28,7 @@ class DocsScreen : public QWidget {
                                 const QString& accent_color);
     QWidget* make_skill_panel(const QString& beginner, const QString& intermediate, const QString& advanced,
                               const QString& pro);
-    QWidget* make_tip_box(const QString& text, const QString& color);
     QLabel* make_heading(const QString& text);
-    QLabel* make_body_label(const QString& text);
     QLabel* make_muted_label(const QString& text);
 
     // ── Content page builders ────────────────────────────────────────────────

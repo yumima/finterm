@@ -65,7 +65,6 @@ class DataSourcesScreen : public QWidget, public finterm::screens::IStatefulScre
     // ── UI build ──────────────────────────────────────────────────────────────
     void setup_ui();
     QWidget* build_screen_header();
-    QWidget* build_command_bar(); // stub — kept for compat
     QWidget* build_stats_strip();
     QWidget* build_tab_bar();
     QWidget* build_browse_page();

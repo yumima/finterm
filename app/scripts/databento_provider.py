@@ -652,37 +652,6 @@ class DatabentoProvider:
                 "timestamp": int(datetime.now().timestamp())
             }
 
-    def list_datasets(self) -> Dict[str, Any]:
-        """
-        List all available datasets from Databento.
-
-        Returns:
-            Dict with available datasets and their info
-        """
-        try:
-            datasets = self.client.metadata.list_datasets()
-
-            dataset_list = []
-            for ds in datasets:
-                dataset_list.append({
-                    "id": str(ds),
-                    "name": str(ds),
-                })
-
-            return {
-                "error": False,
-                "datasets": dataset_list,
-                "count": len(dataset_list),
-                "timestamp": int(datetime.now().timestamp())
-            }
-
-        except Exception as e:
-            return {
-                "error": True,
-                "message": f"Failed to list datasets: {str(e)}",
-                "timestamp": int(datetime.now().timestamp())
-            }
-
     def get_dataset_info(self, dataset: str) -> Dict[str, Any]:
         """
         Get detailed info about a dataset including date range.
@@ -776,80 +745,6 @@ class DatabentoProvider:
                 "message": f"Failed to get cost estimate: {str(e)}",
                 "dataset": dataset,
                 "symbols": symbols,
-                "timestamp": int(datetime.now().timestamp())
-            }
-
-    def list_schemas(self, dataset: str = None) -> Dict[str, Any]:
-        """
-        List available schemas for a dataset.
-
-        Args:
-            dataset: Dataset identifier (optional, defaults to XNAS.ITCH)
-
-        Returns:
-            Dict with available schemas
-        """
-        try:
-            ds = dataset or self.XNAS_DATASET
-            schemas = self.client.metadata.list_schemas(dataset=ds)
-
-            schema_list = []
-            for schema in schemas:
-                schema_list.append({
-                    "id": str(schema),
-                    "name": str(schema),
-                })
-
-            return {
-                "error": False,
-                "dataset": ds,
-                "schemas": schema_list,
-                "count": len(schema_list),
-                "timestamp": int(datetime.now().timestamp())
-            }
-
-        except Exception as e:
-            return {
-                "error": True,
-                "message": f"Failed to list schemas: {str(e)}",
-                "dataset": dataset,
-                "timestamp": int(datetime.now().timestamp())
-            }
-
-    def list_publishers(self, dataset: Optional[str] = None) -> Dict[str, Any]:
-        """
-        List all publishers (venues) — optionally filtered to one dataset.
-        Used by the Surface Analytics control panel to populate the OPRA-venue
-        multi-select for option-surface fetches.
-        """
-        try:
-            publishers = self.client.metadata.list_publishers()
-            rows = []
-            for p in publishers:
-                row = {
-                    "publisher_id": getattr(p, "publisher_id", None),
-                    "dataset": getattr(p, "dataset", None),
-                    "venue": getattr(p, "venue", None),
-                    "description": getattr(p, "description", None),
-                }
-                # Some SDK versions return dicts instead of objects
-                if all(v is None for v in row.values()) and isinstance(p, dict):
-                    row = {k: p.get(k) for k in row}
-                if dataset and row.get("dataset") != dataset:
-                    continue
-                rows.append(row)
-            return {
-                "error": False,
-                "dataset": dataset,
-                "publishers": rows,
-                "count": len(rows),
-                "timestamp": int(datetime.now().timestamp())
-            }
-        except Exception as e:
-            return {
-                "error": True,
-                "message": f"Failed to list publishers: {str(e)}",
-                "dataset": dataset,
                 "timestamp": int(datetime.now().timestamp())
             }
 
@@ -2990,10 +2885,8 @@ def main():
         "options_chain",
         "options_quotes",
         "resolve_symbols",
-        "list_datasets",
         "get_dataset_info",
         "get_cost_estimate",
-        "list_schemas",
         # Reference Data
         "security_master",
         "corporate_actions",
@@ -3147,9 +3040,6 @@ def main():
             end_date = args.get('end_date')
             result = provider.resolve_symbols(symbols, dataset, stype_in, stype_out, start_date, end_date)
 
-        elif command == "list_datasets" or command == "datasets":
-            result = provider.list_datasets()
-
         elif command == "get_dataset_info" or command == "dataset_info":
             dataset = args.get('dataset', 'XNAS.ITCH')
             result = provider.get_dataset_info(dataset)
@@ -3163,14 +3053,6 @@ def main():
             start_date = args.get('start_date', (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d"))
             end_date = args.get('end_date', datetime.now().strftime("%Y-%m-%d"))
             result = provider.get_cost_estimate(dataset, symbols, schema, start_date, end_date)
-
-        elif command == "list_schemas" or command == "schemas":
-            dataset = args.get('dataset')
-            result = provider.list_schemas(dataset)
-
-        elif command == "list_publishers" or command == "publishers":
-            dataset = args.get('dataset')
-            result = provider.list_publishers(dataset)
 
         elif command == "dataset_range":
             dataset = args.get('dataset', 'OPRA.PILLAR')

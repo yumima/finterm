@@ -1624,15 +1624,6 @@ void AgentService::delete_config(const QString& id) {
     }
 }
 
-void AgentService::set_active_config(const QString& id) {
-    auto result = AgentConfigRepository::instance().set_active(id);
-    if (result.is_ok()) {
-        LOG_INFO("AgentService", QString("Set active agent: %1").arg(id));
-    } else {
-        emit error_occurred("set_active_config", QString::fromStdString(result.error()));
-    }
-}
-
 // ── Structured output ────────────────────────────────────────────────────────
 
 QString AgentService::run_agent_structured(const QString& query, const QJsonObject& config,
@@ -2023,59 +2014,6 @@ void AgentService::add_session_message(const QString& session_id, const QString&
         if (!self)
             return;
         emit self->session_saved(ok && result["success"].toBool(ok));
-    });
-}
-
-// ── Paper trading ────────────────────────────────────────────────────────────
-
-void AgentService::paper_execute_trade(const QString& portfolio_id, const QString& symbol, const QString& action,
-                                       double quantity, double price) {
-    LOG_INFO("AgentService", QString("Paper trade: %1 %2 %3").arg(action, symbol).arg(quantity));
-    QJsonObject params;
-    params["portfolio_id"] = portfolio_id;
-    params["symbol"] = symbol;
-    params["action"] = action;
-    params["quantity"] = quantity;
-    params["price"] = price;
-
-    QPointer<AgentService> self = this;
-    run_python_stdin("paper_execute_trade", params, {}, [self](bool ok, QJsonObject result) {
-        if (!self)
-            return;
-        if (ok)
-            emit self->trade_executed(result);
-        else
-            emit self->error_occurred("paper_trade", result["error"].toString());
-    });
-}
-
-void AgentService::paper_get_portfolio(const QString& portfolio_id) {
-    QJsonObject params;
-    params["portfolio_id"] = portfolio_id;
-
-    QPointer<AgentService> self = this;
-    run_python_stdin("paper_get_portfolio", params, {}, [self](bool ok, QJsonObject result) {
-        if (!self)
-            return;
-        if (ok)
-            emit self->trade_executed(result);
-        else
-            emit self->error_occurred("paper_portfolio", result["error"].toString());
-    });
-}
-
-void AgentService::paper_get_positions(const QString& portfolio_id) {
-    QJsonObject params;
-    params["portfolio_id"] = portfolio_id;
-
-    QPointer<AgentService> self = this;
-    run_python_stdin("paper_get_positions", params, {}, [self](bool ok, QJsonObject result) {
-        if (!self)
-            return;
-        if (ok)
-            emit self->trade_executed(result);
-        else
-            emit self->error_occurred("paper_positions", result["error"].toString());
     });
 }
 
