@@ -37,7 +37,6 @@ class EquityBottomPanel : public QWidget {
     void set_calendar(const QVector<trading::MarketCalendarDay>& days);
     void set_clock(const trading::MarketClock& clock);
     void set_time_sales(const QVector<trading::BrokerTrade>& trades); // bulk load
-    void prepend_trade(const trading::BrokerTrade& trade);            // live append at top
 
   signals:
     void cancel_order_requested(const QString& order_id);

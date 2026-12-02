@@ -77,7 +77,6 @@ class EquityTradingScreen : public QWidget, public IWorkspaceParticipant, public
     void on_stream_orderbook_fetched(const QString& account_id, const QVector<QPair<double, double>>& bids,
                                      const QVector<QPair<double, double>>& asks, double spread, double spread_pct);
     void on_stream_time_sales_fetched(const QString& account_id, const QVector<trading::BrokerTrade>& trades);
-    void on_stream_latest_trade_fetched(const QString& account_id, const trading::BrokerTrade& trade);
     void on_stream_calendar_fetched(const QString& account_id, const QVector<trading::MarketCalendarDay>& days);
     void on_stream_clock_fetched(const QString& account_id, const trading::MarketClock& clock);
 

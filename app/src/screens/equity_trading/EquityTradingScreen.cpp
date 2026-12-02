@@ -402,7 +402,6 @@ void EquityTradingScreen::connect_data_stream_signals() {
     connect(&dsm, &DataStreamManager::candles_fetched, this, &EquityTradingScreen::on_stream_candles_fetched);
     connect(&dsm, &DataStreamManager::orderbook_fetched, this, &EquityTradingScreen::on_stream_orderbook_fetched);
     connect(&dsm, &DataStreamManager::time_sales_fetched, this, &EquityTradingScreen::on_stream_time_sales_fetched);
-    connect(&dsm, &DataStreamManager::latest_trade_fetched, this, &EquityTradingScreen::on_stream_latest_trade_fetched);
     connect(&dsm, &DataStreamManager::calendar_fetched, this, &EquityTradingScreen::on_stream_calendar_fetched);
     connect(&dsm, &DataStreamManager::clock_fetched, this, &EquityTradingScreen::on_stream_clock_fetched);
     connect(&dsm, &DataStreamManager::token_expired, this, &EquityTradingScreen::handle_token_expired);
@@ -635,11 +634,6 @@ void EquityTradingScreen::on_stream_orderbook_fetched(const QString& account_id,
 void EquityTradingScreen::on_stream_time_sales_fetched(const QString& account_id, const QVector<BrokerTrade>& trades) {
     if (account_id == focused_account_id_)
         bottom_panel_->set_time_sales(trades);
-}
-
-void EquityTradingScreen::on_stream_latest_trade_fetched(const QString& account_id, const BrokerTrade& trade) {
-    if (account_id == focused_account_id_)
-        bottom_panel_->prepend_trade(trade);
 }
 
 void EquityTradingScreen::on_stream_calendar_fetched(const QString& account_id,
