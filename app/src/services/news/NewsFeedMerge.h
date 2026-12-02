@@ -122,6 +122,7 @@ struct FeedMergeIndex {
     QHash<QString, qsizetype> by_source_story; ///< source + '\n' + story key -> row
     QHash<QString, qsizetype> by_series;       ///< source + '\n' + series key -> row
     QVector<int64_t> row_min_ts, row_max_ts;   ///< per row: oldest / newest dated item folded in
+    QVector<int64_t> row_id_ts;                ///< per row: date of the copy whose id the row carries
 };
 
 namespace detail {
@@ -135,6 +136,19 @@ inline bool better_copy(const services::NewsArticle& a, const services::NewsArti
     if (series)
         return a.sort_ts > kept.sort_ts;
     return a.tier < kept.tier || (a.tier == kept.tier && a.sort_ts < kept.sort_ts);
+}
+
+/// Does a copy dated `ts` with id `id` give the row its id over the current
+/// holder? The earliest dated copy does (ties and undated: the smaller id):
+/// a series keeps its first item's id as newer items join, and copies of a
+/// story keep the first report's — the same on every fetch, whatever order
+/// the feeds answer in. Bookmarks, read marks and the stored copy hang on it.
+inline bool holds_id(int64_t ts, const QString& id, int64_t cur_ts, const QString& cur_id) {
+    if (id.isEmpty() || cur_id.isEmpty())
+        return cur_id.isEmpty();
+    if ((ts > 0) != (cur_ts > 0))
+        return ts > 0;
+    return ts < cur_ts || (ts == cur_ts && id < cur_id);
 }
 
 /// Would folding an item dated `ts` keep the row's span within `window`?
@@ -165,13 +179,15 @@ inline void fold_into(QVector<services::NewsArticle>& all, FeedMergeIndex& idx, 
     const auto priority = std::min(kept.priority, a.priority);                       // enum: FLASH first
     const auto threat = a.threat.level < kept.threat.level ? a.threat : kept.threat; // CRITICAL first
     const auto flag = kept.source_flag != services::SourceFlag::NONE ? kept.source_flag : a.source_flag;
-    if (better_copy(a, kept, extra_similar > 0)) {
-        // The row keeps its id: selection, seen-state and saved stars follow
-        // the row, not whichever copy it currently shows.
-        const QString id = kept.id;
-        kept = a;
-        kept.id = id;
+    // The row keeps one id whichever copy it shows (holds_id).
+    QString id = kept.id;
+    if (holds_id(a.sort_ts, a.id, idx.row_id_ts[row], id)) {
+        id = a.id;
+        idx.row_id_ts[row] = a.sort_ts;
     }
+    if (better_copy(a, kept, extra_similar > 0))
+        kept = a;
+    kept.id = id;
     kept.region = region;
     kept.tickers = tickers;
     kept.similar = similar;
@@ -195,6 +211,7 @@ inline void merge_feed_batch(QVector<services::NewsArticle>& all, FeedMergeIndex
         const int64_t ts = all[idx.row_min_ts.size()].sort_ts;
         idx.row_min_ts.append(ts);
         idx.row_max_ts.append(ts);
+        idx.row_id_ts.append(ts);
     }
     for (const auto& a : batch) {
         const QString link = a.link.trimmed();
@@ -236,6 +253,7 @@ inline void merge_feed_batch(QVector<services::NewsArticle>& all, FeedMergeIndex
             row = all.size();
             all.append(a);
             idx.row_min_ts.append(a.sort_ts);
+            idx.row_id_ts.append(a.sort_ts);
             idx.row_max_ts.append(a.sort_ts);
         } else {
             detail::fold_into(all, idx, row, a, extra_similar);
