@@ -121,7 +121,7 @@ jobs:
 
       - name: Install Python test dependencies
         shell: bash
-        run: '"${{ steps.py.outputs.python-path }}" -m pip install --disable-pip-version-check -q "tzdata==2025.2" "requests==2.32.5"'
+        run: '"${{ steps.py.outputs.python-path }}" -m pip install --disable-pip-version-check -q "tzdata==2025.2" "requests==2.32.5" "cryptography==50.0.2"'
 
       - name: Install Qt ${{ env.QT_VERSION }}
         uses: jurplel/install-qt-action@v4
