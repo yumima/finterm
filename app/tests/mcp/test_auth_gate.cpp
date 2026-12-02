@@ -1,5 +1,7 @@
 // The confirmation a destructive tool asks for: only "Yes" runs it.
-// Dismissing the prompt (Cancel/Esc, the dialog's default) is a no.
+// Dismissing the prompt (Cancel/Esc, the dialog's default) is a no, and so is
+// a confirmation that could not be asked (timeout, a prompt already open, no
+// surface): a destructive action never happens unconfirmed.
 
 #include "mcp/McpProvider.h"
 
@@ -53,12 +55,22 @@ class TestAuthGate : public QObject {
         QVERIFY(!call_with(a).success);
         QCOMPARE(runs_, 0);
     }
-    void no_prompt_surface_stays_advisory() {
-        // No one to ask (headless runtime): a lesser-required destructive
-        // tool runs with an advisory log, as before.
-        ElicitResponse a;
-        a.error = "no elicitation surface mounted";
-        QVERIFY(call_with(a).success);
+    void a_confirmation_that_could_not_be_asked_denies() {
+        for (const char* why :
+             {"no elicitation surface mounted", "elicitation already in progress", "elicit request timed out"}) {
+            ElicitResponse a;
+            a.error = why;
+            QVERIFY2(!call_with(a).success, why);
+            QCOMPARE(runs_, 0);
+        }
+    }
+    void no_confirmation_channel_stays_advisory() {
+        // No elicitation wired at all (no default handler: tests, headless
+        // tools): a lesser-required destructive tool runs on an advisory log.
+        ToolContext ctx;
+        auto f = McpProvider::instance().call_tool_async("gate_probe_delete", {}, ctx);
+        f.waitForFinished();
+        QVERIFY(f.result().success);
         QCOMPARE(runs_, 1);
     }
 };
