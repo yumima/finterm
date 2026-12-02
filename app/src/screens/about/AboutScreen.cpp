@@ -338,7 +338,7 @@ AboutScreen::AboutScreen(QWidget* parent) : QWidget(parent) {
                        "File bug reports, feature requests, and questions on GitHub. The maintainer(s) review "
                        "issues and PRs as time permits.");
         body->setWordWrap(true);
-        body->setStyleSheet(QString("color: %1; font-size: 12px; line-height: 165%%; background: transparent; "
+        body->setStyleSheet(QString("color: %1; font-size: 12px; background: transparent; "
                                     "padding: 14px; "
                                     "font-family: 'Consolas','Courier New',monospace;")
                                 .arg(ui::colors::TEXT_PRIMARY()));

@@ -203,7 +203,7 @@ void RailWidget::rebuild() {
         cl->setSpacing(6);
         for (const auto& p : current_->pitfalls) {
             auto* lbl = new QLabel(QString::fromUtf8("✕  %1").arg(p.text), container);
-            lbl->setStyleSheet(QString("color: %1; background: transparent; font-size: 11px; line-height: 155%%; %2")
+            lbl->setStyleSheet(QString("color: %1; background: transparent; font-size: 11px; %2")
                                    .arg(ui::colors::TEXT_PRIMARY(), MONO));
             lbl->setWordWrap(true);
             cl->addWidget(lbl);
