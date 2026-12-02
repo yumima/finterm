@@ -1074,6 +1074,18 @@ set_target_properties(test_thread_helper PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME thread_helper COMMAND test_thread_helper)
 set_tests_properties(thread_helper PROPERTIES TIMEOUT 60)
 
+# ── A destructive tool runs only on "Yes"; a dismissed prompt is a no ────────
+add_executable(test_auth_gate
+    mcp/test_auth_gate.cpp
+    ../src/mcp/McpProvider.cpp
+    ../src/mcp/SchemaValidator.cpp
+    ../src/core/logging/Logger.cpp
+)
+target_include_directories(test_auth_gate PRIVATE ../src)
+target_link_libraries(test_auth_gate PRIVATE Qt6::Widgets Qt6::Concurrent Qt6::Test)
+set_target_properties(test_auth_gate PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME auth_gate COMMAND test_auth_gate)
+
 # ── hearth: its states, and what finterm offers for each ─────────────────────
 add_executable(test_engine_state ai_chat/test_engine_state.cpp)
 target_include_directories(test_engine_state PRIVATE ../src)
