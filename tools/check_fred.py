@@ -32,6 +32,15 @@ G — requests itself through the system proxy, ONE attempt (finterm makes
 four), with each step of its real code path timed: the proxy tunnel (CONNECT), the TLS handshake,
 sending the request, reading the answer — so the line says which step fails.
 
+H — the wire: a relay inside this script sits between Python and the proxy
+and records every byte, so the passing handshake (P6) and the failing one
+(requests) can be compared exactly — CONNECT text, the TLS hello decoded
+field by field, what came back, and who closed the connection when.
+
+L — a ladder from P6 (passes) to requests (fails), swapping ONE piece per
+step; the first step that fails names the piece. X — requests with
+truststore taken out (pip_system_certs puts it into every Python start).
+
 Send the whole output. If F shows failures, run it again after picking a
 different node in the VPN app, and once more in Rule mode; send those too.
 """
@@ -369,6 +378,8 @@ def main():
         if proxy:
             handshakes(proxy)
             steps(proxy)
+            wire(proxy)
+            ladder(proxy)
         return
     print("\nD — curl_cffi (browser TLS handshake), direct")
     with_curl_cffi("FRED  fredgraph", FRED, "observation_date", None)
@@ -378,6 +389,8 @@ def main():
         handshakes(proxy)
     if proxy:
         steps(proxy)
+        wire(proxy)
+        ladder(proxy)
 
 
 def steps(proxy_url):
@@ -430,6 +443,293 @@ def handshakes(proxy_url):
         print("  P6 Python TLS, real socket: ", py_tls_socket(proxy, host, ctx), flush=True)
         for imp in ((None, "chrome", "firefox", "safari") if have_curl else ()):
             print(f"  CF curl_cffi {imp or 'no disguise':12s}   ", curl_handshake(proxy_url, host, imp), flush=True)
+
+
+# ---------------------------------------------------------------- H: the wire
+TLS_EXT = {0: "sni", 5: "status_request", 10: "groups", 11: "ec_point_formats", 13: "sig_algs",
+           16: "alpn", 18: "sct", 21: "padding", 22: "encrypt_then_mac", 23: "ems", 27: "compress_cert",
+           35: "session_ticket", 41: "psk", 42: "early_data", 43: "versions", 44: "cookie",
+           45: "psk_modes", 49: "post_handshake_auth", 50: "sig_algs_cert", 51: "key_share",
+           17513: "alps", 65281: "renegotiation", 65037: "ech"}
+
+
+def hello_summary(data):
+    """A TLS ClientHello (one or more records) → its fields, in order."""
+    try:
+        body = b""
+        i = 0
+        while i + 5 <= len(data) and data[i] == 0x16:
+            n = int.from_bytes(data[i + 3:i + 5], "big")
+            body += data[i + 5:i + 5 + n]
+            i += 5 + n
+        if not body or body[0] != 1:
+            return f"not a ClientHello ({data[:8].hex()})"
+        p = 4 + 2 + 32
+        sid = body[p]
+        p += 1 + sid
+        ncs = int.from_bytes(body[p:p + 2], "big")
+        cs = body[p + 2:p + 2 + ncs]
+        p += 2 + ncs
+        p += 1 + body[p]
+        end = p + 2 + int.from_bytes(body[p:p + 2], "big")
+        p += 2
+        exts = []
+        while p + 4 <= end:
+            t = int.from_bytes(body[p:p + 2], "big")
+            n = int.from_bytes(body[p + 2:p + 4], "big")
+            d = body[p + 4:p + 4 + n]
+            name = TLS_EXT.get(t, str(t))
+            if t == 0:
+                name += "=" + d[5:].decode("latin-1")
+            elif t == 16:
+                q, alpn = 2, []
+                while q < len(d):
+                    alpn.append(d[q + 1:q + 1 + d[q]].decode("latin-1"))
+                    q += 1 + d[q]
+                name += "=" + "/".join(alpn)
+            elif t == 51:
+                q, groups = 2, []
+                while q + 4 <= len(d):
+                    groups.append(int.from_bytes(d[q:q + 2], "big"))
+                    q += 4 + int.from_bytes(d[q + 2:q + 4], "big")
+                name += "=" + "/".join(hex(g) for g in groups)
+            else:
+                name += f"({n})"
+            exts.append(name)
+            p += 4 + n
+        return (f"{i} B, session id {sid} B, "
+                f"{ncs // 2} ciphers [{cs[:6].hex()}…], ext: " + ", ".join(exts))
+    except Exception as e:
+        return f"undecodable ({type(e).__name__}: {e}); first bytes {data[:16].hex()}"
+
+
+class Relay:
+    """127.0.0.1:<port> → the proxy, logging both directions with times."""
+
+    def __init__(self, proxy):
+        import threading
+        self.proxy, self.conns, self.lock = proxy, [], threading.Lock()
+        self.srv = socket.socket()
+        self.srv.bind(("127.0.0.1", 0))
+        self.srv.listen(8)
+        self.port = self.srv.getsockname()[1]
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def _accept(self):
+        import threading
+        while True:
+            try:
+                c, _ = self.srv.accept()
+            except OSError:
+                return
+            log = {"t0": time.monotonic(), "up": b"", "down": b"", "events": []}
+            with self.lock:
+                self.conns.append(log)
+            try:
+                u = socket.create_connection(self.proxy[:2], timeout=TIMEOUT)
+            except OSError as e:
+                log["events"].append((0, "relay could not reach the proxy: " + str(e)))
+                c.close()
+                continue
+            threading.Thread(target=self._pump, args=(c, u, log, "up"), daemon=True).start()
+            threading.Thread(target=self._pump, args=(u, c, log, "down"), daemon=True).start()
+
+    def _pump(self, a, b, log, way):
+        who = "python" if way == "up" else "proxy"
+        while True:
+            try:
+                d = a.recv(65536)
+            except OSError as e:
+                log["events"].append((time.monotonic() - log["t0"], f"{who} side error: {e}"))
+                d = b""
+            if not d:
+                log["events"].append((time.monotonic() - log["t0"], f"{who} closed"))
+                try:
+                    b.shutdown(socket.SHUT_WR)
+                except OSError:
+                    pass
+                return
+            log[way] += d
+            log["events"].append((time.monotonic() - log["t0"], f"{who} sent {len(d)} B"))
+            try:
+                b.sendall(d)
+            except OSError:
+                return
+
+    def take(self):
+        time.sleep(0.5)
+        with self.lock:
+            conns, self.conns = self.conns, []
+        return conns
+
+    def close(self):
+        self.srv.close()
+
+
+def wire_report(log):
+    up, down = log["up"], log["down"]
+    lines = []
+    head, _, tls_up = up.partition(b"\r\n\r\n")
+    lines.append("CONNECT sent: " + repr(head.decode("latin-1")))
+    rhead, _, tls_down = down.partition(b"\r\n\r\n")
+    lines.append("proxy reply:  " + repr(rhead.decode("latin-1")))
+    lines.append("hello:        " + (hello_summary(tls_up) if tls_up else "NONE SENT"))
+    lines.append("came back:    " + (describe(tls_down) if tls_down else "nothing after the CONNECT reply"))
+    lines.append("timeline:     " + "; ".join(f"{t * 1000:.0f} ms {e}" for t, e in log["events"][:14]))
+    return lines
+
+
+def wire(proxy_url):
+    p = urllib.parse.urlsplit(proxy_url)
+    print(f"\nH — the wire, through a relay to {p.scheme}://{p.hostname}:{p.port}")
+    if p.scheme.lower() != "http" or p.username:
+        print("  skipped: H speaks only to a plain http:// proxy without a login")
+        return
+    relay = Relay((p.hostname, p.port or 80))
+    via = f"http://127.0.0.1:{relay.port}"
+    try:
+        print("  H1 P6 (passes before):", py_tls_socket(("127.0.0.1", relay.port), "fred.stlouisfed.org", requests_context()))
+        for log in relay.take():
+            for line in wire_report(log):
+                print("      " + line)
+        import requests
+        s = requests.Session()
+        s.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+        try:
+            r = s.get(FRED, proxies={"http": via, "https": via}, timeout=TIMEOUT)
+            res = f"PASS — HTTP {r.status_code}"
+        except Exception as e:
+            res = f"FAIL — {type(e).__name__}: {str(e)[:150]}"
+        print("  H2 requests (fails before):", res)
+        for log in relay.take():
+            for line in wire_report(log):
+                print("      " + line)
+    finally:
+        relay.close()
+
+
+# ------------------------------------------------------- L: P6 → requests ladder
+def ladder(proxy_url):
+    p = urllib.parse.urlsplit(proxy_url)
+    print(f"\nL — from P6 (passes) to requests (fails), one piece swapped per step")
+    if p.scheme.lower() != "http" or p.username:
+        print("  skipped: L speaks only to a plain http:// proxy without a login")
+        return
+    import certifi
+    import requests
+    import urllib3
+    import urllib3.connection as uconn
+    from urllib3.connection import HTTPSConnection
+    proxy = (p.hostname, p.port or 80)
+    host = "fred.stlouisfed.org"
+    ctx = requests_context()
+
+    def u3_tls(sock):
+        return uconn._ssl_wrap_socket_and_match_hostname(
+            sock, cert_reqs="CERT_REQUIRED", ssl_version=None, ssl_minimum_version=None,
+            ssl_maximum_version=None, cert_file=None, key_file=None, key_password=None,
+            ca_certs=certifi.where(), ca_cert_dir=None, ca_cert_data=None, assert_hostname=None,
+            assert_fingerprint=None, server_hostname=host, ssl_context=None).socket
+
+    def u3_socket_and_tunnel():
+        c = HTTPSConnection(proxy[0], proxy[1], timeout=TIMEOUT)
+        c.set_tunnel(host, 443)
+        sock = c._new_conn()
+        c.sock = sock
+        c._tunnel()
+        return sock
+
+    def hand_socket_u3_connect():
+        s = socket.create_connection(proxy, timeout=TIMEOUT)
+        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        return s
+
+    def u3_socket_hand_connect():
+        c = HTTPSConnection(proxy[0], proxy[1], timeout=TIMEOUT)
+        s = c._new_conn()
+        s.sendall(f"CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n".encode())
+        reply = b""
+        while b"\r\n\r\n" not in reply:
+            chunk = s.recv(4096)
+            if not chunk:
+                raise ConnectionError("proxy closed during CONNECT")
+            reply += chunk
+        return s
+
+    def fresh_ctx():
+        from urllib3.util.ssl_ import create_urllib3_context
+        c = create_urllib3_context(cert_reqs=ssl.CERT_REQUIRED)
+        c.load_verify_locations(certifi.where())
+        c.set_alpn_protocols(["http/1.1"])
+        return c
+
+    def run(label, fn):
+        t0 = time.monotonic()
+        try:
+            out = fn()
+            print(f"  {label:58s} PASS in {ms(t0)}" + (f" ({out})" if isinstance(out, str) else ""), flush=True)
+        except Exception as e:
+            print(f"  {label:58s} FAIL after {ms(t0)}: {type(e).__name__}: {str(e)[:140]}", flush=True)
+
+    def tls_done(sock):
+        v = sock.version()
+        sock.close()
+        return v
+
+    run("L1 hand socket+CONNECT, prebuilt context (= P6)",
+        lambda: tls_done(ctx.wrap_socket(tunnel(proxy, host, 443)[0], server_hostname=host)))
+    run("L2 urllib3 socket, hand CONNECT, prebuilt context",
+        lambda: tls_done(ctx.wrap_socket(u3_socket_hand_connect(), server_hostname=host)))
+    run("L3 urllib3 socket+CONNECT (http.client), prebuilt context",
+        lambda: tls_done(ctx.wrap_socket(u3_socket_and_tunnel(), server_hostname=host)))
+    run("L4 hand socket+CONNECT, context built fresh as urllib3 does",
+        lambda: tls_done(fresh_ctx().wrap_socket(tunnel(proxy, host, 443)[0], server_hostname=host)))
+    run("L5 hand socket+CONNECT, urllib3's TLS call",
+        lambda: tls_done(u3_tls(tunnel(proxy, host, 443)[0])))
+    run("L6 urllib3 socket+CONNECT, urllib3's TLS call",
+        lambda: tls_done(u3_tls(u3_socket_and_tunnel())))
+
+    def u3_connect():
+        c = HTTPSConnection(host, 443, timeout=TIMEOUT, cert_reqs="CERT_REQUIRED", ca_certs=certifi.where())
+        c.set_tunnel(host, 443)
+        c.host, c.port = proxy[0], proxy[1]  # the TCP connection goes to the proxy, the tunnel to the host
+        c.connect()
+        v = c.sock.version()
+        c.close()
+        return v
+    run("L7 urllib3 HTTPSConnection.connect()", u3_connect)
+
+    def u3_pool():
+        pm = urllib3.ProxyManager(proxy_url, cert_reqs="CERT_REQUIRED", ca_certs=certifi.where(), retries=False,
+                                  timeout=TIMEOUT)
+        r = pm.request("GET", FRED)
+        return f"HTTP {r.status}"
+    run("L8 urllib3 ProxyManager GET (no requests)", u3_pool)
+
+    def req():
+        s = requests.Session()
+        s.mount("https://", requests.adapters.HTTPAdapter(max_retries=0))
+        return f"HTTP {s.get(FRED, proxies={'http': proxy_url, 'https': proxy_url}, timeout=TIMEOUT).status_code}"
+    run("L9 requests GET (= G)", req)
+
+    # X: the same, without truststore (pip_system_certs injects it at start-up)
+    try:
+        try:
+            from pip._vendor import truststore as ts
+        except ImportError:
+            import truststore as ts
+        injected = isinstance(ssl.create_default_context(), ts.SSLContext)
+    except Exception:
+        ts, injected = None, False
+    print(f"  (truststore injected into ssl: {injected})")
+    if injected:
+        ts.extract_from_ssl()
+        try:
+            run("X1 requests GET, truststore taken out", req)
+            run("X2 hand socket+CONNECT, plain ssl context",
+                lambda: tls_done(fresh_ctx().wrap_socket(tunnel(proxy, host, 443)[0], server_hostname=host)))
+        finally:
+            ts.inject_into_ssl()
 
 
 if __name__ == "__main__":
