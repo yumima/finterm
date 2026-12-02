@@ -2,10 +2,10 @@
 # All libraries compatible with NumPy 2.x
 
 # Core dependencies
-# Capped at the newest release a fresh install was verified on (2.5.5): the
-# pinned yfinance 0.2.66 uses a timedelta form NumPy 2.5 already deprecates
-# and will reject later. Raise the cap together with the yfinance pin.
-numpy>=2.2.3,<2.6
+# Below 2.5: NumPy 2.5 deprecates the 'generic' timedelta unit, and
+# pandas 2.3 (even pd.Timedelta(minutes=30)) and yfinance 0.2.66 still use it,
+# which floods the log with DeprecationWarnings. Raise the cap with pandas 3.
+numpy>=2.2.3,<2.5
 pandas>=2.3.3,<3.0
 
 

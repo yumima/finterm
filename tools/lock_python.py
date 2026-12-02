@@ -19,6 +19,9 @@ compiler). Linux takes PyTorch's CPU build: nothing in finterm uses a GPU,
 and the CUDA build is about 3 GB more per environment.
 
 Run it after changing a requirements file, and commit the locks with it.
+A package keeps the version its lock already has unless the requirements no
+longer allow it, so a change moves only what it must; --upgrade re-resolves
+every package to the newest allowed.
 tests/scripts/test_python_locks.py fails while a lock is older than its
 requirements file.
 """
@@ -137,12 +140,19 @@ def needs_building(lock_text: str, fits) -> list[str]:
         return sorted(n for n in pool.map(check, pins(lock_text)) if n)
 
 
-def lock_one(uv: str, requirements: pathlib.Path, platform: str) -> str:
+def lock_one(uv: str, requirements: pathlib.Path, platform: str, upgrade: bool) -> str:
     target, fits, extra = PLATFORMS[platform]
-    only_binary: list[str] = []
+    current = LOCKS / f"{requirements.stem}-{platform}.lock"
+    keep = current.exists() and not upgrade
+    # Kept versions keep their wheels-only rules: the first round would not
+    # find them again, the versions already having wheels.
+    only_binary: list[str] = re.findall(r"^--only-binary (\S+)$", current.read_text(), re.M) if keep else []
     for _ in range(10):
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "lock.txt"
+            # uv keeps the versions already in its output file (preferences).
+            if keep:
+                out.write_text(current.read_text())
             cmd = [uv, "pip", "compile", str(requirements), "--python-version", PYTHON,
                    "--python-platform", target, "--no-header", "--emit-build-options",
                    "--quiet", "-o", str(out), *extra]
@@ -154,6 +164,12 @@ def lock_one(uv: str, requirements: pathlib.Path, platform: str) -> str:
             if run.returncode != 0:
                 raise SystemExit(f"error: locking {requirements.name} for {platform} failed:\n{run.stderr}")
             text = out.read_text()
+        # A carried rule for a package no longer in the lock goes.
+        pinned = {name for name, _ in pins(text)}
+        stale = [n for n in only_binary if n.lower() not in pinned]
+        if stale:
+            only_binary = [n for n in only_binary if n not in stale]
+            continue
         built = [n for n in needs_building(text, fits) if n not in only_binary]
         if not built:
             # The paths in uv's "via -r <file>" notes: the file's own name only.
@@ -167,6 +183,7 @@ def lock_one(uv: str, requirements: pathlib.Path, platform: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--uv", default=shutil.which("uv"), help="the uv to lock with (default: uv on PATH)")
+    parser.add_argument("--upgrade", action="store_true", help="re-resolve every package to the newest allowed")
     args = parser.parse_args()
     if not args.uv:
         print("error: no uv found: pass --uv PATH", file=sys.stderr)
@@ -176,7 +193,7 @@ def main() -> int:
         requirements = RESOURCES / env
         for platform in PLATFORMS:
             print(f"locking {env} for {platform}", flush=True)
-            text = lock_one(args.uv, requirements, platform)
+            text = lock_one(args.uv, requirements, platform, args.upgrade)
             (LOCKS / f"{requirements.stem}-{platform}.lock").write_text(text)
     print(f"wrote {LOCKS}")
     return 0

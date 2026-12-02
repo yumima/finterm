@@ -1,4 +1,4 @@
-# finterm lock: requirements-numpy2.txt sha256=0cff0d4c115d9c6666189cc476ecdc16a9bbec70bc65756c2a801f9d33bb4420 platform=linux-x64
+# finterm lock: requirements-numpy2.txt sha256=6ee61fc204a62a43025fb69c2bc0d6dcff7a49e1e6fb2c9f1d44c35b3710afe0 platform=linux-x64
 aenum==3.1.17
     # via gs-quant
 agno==3.2.1
@@ -982,7 +982,7 @@ notebook-shim==0.2.4
     #   notebook
 numexpr==2.14.2
     # via tables
-numpy==2.5.5
+numpy==2.4.6
     # via
     #   -r requirements-numpy2.txt
     #   blosc2
