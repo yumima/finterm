@@ -217,7 +217,8 @@ void SectorResolver::resolve_async(const QString& symbol) {
                     self->defer(symbol, kRetryTransientSec);
                     return;
                 }
-                const QJsonObject& info = r2.ok ? r2.info : r.info;
+                const bool listed = r2.ok && !field(r2.info, "company_name").isEmpty();
+                const QJsonObject& info = listed ? r2.info : r.info;
                 self->finish(symbol, field(info, "sector"), field(info, "industry"), field(info, "quote_type"));
             });
             return;
