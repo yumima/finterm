@@ -82,7 +82,7 @@ ToolResult like_search(const QString& scope, const QString& query, int limit) {
                                        "FROM memory_entries "
                                        "WHERE scope = ? AND (content LIKE ? OR key LIKE ?) "
                                        "ORDER BY updated_at DESC LIMIT ?");
-    const QString like = QStringLiteral("%%%1%%").arg(query);
+    const QString like = QStringLiteral("%%1%").arg(query);
     auto r = Database::instance().execute(sql, {scope, like, like, limit});
     if (r.is_err())
         return ToolResult::fail(QString::fromStdString(r.error()));

@@ -138,7 +138,7 @@ ContactScreen::ContactScreen(QWidget* parent) : QWidget(parent) {
                                 "The maintainer(s) review GitHub issues and PRs as time permits. "
                                 "Patches are the most reliable way to get something fixed.");
         body->setWordWrap(true);
-        body->setStyleSheet(QString("color: %1; font-size: 12px; line-height: 165%%; background: transparent; "
+        body->setStyleSheet(QString("color: %1; font-size: 12px; background: transparent; "
                                     "padding: 14px; %2")
                                 .arg(colors::TEXT_PRIMARY(), MF));
         pvl->addWidget(body);

@@ -220,7 +220,7 @@ void EntryBodyView::rebuild() {
 
         if (!current_->subtitle.isEmpty()) {
             auto* sub = new QLabel(current_->subtitle, page);
-            sub->setStyleSheet(QString("color: %1; background: transparent; font-size: %3px; line-height: 165%%;"
+            sub->setStyleSheet(QString("color: %1; background: transparent; font-size: %3px;"
                                        " padding-bottom: 14px; %2")
                                    .arg(QString(MUTED_TEXT), QString(SANS))
                                    .arg(14));
@@ -246,7 +246,7 @@ void EntryBodyView::rebuild() {
                                .arg(9));
         bl->addWidget(tag);
         auto* text = new QLabel(w.text, box);
-        text->setStyleSheet(QString("color: %1; background: transparent; font-size: %3px; line-height: 155%%; %2")
+        text->setStyleSheet(QString("color: %1; background: transparent; font-size: %3px; %2")
                                 .arg(QString(BODY_TEXT), QString(SANS))
                                 .arg(12));
         text->setWordWrap(true);

@@ -27,7 +27,7 @@ static QLabel* section_heading(const QString& icon, const QString& title) {
 static QLabel* body_text(const QString& text) {
     auto* lbl = new QLabel(text);
     lbl->setWordWrap(true);
-    lbl->setStyleSheet(QString("color: %1; font-size: 12px; line-height: 165%%; background: transparent; %2")
+    lbl->setStyleSheet(QString("color: %1; font-size: 12px; background: transparent; %2")
                            .arg(colors::TEXT_PRIMARY(), MF));
     return lbl;
 }

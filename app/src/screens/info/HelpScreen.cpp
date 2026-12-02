@@ -337,7 +337,7 @@ HelpScreen::HelpScreen(QWidget* parent) : QWidget(parent) {
                                 "For bugs, feature requests, and questions, file an issue or discussion on the GitHub "
                                 "repository (URL in the project README).");
         card->setWordWrap(true);
-        card->setStyleSheet(QString("color: %1; font-size: 12px; line-height: 165%%; background: %2;"
+        card->setStyleSheet(QString("color: %1; font-size: 12px; background: %2;"
                                     " border: 1px solid %3; padding: 14px; %4")
                                 .arg(colors::TEXT_PRIMARY(), colors::BG_SURFACE(), colors::BORDER_DIM(), MF));
         vl->addWidget(card);
