@@ -1841,7 +1841,7 @@ QWidget* QuantModulePanel::build_generic_panel() {
 
     auto* desc = new QLabel(module_.description, w);
     desc->setWordWrap(true);
-    desc->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3; line-height:1.5;")
+    desc->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3;")
                             .arg(ui::colors::TEXT_PRIMARY())
                             .arg(ui::fonts::SMALL)
                             .arg(ui::fonts::DATA_FAMILY));

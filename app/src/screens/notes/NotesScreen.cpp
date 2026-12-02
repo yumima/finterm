@@ -304,7 +304,7 @@ QWidget* NotesScreen::build_editor_panel() {
     view_scroll->setStyleSheet("QScrollArea { background: transparent; border: none; }");
     view_content_ = new QLabel;
     view_content_->setStyleSheet(QString("color: %1; font-size: 14px; font-family: 'Consolas','Courier New',monospace; "
-                                         "line-height: 1.6; background: transparent; padding: 4px;")
+                                         "background: transparent; padding: 4px;")
                                      .arg(TEXT_PRIMARY()));
     view_content_->setWordWrap(true);
     view_content_->setTextFormat(Qt::PlainText);

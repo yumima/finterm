@@ -157,7 +157,7 @@ void EquityNewsTab::populate(const QVector<services::equity::NewsArticle>& artic
 
         auto* title_lbl = new QLabel(art.title);
         title_lbl->setWordWrap(true);
-        title_lbl->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; line-height:1.4; "
+        title_lbl->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; "
                                          "background:transparent; border:0;")
                                      .arg(ui::colors::TEXT_PRIMARY()));
         text_col->addWidget(title_lbl);
@@ -183,7 +183,7 @@ void EquityNewsTab::populate(const QVector<services::equity::NewsArticle>& artic
         if (!art.description.isEmpty() && art.description != "N/A") {
             auto* desc_lbl = new QLabel(art.description);
             desc_lbl->setWordWrap(true);
-            desc_lbl->setStyleSheet(QString("color:%1; font-size:12px; line-height:1.5; "
+            desc_lbl->setStyleSheet(QString("color:%1; font-size:12px; "
                                             "background:transparent; border:0;")
                                         .arg(ui::colors::TEXT_SECONDARY()));
             cl->addWidget(desc_lbl);

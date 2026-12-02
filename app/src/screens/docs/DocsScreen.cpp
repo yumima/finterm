@@ -92,7 +92,7 @@ QWidget* DocsScreen::make_section_panel(const QString& icon, const QString& titl
     // Body
     auto* content = new QLabel(body);
     content->setStyleSheet(QString("color: %1; font-size: 12px; background: transparent; padding: 10px 12px;"
-                                   " font-family: 'Consolas','Courier New',monospace; line-height: 1.6;")
+                                   " font-family: 'Consolas','Courier New',monospace;")
                                .arg(ui::colors::TEXT_PRIMARY()));
     content->setWordWrap(true);
     vl->addWidget(content);

@@ -2358,7 +2358,7 @@ QWidget* EquityOverviewTab::build_company_desc_panel() {
     company_desc_ = new QLabel("\xe2\x80\x94");
     company_desc_->setWordWrap(true);
     company_desc_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    company_desc_->setStyleSheet(QString("color:%1;font-size:%2px;line-height:1.5;"
+    company_desc_->setStyleSheet(QString("color:%1;font-size:%2px;"
                                          "background:transparent;border:0;")
                                      .arg(ui::colors::TEXT_PRIMARY())
                                      .arg(FONT_DESC));

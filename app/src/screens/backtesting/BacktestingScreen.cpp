@@ -421,7 +421,7 @@ QWidget* BacktestingScreen::build_center_panel() {
                             "Supported providers: VectorBT, Backtesting.py, FastTrade, Zipline, BT, finterm\n"
                             "Commands: Backtest, Optimize, Walk-Forward, Indicators, ML Labels, CV Splits, Returns");
     hint->setWordWrap(true);
-    hint->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3; line-height:1.6;"
+    hint->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3;"
                                 "padding:20px; background:%4; border:1px solid %5;")
                             .arg(ui::colors::TEXT_SECONDARY())
                             .arg(ui::fonts::SMALL)

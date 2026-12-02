@@ -536,7 +536,7 @@ void MAAnalyticsScreen::refresh_theme() {
 
     // Tips label
     if (tips_label_)
-        tips_label_->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3; line-height:1.4;"
+        tips_label_->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3;"
                                            "background:%4; border:1px solid %5; padding:8px;")
                                        .arg(ui::colors::TEXT_SECONDARY())
                                        .arg(ui::fonts::TINY)
