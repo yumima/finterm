@@ -12,10 +12,6 @@ class NewsArticleRepository : public BaseRepository<finterm::services::NewsArtic
   public:
     static NewsArticleRepository& instance();
 
-    /// Insert a batch of articles; ignores duplicates (same id).
-    /// Call this off the UI thread — wraps in a single transaction for speed.
-    Result<void> upsert_batch(const QVector<finterm::services::NewsArticle>& articles);
-
     /// Load articles newer than since_ts (unix seconds).
     /// Optional category filter ("" = all). Ordered newest-first.
     Result<QVector<finterm::services::NewsArticle>> load_recent(int64_t since_ts, const QString& category = {},

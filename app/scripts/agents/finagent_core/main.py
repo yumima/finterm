@@ -250,7 +250,6 @@ def main(args=None):
     - Dynamic loading: discover_agents, list_agents, create_agent
     - SuperAgent: route_query, execute_query
     - Execution planner: create_plan, execute_plan, get_plan_status
-    - Paper trading: execute_trade, get_portfolio_value, get_positions_summary
     - System: system_info, list_tools, list_models
 
     Streaming mode:
@@ -574,35 +573,6 @@ def dispatch_action(
         if not query:
             return {"success": False, "error": "Missing 'query'"}
         return generate_dynamic_plan(query, api_keys, config)
-
-    # =========================================================================
-    # Paper Trading Bridge
-    # =========================================================================
-
-    if action == "paper_execute_trade":
-        from finagent_core.paper_trading_bridge import execute_trade
-        portfolio_id = params.get("portfolio_id")
-        symbol = params.get("symbol")
-        trade_action = params.get("action")
-        quantity = params.get("quantity", 1)
-        price = params.get("price")
-        if not all([portfolio_id, symbol, trade_action, price]):
-            return {"success": False, "error": "Missing required params: portfolio_id, symbol, action, price"}
-        return execute_trade(portfolio_id, symbol, trade_action, quantity, price)
-
-    if action == "paper_get_portfolio":
-        from finagent_core.paper_trading_bridge import get_portfolio_value
-        portfolio_id = params.get("portfolio_id")
-        if not portfolio_id:
-            return {"success": False, "error": "Missing 'portfolio_id'"}
-        return get_portfolio_value(portfolio_id)
-
-    if action == "paper_get_positions":
-        from finagent_core.paper_trading_bridge import get_positions_summary
-        portfolio_id = params.get("portfolio_id")
-        if not portfolio_id:
-            return {"success": False, "error": "Missing 'portfolio_id'"}
-        return get_positions_summary(portfolio_id)
 
     # =========================================================================
     # Repository Operations

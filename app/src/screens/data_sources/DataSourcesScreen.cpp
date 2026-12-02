@@ -1160,16 +1160,6 @@ QWidget* DataSourcesScreen::build_connections_page() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Command bar stub (unused — kept for ABI compat)
-// ─────────────────────────────────────────────────────────────────────────────
-
-QWidget* DataSourcesScreen::build_command_bar() {
-    auto* w = new QWidget(this);
-    w->setFixedHeight(0);
-    return w;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Config dialog
 // ─────────────────────────────────────────────────────────────────────────────
 

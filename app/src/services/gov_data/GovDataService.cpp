@@ -51,14 +51,6 @@ const QVector<GovProviderInfo>& GovDataService::providers() {
     return kProviders;
 }
 
-const GovProviderInfo* GovDataService::provider_by_id(const QString& id) {
-    for (const auto& p : kProviders) {
-        if (p.id == id)
-            return &p;
-    }
-    return nullptr;
-}
-
 // ── Singleton ────────────────────────────────────────────────────────────────
 
 GovDataService& GovDataService::instance() {

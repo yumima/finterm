@@ -1049,7 +1049,6 @@ set(UI_SOURCES
     src/ui/components/ComponentBrowserDialog.cpp
     src/ui/widgets/WorldMapWidget.cpp
     src/ui/widgets/LoadingOverlay.cpp
-    src/ui/widgets/StatusPill.cpp
     src/ui/widgets/SpeedSparkline.cpp
     src/ui/tables/DataTable.cpp
     src/ui/tables/TickFlashDelegate.cpp
@@ -1271,7 +1270,6 @@ set(SCREEN_SOURCES
     src/screens/gov_data/GovDataCongressPanel.cpp
     src/screens/gov_data/GovDataFrancePanel.cpp
     src/screens/gov_data/GovDataHKPanel.cpp
-    src/screens/gov_data/GovDataUKPanel.cpp
     src/screens/gov_data/GovDataAustraliaPanel.cpp
 
     # Derivatives Pricing
@@ -1305,7 +1303,6 @@ set(SCREEN_SOURCES
     src/screens/algo_trading/StrategyBuilderPanel.cpp
     src/screens/algo_trading/StrategyListPanel.cpp
     src/screens/algo_trading/ScannerPanel.cpp
-    src/screens/algo_trading/DeploymentDashboard.cpp
 
     # Data Mapping
     src/screens/data_mapping/DataMappingScreen.cpp
@@ -1500,7 +1497,6 @@ set_source_files_properties(
     src/screens/ai_quant_lab/QuantModulePanel.cpp
     src/screens/akshare/AkShareScreen.cpp
     src/screens/algo_trading/AlgoTradingScreen.cpp
-    src/screens/algo_trading/DeploymentDashboard.cpp
     src/screens/algo_trading/ScannerPanel.cpp
     src/screens/algo_trading/StrategyBuilderPanel.cpp
     src/screens/algo_trading/StrategyListPanel.cpp
@@ -1656,7 +1652,6 @@ set_source_files_properties(
     src/screens/gov_data/GovDataTreasuryPanel.cpp
     src/screens/gov_data/GovDataFrancePanel.cpp
     src/screens/gov_data/GovDataHKPanel.cpp
-    src/screens/gov_data/GovDataUKPanel.cpp
     src/screens/gov_data/GovDataAustraliaPanel.cpp
     src/screens/info/ContactScreen.cpp
     src/screens/info/HelpScreen.cpp

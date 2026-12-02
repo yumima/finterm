@@ -19,13 +19,6 @@
 namespace finterm {
 
 // Metadata types for the Surface Analytics control panel
-struct DbPublisher {
-    int publisher_id = 0;
-    QString dataset;
-    QString venue;
-    QString description;
-};
-
 struct DbDatasetRange {
     QString dataset;
     QDate start;
@@ -114,12 +107,9 @@ class DatabentoService : public QObject {
     // Test connection
     void test_connection(); // emits connection_tested(bool ok, QString msg)
 
-    // ── Metadata (callback-based; results cached in-memory) ─────────────────
-    // The control panel uses these to populate dataset/schema/publisher pickers
-    // and to suggest sane default date ranges before a fetch is dispatched.
-    void list_datasets(std::function<void(QStringList)> cb);
-    void list_schemas(const QString& dataset, std::function<void(QStringList)> cb);
-    void list_publishers(const QString& dataset, std::function<void(QList<DbPublisher>)> cb);
+    // ── Metadata (callback-based) ───────────────────────────────────────────
+    // The control panel uses these to suggest a date range, price a request
+    // and find symbols before a fetch is dispatched.
     void get_dataset_range(const QString& dataset, std::function<void(DbDatasetRange)> cb);
     void get_cost(const DbCostQuery& q, std::function<void(DbCostResult)> cb);
     void search_symbols(const QString& query, const QString& dataset, std::function<void(QStringList)> cb);
@@ -183,10 +173,7 @@ class DatabentoService : public QObject {
     DatabentoVolSurfaceResult cached_vol_;
     QDateTime last_fetch_time_;
 
-    // Metadata caches — populated lazily on first request, valid for app session
-    QStringList cached_datasets_;
-    QHash<QString, QStringList> cached_schemas_; // dataset → schemas
-    QHash<QString, QList<DbPublisher>> cached_publishers_;
+    // Dataset ranges — fetched on first request, valid for the app session
     QHash<QString, DbDatasetRange> cached_ranges_;
 
     static constexpr const char* SCRIPT = "databento_provider.py";

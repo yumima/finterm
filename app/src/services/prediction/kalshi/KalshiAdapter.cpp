@@ -637,8 +637,6 @@ void KalshiAdapter::wire() {
     connect(rest_.get(), &KalshiRestClient::batch_candlesticks_ready, this, &KalshiAdapter::batch_candles_ready);
     connect(rest_.get(), &KalshiRestClient::historical_markets_ready, this, &KalshiAdapter::historical_markets_ready);
     connect(rest_.get(), &KalshiRestClient::historical_trades_ready, this, &KalshiAdapter::historical_trades_ready);
-    connect(rest_.get(), &KalshiRestClient::historical_candlesticks_ready, this,
-            &KalshiAdapter::historical_candles_ready);
 
     // Series detail — cache before emitting so sync consumers can read.
     connect(rest_.get(), &KalshiRestClient::series_detail_ready, this, [this](const QJsonObject& series) {

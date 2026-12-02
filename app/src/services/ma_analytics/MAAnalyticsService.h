@@ -59,7 +59,6 @@ class MAAnalyticsService : public QObject, public finterm::datahub::Producer {
     void search_deals(const QString& query);
     void create_deal(const QJsonObject& params);
     void update_deal(const QString& deal_id, const QJsonObject& updates);
-    void parse_filing(const QString& filing_url, const QString& filing_type);
 
     // ── Startup Valuation ───────────────────────────────────────────────────
     void calculate_berkus(const QJsonObject& params);

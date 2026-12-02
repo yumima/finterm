@@ -47,8 +47,9 @@ static QString build_config_json() {
     skills.append(QStringLiteral("model-update"));
     cfg["skills"] = skills;
 
-    // allow_tools (Track 8 #24 / R7) — wire-form glob patterns matching
-    // McpService::list_tools_for(agent_id).  Internal McpProvider tools
+    // allow_tools (Track 8 #24 / R7) — wire-form glob patterns, applied by
+    // AgentService (the tools attached to a run) and core_agent.py (the
+    // runtime's own filter).  Internal McpProvider tools
     // surface as int__<name>.  Narrator + quant lab + portfolio reads
     // + paper trading reads.  Explicitly omit destructive surfaces
     // (place_order, etc.) since this agent is read-side only.

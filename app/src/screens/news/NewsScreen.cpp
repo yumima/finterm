@@ -19,7 +19,6 @@
 #include "screens/pre_ipo/IpoWatchView.h"
 #include "screens/social/SocialScreen.h"
 #include "services/news/NewsCategories.h"
-#include "services/news/NewsNlpService.h"
 #include "services/news/NewsRegions.h"
 #include "services/notifications/NotificationService.h"
 #include "storage/repositories/NewsArticleRepository.h"
@@ -721,15 +720,6 @@ void NewsScreen::on_article_clicked(const services::NewsArticle& article) {
         }
     }
     detail_panel_->show_monitor_matches(article_matches);
-
-    // Show NER entities for this article
-    auto ner = services::NewsNlpService::instance().cached_ner();
-    for (const auto& e : ner.per_article) {
-        if (e.id == article.id) {
-            detail_panel_->show_entities(e);
-            break;
-        }
-    }
 }
 
 void NewsScreen::on_cluster_clicked(const services::NewsCluster& cluster) {

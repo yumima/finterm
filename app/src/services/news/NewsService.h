@@ -291,6 +291,7 @@ QString threat_level_color(ThreatLevel t);
 Priority priority_from_string(const QString& s);
 Sentiment sentiment_from_string(const QString& s);
 Impact impact_from_string(const QString& s);
+ThreatLevel threat_level_from_string(const QString& s);
 
 } // namespace finterm::services
 

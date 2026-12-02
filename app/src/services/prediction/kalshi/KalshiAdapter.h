@@ -109,7 +109,6 @@ class KalshiAdapter : public finterm::services::prediction::PredictionExchangeAd
 
     void historical_markets_ready(const QVector<finterm::services::prediction::PredictionMarket>& markets,
                                   const QString& next_cursor);
-    void historical_candles_ready(const finterm::services::prediction::PriceHistory& history, const QString& ticker);
     void historical_trades_ready(const QVector<finterm::services::prediction::PredictionTrade>& trades,
                                  const QString& next_cursor);
 

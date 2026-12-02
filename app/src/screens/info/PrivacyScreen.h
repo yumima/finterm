@@ -10,7 +10,6 @@ class PrivacyScreen : public QWidget {
     explicit PrivacyScreen(QWidget* parent = nullptr);
 
   signals:
-    void navigate_back();
     void navigate_terms();
     void navigate_contact();
 };

@@ -19,7 +19,6 @@ class WorkflowService : public QObject {
     void save_workflow(const WorkflowDef& wf);
     void load_workflow(const QString& id);
     void list_workflows();
-    void delete_workflow(const QString& id);
 
     // ── Execution ───────────────────────────────────────────────────
     void execute_workflow(const WorkflowDef& wf);
@@ -32,7 +31,6 @@ class WorkflowService : public QObject {
     void workflow_loaded(const WorkflowDef& wf);
     void workflow_load_failed(const QString& error);
     void workflows_listed(const QVector<WorkflowDef>& workflows);
-    void workflow_deleted(const QString& id);
     void save_failed(const QString& error);
 
     // Execution signals (forwarded from WorkflowExecutor)

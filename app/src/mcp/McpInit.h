@@ -7,7 +7,4 @@ namespace finterm::mcp {
 /// Register all built-in tools and start the MCP system (external servers in background).
 void initialize_all_tools();
 
-/// Shutdown the MCP system cleanly.
-void shutdown_mcp();
-
 } // namespace finterm::mcp

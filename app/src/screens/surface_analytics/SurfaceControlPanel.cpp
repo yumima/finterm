@@ -478,8 +478,7 @@ QGroupBox* SurfaceControlPanel::build_lineage_section() {
 }
 
 void SurfaceControlPanel::prefill_datasets() {
-    // Static seed list — the screen calls list_datasets() asynchronously and
-    // updates this combo when results arrive (see SurfaceAnalyticsScreen).
+    // The Databento datasets offered in the picker.
     QStringList seed = {"OPRA.PILLAR", "GLBX.MDP3",   "EQUS.MINI",  "XNAS.ITCH",
                         "XNYS.PILLAR", "IFEU.IMPACT", "IFUS.IMPACT"};
     dataset_combo_->blockSignals(true);

@@ -92,7 +92,8 @@ QString who_uses(const QString& root) {
         if (cmd.open(QIODevice::ReadOnly)) {
             QByteArray line = cmd.readAll();
             if (line.contains(needle) || line.contains(typed))
-                return QStringLiteral("process %1 (%2)").arg(pid, QString::fromUtf8(line.replace('\0', ' ')).trimmed().left(120));
+                return QStringLiteral("process %1 (%2)")
+                    .arg(pid, QString::fromUtf8(line.replace('\0', ' ')).trimmed().left(120));
         }
     }
 #elif defined(Q_OS_MACOS)
@@ -328,10 +329,6 @@ bool AppPaths::migrate_root() {
     const bool ok = move_legacy_root();
     g_root = resolve_root();
     return ok;
-}
-
-bool AppPaths::root_in_use(const QString& root) {
-    return any_instance_in(root);
 }
 
 QString AppPaths::root_user(const QString& root) {

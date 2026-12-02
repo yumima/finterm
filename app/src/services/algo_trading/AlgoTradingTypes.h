@@ -1,6 +1,5 @@
 // src/services/algo_trading/AlgoTradingTypes.h
 #pragma once
-#include <QColor>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
@@ -27,44 +26,6 @@ struct AlgoStrategy {
     QString created_at;
     QString updated_at;
 };
-
-// ── Deployment ──────────────────────────────────────────────────────────────
-
-struct AlgoDeployment {
-    QString id;
-    QString strategy_id;
-    QString strategy_name;
-    QString symbol;
-    QString mode;   // paper, live
-    QString status; // pending, starting, running, stopped, error
-    QString timeframe;
-    double quantity = 1.0;
-    QString error_message;
-    QString created_at;
-    QString updated_at;
-
-    // Live metrics
-    double total_pnl = 0;
-    double unrealized_pnl = 0;
-    int total_trades = 0;
-    double win_rate = 0;
-    double max_drawdown = 0;
-    double position_qty = 0;
-    QString position_side;
-    double position_entry = 0;
-};
-
-inline QColor deployment_status_color(const QString& status) {
-    if (status == "running")
-        return QColor("#00D66F");
-    if (status == "starting")
-        return QColor("#FFC400");
-    if (status == "error")
-        return QColor("#FF3B3B");
-    if (status == "stopped")
-        return QColor("#787878");
-    return QColor("#787878"); // pending
-}
 
 // ── Condition ───────────────────────────────────────────────────────────────
 

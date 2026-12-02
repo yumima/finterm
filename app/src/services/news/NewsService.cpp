@@ -1897,6 +1897,18 @@ Impact impact_from_string(const QString& s) {
     return Impact::LOW;
 }
 
+ThreatLevel threat_level_from_string(const QString& s) {
+    if (s == "CRITICAL")
+        return ThreatLevel::CRITICAL;
+    if (s == "HIGH")
+        return ThreatLevel::HIGH;
+    if (s == "MEDIUM")
+        return ThreatLevel::MEDIUM;
+    if (s == "LOW")
+        return ThreatLevel::LOW;
+    return ThreatLevel::INFO;
+}
+
 // ── DataHub producer wiring ─────────────────────────────────────────────────
 
 QStringList NewsService::topic_patterns() const {

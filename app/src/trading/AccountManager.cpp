@@ -384,18 +384,4 @@ void AccountManager::set_connection_state(const QString& account_id, ConnectionS
     emit connection_state_changed(account_id, state);
 }
 
-// ── Convenience ─────────────────────────────────────────────────────────────
-
-IBroker* AccountManager::broker_for(const QString& account_id) const {
-    QString broker_id;
-    {
-        QMutexLocker lock(&mutex_);
-        auto it = accounts_.find(account_id);
-        if (it == accounts_.end())
-            return nullptr;
-        broker_id = it->broker_id;
-    }
-    return BrokerRegistry::instance().get(broker_id);
-}
-
 } // namespace finterm::trading

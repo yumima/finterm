@@ -653,22 +653,6 @@ QWidget* NewsDetailPanel::build_content_view() {
     rel_layout_outer->addWidget(rel_container);
     layout->addWidget(related_section_);
 
-    // Entities section
-    entities_section_ = new QWidget(content);
-    entities_section_->hide();
-    auto* ent_layout_outer = new QVBoxLayout(entities_section_);
-    ent_layout_outer->setContentsMargins(0, 4, 0, 4);
-    ent_layout_outer->setSpacing(2);
-    auto* ent_title = new QLabel("ENTITIES", entities_section_);
-    ent_title->setObjectName("newsDetailSectionTitle");
-    ent_layout_outer->addWidget(ent_title);
-    auto* ent_container = new QWidget(entities_section_);
-    entities_detail_layout_ = new QVBoxLayout(ent_container);
-    entities_detail_layout_->setContentsMargins(0, 0, 0, 0);
-    entities_detail_layout_->setSpacing(2);
-    ent_layout_outer->addWidget(ent_container);
-    layout->addWidget(entities_section_);
-
     layout->addStretch();
     scroll->setWidget(content);
     return scroll;
@@ -689,10 +673,10 @@ void NewsDetailPanel::show_article(const services::NewsArticle& article) {
     sections_hidden_by_brief_.clear();
     hide_tldr();
     sync_article_listen();
-    // Every per-story section belongs to the story that populated it.
-    // ENTITIES was never reset here, so a late callback
-    // for the previous article could leave its findings under this headline.
-    for (QWidget* section : {analysis_section_, related_section_, monitor_section_, entities_section_})
+    // Every per-story section belongs to the story that populated it: reset
+    // them all, so a late callback for the previous article cannot leave its
+    // findings under this headline.
+    for (QWidget* section : {analysis_section_, related_section_, monitor_section_})
         if (section)
             section->hide();
     stack_->setCurrentIndex(1);
@@ -1020,41 +1004,6 @@ void NewsDetailPanel::show_monitor_matches(const QVector<QPair<services::NewsMon
     }
 }
 
-void NewsDetailPanel::show_entities(const services::EntityResult& entities) {
-    while (entities_detail_layout_->count() > 0) {
-        auto* item = entities_detail_layout_->takeAt(0);
-        if (item->widget())
-            item->widget()->deleteLater();
-        delete item;
-    }
-
-    bool has_data = false;
-
-    for (const auto& [name, code] : entities.countries) {
-        auto* lbl = new QLabel(QString("Country: %1 (%2)").arg(name, code), entities_section_);
-        lbl->setObjectName("newsDetailKeyPoint");
-        entities_detail_layout_->addWidget(lbl);
-        has_data = true;
-    }
-    for (const auto& org : entities.organizations) {
-        auto* lbl = new QLabel(QString("Org: %1").arg(org), entities_section_);
-        lbl->setObjectName("newsDetailKeyPoint");
-        entities_detail_layout_->addWidget(lbl);
-        has_data = true;
-    }
-    for (const auto& person : entities.people) {
-        auto* lbl = new QLabel(QString("Person: %1").arg(person), entities_section_);
-        lbl->setObjectName("newsDetailKeyPoint");
-        entities_detail_layout_->addWidget(lbl);
-        has_data = true;
-    }
-
-    if (has_data)
-        reveal_article_section(entities_section_);
-    else
-        conceal_article_section(entities_section_);
-}
-
 void NewsDetailPanel::clear() {
     has_article_ = false;
     listen_toggle_->stop(); // its button leaves with the article page
@@ -1063,7 +1012,6 @@ void NewsDetailPanel::clear() {
     conceal_article_section(analysis_section_);
     conceal_article_section(related_section_);
     conceal_article_section(monitor_section_);
-    conceal_article_section(entities_section_);
     analyze_timeout_->stop();
 }
 
@@ -1191,7 +1139,7 @@ void NewsDetailPanel::set_article_visible(bool visible) {
     if (already_hidden)
         return;
     sections_hidden_by_brief_.clear();
-    for (QWidget* section : {analysis_section_, related_section_, monitor_section_, entities_section_}) {
+    for (QWidget* section : {analysis_section_, related_section_, monitor_section_}) {
         // isHidden(), not isVisible(): the panel may itself be off-screen
         // (another dock tab in front), and that must not be mistaken for a
         // section the story had closed.

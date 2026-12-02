@@ -3,12 +3,10 @@
 #include "screens/IStatefulScreen.h"
 #include "services/algo_trading/AlgoTradingTypes.h"
 
-#include <QHideEvent>
 #include <QLabel>
 #include <QPushButton>
 #include <QShowEvent>
 #include <QStackedWidget>
-#include <QTimer>
 #include <QWidget>
 
 namespace finterm::screens {
@@ -16,10 +14,9 @@ namespace finterm::screens {
 class StrategyBuilderPanel;
 class StrategyListPanel;
 class ScannerPanel;
-class DeploymentDashboard;
 
-/// Algo Trading screen — 4-tab trading system builder.
-/// Tabs: Builder, My Strategies, Scanner, Dashboard
+/// Algo Trading screen — 3-tab trading system builder.
+/// Tabs: Builder, My Strategies, Scanner
 class AlgoTradingScreen : public QWidget, public IStatefulScreen {
     Q_OBJECT
   public:
@@ -32,7 +29,6 @@ class AlgoTradingScreen : public QWidget, public IStatefulScreen {
 
   protected:
     void showEvent(QShowEvent* event) override;
-    void hideEvent(QHideEvent* event) override;
 
   private slots:
     void on_tab_changed(int index);
@@ -47,13 +43,10 @@ class AlgoTradingScreen : public QWidget, public IStatefulScreen {
     StrategyBuilderPanel* builder_ = nullptr;
     StrategyListPanel* strategies_ = nullptr;
     ScannerPanel* scanner_ = nullptr;
-    DeploymentDashboard* dashboard_ = nullptr;
 
     QVector<QPushButton*> tab_buttons_;
     int active_tab_ = 0;
-    QLabel* deploy_count_label_ = nullptr;
     QLabel* status_label_ = nullptr;
-    QTimer* poll_timer_ = nullptr;
     bool first_show_ = true;
 };
 

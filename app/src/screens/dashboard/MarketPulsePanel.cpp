@@ -641,38 +641,6 @@ QWidget* MarketPulsePanel::build_losers_section() {
 
 // ── Global Snapshot ───────────────────────────────────────────────────────────
 
-QWidget* MarketPulsePanel::build_stat_row(const QString& label, const QString& value, const QString& change,
-                                          const QString& color) {
-    auto* w = new QWidget(this);
-    w->setStyleSheet(QString("border-bottom: 1px solid %1;").arg(ui::colors::BORDER_DIM()));
-
-    auto* hl = new QHBoxLayout(w);
-    hl->setContentsMargins(12, 4, 12, 4);
-
-    auto* lbl = new QLabel(label);
-    lbl->setStyleSheet(
-        QString("color: %1; font-size: 9px; font-weight: bold; letter-spacing: 0.3px; background: transparent;")
-            .arg(ui::colors::TEXT_SECONDARY()));
-    hl->addWidget(lbl);
-    hl->addStretch();
-
-    auto* val = new QLabel(value);
-    val->setStyleSheet(QString("color: %1; font-size: 10px; font-weight: bold; background: transparent;").arg(color));
-    hl->addWidget(val);
-
-    if (!change.isEmpty()) {
-        bool positive = change.startsWith('+');
-        auto* chg = new QLabel(change);
-        chg->setStyleSheet(QString("color: %1; font-size: 8px; font-weight: bold; background: transparent;")
-                               .arg(positive                 ? ui::colors::POSITIVE()
-                                    : change.startsWith('-') ? ui::colors::NEGATIVE()
-                                                             : ui::colors::TEXT_SECONDARY()));
-        hl->addWidget(chg);
-    }
-
-    return w;
-}
-
 QWidget* MarketPulsePanel::build_global_snapshot_section() {
     auto* w = new QWidget(this);
     auto* vl = new QVBoxLayout(w);

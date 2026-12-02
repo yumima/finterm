@@ -390,6 +390,28 @@ void KalshiRestClient::fetch_order_book(const QString& ticker, int depth) {
         QStringLiteral("Kalshi.fetch_order_book"));
 }
 
+// ── Candlestick parser (shared by per-market + batch) ──────────────────────
+
+static pr::PriceHistory parse_candlestick_history(const QJsonArray& arr, const QString& asset_id) {
+    pr::PriceHistory h;
+    h.asset_id = asset_id;
+    h.points.reserve(arr.size());
+    for (const auto& v : arr) {
+        const auto o = v.toObject();
+        const qint64 ts = qint64(o.value("end_period_ts").toDouble()) * 1000;
+        const auto price = o.value("price").toObject();
+        // Fall back to yes_bid close if no trades happened.
+        QJsonValue close = price.value("close_dollars");
+        if (close.isNull() || close.isUndefined()) {
+            close = o.value("yes_bid").toObject().value("close_dollars");
+        }
+        const double p = str_or_num(close);
+        if (ts > 0 && p > 0)
+            h.points.push_back({ts, p});
+    }
+    return h;
+}
+
 // ── fetch_candlesticks ──────────────────────────────────────────────────────
 
 void KalshiRestClient::fetch_candlesticks(const QString& series_ticker, const QString& ticker, int period_interval_min,
@@ -411,23 +433,8 @@ void KalshiRestClient::fetch_candlesticks(const QString& series_ticker, const QS
         [self, ticker_copy](const QJsonDocument& doc) {
             if (!self)
                 return;
-            pr::PriceHistory h;
-            h.asset_id = ticker_copy + QStringLiteral(":yes");
-            const auto arr = doc.object().value("candlesticks").toArray();
-            h.points.reserve(arr.size());
-            for (const auto& v : arr) {
-                const auto o = v.toObject();
-                const qint64 ts = qint64(o.value("end_period_ts").toDouble()) * 1000;
-                const auto price = o.value("price").toObject();
-                // Fall back to yes_bid close if no trades happened.
-                QJsonValue close = price.value("close_dollars");
-                if (close.isNull() || close.isUndefined()) {
-                    close = o.value("yes_bid").toObject().value("close_dollars");
-                }
-                const double p = str_or_num(close);
-                if (ts > 0 && p > 0)
-                    h.points.push_back({ts, p});
-            }
+            const auto h = parse_candlestick_history(doc.object().value("candlesticks").toArray(),
+                                                     ticker_copy + QStringLiteral(":yes"));
             emit self->price_history_ready(h, ticker_copy);
         },
         QStringLiteral("Kalshi.fetch_candlesticks"));
@@ -488,27 +495,6 @@ static pr::PredictionTrade parse_trade(const QJsonObject& o) {
     return t;
 }
 
-// ── Candlestick parser (shared by per-market + historical + batch) ─────────
-
-static pr::PriceHistory parse_candlestick_history(const QJsonArray& arr, const QString& asset_id) {
-    pr::PriceHistory h;
-    h.asset_id = asset_id;
-    h.points.reserve(arr.size());
-    for (const auto& v : arr) {
-        const auto o = v.toObject();
-        const qint64 ts = qint64(o.value("end_period_ts").toDouble()) * 1000;
-        const auto price = o.value("price").toObject();
-        QJsonValue close = price.value("close_dollars");
-        if (close.isNull() || close.isUndefined()) {
-            close = o.value("yes_bid").toObject().value("close_dollars");
-        }
-        const double p = str_or_num(close);
-        if (ts > 0 && p > 0)
-            h.points.push_back({ts, p});
-    }
-    return h;
-}
-
 // ── Exchange metadata ──────────────────────────────────────────────────────
 
 void KalshiRestClient::fetch_exchange_status() {
@@ -550,19 +536,6 @@ void KalshiRestClient::fetch_series_detail(const QString& series_ticker) {
             emit self->series_detail_ready(inner.isEmpty() ? obj : inner);
         },
         QStringLiteral("Kalshi.fetch_series_detail"));
-}
-
-void KalshiRestClient::fetch_series_fee_changes() {
-    QPointer<KalshiRestClient> self = this;
-    get_json(
-        QStringLiteral("/series/fee_changes"),
-        [self](const QJsonDocument& doc) {
-            if (!self)
-                return;
-            // Response is { "fee_changes": [...] } — emit the array.
-            emit self->series_fee_changes_ready(doc.object().value("fee_changes").toArray());
-        },
-        QStringLiteral("Kalshi.fetch_series_fee_changes"));
 }
 
 // ── Batch market candlesticks ──────────────────────────────────────────────
@@ -633,31 +606,6 @@ void KalshiRestClient::fetch_historical_markets(const QString& series_ticker, in
         QStringLiteral("Kalshi.fetch_historical_markets"));
 }
 
-void KalshiRestClient::fetch_historical_candlesticks(const QString& ticker, int period_interval_min, qint64 start_ts,
-                                                     qint64 end_ts) {
-    QUrlQuery q;
-    q.addQueryItem("period_interval", QString::number(period_interval_min));
-    if (start_ts > 0)
-        q.addQueryItem("start_ts", QString::number(start_ts));
-    if (end_ts > 0)
-        q.addQueryItem("end_ts", QString::number(end_ts));
-    QUrl u(base_url() + QStringLiteral("/historical/markets/") + ticker + QStringLiteral("/candlesticks"));
-    u.setQuery(q);
-
-    const QString ticker_copy = ticker;
-    QPointer<KalshiRestClient> self = this;
-    get_json(
-        u.toString(),
-        [self, ticker_copy](const QJsonDocument& doc) {
-            if (!self)
-                return;
-            auto h = parse_candlestick_history(doc.object().value("candlesticks").toArray(),
-                                               ticker_copy + QStringLiteral(":yes"));
-            emit self->historical_candlesticks_ready(h, ticker_copy);
-        },
-        QStringLiteral("Kalshi.fetch_historical_candlesticks"));
-}
-
 void KalshiRestClient::fetch_historical_trades(const QString& ticker, int limit, const QString& cursor) {
     QUrlQuery q;
     if (!ticker.isEmpty())
@@ -683,38 +631,6 @@ void KalshiRestClient::fetch_historical_trades(const QString& ticker, int limit,
             emit self->historical_trades_ready(trades, obj.value("cursor").toString());
         },
         QStringLiteral("Kalshi.fetch_historical_trades"));
-}
-
-// ── Search / filter metadata ───────────────────────────────────────────────
-
-void KalshiRestClient::fetch_search_tags_by_categories() {
-    QPointer<KalshiRestClient> self = this;
-    get_json(
-        QStringLiteral("/search/tags_by_categories"),
-        [self](const QJsonDocument& doc) {
-            if (!self)
-                return;
-            emit self->search_tags_ready(doc.object());
-        },
-        QStringLiteral("Kalshi.fetch_search_tags_by_categories"));
-}
-
-void KalshiRestClient::fetch_search_filters_by_sport(const QString& sport) {
-    QUrlQuery q;
-    if (!sport.isEmpty())
-        q.addQueryItem("sport", sport);
-    QUrl u(base_url() + QStringLiteral("/search/filters_by_sport"));
-    u.setQuery(q);
-
-    QPointer<KalshiRestClient> self = this;
-    get_json(
-        u.toString(),
-        [self](const QJsonDocument& doc) {
-            if (!self)
-                return;
-            emit self->search_filters_ready(doc.object());
-        },
-        QStringLiteral("Kalshi.fetch_search_filters_by_sport"));
 }
 
 } // namespace finterm::services::prediction::kalshi_ns

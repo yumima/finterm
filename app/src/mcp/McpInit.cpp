@@ -168,9 +168,4 @@ void initialize_all_tools() {
     McpService::instance().initialize();
 }
 
-void shutdown_mcp() {
-    McpService::instance().shutdown();
-    LOG_INFO(TAG, "MCP system shut down");
-}
-
 } // namespace finterm::mcp

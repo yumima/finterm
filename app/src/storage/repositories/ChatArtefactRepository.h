@@ -51,9 +51,6 @@ class ChatArtefactRepository {
     /// an id; we own that.
     Result<QString> create(const ChatArtefactCreate& c);
 
-    /// Replace payload + bump updated_at.  Used by re-run.
-    Result<void> update_payload(const QString& id, const QJsonObject& payload);
-
     /// Soft-delete: mark status='superseded'.  Re-run records create
     /// a new artefact + supersede the predecessor so history stays
     /// auditable.

@@ -5,17 +5,11 @@ Fetches historical data via yfinance or from the local candle_cache,
 walks through candles bar-by-bar, evaluates entry/exit conditions at each bar,
 and computes performance metrics.
 
-Usage:
-    python backtest_engine.py \
-        --symbol AAPL \
-        --entry-conditions '[{"indicator":"RSI","params":{"period":14},"field":"value","operator":"crosses_below","value":30}]' \
-        --exit-conditions '[{"indicator":"RSI","params":{"period":14},"field":"value","operator":"crosses_above","value":70}]' \
-        --timeframe 1d \
-        --period 1y \
-        --stop-loss 3 \
-        --take-profit 5 \
-        --initial-capital 100000 \
-        --db /path/to/db
+Usage (AlgoTradingService):
+    python backtest_engine.py save_strategy '<strategy json>' --db <path>
+    python backtest_engine.py list_strategies --db <path>
+    python backtest_engine.py run_backtest '{"strategy_id", "symbol", "start_date",
+                                             "end_date", "initial_capital"}' --db <path>
 
 Output:
     JSON with trades, equity curve, and performance metrics
@@ -534,21 +528,6 @@ def cmd_list_strategies(db_path: str):
         print(json.dumps({'success': False, 'error': str(e), 'strategies': []}))
 
 
-def cmd_delete_strategy(strategy_id: str, db_path: str):
-    """Soft-delete a strategy (set is_active=0)."""
-    try:
-        conn = open_db(db_path)
-        conn.execute(
-            "UPDATE algo_strategies SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            (strategy_id,)
-        )
-        conn.commit()
-        conn.close()
-        print(json.dumps({'success': True, 'id': strategy_id}))
-    except Exception as e:
-        print(json.dumps({'success': False, 'error': str(e)}))
-
-
 def cmd_run_backtest(params: dict, db_path: str):
     """Run walk-forward backtest for a strategy loaded from DB."""
     debug("cmd_run_backtest started")
@@ -668,7 +647,7 @@ def main():
     debug(f"sys.argv: {sys.argv}")
 
     parser = argparse.ArgumentParser(description='Backtest Engine')
-    parser.add_argument('command', choices=['save_strategy', 'list_strategies', 'delete_strategy', 'run_backtest'],
+    parser.add_argument('command', choices=['save_strategy', 'list_strategies', 'run_backtest'],
                         help='Subcommand to execute')
     parser.add_argument('payload', nargs='?', default=None,
                         help='JSON payload or ID depending on command')
@@ -695,13 +674,6 @@ def main():
 
     elif args.command == 'list_strategies':
         cmd_list_strategies(db_path)
-
-
-    elif args.command == 'delete_strategy':
-        if not args.payload:
-            print(json.dumps({'success': False, 'error': 'strategy_id required', 'debug': DEBUG_LOG}))
-            sys.exit(1)
-        cmd_delete_strategy(args.payload, db_path)
 
     elif args.command == 'run_backtest':
         try:

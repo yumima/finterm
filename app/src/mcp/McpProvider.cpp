@@ -271,18 +271,9 @@ QFuture<ToolResult> McpProvider::call_tool_async(const QString& name, const QJso
     if (!ctx.on_elicit && default_elicit)
         ctx.on_elicit = default_elicit;
 
-    // Authorization gate.  Two channels, tried in order:
-    //
-    //   1. MCP-spec elicitation (Track 5 commit J).  If the caller wired
-    //      ctx.on_elicit, send a structured boolean prompt; allow only on
-    //      `true`.  This is the preferred path — surfaces a typed UI
-    //      modal and matches the spec's `elicitation/create` flow.
-    //
-    //   2. Legacy AuthChecker callback installed via set_auth_checker.
-    //      Backward-compat path for surfaces that haven't wired the
-    //      elicit channel yet.
-    //
-    // Without either, we fail closed for Verified+ and pass with an
+    // Authorization gate: MCP-spec elicitation. If the caller wired
+    // ctx.on_elicit, send a structured boolean prompt and allow only on
+    // `true`. Without an answer, we fail closed for Verified+ and pass with an
     // advisory log for purely-destructive lesser-required tools.
     if (auth_required != AuthLevel::None || is_destructive) {
         bool gated = false;
@@ -301,20 +292,6 @@ QFuture<ToolResult> McpProvider::call_tool_async(const QString& name, const QJso
                 gated = true;
                 allowed = er.value.toBool();
             }
-            // If the elicit response is malformed / declined, fall
-            // through to the legacy AuthChecker — it might be wired.
-        }
-
-        if (!gated) {
-            AuthChecker checker;
-            {
-                QMutexLocker lock(&mutex_);
-                checker = auth_checker_;
-            }
-            if (checker) {
-                gated = true;
-                allowed = checker(auth_required, is_destructive);
-            }
         }
 
         if (gated) {
@@ -329,9 +306,7 @@ QFuture<ToolResult> McpProvider::call_tool_async(const QString& name, const QJso
                               .arg(name, auth_level_str(auth_required)));
             return fail_now("Tool requires confirmation but no authorisation hook is installed");
         } else if (is_destructive) {
-            LOG_INFO(TAG, QString("Tool '%1' is destructive (advisory; install McpProvider::"
-                                  "set_auth_checker or wire ctx.on_elicit to gate)")
-                              .arg(name));
+            LOG_INFO(TAG, QString("Tool '%1' is destructive (advisory; wire ctx.on_elicit to gate)").arg(name));
         }
     }
 
@@ -448,11 +423,6 @@ QFuture<ToolResult> McpProvider::call_tool_async(const QString& name, const QJso
     }
     p.finish();
     return p.future();
-}
-
-void McpProvider::set_auth_checker(AuthChecker checker) {
-    QMutexLocker lock(&mutex_);
-    auth_checker_ = std::move(checker);
 }
 
 void McpProvider::set_default_sample_handler(SampleHandler handler) {

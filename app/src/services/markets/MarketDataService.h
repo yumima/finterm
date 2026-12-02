@@ -114,11 +114,6 @@ struct TickerDef {
     QString name;
 };
 
-struct MarketCategory {
-    QString category;
-    QStringList tickers;
-};
-
 struct RegionalMarket {
     QString region;
     QVector<TickerDef> tickers;
@@ -451,7 +446,6 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
     using SparklineCallback = std::function<void(bool, QHash<QString, QVector<double>>)>;
     void fetch_sparklines(const QStringList& symbols, SparklineCallback cb);
 
-    static QVector<MarketCategory> default_global_markets();
     static QVector<RegionalMarket> default_regional_markets();
 
     /// Default symbol lists for dashboard widgets

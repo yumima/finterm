@@ -93,17 +93,6 @@ void pt_delete_portfolio(const QString& id) {
     repo().delete_portfolio(id);
 }
 
-PtPortfolio pt_reset_portfolio(const QString& id) {
-    pt_get_portfolio(id); // verify exists
-    repo().delete_all_trades(id);
-    repo().cancel_all_orders(id);
-    repo().delete_all_positions(id);
-    // Reset balance to initial
-    auto p = pt_get_portfolio(id);
-    repo().update_balance(id, p.initial_balance);
-    return pt_get_portfolio(id);
-}
-
 // ============================================================================
 // Order Operations
 // ============================================================================

@@ -17,7 +17,6 @@ PtPortfolio pt_get_portfolio(const QString& id);
 std::optional<PtPortfolio> pt_find_portfolio(const QString& name, const QString& exchange);
 QVector<PtPortfolio> pt_list_portfolios(const QString& exchange = "");
 void pt_delete_portfolio(const QString& id);
-PtPortfolio pt_reset_portfolio(const QString& id);
 
 // --- Orders ---
 PtOrder pt_place_order(const QString& portfolio_id, const QString& symbol, const QString& side,

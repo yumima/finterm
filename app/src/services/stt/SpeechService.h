@@ -63,8 +63,6 @@ class SpeechService : public QObject {
     /// start_listening() uses it. Safe to call at any time.
     void reload_config();
 
-    [[nodiscard]] bool is_listening() const noexcept;
-
     /// Returns the currently active provider id ("whisper" or "deepgram").
     /// Reads AppConfig; does not reflect in-flight state.  Legacy "google"
     /// values are mapped to "whisper" — the Google SR backend has been

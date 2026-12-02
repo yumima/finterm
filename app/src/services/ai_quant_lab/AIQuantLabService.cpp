@@ -206,16 +206,8 @@ void AIQuantLabService::get_factor_library() {
                       kListTtlSec);
 }
 
-void AIQuantLabService::train_model(const QJsonObject& params) {
-    run_module("model_library", "train_model", params);
-}
-
 void AIQuantLabService::run_backtest(const QJsonObject& params) {
     run_module("backtesting", "run_backtest", params);
-}
-
-void AIQuantLabService::optimize_portfolio(const QJsonObject& params) {
-    run_module("backtesting", "optimize_portfolio", params);
 }
 
 // ── RL Trading ───────────────────────────────────────────────────────────────
@@ -333,10 +325,6 @@ void AIQuantLabService::gs_backtest(const QJsonObject& params) {
 void AIQuantLabService::gs_statistics(const QJsonObject& params) {
     auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
     run_python("Analytics/gs_quant_wrapper/gs_quant_service.py", {"statistics", json}, "gs_quant", "statistics");
-}
-
-void AIQuantLabService::cfa_stationarity_test(const QJsonObject& params) {
-    run_module("cfa_quant", "stationarity_test", params);
 }
 
 void AIQuantLabService::train_advanced_model(const QJsonObject& params) {
@@ -542,11 +530,6 @@ void AIQuantLabService::rd_agent_start_quant_research(const QJsonObject& params)
 void AIQuantLabService::rd_agent_get_discovered_factors(const QString& task_id) {
     run_python("agents/rdagents/cli.py", {"get_discovered_factors", compact({{"task_id", task_id}})}, "deep_agent",
                "get_discovered_factors");
-}
-
-void AIQuantLabService::rd_agent_get_optimized_model(const QString& task_id) {
-    run_python("agents/rdagents/cli.py", {"get_optimized_model", compact({{"task_id", task_id}})}, "deep_agent",
-               "get_optimized_model");
 }
 
 void AIQuantLabService::rd_agent_list_tasks(const QString& status_filter) {

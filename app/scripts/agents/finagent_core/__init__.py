@@ -99,17 +99,6 @@ _LAZY: dict[str, tuple[str, str]] = {
     "TradeDecisionRepository": ("repositories", "TradeDecisionRepository"),
     "PerformanceSnapshotRepository": ("repositories", "PerformanceSnapshotRepository"),
     "RepositoryFactory": ("repositories", "RepositoryFactory"),
-    # Paper-trading bridge (v2.1)
-    "PaperTradingBridge": ("paper_trading_bridge", "PaperTradingBridge"),
-    "Portfolio": ("paper_trading_bridge", "Portfolio"),
-    "Order": ("paper_trading_bridge", "Order"),
-    "Position": ("paper_trading_bridge", "Position"),
-    "Trade": ("paper_trading_bridge", "Trade"),
-    "Stats": ("paper_trading_bridge", "Stats"),
-    "get_bridge": ("paper_trading_bridge", "get_bridge"),
-    "execute_trade": ("paper_trading_bridge", "execute_trade"),
-    "get_portfolio_value": ("paper_trading_bridge", "get_portfolio_value"),
-    "get_positions_summary": ("paper_trading_bridge", "get_positions_summary"),
 }
 
 __all__ = sorted(_LAZY.keys()) + ["__version__", "get_system_info", "list_all_tools", "list_all_models"]

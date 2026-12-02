@@ -72,18 +72,6 @@ Result<QString> ChatArtefactRepository::create(const ChatArtefactCreate& c) {
     return Result<QString>::ok(id);
 }
 
-Result<void> ChatArtefactRepository::update_payload(const QString& id, const QJsonObject& payload) {
-    if (id.isEmpty())
-        return Result<void>::err("update_payload: empty id");
-    auto r = Database::instance().execute(QStringLiteral("UPDATE chat_artefacts "
-                                                         "SET payload_json = ?, updated_at = datetime('now') "
-                                                         "WHERE id = ?"),
-                                          {serialise_json(payload), id});
-    if (r.is_err())
-        return Result<void>::err(r.error());
-    return Result<void>::ok();
-}
-
 Result<void> ChatArtefactRepository::set_supersedes(const QString& artefact_id, const QString& predecessor_id) {
     if (artefact_id.isEmpty())
         return Result<void>::err("set_supersedes: empty artefact_id");

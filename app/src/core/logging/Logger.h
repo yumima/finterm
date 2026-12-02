@@ -24,7 +24,6 @@ class Logger {
 
     // JSON output mode — one JSON object per line when enabled (P3.17).
     void set_json_mode(bool enabled);
-    bool json_mode() const;
 
     LogLevel global_level() const { return min_level_.load(std::memory_order_relaxed); }
 

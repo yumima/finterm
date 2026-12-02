@@ -38,7 +38,6 @@ class NewsDetailPanel : public QWidget {
     void show_analysis_error(const QString& url, const QString& message);
     void show_related(const QVector<services::NewsArticle>& related);
     void show_monitor_matches(const QVector<QPair<services::NewsMonitor, QStringList>>& matches);
-    void show_entities(const services::EntityResult& entities);
     void clear();
 
     /// TL;DR — show a transient "loading…" placeholder while the
@@ -194,10 +193,6 @@ class NewsDetailPanel : public QWidget {
 
     // Translate button
     QPushButton* translate_btn_ = nullptr;
-
-    // Entities section
-    QWidget* entities_section_ = nullptr;
-    QVBoxLayout* entities_detail_layout_ = nullptr;
 
     // Action buttons
     QPushButton* open_btn_ = nullptr;

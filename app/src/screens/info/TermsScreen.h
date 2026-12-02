@@ -10,7 +10,6 @@ class TermsScreen : public QWidget {
     explicit TermsScreen(QWidget* parent = nullptr);
 
   signals:
-    void navigate_back();
     void navigate_privacy();
     void navigate_contact();
 };

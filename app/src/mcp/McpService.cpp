@@ -110,44 +110,6 @@ bool any_pattern_matches(const QStringList& patterns, const QString& wire_name) 
 }
 } // anonymous namespace
 
-std::vector<UnifiedTool> McpService::list_tools_for(const QString& agent_id) {
-    auto all = get_all_tools();
-    if (agent_id.isEmpty())
-        return all;
-
-    auto agent_r = AgentConfigRepository::instance().get(agent_id);
-    if (agent_r.is_err()) {
-        LOG_DEBUG(TAG, QString("list_tools_for(%1): unknown agent — no filter").arg(agent_id));
-        return all;
-    }
-
-    const QJsonDocument doc = QJsonDocument::fromJson(agent_r.value().config_json.toUtf8());
-    if (!doc.isObject())
-        return all;
-
-    const QJsonArray arr = doc.object().value("allow_tools").toArray();
-    if (arr.isEmpty())
-        return all;
-
-    QStringList patterns;
-    patterns.reserve(arr.size());
-    for (const auto& v : arr) {
-        const QString p = v.toString().trimmed();
-        if (!p.isEmpty())
-            patterns.append(p);
-    }
-    if (patterns.isEmpty())
-        return all;
-
-    auto filtered = list_tools_for_patterns(patterns);
-    LOG_INFO(TAG, QString("list_tools_for(%1): %2/%3 tools allowed by %4 pattern(s)")
-                      .arg(agent_id)
-                      .arg(filtered.size())
-                      .arg(all.size())
-                      .arg(patterns.size()));
-    return filtered;
-}
-
 std::vector<UnifiedTool> McpService::list_tools_for_patterns(const QStringList& patterns) {
     auto all = get_all_tools();
     if (patterns.isEmpty())

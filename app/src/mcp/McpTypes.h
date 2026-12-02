@@ -319,13 +319,13 @@ struct ToolSchema {
 // Authorization — per-tool auth gates
 // ============================================================================
 //
-// Every tool declares an AuthLevel; McpProvider::call_tool checks it via a
-// caller-supplied predicate (McpProvider::set_auth_checker) before invoking
-// the handler. Defaults to None to keep behaviour unchanged for tools that
-// don't opt in.
+// Every tool declares an AuthLevel; McpProvider::call_tool gates it through
+// the call's elicitation channel (ToolContext::on_elicit) before invoking the
+// handler. Defaults to None to keep behaviour unchanged for tools that don't
+// opt in.
 //
-// In finterm (localhost-only, no cloud signup): the default auth checker
-// treats the local user as authenticated for any level. `ExplicitConfirm`
+// In finterm (localhost-only, no cloud signup) the local user counts as
+// authenticated for any level. `ExplicitConfirm`
 // + `is_destructive` still pop a local confirmation dialog so destructive
 // ops (place_order, delete_*, run_python_script) require an explicit OK.
 //
@@ -382,13 +382,13 @@ struct ToolDef {
     /// via `_meta.timeout_ms` in the args envelope.
     int default_timeout_ms = 30000;
 
-    /// Required auth level — checked by McpProvider::call_tool via the
-    /// caller-supplied AuthChecker. Defaults to None (no gate).
+    /// Required auth level — checked by McpProvider::call_tool through the
+    /// elicitation channel. Defaults to None (no gate).
     AuthLevel auth_required = AuthLevel::None;
 
     /// True for state-mutating tools (set_setting, place_order, delete_*,
     /// run_python_script, file ops). Even on localhost, destructive ops
-    /// should prompt the user; the AuthChecker is expected to surface a
+    /// should prompt the user; the elicitation channel surfaces a
     /// confirmation dialog when this is set.
     bool is_destructive = false;
 };

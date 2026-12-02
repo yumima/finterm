@@ -354,11 +354,6 @@ void MAAnalyticsService::update_deal(const QString& deal_id, const QJsonObject& 
     run_python_json("Analytics/corporateFinance/deal_database/database_schema.py", "update", params, "update_deal");
 }
 
-void MAAnalyticsService::parse_filing(const QString& filing_url, const QString& filing_type) {
-    run_python("Analytics/corporateFinance/deal_database/deal_parser.py", {"parse", filing_url, filing_type},
-               "parse_filing");
-}
-
 void MAAnalyticsService::estimate_integration_costs(const QJsonObject& params) {
     run_python_json("Analytics/corporateFinance/synergies/integration_costs.py", "estimate", params,
                     "integration_costs");

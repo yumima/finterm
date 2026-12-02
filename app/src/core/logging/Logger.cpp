@@ -135,10 +135,6 @@ void Logger::set_json_mode(bool enabled) {
     json_mode_.store(enabled, std::memory_order_relaxed);
 }
 
-bool Logger::json_mode() const {
-    return json_mode_.load(std::memory_order_relaxed);
-}
-
 bool Logger::is_enabled(LogLevel level, const QString& tag) const {
     LogLevel effective = min_level_.load(std::memory_order_relaxed);
     {

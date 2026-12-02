@@ -80,12 +80,6 @@ class AgentService : public QObject, public finterm::datahub::Producer {
     void get_session(const QString& session_id);
     void add_session_message(const QString& session_id, const QString& role, const QString& content);
 
-    // ── Paper trading ────────────────────────────────────────────────────────
-    void paper_execute_trade(const QString& portfolio_id, const QString& symbol, const QString& action, double quantity,
-                             double price);
-    void paper_get_portfolio(const QString& portfolio_id);
-    void paper_get_positions(const QString& portfolio_id);
-
     // ── Trade decisions ──────────────────────────────────────────────────────
     void save_trade_decision(const QJsonObject& decision);
     void get_trade_decisions(const QString& competition_id = {}, const QString& model_name = {});
@@ -93,7 +87,6 @@ class AgentService : public QObject, public finterm::datahub::Producer {
     // ── Config CRUD (delegates to AgentConfigRepository) ─────────────────────
     void save_config(const AgentConfig& config);
     void delete_config(const QString& id);
-    void set_active_config(const QString& id);
 
     // ── Cache management ─────────────────────────────────────────────────────
     void clear_cache();
@@ -121,7 +114,6 @@ class AgentService : public QObject, public finterm::datahub::Producer {
     void knowledge_results(QJsonArray results);
     void session_saved(bool success);
     void session_loaded(QJsonObject session);
-    void trade_executed(QJsonObject result);
     void trade_decisions_loaded(QJsonArray decisions);
     void multi_query_result(QJsonObject result);
     void error_occurred(const QString& context, const QString& message);

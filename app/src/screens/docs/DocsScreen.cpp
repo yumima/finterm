@@ -63,15 +63,6 @@ QLabel* DocsScreen::make_heading(const QString& text) {
     return lbl;
 }
 
-QLabel* DocsScreen::make_body_label(const QString& text) {
-    auto* lbl = new QLabel(text);
-    lbl->setStyleSheet(QString("color: %1; font-size: 12px; background: transparent; line-height: 1.5;"
-                               " font-family: 'Consolas','Courier New',monospace;")
-                           .arg(ui::colors::TEXT_PRIMARY()));
-    lbl->setWordWrap(true);
-    return lbl;
-}
-
 QLabel* DocsScreen::make_muted_label(const QString& text) {
     auto* lbl = new QLabel(text);
     lbl->setStyleSheet(QString("color: %1; font-size: 11px; background: transparent;"
@@ -162,16 +153,6 @@ QWidget* DocsScreen::make_skill_panel(const QString& beginner, const QString& in
         vl->addWidget(row);
     }
     return panel;
-}
-
-QWidget* DocsScreen::make_tip_box(const QString& text, const QString& color) {
-    auto* box = new QLabel(text);
-    box->setStyleSheet(QString("color: %1; font-size: 11px; background: rgba(%2, 0.08);"
-                               " border: 1px solid rgba(%2, 0.3); padding: 8px 12px;"
-                               " font-family: 'Consolas','Courier New',monospace;")
-                           .arg(color, color));
-    box->setWordWrap(true);
-    return box;
 }
 
 QWidget* DocsScreen::make_page(const QString& title, const QString& subtitle,
