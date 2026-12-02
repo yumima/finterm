@@ -690,7 +690,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME daemon_tcp_transport
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_daemon_tcp_transport.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_daemon_tcp_transport.py
     )
     set_tests_properties(daemon_tcp_transport PROPERTIES TIMEOUT 180 SKIP_RETURN_CODE 77)
 endif()
@@ -815,14 +815,14 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME extended_hours
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_extended_hours.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_extended_hours.py
     )
     set_tests_properties(extended_hours PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
     # The ER overview's after-hours / pre-market summary: each session against
     # its own close, stray prints out of the range, volume only on its own day.
     add_test(
         NAME extended_sessions
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_extended_sessions.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_extended_sessions.py
     )
     set_tests_properties(extended_sessions PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
     # The two views above read the same rules (scripts/extended_rules.py): the
@@ -831,7 +831,7 @@ if(Python3_Interpreter_FOUND)
     # an early close and after a holiday.
     add_test(
         NAME extended_consistency
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_extended_consistency.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_extended_consistency.py
     )
     set_tests_properties(extended_consistency PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endif()
@@ -847,7 +847,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME earnings_reaction_finality
-        COMMAND ${Python3_EXECUTABLE}
+        COMMAND ${_APP_TEST_PY}
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_earnings_reaction_finality.py
     )
     set_tests_properties(earnings_reaction_finality
@@ -861,7 +861,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME download_refusals
-        COMMAND ${Python3_EXECUTABLE}
+        COMMAND ${_APP_TEST_PY}
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_download_refusals.py
     )
     set_tests_properties(download_refusals PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
@@ -893,7 +893,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME info_contract
-        COMMAND ${Python3_EXECUTABLE}
+        COMMAND ${_APP_TEST_PY}
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_info_contract.py
     )
     set_tests_properties(info_contract PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
@@ -910,7 +910,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME info_transient
-        COMMAND ${Python3_EXECUTABLE}
+        COMMAND ${_APP_TEST_PY}
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_info_transient.py
     )
     set_tests_properties(info_transient PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
@@ -923,7 +923,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME history_refusal
-        COMMAND ${Python3_EXECUTABLE}
+        COMMAND ${_APP_TEST_PY}
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_history_refusal.py
     )
     set_tests_properties(history_refusal PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
@@ -941,7 +941,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME priceless_bars
-        COMMAND ${Python3_EXECUTABLE}
+        COMMAND ${_APP_TEST_PY}
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_priceless_bars.py
     )
     set_tests_properties(priceless_bars PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
@@ -961,7 +961,7 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(
         NAME split_repair
-        COMMAND ${Python3_EXECUTABLE}
+        COMMAND ${_APP_TEST_PY}
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_split_repair.py
     )
     set_tests_properties(split_repair PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
@@ -1625,7 +1625,7 @@ if(Python3_Interpreter_FOUND)
     # (the file was spliced out of order once; time_series_analysis crashed).
     add_test(
         NAME economics_analytics_engine
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_economics_analytics_engine.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_economics_analytics_engine.py
     )
     set_tests_properties(economics_analytics_engine PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
     # The notebook's kernel: one namespace, in order, no deadline, interruptible.
@@ -1646,7 +1646,7 @@ if(Python3_Interpreter_FOUND)
     # and Columbus / Veterans Day are trading days. 77 without pandas.
     add_test(
         NAME day_change_reference
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_day_change_reference.py
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_day_change_reference.py
     )
     set_tests_properties(day_change_reference PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
     # Quote prices from 1 to 100 keep 5 decimals (EUR/USD read 1.11).

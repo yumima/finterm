@@ -5,10 +5,12 @@ scripts/agents carries unit tests beside the code they cover: the agent
 facade, persona isolation, agentic memory, the MCP bridge, skills loading,
 stream handling and the eval harness (finagent_core/tests, evals/tests,
 evals/conformance). They import the agent code the app runs, so they need the
-app's Python environment; without it this reports skipped (77) rather than a
-failure that says nothing about the code.
+app's Python environment (pytest, agno); without it this reports skipped (77)
+rather than a failure that says nothing about the code. Only those two are
+probed: an import error in the agent code itself is a failure.
 """
 
+import importlib.util
 import os
 import sys
 
@@ -18,13 +20,13 @@ SUITES = ["finagent_core/tests", "evals/tests", "evals/conformance"]
 
 
 def main():
-    sys.path[:0] = [SCRIPTS, AGENTS]  # the folders the app runs agent code from
-    try:
-        import pytest
-        import finagent_core.core_agent  # noqa: F401 — the agent environment
-    except ImportError as e:
-        print(f"skipped: the app's agent Python environment is not present ({e})")
+    missing = [m for m in ("pytest", "agno") if importlib.util.find_spec(m) is None]
+    if missing:
+        print(f"skipped: the app's agent Python environment is not present (no {', '.join(missing)})")
         return 77
+    import pytest
+
+    sys.path[:0] = [SCRIPTS, AGENTS]  # the folders the app runs agent code from
     os.chdir(AGENTS)
     return int(pytest.main(["-q", "-p", "no:cacheprovider", *SUITES]))
 
