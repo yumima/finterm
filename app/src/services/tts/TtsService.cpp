@@ -4,6 +4,7 @@
 #include "ai_chat/LlmService.h"
 #include "core/logging/Logger.h"
 #include "python/PythonRunner.h"
+#include "services/audio/FollowDefaultOutput.h"
 #include "services/tts/SpeechText.h"
 #include "storage/repositories/SettingsRepository.h"
 
@@ -791,6 +792,7 @@ void TtsService::start_playback() {
     player_ = new QMediaPlayer(this);
     audio_ = new QAudioOutput(this);
     player_->setAudioOutput(audio_);
+    audio::FollowDefaultOutput::attach(player_, audio_);
     connect(player_, &QMediaPlayer::playbackStateChanged, this, [this](QMediaPlayer::PlaybackState s) {
         if (s == QMediaPlayer::PlayingState)
             set_speaking(true); // audio actually started (synthesis done)
