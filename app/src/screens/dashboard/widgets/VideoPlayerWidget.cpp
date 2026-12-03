@@ -281,7 +281,7 @@ const QStringList kAccentPalette = {
 
 QVector<VideoPlayerWidget::ChannelDef> VideoPlayerWidget::default_channels() {
     return {
-        {"Bloomberg Live", "https://www.youtube.com/@markets/live", {}},
+        {"Bloomberg Live", "https://www.youtube.com/live/QB5BNdBFujE", {}},
         {"Yahoo Finance", "https://www.youtube.com/@YahooFinance/live", {}},
         {"CNBC Live", "https://www.youtube.com/@CNBC/live", {}},
         {"Schwab News", "https://www.youtube.com/@SchwabNetwork/live", {}},
