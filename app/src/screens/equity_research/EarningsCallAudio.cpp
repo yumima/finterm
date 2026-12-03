@@ -13,6 +13,8 @@
 #include <QUrl>
 
 #ifdef HAS_QT_MULTIMEDIA
+#    include "services/audio/FollowDefaultOutput.h"
+
 #    include <QAudioOutput>
 #    include <QMediaPlayer>
 #endif
@@ -37,6 +39,7 @@ EarningsCallAudio::EarningsCallAudio(QWidget* parent) : QPushButton(parent) {
     player_ = new QMediaPlayer(this);
     output_ = new QAudioOutput(this);
     player_->setAudioOutput(output_);
+    services::audio::FollowDefaultOutput::attach(player_, output_);
     // Audio only: no video sink is attached, so nothing is decoded for display
     // and no surface is created (see project_video_wayland_subsurface).
     connect(player_, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString& msg) {
