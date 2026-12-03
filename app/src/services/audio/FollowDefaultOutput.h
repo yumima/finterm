@@ -8,7 +8,6 @@
 #include <QMediaDevices>
 #include <QMediaPlayer>
 #include <QObject>
-#include <QPointer>
 #include <QTimer>
 
 namespace finterm::services::audio {
@@ -24,7 +23,9 @@ namespace finterm::services::audio {
 /// re-read on a slow timer as well as on audioOutputsChanged. The dashboard
 /// TV player does the same with its own picker (VideoPlayerWidget). On macOS
 /// Qt listens for the default-device property and emits audioOutputsChanged
-/// (qdarwinaudiodevices.mm), so the signal alone moves it there.
+/// (qdarwinaudiodevices.mm), so the signal alone moves it there. On PulseAudio the device it
+/// is given is named to the sound server (pa_stream_connect_playback), so the
+/// server's own per-application memory does not override it.
 ///
 /// The timer runs only while the player plays. Lives as a child of the output
 /// it steers, so it goes with it; call after player->setAudioOutput(out).
@@ -35,8 +36,21 @@ class FollowDefaultOutput : public QObject {
             new FollowDefaultOutput(player, out);
     }
 
+    /// Move `out` to the current system default now. Call it before play() on
+    /// an output that may have sat stopped or paused while the default moved:
+    /// the PlayingState handler below fires only once the sink is already open.
+    static void to_default(QAudioOutput* out) {
+        if (!out)
+            return;
+        const QAudioDevice def = QMediaDevices::defaultAudioOutput();
+        if (def.isNull() || def.id() == out->device().id())
+            return;
+        LOG_INFO("Audio", "Following the system default speaker: " + def.description());
+        out->setDevice(def);
+    }
+
   private:
-    FollowDefaultOutput(QMediaPlayer* player, QAudioOutput* out) : QObject(out), player_(player), out_(out) {
+    FollowDefaultOutput(QMediaPlayer* player, QAudioOutput* out) : QObject(out), out_(out) {
         auto* devices = new QMediaDevices(this);
         connect(devices, &QMediaDevices::audioOutputsChanged, this, &FollowDefaultOutput::sync);
         poll_ = new QTimer(this);
@@ -53,19 +67,8 @@ class FollowDefaultOutput : public QObject {
         sync();
     }
 
-    void sync() {
-        const QAudioDevice def = QMediaDevices::defaultAudioOutput();
-        if (def.isNull() || def.id() == out_->device().id())
-            return;
-        LOG_INFO("Audio", "Following the system default speaker: " + def.description());
-        out_->setDevice(def);
-        // As the TV player does: the FFmpeg backend can drop its output across
-        // a source swap; re-attaching is a no-op when it is still attached.
-        if (player_)
-            player_->setAudioOutput(out_);
-    }
+    void sync() { to_default(out_); }
 
-    QPointer<QMediaPlayer> player_;
     QAudioOutput* out_;
     QTimer* poll_ = nullptr;
 };
