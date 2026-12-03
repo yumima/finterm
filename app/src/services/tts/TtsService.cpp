@@ -679,8 +679,10 @@ bool TtsService::resume() {
     if (!paused_)
         return false;
     paused_ = false;
-    if (player_)
+    if (player_) {
+        audio::FollowDefaultOutput::to_default(audio_);
         player_->play();
+    }
     signal_stream(false);
     // Engine reading paused while starved (no clip loaded): nothing to do —
     // the next clip's arrival starts playback, now that paused_ is down.
@@ -831,6 +833,7 @@ void TtsService::teardown_playback() {
     // device per chunk is an audible seam.
     if (eng_session_ && player_ && !eng_ready_.isEmpty()) {
         pending_wav_path_ = eng_ready_.takeFirst();
+        audio::FollowDefaultOutput::to_default(audio_);
         player_->setSource(QUrl::fromLocalFile(pending_wav_path_));
         if (paused_)
             player_->pause();

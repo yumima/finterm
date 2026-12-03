@@ -197,6 +197,7 @@ void EarningsCallAudio::play(const QString& stream_url, bool live) {
         connect(proxy, &services::video::LiveHlsProxy::ready, this, [this, proxy]() {
             if (!active_ || proxy_ != proxy)
                 return;
+            services::audio::FollowDefaultOutput::to_default(output_);
             player_->setSource(proxy->local_url());
             player_->play();
             stall_timer_->start();
@@ -209,6 +210,7 @@ void EarningsCallAudio::play(const QString& stream_url, bool live) {
             fail(QStringLiteral("could not start the local relay: ") + proxy->last_error().left(120));
         return;
     }
+    services::audio::FollowDefaultOutput::to_default(output_);
     player_->setSource(QUrl(stream_url));
     player_->play();
     stall_timer_->start();
