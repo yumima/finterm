@@ -58,11 +58,11 @@ Dashed: optional. Accounts, data, settings and keys stay on the local machine.
 <!-- DOWNLOAD-TABLE-START -->
 | System | Download | First launch |
 |---|---|---|
-| **Linux** x86-64 | [AppImage](https://github.com/yumima/finterm/releases/download/v4.2.6/finterm-4.2.6-linux-x64.AppImage) | `chmod +x finterm-*.AppImage && ./finterm-*.AppImage`, then **Install** |
-| **Windows** 10/11 x64 | [Installer (.exe)](https://github.com/yumima/finterm/releases/download/v4.2.6/finterm-4.2.6-windows-x64-setup.exe) | Run it (at SmartScreen: **More info → Run anyway**): **Next**, **Finish** |
-| **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](https://github.com/yumima/finterm/releases/download/v4.2.6/finterm-4.2.6-macos-universal-setup.dmg) | Open it and start finterm (the first time: **Open Anyway** in Privacy & Security), then **Install** |
+| **Linux** x86-64 | [AppImage](https://github.com/yumima/finterm/releases/download/v4.2.7/finterm-4.2.7-linux-x64.AppImage) | `chmod +x finterm-*.AppImage && ./finterm-*.AppImage`, then **Install** |
+| **Windows** 10/11 x64 | [Installer (.exe)](https://github.com/yumima/finterm/releases/download/v4.2.7/finterm-4.2.7-windows-x64-setup.exe) | Run it (at SmartScreen: **More info → Run anyway**): **Next**, **Finish** |
+| **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](https://github.com/yumima/finterm/releases/download/v4.2.7/finterm-4.2.7-macos-universal-setup.dmg) | Open it and start finterm (the first time: **Open Anyway** in Privacy & Security), then **Install** |
 
-Current release: [v4.2.6](https://github.com/yumima/finterm/releases/tag/v4.2.6) · [all releases](https://github.com/yumima/finterm/releases)
+Current release: [v4.2.7](https://github.com/yumima/finterm/releases/tag/v4.2.7) · [all releases](https://github.com/yumima/finterm/releases)
 <!-- DOWNLOAD-TABLE-END -->
 
 Linux, from a terminal (installs to `~/Applications`, adds a menu entry and a `finterm` command, no root):
