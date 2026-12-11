@@ -5784,6 +5784,7 @@ def _bar_extended_rows(symbols, now_et, _xr):
         _prev_end = None
         window = {"period": "5d"}
 
+    t0 = time.monotonic()
     _buf = io.StringIO()
     with contextlib.redirect_stdout(_buf):
         try:
@@ -5838,10 +5839,10 @@ def _bar_extended_rows(symbols, now_et, _xr):
     # No bar up to the session end in that short window — a market shut for a
     # local holiday, or no timezone for a start date: those symbols are read
     # over five days, in one request (a stale reference has to be told from a
-    # refusal).
-    wide, wide_syms = None, []
-    if "start" in window:
-        wide_syms = [s for s in symbols if not _reaches_back(s)]
+    # refusal). Not when the short answer was already slow: the larger one
+    # would spend the batch's time, and those rows are asked again.
+    short_syms = [s for s in symbols if not _reaches_back(s)] if "start" in window else []
+    wide, wide_syms = None, short_syms if time.monotonic() - t0 < 4.0 else []
     if wide_syms:
         with contextlib.redirect_stdout(io.StringIO()):
             try:
@@ -6013,6 +6014,8 @@ def _bar_extended_rows(symbols, now_et, _xr):
         if row is None:
             missing.append(sym)
             row = _empty_ext_row(sym, _ext_session_label(now_et))
+        elif row["regular"] is None and sym in short_syms and not wide_syms:
+            row["unavailable"] = True   # the five days were not asked for
         rows[sym] = row
 
     # A multi-symbol 1-minute download drops tickers intermittently; a single-

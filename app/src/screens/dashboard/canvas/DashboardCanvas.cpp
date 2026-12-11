@@ -435,14 +435,15 @@ void DashboardCanvas::on_resize_moved(WidgetTile* tile, QPoint canvas_pos) {
     new_w = std::max(resize_origin_cell_.min_w, std::min(new_w, layout_.cols - resize_origin_cell_.x));
 
     const int page_rows = fit_exact_ ? std::max(layout_.rows, max_row(pre_resize_layout_.items)) : 0;
-    QVector<int> edges;
+    QVector<int> edges{resize_origin_cell_.y + resize_origin_cell_.h}; // as it was: a sideways drag keeps it
     if (page_rows > 0)
         edges << page_rows;
     for (const auto& it : pre_resize_layout_.items)
         if (it.cell.x >= resize_origin_cell_.x + new_w || it.cell.x + it.cell.w <= resize_origin_cell_.x)
             edges << it.cell.y << it.cell.y + it.cell.h;
-    constexpr double kSnapPx = 10;
-    int new_h = snap_row(corner.y(), edges, pitch, kSnapPx) - resize_origin_cell_.y;
+    // Under a row, so every row stays reachable.
+    const double reach = std::min(10.0, pitch * 0.75);
+    int new_h = snap_row(corner.y(), edges, pitch, reach) - resize_origin_cell_.y;
     // Never below the title bar, whatever the row height.
     const int title_rows = int(std::ceil((kTitleBarPx + layout_.margin) / pitch));
     new_h = std::max({resize_origin_cell_.min_h, title_rows, new_h});

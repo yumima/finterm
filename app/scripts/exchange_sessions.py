@@ -273,6 +273,8 @@ _FAR_BAR_RECHECK = timedelta(minutes=10)
 # The wider second try only when the first answered quickly: on a link where
 # requests stall, it would spend the rest of the batch's time.
 _WIDE_RETRY_WITHIN_S = 4.0
+# Short: "nothing" may also have been a refusal, which looks the same.
+_WIDE_AGAIN = timedelta(minutes=2)
 _WIDE_ASKED: Dict[str, Tuple[datetime, datetime]] = {}  # symbol -> (session end, when five days showed nothing)
 
 
@@ -317,7 +319,7 @@ def batch_prior_references(symbols: List[str],
         for s in targets:
             if s in out:  # due again: whatever this attempt brings, not on every refresh after it
                 _PRIOR_CACHE[s] = (ends[s], out[s], now_utc + _FAR_BAR_RECHECK)
-        nothing = {s for s, (end, at) in _WIDE_ASKED.items() if ends.get(s) == end and now_utc - at < _FAR_BAR_RECHECK}
+        nothing = {s for s, (end, at) in _WIDE_ASKED.items() if ends.get(s) == end and now_utc - at < _WIDE_AGAIN}
     if not targets:
         return out
     t0 = time.monotonic()
