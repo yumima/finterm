@@ -35,6 +35,7 @@ import sys
 from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import edgar_index  # noqa: E402
 import sec_http  # noqa: E402  (the one SEC client)
 from sec_ownership_data import _pad_cik  # noqa: E402
 from finterm_paths import market_data_path  # noqa: E402
@@ -62,6 +63,12 @@ def connect():
     con.execute("CREATE INDEX IF NOT EXISTS ix_stakes_filed ON stakes(filed)")
     con.execute("CREATE INDEX IF NOT EXISTS ix_stakes_pair ON stakes(subject_cik, filer_cik, filed)")
     con.execute("CREATE TABLE IF NOT EXISTS scanned_days (filed TEXT PRIMARY KEY)")
+    # Once: business days written off as holidays after EDGAR stopped
+    # publishing the file this read (see edgar_index) are walked again.
+    if con.execute("PRAGMA user_version").fetchone()[0] < 1:
+        con.execute("DELETE FROM scanned_days WHERE filed >= '2026-12-07' "
+                    "AND filed NOT IN (SELECT filed FROM stakes WHERE filed IS NOT NULL)")
+        con.execute("PRAGMA user_version = 1")
     con.commit()
     return con
 
@@ -78,12 +85,12 @@ def is_opened(form):
     return f in ("SC 13D", "SC 13D/A", "SC 13G")
 
 
-def parse_index(text):
-    """{accession: (form, path)} for the stake schedules in one daily form
-    index. A schedule is listed under its subject AND its filer; the dict
+def parse_index(lines):
+    """{accession: (form, path)} for the stake schedules in one day's index
+    lines (edgar_index.day_lines). A schedule is listed under its subject AND its filer; the dict
     keeps it once."""
     out = {}
-    for line in (text or "").splitlines():
+    for line in lines or []:
         form = next((f for f in STAKE_FORMS if line.startswith(f + " ")), None)
         if not form:
             continue
@@ -168,11 +175,10 @@ def business_days(n):
 
 
 def day_index(d):
-    q = (d.month - 1) // 3 + 1
-    r, status = sec_http.get(f"{BASE}/edgar/daily-index/{d.year}/QTR{q}/form.{d.strftime('%Y%m%d')}.idx")
-    if r is None:
+    lines, status = edgar_index.day_lines(d)
+    if lines is None:
         return {} if status == 404 else None
-    return parse_index(r.text)
+    return parse_index(lines)
 
 
 def scan(days=30, max_new_days=None):
@@ -196,7 +202,7 @@ def scan(days=30, max_new_days=None):
                 failed_days.append(filed)
                 break
             if not idx:
-                if (date.today() - d).days >= 3:
+                if edgar_index.closed(d):
                     con.execute("INSERT OR REPLACE INTO scanned_days VALUES (?)", (filed,))
                     con.commit()
                 else:

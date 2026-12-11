@@ -1194,7 +1194,6 @@ void OwnershipService::run_form4_scan() {
                 self->form4_timer_->start(kScanRetryMs);
             } else {
                 remaining = o.value(QStringLiteral("days_remaining")).toInt();
-                const int read = o.value(QStringLiteral("days_read")).toInt();
                 if (remaining > 0 && self->form4_passes_ < kScanMaxPasses) {
                     self->form4_status_ = QStringLiteral("Read %1 filings · %2 more business day%3 to go")
                                               .arg(fetched)
@@ -1213,10 +1212,14 @@ void OwnershipService::run_form4_scan() {
                     self->form4_passes_ = 0;
                     self->form4_timer_->start(kScanRetryMs);
                 } else {
-                    self->form4_status_ = read > 0 || fetched > 0
-                                              ? QStringLiteral("Form 4 store current to %1")
-                                                    .arg(QDate::currentDate().toString(QStringLiteral("d MMM")))
-                                              : QStringLiteral("Form 4 store current");
+                    // The last day read, not today: EDGAR publishes a day's
+                    // list late, and once stopped publishing it at all.
+                    const QDate through =
+                        QDate::fromString(o.value(QStringLiteral("through")).toString(), Qt::ISODate);
+                    self->form4_status_ = through.isValid()
+                                              ? QStringLiteral("Form 4 filings read through %1")
+                                                    .arg(through.toString(QStringLiteral("d MMM")))
+                                              : QStringLiteral("No Form 4 filings read yet");
                     self->form4_passes_ = 0;
                     self->form4_timer_->start(kScanRecheckMs);
                 }

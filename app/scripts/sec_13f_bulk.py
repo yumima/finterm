@@ -51,6 +51,7 @@ import sys
 import time
 import urllib.request
 import zipfile
+import edgar_index
 import sec_http  # the one SEC client: contact identity, shared pacing, 404 vs refusal
 from finterm_paths import market_data_path
 
@@ -2532,18 +2533,12 @@ def _day_13f(d):
     """13F-HR originals filed on one day: [(cik, path)]; [] on a day with no
     index (404: weekend, holiday, not yet published); None when the index could
     not be read — the day is then not recorded and is asked again."""
-    q = (d.month - 1) // 3 + 1
-    url = f"https://www.sec.gov/Archives/edgar/daily-index/{d.year}/QTR{q}/form.{d.strftime('%Y%m%d')}.idx"
-    r, code = sec_http.get(url, timeout=60, gap=EDGAR_GAP)
-    if code == 404:
-        # No index for the day (sec_http reads EDGAR's S3 AccessDenied as 404):
-        # a day SEC was closed — or one not published yet, which only a day a
-        # few days back can rule out.
-        return [] if (_date.today() - d).days >= 3 else None
-    if r is None:
-        return None
+    lines, code = edgar_index.day_lines(d, timeout=60, gap=EDGAR_GAP)
+    if lines is None:
+        # No index for the day: SEC was closed, or it is not published yet.
+        return [] if code == 404 and edgar_index.closed(d) else None
     out = []
-    for line in r.text.splitlines():
+    for line in lines:
         if not line.startswith("13F-HR ") or line.startswith("13F-HR/A"):
             continue
         m = _re.search(r"edgar/data/(\d+)/(\d{10}-\d{2}-\d{6})\.txt", line)
@@ -2659,6 +2654,11 @@ def sync(progress=None, max_filings=None, ciks=None):
             CREATE TABLE IF NOT EXISTS datasets_in (name TEXT PRIMARY KEY, quarter TEXT, at TEXT);
             CREATE TABLE IF NOT EXISTS edgar_days (day TEXT PRIMARY KEY, filings INTEGER, at TEXT);
         """)
+        # Once: days recorded as closed after EDGAR stopped publishing the
+        # file this read (see edgar_index) are walked again.
+        if con.execute("PRAGMA user_version").fetchone()[0] < 1:
+            con.execute("DELETE FROM edgar_days WHERE day >= '2026-12-07' AND filings = 0")
+            con.execute("PRAGMA user_version = 1")
         # Data sets already in, including those ingested before this table.
         for (src,) in con.execute("SELECT source FROM quarters WHERE COALESCE(partial,0)=0"):
             if src and src.endswith(".zip"):
