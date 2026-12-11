@@ -117,6 +117,23 @@ class TestCanvasResize : public QObject {
         resize_by(c, "a", tile(c, "c")->geometry().bottom() - 7 - tile(c, "a")->geometry().bottom());
         QCOMPARE(tile(c, "a")->geometry().bottom(), tile(c, "c")->geometry().bottom());
     }
+    void widening_keeps_the_height() {
+        DashboardCanvas c;
+        c.resize(1400, 900);
+        GridLayout l;
+        l.row_div = kRowDiv;
+        l.items = {item("a", 0, 0, 3, 25), item("c", 6, 0, 3, 24)}; // one 8 px row apart
+        c.load_layout(l);
+        c.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&c));
+        auto* t = tile(c, "a");
+        drag(t, QPoint(t->width() - 3, t->height() / 2), {t->width() / 3, 0});
+        QCOMPARE(cell(c, "a").w, 4);
+        QCOMPARE(cell(c, "a").h, 25);
+        resize_by(c, "a", 16);
+        resize_by(c, "a", -16); // back to one row off its neighbour
+        QCOMPARE(cell(c, "a").h, 25);
+    }
     void the_page_end_is_the_end() {
         DashboardCanvas c;
         load_page(c);
