@@ -21,11 +21,17 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <cmath>
 
 namespace finterm::screens {
 
+namespace {
+constexpr int kTitleBarPx = 26; // BaseWidget's
+}
+
 DashboardCanvas::DashboardCanvas(QWidget* parent) : QWidget(parent) {
     tokens_ = ui::ThemeManager::instance().tokens();
+    layout_.row_div = kRowDiv;
     // Set both autoFillBackground (Qt paints bg_base before paintEvent) AND
     // a stylesheet so the background survives hide/show cycles from tab switching.
     setAttribute(Qt::WA_StyledBackground, true);
@@ -90,7 +96,8 @@ DashboardCanvas::~DashboardCanvas() {
 
 // ── Layout management ─────────────────────────────────────────────────────────
 
-void DashboardCanvas::load_layout(const GridLayout& layout) {
+void DashboardCanvas::load_layout(const GridLayout& given) {
+    const GridLayout layout = with_row_div(given, kRowDiv); // the same pixels, in finer rows
     for (auto* t : tiles_)
         t->deleteLater();
     tiles_.clear();
@@ -119,18 +126,18 @@ void DashboardCanvas::load_layout(const GridLayout& layout) {
         // under an older build would otherwise pin its tiles to that build's
         // floor forever and the user could never shrink them.
         item.cell.min_w = meta->min_w;
-        item.cell.min_h = meta->min_h;
+        item.cell.min_h = min_rows(*meta);
         // Growing w to reach a raised min_w can push the tile past the right
         // edge on a responsive (6/9-column) grid — clamp both back in.
         item.cell.w = std::min(std::max(item.cell.w, meta->min_w), layout_.cols);
         item.cell.x = std::max(0, std::min(item.cell.x, layout_.cols - item.cell.w));
-        item.cell.h = std::max(item.cell.h, meta->min_h);
+        item.cell.h = std::max(item.cell.h, item.cell.min_h);
     }
     // A fit-to-view canvas keeps the rows it was saved with; a layout from
     // before rows were saved: the rows its tiles use (after the minimums
     // above), and an empty page the blank page's twelve.
     if (fit_exact_ && layout_.rows <= 0)
-        layout_.rows = layout_.items.isEmpty() ? 12 : max_row(layout_.items);
+        layout_.rows = layout_.items.isEmpty() ? 12 * layout_.row_div : max_row(layout_.items);
     // A new arrangement: the page's selection starts again from its chart.
     if (auto* link = findChild<SelectionLink*>(QString(), Qt::FindDirectChildrenOnly))
         link->reset();
@@ -158,10 +165,10 @@ void DashboardCanvas::load_layout(const GridLayout& layout) {
         if (!meta)
             continue;
         item.cell.min_w = meta->min_w;
-        item.cell.min_h = meta->min_h;
+        item.cell.min_h = min_rows(*meta);
         item.cell.w = std::min(std::max(item.cell.w, meta->min_w), canonical_cols_);
         item.cell.x = std::max(0, std::min(item.cell.x, canonical_cols_ - item.cell.w));
-        item.cell.h = std::max(item.cell.h, meta->min_h);
+        item.cell.h = std::max(item.cell.h, item.cell.min_h);
         designed_items_.append(item);
     }
     // Loaded into fewer columns than it was designed for: the per-tile clamps
@@ -212,10 +219,10 @@ void DashboardCanvas::add_widget(const QString& widget_type_id) {
     item.id = widget_type_id;
     item.instance_id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     int w = std::min(meta->default_w, layout_.cols);
-    int h = meta->default_h;
+    int h = meta->default_h * layout_.row_div;
     item.cell = find_first_fit(layout_.items, w, h, layout_.cols);
     item.cell.min_w = meta->min_w;
-    item.cell.min_h = meta->min_h;
+    item.cell.min_h = min_rows(*meta);
 
     layout_.items.append(item);
     layout_.items = compact_vertical(layout_.items);
@@ -252,7 +259,7 @@ void DashboardCanvas::remove_widget(const QString& instance_id) {
 }
 
 void DashboardCanvas::set_row_height(int px) {
-    layout_.row_h = px;
+    layout_.row_h = std::max(px, min_row_height());
     reflow_tiles(true);
     update_canvas_height();
     notify_layout_changed();
@@ -264,20 +271,24 @@ void DashboardCanvas::fit_rows_to_viewport(int vp_h) {
     // whenever one grew or shrank. Tiles running past the last row — a widget
     // added to a full page — are shown by fitting more rows for as long as
     // they are there; the page's own rows do not change.
-    const int rows = fit_exact_ ? std::max(layout_.rows, max_row(layout_.items)) : max_row(layout_.items);
-    if (rows <= 0 || vp_h <= 0)
+    const int grid_rows = fit_exact_ ? std::max(layout_.rows, max_row(layout_.items)) : max_row(layout_.items);
+    if (grid_rows <= 0 || vp_h <= 0)
         return;
 
-    // Ideal row_h so all tile rows fill vp_h without a scrollbar:
-    //   vp_h = margin + rows*(row_h+margin)  →  row_h = (vp_h - margin*(rows+1)) / rows
-    const int ideal = (vp_h - layout_.margin * (rows + 1)) / rows;
+    // Ideal row_h (a whole authored row, see row_div) so all tile rows fill
+    // vp_h without a scrollbar:
+    //   vp_h = margin + rows*(row_h+margin)
+    const double rows = double(grid_rows) / layout_.row_div;
+    const int ideal = int((vp_h - layout_.margin) / rows) - layout_.margin;
 
     // Only expand — never shrink below the current row_h (user may have manually
     // made tiles taller) and never below 36px (tiles become unreadable).
     // Cap at 240px to avoid absurdly tall tiles on very large monitors.
     // A Markets screen is read at a glance: it fits the view exactly, shrinking
     // too (down to 30px rows, the title bar plus a line).
-    const int new_rh = fit_exact_ ? qBound(30, ideal, 240) : qBound(qMax(36, layout_.row_h), ideal, 240);
+    // Never so low that a tile made short on a larger window loses its title bar.
+    const int least = std::max(fit_exact_ ? 30 : std::max(36, layout_.row_h), min_row_height());
+    const int new_rh = std::max(least, std::min(ideal, 240));
     if (new_rh == layout_.row_h)
         return;
 
@@ -317,16 +328,29 @@ void DashboardCanvas::on_drag_moved(WidgetTile* tile, QPoint canvas_pos) {
     QPoint center(wanted.x() + tile->width() / 2, wanted.y() + tile->height() / 2);
     GridCell new_ghost = rect_to_grid(
         QRect(center.x() - tile->width() / 2, center.y() - tile->height() / 2, tile->width(), tile->height()),
-        layout_.cols, width(), layout_.row_h, layout_.margin, ghost_cell_.min_w, ghost_cell_.min_h);
+        layout_.cols, width(), layout_.row_h, layout_.margin, ghost_cell_.min_w, ghost_cell_.min_h, layout_.row_div);
 
     // Keep original size
     auto* orig = item_for_id(tile->instance_id());
     new_ghost.x = std::max(0, std::min(new_ghost.x, layout_.cols - (orig ? orig->cell.w : new_ghost.w)));
-    new_ghost.y = std::max(0, new_ghost.y);
     new_ghost.w = orig ? orig->cell.w : new_ghost.w;
     new_ghost.h = orig ? orig->cell.h : new_ghost.h;
     new_ghost.min_w = orig ? orig->cell.min_w : 2;
     new_ghost.min_h = orig ? orig->cell.min_h : 1;
+
+    // Level with where a tile in its way starts or ends (or where it came
+    // from) when within half an authored row: a few px of overlap must not
+    // read as "swap with that tile".
+    QVector<int> edges{0};
+    for (const auto& it : pre_drag_layout_.items) {
+        if (it.instance_id == tile->instance_id()) {
+            edges << it.cell.y;
+        } else if (it.cell.x < new_ghost.x + new_ghost.w && it.cell.x + it.cell.w > new_ghost.x) {
+            edges << it.cell.y << it.cell.y + it.cell.h;
+        }
+    }
+    const double pitch = row_pitch(layout_.row_h, layout_.margin, layout_.row_div);
+    new_ghost.y = snap_row(wanted.y() - layout_.margin, edges, pitch, pitch * layout_.row_div / 2);
 
     if (new_ghost == ghost_cell_)
         return;
@@ -345,7 +369,8 @@ void DashboardCanvas::on_drag_moved(WidgetTile* tile, QPoint canvas_pos) {
             continue;
         auto* t = tile_for_id(ri.instance_id);
         if (t)
-            t->setGeometry(grid_to_rect(ri.cell, layout_.cols, width(), layout_.row_h, layout_.margin));
+            t->setGeometry(
+                grid_to_rect(ri.cell, layout_.cols, width(), layout_.row_h, layout_.margin, layout_.row_div));
     }
 
     update_placeholder(ghost_cell_);
@@ -372,7 +397,9 @@ void DashboardCanvas::on_drag_released(WidgetTile* tile, QPoint /*canvas_pos*/) 
 
 // ── Resize handling (push-down, reflows ALL tiles) ────────────────────────────
 
-void DashboardCanvas::on_resize_started(WidgetTile* tile, QPoint /*canvas_pos*/) {
+void DashboardCanvas::on_resize_started(WidgetTile* tile, QPoint canvas_pos) {
+    // The corner keeps its distance from the pointer: grabbing it moves nothing.
+    resize_offset_ = tile->geometry().bottomRight() + QPoint(1, 1) - canvas_pos;
     resizing_tile_ = tile;
     pre_resize_layout_ = layout_;
 
@@ -399,20 +426,28 @@ void DashboardCanvas::on_resize_moved(WidgetTile* tile, QPoint canvas_pos) {
     // so it's stable even if the tile gets repositioned by setGeometry.
     // Compute tile origin from the fixed origin cell (doesn't change during resize).
     int tile_px_x = layout_.margin + resize_origin_cell_.x * (col_w + layout_.margin);
-    int tile_px_y = layout_.margin + resize_origin_cell_.y * (layout_.row_h + layout_.margin);
+    const double pitch = row_pitch(layout_.row_h, layout_.margin, layout_.row_div);
+    const QPoint corner = canvas_pos + resize_offset_;
 
-    int new_px_w = canvas_pos.x() - tile_px_x;
-    int new_px_h = canvas_pos.y() - tile_px_y;
-
-    // Convert pixel delta to grid columns/rows.
-    // Use truncation (not rounding) so the cell only grows when the mouse
-    // has clearly crossed the midpoint of the next column/row. This prevents
-    // the widget from shrinking on the initial click.
-    int new_w = std::max(1, (new_px_w + col_w + layout_.margin / 2) / (col_w + layout_.margin));
-    int new_h = std::max(1, (new_px_h + layout_.row_h + layout_.margin / 2) / (layout_.row_h + layout_.margin));
-
+    // The nearest column; the bottom edge lines up with a tile beside it when
+    // close to one, else the nearest row.
+    int new_w = int(std::lround(double(corner.x() - tile_px_x + layout_.margin) / (col_w + layout_.margin)));
     new_w = std::max(resize_origin_cell_.min_w, std::min(new_w, layout_.cols - resize_origin_cell_.x));
-    new_h = std::max(resize_origin_cell_.min_h, new_h);
+
+    const int page_rows = fit_exact_ ? std::max(layout_.rows, max_row(pre_resize_layout_.items)) : 0;
+    QVector<int> edges;
+    if (page_rows > 0)
+        edges << page_rows;
+    for (const auto& it : pre_resize_layout_.items)
+        if (it.cell.x >= resize_origin_cell_.x + new_w || it.cell.x + it.cell.w <= resize_origin_cell_.x)
+            edges << it.cell.y << it.cell.y + it.cell.h;
+    constexpr double kSnapPx = 10;
+    int new_h = snap_row(corner.y(), edges, pitch, kSnapPx) - resize_origin_cell_.y;
+    // Never below the title bar, whatever the row height.
+    const int title_rows = int(std::ceil((kTitleBarPx + layout_.margin) / pitch));
+    new_h = std::max({resize_origin_cell_.min_h, title_rows, new_h});
+    if (page_rows > 0)
+        new_h = std::min(new_h, std::max(page_rows - resize_origin_cell_.y, title_rows));
 
     GridCell target = resize_origin_cell_;
     target.w = new_w;
@@ -423,8 +458,12 @@ void DashboardCanvas::on_resize_moved(WidgetTile* tile, QPoint canvas_pos) {
         return;
 
     auto resized = resized_items(tile->instance_id(), target);
-    if (!resized)
-        return; // no room left on the page: the tile stays at the last size that fit
+    while (!resized && target.h > ghost_cell_.h) { // no room on the page: the tallest that fits
+        --target.h;
+        resized = resized_items(tile->instance_id(), target);
+    }
+    if (!resized || target == ghost_cell_)
+        return;
     ghost_cell_ = target;
     const auto& working = *resized;
 
@@ -436,11 +475,12 @@ void DashboardCanvas::on_resize_moved(WidgetTile* tile, QPoint canvas_pos) {
             continue;
         auto* t = tile_for_id(wi.instance_id);
         if (t)
-            t->setGeometry(grid_to_rect(wi.cell, layout_.cols, width(), layout_.row_h, layout_.margin));
+            t->setGeometry(
+                grid_to_rect(wi.cell, layout_.cols, width(), layout_.row_h, layout_.margin, layout_.row_div));
     }
 
     // But do resize the tile itself to reflect the new size (anchored at origin)
-    QRect resizing_rect = grid_to_rect(target, layout_.cols, width(), layout_.row_h, layout_.margin);
+    QRect resizing_rect = grid_to_rect(target, layout_.cols, width(), layout_.row_h, layout_.margin, layout_.row_div);
     tile->setGeometry(resizing_rect);
 
     update_placeholder(target);
@@ -476,7 +516,7 @@ std::optional<QVector<GridItem>> DashboardCanvas::dragged_items(const QString& i
         return items;
     // The rows on screen when the drag began (a page holding an added widget
     // below its own rows shows those too).
-    return keep_within_rows(items, id, std::max(layout_.rows, max_row(pre_drag_layout_.items)));
+    return keep_within_rows(items, id, std::max(layout_.rows, max_row(pre_drag_layout_.items)), layout_.row_div);
 }
 
 std::optional<QVector<GridItem>> DashboardCanvas::resized_items(const QString& id, const GridCell& target) const {
@@ -492,7 +532,7 @@ std::optional<QVector<GridItem>> DashboardCanvas::resized_items(const QString& i
         return working;
     // The page keeps its rows: growing a tile takes room from the tiles it
     // pushes, never from the rest of the page.
-    return keep_within_rows(working, id, std::max(layout_.rows, max_row(pre_resize_layout_.items)));
+    return keep_within_rows(working, id, std::max(layout_.rows, max_row(pre_resize_layout_.items)), layout_.row_div);
 }
 
 // ── Close / scroll ────────────────────────────────────────────────────────────
@@ -587,7 +627,7 @@ void DashboardCanvas::paintEvent(QPaintEvent* event) {
         if (x >= clip.left() - 1 && x <= clip.right() + 1)
             p.drawLine(x, clip.top(), x, clip.bottom());
     }
-    int row_step = layout_.row_h + layout_.margin;
+    int row_step = layout_.row_h + layout_.margin; // authored rows: a line per grid row would be a hatch
     if (row_step > 0) {
         // Start from the first row visible in the clip rect
         int first_row = std::max(0, (clip.top() - layout_.margin) / row_step) & ~1; // align to even
@@ -601,6 +641,19 @@ void DashboardCanvas::paintEvent(QPaintEvent* event) {
 
 // ── Private helpers ───────────────────────────────────────────────────────────
 
+int DashboardCanvas::min_rows(const WidgetMeta& meta) const {
+    // Half the registry's whole rows: on a fitted page one is up to 240 px.
+    return std::max(1, meta.min_h * layout_.row_div / 2);
+}
+
+int DashboardCanvas::min_row_height() const {
+    int least = layout_.row_div;
+    for (const auto& it : layout_.items)
+        least = std::min(least, it.cell.h);
+    return int(std::ceil(double(kTitleBarPx + layout_.margin) * layout_.row_div / std::max(1, least))) -
+           layout_.margin;
+}
+
 void DashboardCanvas::reflow_tiles(bool animate) {
     if (width() <= 0)
         return;
@@ -609,7 +662,7 @@ void DashboardCanvas::reflow_tiles(bool animate) {
         auto* tile = tile_for_id(item.instance_id);
         if (!tile)
             continue;
-        QRect target = grid_to_rect(item.cell, layout_.cols, width(), layout_.row_h, layout_.margin);
+        QRect target = grid_to_rect(item.cell, layout_.cols, width(), layout_.row_h, layout_.margin, layout_.row_div);
 
         if (animate && tile->geometry() != target) {
             // Stop any in-flight animation on this tile to prevent fighting
@@ -632,7 +685,7 @@ void DashboardCanvas::update_canvas_height() {
     int rows = max_row(layout_.items);
     if (fit_exact_)
         rows = std::max(rows, layout_.rows); // the empty rows below are the page's too
-    int h = layout_.margin + rows * (layout_.row_h + layout_.margin);
+    int h = layout_.margin + int(std::lround(rows * row_pitch(layout_.row_h, layout_.margin, layout_.row_div)));
     int min_h = std::max(h, 400);
     setMinimumHeight(min_h);
     // Do NOT call setFixedHeight — that locks the canvas to exactly the content
@@ -648,7 +701,7 @@ void DashboardCanvas::update_canvas_height() {
 void DashboardCanvas::update_placeholder(const GridCell& cell) {
     if (width() <= 0)
         return;
-    QRect r = grid_to_rect(cell, layout_.cols, width(), layout_.row_h, layout_.margin);
+    QRect r = grid_to_rect(cell, layout_.cols, width(), layout_.row_h, layout_.margin, layout_.row_div);
     placeholder_->setGeometry(r);
     placeholder_->raise();
     if (dragging_tile_)

@@ -6162,7 +6162,7 @@ QJsonObject layout_to_json(const GridLayout& l) {
                                  {"w", it.cell.w},
                                  {"h", it.cell.h},
                                  {"config", it.config}});
-    return QJsonObject{{"v", 1}, {"cols", l.cols}, {"items", items}};
+    return QJsonObject{{"v", 1}, {"cols", l.cols}, {"row_div", l.row_div}, {"items", items}};
 }
 
 bool layout_from_json(const QJsonObject& o, GridLayout* out) {
@@ -6170,6 +6170,7 @@ bool layout_from_json(const QJsonObject& o, GridLayout* out) {
         return false;
     GridLayout l;
     l.cols = o.value("cols").toInt(12);
+    l.row_div = std::clamp(o.value("row_div").toInt(1), 1, 64);
     for (const auto& v : o.value("items").toArray()) {
         const QJsonObject j = v.toObject();
         GridItem it;

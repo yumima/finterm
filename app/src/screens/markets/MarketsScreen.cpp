@@ -275,7 +275,8 @@ void MarketsScreen::fold_into_three_groups() {
     if (!kept.isEmpty()) {
         GridLayout l;
         l.items = compact_vertical(kept);
-        l.rows = std::max(12, max_row(l.items));
+        l.row_div = canvas ? canvas->row_div : 1;
+        l.rows = std::max(12 * l.row_div, max_row(l.items));
         const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
         settings.set(layout_key(id), layout_codec::encode(l), "markets");
         mine.append(

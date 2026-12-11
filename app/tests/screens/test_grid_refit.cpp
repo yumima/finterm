@@ -105,6 +105,39 @@ class TestGridRefit : public QObject {
         QCOMPARE(v1->items[0].cell.w, 3);
     }
 
+    // A tile could only be resized in whole 60 px rows — up to 200 px on a
+    // fitted page, so a two-row tile could only be halved.
+    void finer_rows_are_the_same_pixels() {
+        GridLayout l;
+        l.rows = 9;
+        l.items = {item("a", 0, 0, 3, 2), item("b", 3, 0, 6, 5), item("c", 0, 2, 3, 7)};
+        for (int row_h : {30, 60, 107, 131}) {
+            const GridLayout f = with_row_div(l, kRowDiv);
+            QCOMPARE(f.rows, 9 * kRowDiv);
+            for (int i = 0; i < l.items.size(); ++i)
+                QCOMPARE(grid_to_rect(f.items[i].cell, 12, 1400, row_h, 4, f.row_div),
+                         grid_to_rect(l.items[i].cell, 12, 1400, row_h, 4));
+        }
+        const GridLayout once = with_row_div(l, kRowDiv);
+        QCOMPARE(with_row_div(once, kRowDiv).items[2].cell, once.items[2].cell); // converted once only
+        const auto back = layout_codec::decode(layout_codec::encode(once));
+        QVERIFY(back.has_value());
+        QCOMPARE(back->row_div, kRowDiv);
+        QCOMPARE(back->items[2].cell, once.items[2].cell);
+    }
+    void tiles_ending_on_one_row_end_on_one_pixel() {
+        // Fractional rows: each edge is rounded from the page's top.
+        const QRect a = grid_to_rect({0, 0, 3, 37}, 12, 1400, 107, 4, 8);
+        const QRect b = grid_to_rect({3, 11, 3, 26}, 12, 1400, 107, 4, 8);
+        QCOMPARE(a.bottom(), b.bottom());
+    }
+    void an_edge_snaps_to_a_neighbour_near_it() {
+        const double pitch = 111.0 / 8;
+        QCOMPARE(snap_row(40 * pitch + 9, {40}, pitch, 10), 40); // lined up
+        QCOMPARE(snap_row(42 * pitch + 2, {40}, pitch, 10), 42); // free to be anywhere else
+        QCOMPARE(snap_row(-30, {}, pitch, 10), 0);
+    }
+
     void fill_down_takes_every_column_to_the_bottom() {
         // The old EQUITY default: columns ending at rows 7, 9 and 3.
         QVector<GridItem> l{item("cond_equity", 0, 0, 3, 4), item("chart", 3, 0, 6, 5), item("movers", 9, 0, 3, 3),

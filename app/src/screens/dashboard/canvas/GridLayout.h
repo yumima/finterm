@@ -18,7 +18,7 @@ struct GridCell {
     int w = 4; // column span  [1, cols]
     int h = 4; // row span     [1, inf)
     int min_w = 2;
-    // One row (60 px) — just enough for the title bar. Widgets whose content
+    // One row as authored (60 px). Widgets whose content
     // needs less height than their default were otherwise stuck with a blank
     // band the user could never drag away; the grid no longer vetoes a shrink,
     // and content that can't fit is simply clipped.
@@ -38,32 +38,66 @@ struct GridItem {
 struct GridLayout {
     QVector<GridItem> items;
     int cols = 12;
-    int row_h = 60; // px per row
+    int row_h = 60; // px per row as authored (see row_div)
     int margin = 4; // px gap between tiles
     /// A fit-to-view canvas (a MARKETS page): the rows the view is divided
     /// into. Resizing a tile within them changes no other tile's size; only
     /// content running past them adds rows. 0 = as many as the tiles use.
     int rows = 0;
+    /// How many grid rows one authored row of row_h px is cut into. Templates
+    /// and layouts saved before this are whole rows (1); a canvas works in
+    /// kRowDiv, so a tile can be sized finer than a 60 px row — up to 200 px
+    /// on a fitted page, where a two-row tile could only be halved. The gap is
+    /// part of the cut (a tile of `row_div` rows is exactly row_h px), so
+    /// converting a layout moves nothing.
+    int row_div = 1;
 };
+
+inline constexpr int kRowDiv = 8;
+
+/// `l` in grid rows of 1/div: the same pixels.
+inline GridLayout with_row_div(GridLayout l, int div) {
+    const int from = std::max(1, l.row_div);
+    if (from == div)
+        return l;
+    auto conv = [&](int v) { return int(std::lround(double(v) * div / from)); };
+    for (auto& it : l.items) {
+        const int bottom = conv(it.cell.y + it.cell.h);
+        it.cell.y = conv(it.cell.y);
+        it.cell.h = std::max(1, bottom - it.cell.y);
+        it.cell.min_h = std::max(1, conv(it.cell.min_h));
+    }
+    l.rows = conv(l.rows);
+    l.row_div = div;
+    return l;
+}
 
 // ── Pure math helpers ─────────────────────────────────────────────────────────
 
+/// px from one grid row to the next, gap included. Fractional: the rows of a
+/// fitted page share the view's height.
+inline double row_pitch(int row_h, int margin, int row_div = 1) {
+    return double(row_h + margin) / std::max(1, row_div);
+}
+
 /// Convert grid coords -> pixel rect inside a container of given width.
-inline QRect grid_to_rect(const GridCell& c, int cols, int container_w, int row_h, int margin) {
+inline QRect grid_to_rect(const GridCell& c, int cols, int container_w, int row_h, int margin, int row_div = 1) {
     if (cols <= 0 || container_w <= 0)
         return {};
     const int total_margin = margin * (cols + 1);
     const int col_w = (container_w - total_margin) / cols;
     const int px_x = margin + c.x * (col_w + margin);
-    const int px_y = margin + c.y * (row_h + margin);
+    const double pitch = row_pitch(row_h, margin, row_div);
+    // Both edges from the top of the page: tiles ending on the same row line up.
+    const int px_y = margin + int(std::lround(c.y * pitch));
     const int px_w = c.w * col_w + (c.w - 1) * margin;
-    const int px_h = c.h * row_h + (c.h - 1) * margin;
+    const int px_h = int(std::lround((c.y + c.h) * pitch)) - px_y;
     return QRect(px_x, px_y, std::max(px_w, 1), std::max(px_h, 1));
 }
 
 /// Convert pixel rect -> grid coords. Clamps to valid range.
 inline GridCell rect_to_grid(const QRect& r, int cols, int container_w, int row_h, int margin, int min_w = 1,
-                             int min_h = 1) {
+                             int min_h = 1, int row_div = 1) {
     if (cols <= 0 || container_w <= 0)
         return {};
     const int total_margin = margin * (cols + 1);
@@ -73,14 +107,31 @@ inline GridCell rect_to_grid(const QRect& r, int cols, int container_w, int row_
 
     GridCell c;
     c.x = std::max(0, (r.x() - margin + col_w / 2) / (col_w + margin));
-    c.y = std::max(0, (r.y() - margin + row_h / 2) / (row_h + margin));
+    const double pitch = row_pitch(row_h, margin, row_div);
+    c.y = std::max(0, int(std::lround((r.y() - margin) / pitch)));
     c.w = std::max(1, (r.width() + margin / 2) / (col_w + margin));
-    c.h = std::max(1, (r.height() + margin / 2) / (row_h + margin));
+    c.h = std::max(1, int(std::lround((r.height() + margin) / pitch)));
 
     c.x = std::min(c.x, cols - 1);
     c.w = std::max(min_w, std::min(c.w, cols - c.x));
     c.h = std::max(min_h, c.h);
     return c;
+}
+
+/// The row nearest to `y` px where another tile starts or ends (`edges`), when
+/// one is within `reach` px; else the nearest grid row. What makes tiles line
+/// up without counting rows.
+inline int snap_row(double y, const QVector<int>& edges, double pitch, double reach) {
+    int best = -1;
+    double best_d = reach;
+    for (int e : edges) {
+        const double d = std::abs(e * pitch - y);
+        if (d <= best_d) {
+            best_d = d;
+            best = e;
+        }
+    }
+    return best >= 0 ? best : std::max(0, int(std::lround(y / pitch)));
 }
 
 /// True if two grid cells overlap.
@@ -284,17 +335,18 @@ inline QVector<GridItem> refit_to_cols(QVector<GridItem> items, int cols) {
 }
 
 /// A fit-to-view page keeps its rows when a tile grows: a tile pushed past
-/// the last row gives up height (down to two rows, or its minimum if larger)
+/// the last row gives up height (down to `floor_rows`, or its minimum if larger)
 /// rather than adding a row — re-fitting the rows to taller content shrank
 /// every tile on the page. nullopt when that cannot be done (the growing tile
 /// itself, or a tile pushed too far): the resize stops at the last fit.
-inline std::optional<QVector<GridItem>> keep_within_rows(QVector<GridItem> items, const QString& growing_id, int rows) {
+inline std::optional<QVector<GridItem>> keep_within_rows(QVector<GridItem> items, const QString& growing_id, int rows,
+                                                         int floor_rows = 2) {
     if (rows <= 0)
         return items;
     for (auto& it : items) {
         if (it.cell.y + it.cell.h <= rows)
             continue;
-        const int floor = std::max(it.cell.min_h, std::min(2, it.cell.h));
+        const int floor = std::max(it.cell.min_h, std::min(floor_rows, it.cell.h));
         if (it.instance_id == growing_id || it.is_static || rows - it.cell.y < floor)
             return std::nullopt;
         it.cell.h = rows - it.cell.y;
