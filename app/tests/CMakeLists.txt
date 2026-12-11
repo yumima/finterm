@@ -1264,6 +1264,26 @@ set_target_properties(test_base_widget_error PROPERTIES UNITY_BUILD OFF AUTOMOC 
 add_test(NAME base_widget_error COMMAND test_base_widget_error)
 set_tests_properties(base_widget_error PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# ── Dashboard grid under the mouse: resize to any height, edges line up ──────
+add_executable(test_canvas_resize
+    screens/test_canvas_resize.cpp
+    ../src/screens/dashboard/canvas/DashboardCanvas.cpp
+    ../src/screens/dashboard/canvas/DashboardTemplates.cpp
+    ../src/screens/dashboard/canvas/PlaceholderOverlay.cpp
+    ../src/screens/dashboard/canvas/SelectionLink.cpp
+    ../src/screens/dashboard/canvas/WidgetTile.cpp
+    ../src/screens/dashboard/widgets/BaseWidget.cpp
+    ../src/core/errors/DataFailure.cpp
+    ../src/ui/theme/Theme.cpp
+    ../src/ui/theme/ThemeManager.cpp
+    ../src/core/logging/Logger.cpp
+)
+target_include_directories(test_canvas_resize PRIVATE ../src)
+target_link_libraries(test_canvas_resize PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
+set_target_properties(test_canvas_resize PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME canvas_resize COMMAND test_canvas_resize)
+set_tests_properties(canvas_resize PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # ── Last-known quotes: a late subscriber keeps every row (STOCK INDICES ^AXJO) ─
 # DataHub replays only values younger than the TTL; with refreshes refused a
 # panel opened later showed one index. Real DataHub, refusing producer.
@@ -1681,6 +1701,13 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_day_change_reference.py
     )
     set_tests_properties(day_change_reference PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+    # EDGAR's daily index: company.*.idx since form.*.idx stopped (2026-12-07),
+    # and only a day EDGAR moved past is a closed one.
+    add_test(
+        NAME edgar_index
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_edgar_index.py
+    )
+    set_tests_properties(edgar_index PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
     # Quote prices from 1 to 100 keep 5 decimals (EUR/USD read 1.11).
     add_test(
         NAME price_precision

@@ -19,7 +19,7 @@ namespace finterm::screens::layout_codec {
 // distinguishes it from the legacy (config-less, header-less) format so old
 // saved layouts still load.
 inline constexpr quint32 kMagic = 0xDA58B0A7;
-inline constexpr qint32 kVersion = 2; // 2: + rows (fit-to-view canvases), after the tiles
+inline constexpr qint32 kVersion = 3; // 2: + rows (fit-to-view canvases), after the tiles; 3: + row_div
 
 inline QString encode(const GridLayout& layout) {
     QByteArray buf;
@@ -35,6 +35,7 @@ inline QString encode(const GridLayout& layout) {
     }
     // v2: after the tiles, so a build that reads v1 stops before it.
     stream << qint32(layout.rows);
+    stream << qint32(layout.row_div);
     return QString::fromLatin1(buf.toBase64());
 }
 
@@ -72,6 +73,11 @@ inline std::optional<GridLayout> decode(const QString& b64) {
         qint32 rows = 0;
         stream >> rows;
         layout.rows = std::max(0, int(rows));
+    }
+    if (version >= 3) {
+        qint32 div = 1;
+        stream >> div;
+        layout.row_div = std::clamp(int(div), 1, 64);
     }
     if (stream.status() != QDataStream::Ok)
         return std::nullopt;

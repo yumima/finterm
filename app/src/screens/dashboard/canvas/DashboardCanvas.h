@@ -11,6 +11,8 @@
 
 namespace finterm::screens {
 
+struct WidgetMeta;
+
 /// Absolute-positioned canvas — react-grid-layout port.
 /// 12 columns, drag from title bar, resize from bottom-right, vertical compaction.
 class DashboardCanvas : public QWidget {
@@ -63,6 +65,10 @@ class DashboardCanvas : public QWidget {
     void connect_tile(WidgetTile* tile);
     WidgetTile* tile_for_id(const QString& instance_id) const;
     GridItem* item_for_id(const QString& instance_id);
+    /// The least height of a widget, in this canvas's rows.
+    int min_rows(const WidgetMeta& meta) const;
+    /// The least row_h at which every tile still shows its title bar.
+    int min_row_height() const;
 
     /// Emit layout_changed, keeping designed_items_ in step (see below).
     void notify_layout_changed(bool user_edit = false);
@@ -83,6 +89,7 @@ class DashboardCanvas : public QWidget {
     // Resize state
     WidgetTile* resizing_tile_ = nullptr;
     GridCell resize_origin_cell_;
+    QPoint resize_offset_; // pointer -> the tile's bottom-right corner, when grabbed
     GridLayout pre_resize_layout_;
     /// The layout with tile `id` resized to `target` (others pushed down and
     /// packed up). On a fit-to-view canvas the page's rows are kept: a tile
