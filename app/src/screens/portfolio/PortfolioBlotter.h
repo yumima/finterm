@@ -5,6 +5,7 @@
 
 #include <QHash>
 #include <QPointer>
+#include <QSet>
 #include <QTableWidget>
 #include <QWidget>
 
@@ -21,6 +22,9 @@ class PortfolioBlotter : public QWidget {
     explicit PortfolioBlotter(QWidget* parent = nullptr);
 
     void set_holdings(const QVector<portfolio::HoldingWithQuote>& holdings);
+    /// The user asked for fresh data: the next set_holdings() fetches the
+    /// sparklines even when the same symbols are held.
+    void refresh_sparklines_on_next_update() { spark_symbols_.clear(); }
     void set_selected_symbol(const QString& symbol);
     void set_filter(const QString& text);
     /// Show only rows whose symbol is in @p symbols. Empty list = show all.
@@ -50,6 +54,7 @@ class PortfolioBlotter : public QWidget {
     void hub_unsubscribe_all();
     void repaint_sparkline_cells();
     bool hub_active_ = false;
+    QSet<QString> spark_symbols_; ///< the symbols the sparkline topics are subscribed for
 
     QVector<portfolio::HoldingWithQuote> holdings_;
     QVector<portfolio::HoldingWithQuote> sorted_;

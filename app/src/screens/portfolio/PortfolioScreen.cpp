@@ -1005,6 +1005,8 @@ void PortfolioScreen::request_refresh(bool force_fresh) {
         last_correlation_syms_.clear();
         fetched_benchmarks_.clear();
         risk_free_fetched_ = false;
+        if (blotter_)
+            blotter_->refresh_sparklines_on_next_update();
     }
     command_bar_->set_refreshing(true);
     services::PortfolioService::instance().refresh_summary(selected_id_);

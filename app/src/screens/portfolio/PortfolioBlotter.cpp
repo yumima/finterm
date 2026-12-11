@@ -105,12 +105,23 @@ void PortfolioBlotter::build_ui() {
 void PortfolioBlotter::set_holdings(const QVector<portfolio::HoldingWithQuote>& holdings) {
     holdings_ = holdings;
     populate_table();
+    // Holdings are set again on every live price. The sparklines depend only on
+    // WHICH symbols are held: asked again per tick, they were force-refreshed
+    // twice a second, taking the background slot quotes wait for.
+    QSet<QString> symbols;
+    for (const auto& h : holdings_)
+        symbols.insert(h.symbol);
+    if (hub_active_ && symbols == spark_symbols_)
+        return;
+    spark_symbols_ = symbols;
     fetch_sparklines(); // async — repaints sparkline cells when data arrives
 }
 
 void PortfolioBlotter::fetch_sparklines() {
-    if (holdings_.isEmpty())
+    if (holdings_.isEmpty()) {
+        hub_unsubscribe_all();
         return;
+    }
 
     // Mark all symbols as pending before the fetch.
     for (const auto& h : holdings_)
