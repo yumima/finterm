@@ -43,6 +43,82 @@ def check(name, sym, now, want):
         FAILURES.append(name)
 
 
+def check_reference_reuse():
+    """One download per symbol per session: the reference is a past bar, and
+    the quotes it is paired with refresh every 30 s."""
+    import types
+
+    import pandas as pd
+
+    asked = []
+    starts = []
+    last_bar = {}  # symbol -> newest bar (ET)
+    gap = []       # [from, to): minutes not published yet
+
+    def download(symbols, start=None, **_kw):
+        asked.append(sorted(symbols))
+        starts.append(start)
+        frames = {}
+        for s in symbols:
+            if s not in last_bar:
+                continue  # refused
+            idx = pd.date_range(end=last_bar[s], periods=3000, freq="1min")
+            if gap:
+                idx = idx[(idx < gap[0]) | (idx >= gap[1])]
+            frames[s] = pd.DataFrame({"Close": [float(t.timestamp()) for t in idx]}, index=idx)
+        return pd.concat(frames, axis=1) if frames else pd.DataFrame()
+
+    def expect(name, ok):
+        print(("PASS : " if ok else "FAIL : ") + name)
+        if not ok:
+            FAILURES.append(name)
+
+    real = sys.modules.get("yfinance")
+    sys.modules["yfinance"] = types.SimpleNamespace(download=download)
+    try:
+        now = et(2026, 5, 13, 12, 0)
+        settle = et(2026, 5, 12, 16).timestamp()
+        last_bar["ES=F"] = now
+        a = xs.batch_prior_references(["ES=F", "NQ=F", "AAPL"], now.astimezone(UTC))
+        b = xs.batch_prior_references(["ES=F", "NQ=F", "AAPL"], now.astimezone(UTC))
+        expect("reference read at the settle", a == {"ES=F": settle} and b == a)
+        expect("a known reference is not downloaded again; a refused one is",
+               asked == [["ES=F", "NQ=F"], ["NQ=F"]])
+        expect("only the bars from a day before the settle are asked for",
+               starts[0] == et(2026, 5, 11, 16))
+
+        now = et(2026, 5, 13, 22, 0)
+        last_bar["ES=F"] = now
+        c = xs.batch_prior_references(["ES=F"], now.astimezone(UTC))
+        expect("the next session reads its own settle", c == {"ES=F": et(2026, 5, 13, 16).timestamp()})
+
+        # 17:01, the feed still at 16:50: usable now, not the settle to keep.
+        now = et(2026, 5, 13, 17, 1)
+        last_bar["EURUSD=X"] = et(2026, 5, 13, 16, 50)
+        early = xs.batch_prior_references(["EURUSD=X"], now.astimezone(UTC))
+        now = et(2026, 5, 13, 17, 20)
+        last_bar["EURUSD=X"] = now
+        late = xs.batch_prior_references(["EURUSD=X"], now.astimezone(UTC))
+        expect("a lagging feed's last bar is not kept as the settle",
+               early == {"EURUSD=X": et(2026, 5, 13, 16, 50).timestamp()}
+               and late == {"EURUSD=X": et(2026, 5, 13, 17).timestamp()})
+        # 17:03, a bar after the session end but the minutes before it missing.
+        xs._PRIOR_CACHE.clear()
+        gap[:] = [et(2026, 5, 13, 16, 46), et(2026, 5, 13, 17, 2)]
+        now = et(2026, 5, 13, 17, 3)
+        last_bar["EURUSD=X"] = now
+        xs.batch_prior_references(["EURUSD=X"], now.astimezone(UTC))
+        gap.clear()
+        filled = xs.batch_prior_references(["EURUSD=X"], now.astimezone(UTC))
+        expect("a gap at the session end is read again once filled",
+               filled == {"EURUSD=X": et(2026, 5, 13, 17).timestamp()})
+    finally:
+        if real is not None:
+            sys.modules["yfinance"] = real
+        else:
+            del sys.modules["yfinance"]
+
+
 def main():
     # Fri 13 Nov 2026 was a Friday; Thu 12 the previous session.
     check("Saturday: ES vs Thursday's settle", "ES=F", et(2026, 11, 14, 0, 19), et(2026, 11, 12, 16))
@@ -75,6 +151,8 @@ def main():
     print(("PASS : " if ok else "FAIL : ") + "equities unchanged")
     if not ok:
         FAILURES.append("equities unchanged")
+
+    check_reference_reuse()
 
     if FAILURES:
         print(f"{len(FAILURES)} failure(s)")

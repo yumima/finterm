@@ -407,7 +407,10 @@ void MarketDataService::refresh(const QStringList& topics) {
                 });
             }
         },
-        python::PythonWorker::kNetworkActionTimeoutMs);
+        // The whole screen's quotes in one request: on a slow link (a VPN) the
+        // first one took 16-19 s, and at 10 s every row failed and started over.
+        // The hub's timeouts for these topics already allow this budget.
+        python::PythonWorker::kMaxMergedTimeoutMs);
 }
 
 void MarketDataService::drain_refresh_chunk() {

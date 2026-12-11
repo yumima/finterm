@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import sys
+import threading
 from datetime import date, datetime, timedelta
 from typing import Dict, FrozenSet, List, Optional, Tuple
 from zoneinfo import ZoneInfo
@@ -251,17 +252,25 @@ def day_change_reference_utc(symbol: str,
     return previous_session_end_utc(symbol, reopen.astimezone(ZoneInfo("UTC")))
 
 
+# symbol -> (session end, close there). A reference is one past bar: it stays
+# the same until the session end it is read at moves on (once a day), while the
+# quotes it is paired with refresh every 30 s. Downloading it again each time
+# cost ~50 KB compressed per symbol per refresh — on a slow link (a VPN) more
+# than the host's 10 s limit, which failed the whole quote batch, every time.
+_PRIOR_CACHE: Dict[str, Tuple[datetime, float]] = {}
+_PRIOR_LOCK = threading.Lock()
+
+
 def batch_prior_references(symbols: List[str],
                            now_utc: Optional[datetime] = None
                            ) -> Dict[str, float]:
     """For each non-equity symbol in `symbols`, return {symbol: prior_close}.
 
-    Uses ONE yfinance intraday batch download (period=5d, interval=1m)
-    and picks the Close of the bar at or just before each symbol's
-    most-recent session-end timestamp. Symbols yfinance returns no usable
-    data for, or whose intraday timeline doesn't reach back to the
-    session-end, are omitted — callers should fall back to their
-    existing daily-bar value for those.
+    Uses ONE yfinance intraday batch download (interval=1m) and picks the
+    Close of the bar at or just before each symbol's most-recent session-end
+    timestamp. Symbols yfinance returns no usable data for, or whose intraday
+    timeline doesn't reach back to the session-end, are omitted — callers
+    should fall back to their existing daily-bar value for those.
 
     Why interval="1m": yfinance only publishes the current day's bars
     eagerly at 1-minute granularity. At 5m / 15m / 60m granularity, today's
@@ -270,14 +279,23 @@ def batch_prior_references(symbols: List[str],
     16:00 ET settle), only 1m gives us a real intraday bar at the target
     timestamp.
 
-    Why period="5d": "1d" returns empty for ES=F (yfinance bug); "2d" works
-    intraday but a Monday-morning lookup needs Friday's settle three
-    calendar days back, so "5d" is the safe minimum that covers a typical
-    weekend (longer 3-day weekends and full holiday weeks still work).
+    Why a start date and not period="5d": only the bars around the session end
+    are read. From one day before the earliest one is less than half the bytes
+    of five days; on a slow link the larger answers ran into yfinance's 10 s
+    per-request limit. (The session end already skips weekends and holidays.)
+
+    A reference already read for the same session end is reused (_PRIOR_CACHE);
+    only the others are downloaded.
     """
-    targets = [s for s in symbols if is_non_equity(s)]
+    if now_utc is None:
+        now_utc = datetime.now(ZoneInfo("UTC"))
+    ends = {s: day_change_reference_utc(s, now_utc) for s in symbols if is_non_equity(s)}
+    with _PRIOR_LOCK:
+        out: Dict[str, float] = {s: _PRIOR_CACHE[s][1] for s, end in ends.items()
+                                 if s in _PRIOR_CACHE and _PRIOR_CACHE[s][0] == end}
+    targets = [s for s in ends if s not in out]
     if not targets:
-        return {}
+        return out
 
     try:
         import io
@@ -287,19 +305,18 @@ def batch_prior_references(symbols: List[str],
         _buf = io.StringIO()
         with contextlib.redirect_stdout(_buf):
             data = _yf.download(
-                targets, period="5d", interval="1m",
+                targets, start=min(ends[s] for s in targets) - timedelta(days=1), interval="1m",
                 prepost=False, group_by="ticker", progress=False,
                 threads=True, auto_adjust=True,
             )
     except Exception as e:
         _warn(f"batch intraday download failed: {e!r}")
-        return {}
+        return out
 
     if data is None or getattr(data, "empty", True):
         _warn(f"batch intraday returned empty for {len(targets)} symbols")
-        return {}
+        return out
 
-    out: Dict[str, float] = {}
     for sym in targets:
         try:
             if isinstance(data.columns, _pd.MultiIndex):
@@ -323,7 +340,7 @@ def batch_prior_references(symbols: List[str],
             else:
                 idx = idx.tz_convert("UTC")
 
-            target_ts = day_change_reference_utc(sym, now_utc)
+            target_ts = ends[sym]
             mask = idx <= target_ts
             if not bool(mask.any()):
                 continue
@@ -331,6 +348,14 @@ def batch_prior_references(symbols: List[str],
             if _pd.isna(close):
                 continue
             out[sym] = float(close)
+            # Kept only once a later bar exists: right after a session end the
+            # feed still lags, and the newest bar is not yet the settle. Nor
+            # is a bar well before the session end in the first hour after it:
+            # the minutes between may only be late.
+            at_the_end = idx[mask][-1] >= target_ts - timedelta(minutes=2)
+            if idx[-1] > target_ts and (at_the_end or now_utc - target_ts >= timedelta(hours=1)):
+                with _PRIOR_LOCK:
+                    _PRIOR_CACHE[sym] = (target_ts, out[sym])
         except Exception as e:
             _warn(f"prior-reference lookup failed for {sym}: {e!r}")
             continue
