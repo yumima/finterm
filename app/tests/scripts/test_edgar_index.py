@@ -68,7 +68,11 @@ def main():
     del have["company.20261210.idx"]
 
     check("closed: a later day was published", e.closed(date(2026, 12, 7), today=date(2026, 12, 11)))
-    check("closed: a Friday holiday, on the Monday", e.closed(date(2026, 12, 25), today=date(2026, 12, 28)))
+    try:
+        import pandas  # noqa: F401  (the holiday calendar; the app always has it)
+        check("closed: a Friday holiday, on the Monday", e.closed(date(2026, 12, 25), today=date(2026, 12, 28)))
+    except ImportError:
+        print("SKIP : closed: a Friday holiday, on the Monday (no pandas)")
     check("not closed: nothing published since", not e.closed(date(2026, 12, 9), today=date(2026, 12, 14)))
     check("not closed: too recent to say", not e.closed(date(2026, 12, 7), today=date(2026, 12, 9)))
 
