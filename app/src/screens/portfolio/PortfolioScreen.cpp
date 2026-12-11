@@ -288,6 +288,8 @@ void PortfolioScreen::build_ui() {
     // Mirrors the PortfolioSectorPanel::sector_selected wiring below so both
     // entry points behave identically.
     connect(detail_wrapper_, &PortfolioDetailWrapper::sector_selected, this, [this](const QString& sector) {
+        if (sector_panel_)
+            sector_panel_->set_selected_sector(sector);
         if (!blotter_)
             return;
         if (sector.isEmpty()) {
@@ -713,6 +715,8 @@ void PortfolioScreen::on_portfolio_selected(const QString& id) {
         txn_panel_->clear();
     if (blotter_)
         blotter_->set_sector_filter({});
+    if (sector_panel_)
+        sector_panel_->set_selected_sector({});
 
     // Reset per-symbol focus from the previous portfolio. This extends the
     // heatmap "PORTFOLIO" header reset (see lambda below at portfolio_view_

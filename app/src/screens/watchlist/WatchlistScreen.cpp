@@ -119,7 +119,7 @@ WatchlistScreen::WatchlistScreen(QWidget* parent) : QWidget(parent) {
 void WatchlistScreen::showEvent(QShowEvent* event) {
     QWidget::showEvent(event);
     if (!current_wl_id_.isEmpty() && !stocks_.isEmpty())
-        hub_resubscribe_stocks();
+        hub_resubscribe_stocks(/*force=*/false); // the same symbols: only what is due
 }
 
 void WatchlistScreen::hideEvent(QHideEvent* event) {
@@ -575,7 +575,7 @@ void WatchlistScreen::fetch_quotes() {
         return;
     }
 
-    hub_resubscribe_stocks();
+    hub_resubscribe_stocks(/*force=*/true);
 }
 
 void WatchlistScreen::rebuild_from_cache() {
@@ -596,7 +596,7 @@ void WatchlistScreen::rebuild_from_cache() {
     populate_table(quotes);
 }
 
-void WatchlistScreen::hub_resubscribe_stocks() {
+void WatchlistScreen::hub_resubscribe_stocks(bool force) {
     auto& hub = datahub::DataHub::instance();
     // Stocks set is dynamic (user selected another watchlist or added/removed
     // a stock). Drop every prior subscription owned by this screen.
@@ -620,10 +620,9 @@ void WatchlistScreen::hub_resubscribe_stocks() {
             quote_render_.request(); // one render per tick batch
         });
     }
-    // force=true: watchlist symbols change on user edit; bypass min_interval
-    // so newly-added tickers resolve immediately instead of waiting for the
-    // scheduler tick.
-    hub.request(topics, /*force=*/true);
+    // force: the user edited the list — bypass min_interval so newly-added
+    // tickers resolve immediately instead of waiting for the scheduler tick.
+    hub.request(topics, force);
     hub_active_ = true;
 }
 

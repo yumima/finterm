@@ -62,7 +62,7 @@ class WatchlistScreen : public QWidget, public IStatefulScreen, public IGroupLin
     void fetch_quotes();
     void populate_table(const QVector<services::QuoteData>& quotes);
 
-    void hub_resubscribe_stocks();
+    void hub_resubscribe_stocks(bool force);
     void hub_unsubscribe_all();
     void rebuild_from_cache();
 

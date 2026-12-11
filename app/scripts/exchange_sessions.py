@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import sys
 import threading
+import time
 from datetime import date, datetime, timedelta
 from typing import Dict, FrozenSet, List, Optional, Tuple
 from zoneinfo import ZoneInfo
@@ -257,8 +258,22 @@ def day_change_reference_utc(symbol: str,
 # quotes it is paired with refresh every 30 s. Downloading it again each time
 # cost ~50 KB compressed per symbol per refresh — on a slow link (a VPN) more
 # than the host's 10 s limit, which failed the whole quote batch, every time.
-_PRIOR_CACHE: Dict[str, Tuple[datetime, float]] = {}
+#
+# Some are read again after a while (the third value, when; None = never), the
+# kept one serving until the new one arrives:
+#   =F          Yahoo moves ROOT=F to the next contract at a roll, and the
+#               settle has to come from the contract the price comes from;
+#   a bar well before the session end, or the newest one there is — thin
+#               trading, a market shut overnight (coffee, cattle), or minutes
+#               the feed has not filled in yet: they look the same.
+_PRIOR_CACHE: Dict[str, Tuple[datetime, float, Optional[datetime]]] = {}
 _PRIOR_LOCK = threading.Lock()
+_FUTURE_RECHECK = timedelta(minutes=30)
+_FAR_BAR_RECHECK = timedelta(minutes=10)
+# The wider second try only when the first answered quickly: on a link where
+# requests stall, it would spend the rest of the batch's time.
+_WIDE_RETRY_WITHIN_S = 4.0
+_WIDE_ASKED: Dict[str, Tuple[datetime, datetime]] = {}  # symbol -> (session end, when five days showed nothing)
 
 
 def batch_prior_references(symbols: List[str],
@@ -284,6 +299,10 @@ def batch_prior_references(symbols: List[str],
     of five days; on a slow link the larger answers ran into yfinance's 10 s
     per-request limit. (The session end already skips weekends and holidays.)
 
+    A symbol that shows no bar up to its session end there is asked once more
+    with five days: one that last traded longer ago, or one whose timezone
+    yfinance could not look up (it refuses a start date without it).
+
     A reference already read for the same session end is reused (_PRIOR_CACHE);
     only the others are downloaded.
     """
@@ -293,10 +312,30 @@ def batch_prior_references(symbols: List[str],
     with _PRIOR_LOCK:
         out: Dict[str, float] = {s: _PRIOR_CACHE[s][1] for s, end in ends.items()
                                  if s in _PRIOR_CACHE and _PRIOR_CACHE[s][0] == end}
-    targets = [s for s in ends if s not in out]
+        targets = [s for s in ends if s not in out
+                   or (_PRIOR_CACHE[s][2] is not None and now_utc >= _PRIOR_CACHE[s][2])]
+        for s in targets:
+            if s in out:  # due again: whatever this attempt brings, not on every refresh after it
+                _PRIOR_CACHE[s] = (ends[s], out[s], now_utc + _FAR_BAR_RECHECK)
+        nothing = {s for s, (end, at) in _WIDE_ASKED.items() if ends.get(s) == end and now_utc - at < _FAR_BAR_RECHECK}
     if not targets:
         return out
+    t0 = time.monotonic()
+    got = _read_references(targets, ends, now_utc, start=min(ends[s] for s in targets) - timedelta(days=1))
+    left = [s for s in targets if s not in got and s not in out and s not in nothing]
+    if left and time.monotonic() - t0 < _WIDE_RETRY_WITHIN_S:
+        got.update(_read_references(left, ends, now_utc, period="5d"))
+        with _PRIOR_LOCK:
+            _WIDE_ASKED.update({s: (ends[s], now_utc) for s in left if s not in got})
+    out.update(got)
+    return out
 
+
+def _read_references(targets: List[str], ends: Dict[str, datetime], now_utc: datetime,
+                     **window) -> Dict[str, float]:
+    """One 1-minute download over `window` (start= or period=), read at each
+    symbol's session end; what can be kept goes to _PRIOR_CACHE."""
+    out: Dict[str, float] = {}
     try:
         import io
         import contextlib
@@ -305,7 +344,7 @@ def batch_prior_references(symbols: List[str],
         _buf = io.StringIO()
         with contextlib.redirect_stdout(_buf):
             data = _yf.download(
-                targets, start=min(ends[s] for s in targets) - timedelta(days=1), interval="1m",
+                targets, interval="1m", **window,
                 prepost=False, group_by="ticker", progress=False,
                 threads=True, auto_adjust=True,
             )
@@ -348,14 +387,16 @@ def batch_prior_references(symbols: List[str],
             if _pd.isna(close):
                 continue
             out[sym] = float(close)
-            # Kept only once a later bar exists: right after a session end the
-            # feed still lags, and the newest bar is not yet the settle. Nor
-            # is a bar well before the session end in the first hour after it:
-            # the minutes between may only be late.
-            at_the_end = idx[mask][-1] >= target_ts - timedelta(minutes=2)
-            if idx[-1] > target_ts and (at_the_end or now_utc - target_ts >= timedelta(hours=1)):
+            # In the first hour after a session end, kept only when it is the
+            # bar at that end with a later one behind it: the feed lags, and
+            # the newest bar is not yet the settle. After that whatever there
+            # is serves, read again now and then unless it is that bar.
+            sure = idx[-1] > target_ts and idx[mask][-1] >= target_ts - timedelta(minutes=2)
+            if sure or now_utc - target_ts >= timedelta(hours=1):
+                again = (_FAR_BAR_RECHECK if not sure else
+                         _FUTURE_RECHECK if sym.endswith("=F") else None)
                 with _PRIOR_LOCK:
-                    _PRIOR_CACHE[sym] = (target_ts, out[sym])
+                    _PRIOR_CACHE[sym] = (target_ts, out[sym], now_utc + again if again else None)
         except Exception as e:
             _warn(f"prior-reference lookup failed for {sym}: {e!r}")
             continue

@@ -5764,22 +5764,34 @@ def _us_extended_rows(symbols, now_et, _xr):
 
 def _bar_extended_rows(symbols, now_et, _xr):
     """Futures, FX, crypto and non-US listings: one batched 1-minute download
-    (period=5d, prepost) and the settle-based reference."""
+    (prepost) and the settle-based reference."""
     import io
     import contextlib
     import yfinance as _yf
     import pandas as _pd
-    from datetime import datetime
+    from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
+
+    # Per-symbol "most recent completed session-end" from the exchange_sessions
+    # registry — futures: each exchange's settle time, crypto: 00:00 UTC, FX:
+    # 17:00 ET, a 16:00-ET listing: the bell.
+    try:
+        from exchange_sessions import previous_session_end_utc as _prev_end
+        # Read from the last session end on, so from a day before it: less than
+        # half of five days' bytes, every minute (see batch_prior_references).
+        window = {"start": min(_prev_end(s) for s in symbols) - timedelta(days=1)}
+    except Exception:
+        _prev_end = None
+        window = {"period": "5d"}
 
     _buf = io.StringIO()
     with contextlib.redirect_stdout(_buf):
         try:
             # auto_adjust=False: these are the prints that happened, compared
-            # with each other over five days — back-adjusting the regular bars
+            # with each other over days — back-adjusting the regular bars
             # for a dividend inside the window manufactures a move.
             data = _yf.download(
-                symbols, period="5d", interval="1m",
+                symbols, interval="1m", **window,
                 prepost=True, group_by="ticker", progress=False,
                 threads=True, auto_adjust=False,
             )
@@ -5789,8 +5801,60 @@ def _bar_extended_rows(symbols, now_et, _xr):
             # paths are written for.
             raise RuntimeError(f"extended-hours download failed: {e}") from e
 
+    def _sym_frame(frame, sym, n):
+        """One symbol's columns of a bulk frame of `n` symbols, or None."""
+        try:
+            if frame is None or getattr(frame, "empty", True):
+                return None
+            if isinstance(frame.columns, _pd.MultiIndex):
+                if sym in frame.columns.get_level_values(0):
+                    hist = frame[sym]
+                elif sym in frame.columns.get_level_values(1):
+                    hist = frame.xs(sym, axis=1, level=1)
+                else:
+                    return None
+            elif n == 1:
+                hist = frame
+            else:
+                # Flat columns with several symbols requested: the frame
+                # carries ONE ticker and there is no telling which. Handing it
+                # to every symbol prints one instrument's move on the whole
+                # book; the per-symbol retry below fetches the real thing.
+                return None
+            hist = hist.dropna(how="all")
+            if hist.empty or "Close" not in hist.columns:
+                return None
+            return hist
+        except Exception:
+            return None
+
+    def _reaches_back(sym):
+        hist = _sym_frame(data, sym, len(symbols))
+        if hist is None:
+            return False
+        idx = hist.index if hist.index.tz is not None else hist.index.tz_localize("UTC")
+        return bool((idx <= _pd.Timestamp(_prev_end(sym))).any())
+
+    # No bar up to the session end in that short window — a market shut for a
+    # local holiday, or no timezone for a start date: those symbols are read
+    # over five days, in one request (a stale reference has to be told from a
+    # refusal).
+    wide, wide_syms = None, []
+    if "start" in window:
+        wide_syms = [s for s in symbols if not _reaches_back(s)]
+    if wide_syms:
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                wide = _yf.download(
+                    wide_syms, period="5d", interval="1m",
+                    prepost=True, group_by="ticker", progress=False,
+                    threads=True, auto_adjust=False,
+                )
+            except Exception:
+                wide = None   # the short frame, and the per-symbol retry, remain
+
     et = ZoneInfo("America/New_York")
-    if data is None or getattr(data, "empty", True):
+    if (data is None or getattr(data, "empty", True)) and (wide is None or getattr(wide, "empty", True)):
         # Nothing came back at all — a rate-limited burst looks exactly like
         # this. That says nothing about any symbol's prints.
         return {s: _empty_ext_row(s, _ext_session_label(now_et), unavailable=True) for s in symbols}
@@ -5798,14 +5862,6 @@ def _bar_extended_rows(symbols, now_et, _xr):
     today = now_et.date()
     pre_open_utc = _pd.Timestamp(now_et.replace(hour=4, minute=0, second=0, microsecond=0)).tz_convert("UTC")
     open_utc = _pd.Timestamp(now_et.replace(hour=9, minute=30, second=0, microsecond=0)).tz_convert("UTC")
-
-    # Per-symbol "most recent completed session-end" from the exchange_sessions
-    # registry — futures: each exchange's settle time, crypto: 00:00 UTC, FX:
-    # 17:00 ET, a 16:00-ET listing: the bell.
-    try:
-        from exchange_sessions import previous_session_end_utc as _prev_end
-    except Exception:
-        _prev_end = None
 
     # Official daily closes, for instruments whose session ends at the 16:00
     # ET bell (a Toronto listing): Yahoo's 1-minute series stops at 15:59 and
@@ -5856,31 +5912,8 @@ def _bar_extended_rows(symbols, now_et, _xr):
         return out
 
     def _slice(sym):
-        """The bulk frame's columns for one symbol, or None when it isn't there."""
-        try:
-            if isinstance(data.columns, _pd.MultiIndex):
-                level0 = data.columns.get_level_values(0).unique().tolist()
-                level1 = data.columns.get_level_values(1).unique().tolist()
-                if sym in level0:
-                    hist = data[sym]
-                elif sym in level1:
-                    hist = data.xs(sym, axis=1, level=1)
-                else:
-                    return None
-            elif len(symbols) == 1:
-                hist = data
-            else:
-                # Flat columns with several symbols requested: the frame
-                # carries ONE ticker and there is no telling which. Handing it
-                # to every symbol prints one instrument's move on the whole
-                # book; the per-symbol retry below fetches the real thing.
-                return None
-            hist = hist.dropna(how="all")
-            if hist.empty or "Close" not in hist.columns:
-                return None
-            return hist
-        except Exception:
-            return None
+        hist = _sym_frame(wide, sym, len(wide_syms)) if sym in wide_syms else None
+        return hist if hist is not None else _sym_frame(data, sym, len(symbols))
 
     def _prints(sym, hist):
         idx = hist.index
