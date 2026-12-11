@@ -16,6 +16,8 @@ class PortfolioSectorPanel : public QWidget {
     explicit PortfolioSectorPanel(QWidget* parent = nullptr);
 
     void set_holdings(const QVector<portfolio::HoldingWithQuote>& holdings);
+    /// The sector the holdings are filtered by, set elsewhere (empty = none).
+    void set_selected_sector(const QString& sector);
     /// Feed real pairwise Pearson correlation matrix (key = "SYM1|SYM2").
     void set_correlation(const QHash<QString, double>& matrix);
 

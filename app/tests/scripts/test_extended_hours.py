@@ -822,6 +822,32 @@ def test_quote_streamer_fast_lane():
         check(f"no tick without a sound pair: {why}", QS.fast_tick(bad) is None, QS.fast_tick(bad))
 
 
+def test_a_market_shut_for_days_is_not_a_refusal():
+    """The bulk window starts a day before the last session end; listings with
+    no bar in it (a local holiday) are read over five days, in ONE request —
+    a stale close is an answer, "unavailable" would have them asked forever."""
+    syms = [f"{i:04d}.HK" for i in range(1, 21)]
+    stale = _minute_frame([(_et(3, 58, -4), 100.0), (_et(3, 59, -4), 101.0)])
+    asked = []
+    _, unfreeze = _freeze(11)
+    restore = _stub_downloads(None)
+
+    def fake(symbols, **kw):
+        asked.append((kw.get("interval"), kw.get("period"), len(symbols)))
+        if kw.get("interval") != "1m" or "start" in kw:
+            return pd.DataFrame()
+        return _multi({s: stale for s in symbols})
+    sys.modules["yfinance"].download = fake
+    try:
+        rows = yd.get_extended_hours_quotes(syms)
+    finally:
+        restore()
+        unfreeze()
+    check("no row reads as refused", not any(r["unavailable"] for r in rows), str(rows[0]))
+    check("the old close is declined", all(r["declined"] for r in rows), str(rows[0]))
+    check("one five-day request for all of them", asked.count(("1m", "5d", 20)) == 1, str(asked))
+
+
 def main():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

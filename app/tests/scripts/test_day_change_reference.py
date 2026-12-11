@@ -14,7 +14,7 @@ market holidays (they were walked past as if NYSE/CME were shut).
 
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
@@ -52,10 +52,13 @@ def check_reference_reuse():
 
     asked = []
     starts = []
+    periods = []
+    thin = set()   # symbols whose last trade is before a start date's window
     last_bar = {}  # symbol -> newest bar (ET)
     gap = []       # [from, to): minutes not published yet
 
-    def download(symbols, start=None, **_kw):
+    def download(symbols, start=None, period=None, **_kw):
+        periods.append(period)
         asked.append(sorted(symbols))
         starts.append(start)
         frames = {}
@@ -63,6 +66,10 @@ def check_reference_reuse():
             if s not in last_bar:
                 continue  # refused
             idx = pd.date_range(end=last_bar[s], periods=3000, freq="1min")
+            if s in thin:
+                if start is not None:
+                    continue
+                idx = idx[idx < idx[-1] - pd.Timedelta(hours=40)].append(idx[-1:])
             if gap:
                 idx = idx[(idx < gap[0]) | (idx >= gap[1])]
             frames[s] = pd.DataFrame({"Close": [float(t.timestamp()) for t in idx]}, index=idx)
@@ -83,7 +90,7 @@ def check_reference_reuse():
         b = xs.batch_prior_references(["ES=F", "NQ=F", "AAPL"], now.astimezone(UTC))
         expect("reference read at the settle", a == {"ES=F": settle} and b == a)
         expect("a known reference is not downloaded again; a refused one is",
-               asked == [["ES=F", "NQ=F"], ["NQ=F"]])
+               "ES=F" in asked[0] and all(a == ["NQ=F"] for a in asked[1:]))
         expect("only the bars from a day before the settle are asked for",
                starts[0] == et(2026, 5, 11, 16))
 
@@ -112,6 +119,64 @@ def check_reference_reuse():
         filled = xs.batch_prior_references(["EURUSD=X"], now.astimezone(UTC))
         expect("a gap at the session end is read again once filled",
                filled == {"EURUSD=X": et(2026, 5, 13, 17).timestamp()})
+
+        # Midnight missing from the answer (01:10, crypto): used, and asked
+        # again once the feed may have filled it in — not kept for the day.
+        xs._PRIOR_CACHE.clear()
+        midnight = datetime(2026, 5, 13, tzinfo=UTC)
+        gap[:] = [midnight - timedelta(minutes=90), midnight + timedelta(minutes=20)]
+        now = midnight + timedelta(minutes=70)
+        last_bar["BTC-USD"] = now
+        far = xs.batch_prior_references(["BTC-USD"], now)
+        gap.clear()
+        n = len(asked)
+        soon = xs.batch_prior_references(["BTC-USD"], now + timedelta(minutes=1))
+        expect("a bar far from the session end serves meanwhile", far == soon and len(asked) == n)
+        later = xs.batch_prior_references(["BTC-USD"], now + timedelta(minutes=11))
+        expect("...and is asked again", later == {"BTC-USD": midnight.timestamp()})
+        n = len(asked)
+        xs.batch_prior_references(["BTC-USD"], now + timedelta(hours=9))
+        expect("one read at the session end is kept", len(asked) == n)
+
+        # ROOT=F moves to the next contract at a roll: read again within the
+        # session, the one known serving when Yahoo does not answer.
+        xs._PRIOR_CACHE.clear()
+        now = et(2026, 5, 13, 12, 0)
+        last_bar["ES=F"] = now
+        one = xs.batch_prior_references(["ES=F"], now.astimezone(UTC))
+        n = len(asked)
+        del last_bar["ES=F"]
+        two = xs.batch_prior_references(["ES=F"], now.astimezone(UTC) + timedelta(minutes=31))
+        expect("a future's settle is read again, and kept through a refusal", len(asked) == n + 1 and two == one != {})
+
+        xs.batch_prior_references(["ES=F"], now.astimezone(UTC) + timedelta(minutes=32))
+        expect("...and a refused re-read is not repeated on the next refresh", len(asked) == n + 1)
+
+        # Shut since its session end (coffee, all evening): kept, not read
+        # again on every refresh.
+        xs._PRIOR_CACHE.clear()
+        now = et(2026, 5, 13, 20, 0)
+        last_bar["KC=F"] = xs.day_change_reference_utc("KC=F", now.astimezone(UTC)) - timedelta(minutes=1)
+        kc = xs.batch_prior_references(["KC=F"], now.astimezone(UTC))
+        n = len(asked)
+        expect("a market shut since its settle is not downloaded every refresh",
+               kc != {} and xs.batch_prior_references(["KC=F"], now.astimezone(UTC) + timedelta(minutes=1)) == kc
+               and len(asked) == n)
+
+        # No 1-minute bars at all: five days are not asked for each time.
+        periods.clear()
+        for k in range(3):
+            xs.batch_prior_references(["XYZ=X"], now.astimezone(UTC) + timedelta(seconds=30 * k))
+        expect("a symbol without bars costs one request a refresh", periods == [None, "5d", None, None])
+        now = et(2026, 5, 13, 12, 0)
+
+        # Last traded 40 h ago, or no timezone for a start date: five days.
+        thin.add("LBR=F")
+        last_bar["LBR=F"] = now
+        periods.clear()
+        wide = xs.batch_prior_references(["LBR=F"], now.astimezone(UTC))
+        expect("no bar in the short window: asked once more with five days",
+               "LBR=F" in wide and periods == [None, "5d"])
     finally:
         if real is not None:
             sys.modules["yfinance"] = real

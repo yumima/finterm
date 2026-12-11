@@ -121,7 +121,8 @@ void PortfolioSectorPanel::build_ui() {
 
 void PortfolioSectorPanel::set_holdings(const QVector<portfolio::HoldingWithQuote>& holdings) {
     holdings_ = holdings;
-    selected_sector_.clear(); // reset filter on fresh data
+    // The selection stays: this runs on every live update, and the blotter
+    // keeps the filter it was given.
     // Keep the correlation matrix: it is keyed by symbol pair, so pairs for
     // holdings that left simply go unused, and the screen re-fetches when the
     // symbol set changes. Clearing it on every 20 s summary refresh blanked
@@ -133,6 +134,13 @@ void PortfolioSectorPanel::set_holdings(const QVector<portfolio::HoldingWithQuot
 void PortfolioSectorPanel::set_correlation(const QHash<QString, double>& matrix) {
     corr_matrix_ = matrix;
     update_correlation();
+}
+
+void PortfolioSectorPanel::set_selected_sector(const QString& sector) {
+    if (selected_sector_ == sector)
+        return;
+    selected_sector_ = sector;
+    update_donut();
 }
 
 void PortfolioSectorPanel::on_sector_legend_clicked(const QString& sector) {

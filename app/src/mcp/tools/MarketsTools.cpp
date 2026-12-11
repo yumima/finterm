@@ -3,6 +3,7 @@
 #include "mcp/tools/MarketsTools.h"
 
 #include "mcp/AsyncDispatch.h"
+#include "python/PythonWorker.h"
 #include "services/markets/MarketDataService.h"
 
 #include <QDateTime>
@@ -38,7 +39,8 @@ std::vector<ToolDef> get_markets_tools() {
                         "finterm retrieved the data (quotes may be served from a short cache), "
                         "not the exchange's last-trade time.";
         t.category = "markets";
-        t.default_timeout_ms = 20000;
+        // The slot's current request, its back-off, then this one's own budget.
+        t.default_timeout_ms = 2 * python::PythonWorker::kMaxMergedTimeoutMs + 10'000;
         t.input_schema.properties =
             QJsonObject{{"symbol", QJsonObject{{"type", "string"},
                                                {"description", "Ticker symbol, or several comma-separated "

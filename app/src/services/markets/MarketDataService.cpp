@@ -1109,7 +1109,7 @@ void MarketDataService::flush_batch() {
                        refused_mine ? QStringLiteral("Yahoo refused the quote (rate limit)") : QString());
             }
         },
-        python::PythonWorker::kNetworkActionTimeoutMs);
+        python::PythonWorker::kMaxMergedTimeoutMs); // many symbols, one reply: see batch_all
 }
 
 // ── News fetch (unchanged) ──────────────────────────────────────────────────
@@ -2353,7 +2353,7 @@ void MarketDataService::fetch_sparklines(const QStringList& symbols, SparklineCa
             }
             cb(true, out);
         },
-        python::PythonWorker::kNetworkActionTimeoutMs);
+        python::PythonWorker::kMaxMergedTimeoutMs); // many symbols, one reply: see batch_all
 }
 
 } // namespace finterm::services
