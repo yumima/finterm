@@ -51,7 +51,7 @@ GROUP = """<dateOfEvent>11/05/2026</dateOfEvent>
 
 
 def test_index_both_spellings_once_each():
-    idx = s.parse_index(INDEX)
+    idx = s.parse_index(INDEX.splitlines())
     check("one row per filing, though listed twice", list(idx) == ["0001072613-26-000890", "0000000000-26-000001"])
     check("form kept", idx["0001072613-26-000890"][0] == "SCHEDULE 13D")
     check("not a stake form: skipped", "0000000000-26-000002" not in idx)

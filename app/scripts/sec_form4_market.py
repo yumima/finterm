@@ -48,6 +48,7 @@ import sys
 from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import edgar_index  # noqa: E402
 import sec_http  # noqa: E402  (the one SEC client)
 from sec_ownership_data import parse_form4  # noqa: E402
 from finterm_paths import market_data_path
@@ -97,6 +98,12 @@ def connect():
     # record), so every scan would re-walk it and spend its budget on a day
     # that will never have filings.
     con.execute("CREATE TABLE IF NOT EXISTS scanned_days (filed TEXT PRIMARY KEY)")
+    # Once: business days written off as holidays after EDGAR stopped
+    # publishing the file this read (see edgar_index) are walked again.
+    if con.execute("PRAGMA user_version").fetchone()[0] < 1:
+        con.execute("DELETE FROM scanned_days WHERE filed >= '2026-12-07' "
+                    "AND filed NOT IN (SELECT filed FROM seen WHERE filed IS NOT NULL)")
+        con.execute("PRAGMA user_version = 1")
     con.commit()
     return con
 
@@ -143,13 +150,11 @@ def day_index(d):
     throttled, offline — and the day must NOT be recorded as walked: a refusal
     written off as a holiday is never fetched again.
     """
-    q = (d.month - 1) // 3 + 1
-    url = f"{BASE}/edgar/daily-index/{d.year}/QTR{q}/form.{d.strftime('%Y%m%d')}.idx"
-    r, status = sec_http.get(url)
-    if r is None:
+    lines, status = edgar_index.day_lines(d)
+    if lines is None:
         return {} if status == 404 else None
     out = {}
-    for line in r.text.splitlines():
+    for line in lines:
         if not line.startswith("4 "):
             continue
         m = re.search(r"(edgar/data/\d+/(\d{10}-\d{2}-\d{6})\.txt)", line)
@@ -271,6 +276,7 @@ def _scan(days=3, limit=None, max_new_days=None, progress=None, deadline_s=None)
     try:
         fetched = parsed = skipped = failed = 0
         failed_days = []
+        not_yet = set()  # no index published so far: nothing to read, so not "remaining"
         # Only a day walked to its end is done. A day with some filings in
         # `seen` but no `scanned_days` row was cut off part-way (the app quit
         # mid-walk) and is resumed: its already-read filings are skipped, so
@@ -299,15 +305,14 @@ def _scan(days=3, limit=None, max_new_days=None, progress=None, deadline_s=None)
                 failed_days.append(filed)
                 break
             if not idx:
-                # No index for this date — a holiday, or today before EDGAR
-                # publishes. Record it only when it is in the past: today's
-                # index will appear later and must not be written off.
-                # A few days back: the newest index can be missing only
-                # because EDGAR has not published it yet.
-                if (date.today() - d).days >= 3:
+                # No index for this date — a holiday, or one EDGAR has not
+                # published yet. Only a holiday is written off.
+                if edgar_index.closed(d):
                     con.execute("INSERT OR REPLACE INTO scanned_days VALUES (?)",
                                 (filed,))
                     con.commit()
+                else:
+                    not_yet.add(filed)
                 # Not counted against the budget: nothing was read. Today's
                 # index in particular does not exist until EDGAR publishes, and
                 # spending the day's allowance on it would stall the walk.
@@ -381,13 +386,19 @@ def _scan(days=3, limit=None, max_new_days=None, progress=None, deadline_s=None)
         # Whatever is still unrecorded — not reached, failed, or cut short by
         # @limit — is still to do. Counted from the store, not inferred.
         recorded = {r[0] for r in con.execute("SELECT filed FROM scanned_days").fetchall()}
-        remaining_days = sum(1 for d in wanted if d.isoformat() not in recorded and d < date.today())
+        # A day with no index yet is not: counted, it had the app start twelve
+        # passes every 15 minutes with nothing to read.
+        remaining_days = sum(1 for d in wanted if d.isoformat() not in recorded
+                             and d.isoformat() not in not_yet and d < date.today())
         out = {"fetched": fetched, "transactions": parsed,
                 "already_had": skipped, "days": int(days),
                 "days_read": budget - days_left,
                 # >0 means the window asked for is not fully covered yet and
                 # pressing again will fetch more.
                 "days_remaining": remaining_days,
+                # The newest day with filings in the store: what "current" means
+                # while EDGAR has not published the days since.
+                "through": con.execute("SELECT MAX(filed) FROM seen").fetchone()[0] or "",
                 # What could not be read this pass (refused, throttled,
                 # offline) — retried next pass, never written off.
                 "failed_days": sorted(set(failed_days)), "failed_filings": failed}
