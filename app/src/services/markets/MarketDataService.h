@@ -596,6 +596,9 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
         /// SAME snapshot as the price, so the change is derived from that pair.
         /// NaN for push-stream prints (they ride the polled quote's baseline).
         double prev_close = std::numeric_limits<double>::quiet_NaN();
+        /// Alias prints (ROOT=F): the contract that printed — its prev_close
+        /// only pairs with that contract's prints. Empty otherwise.
+        QString contract;
     };
     void init_stream();
     void sync_stream(bool force);

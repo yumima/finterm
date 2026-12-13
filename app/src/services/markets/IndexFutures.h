@@ -75,6 +75,31 @@ inline QDate cme_trading_day(qint64 secs) {
     return d;
 }
 
+/// The close a futures stream print is measured against: price − change.
+/// A zero change names no close — proto3 omits a 0, so "at the settle" and
+/// "no change sent" are one message, and Yahoo sends the latter on prints
+/// that moved (US overnight hand-off, 2026-12-11). Such a print may only
+/// reuse `held_close`, a close already held from the SAME CME session
+/// (`held_secs`, `secs` epoch seconds); otherwise NaN: no close.
+inline double future_print_close(double price, double change, double held_close, qint64 held_secs, qint64 secs) {
+    if (!std::isfinite(change))
+        return std::numeric_limits<double>::quiet_NaN();
+    if (change != 0.0)
+        return price - change;
+    if (held_close > 0 && held_secs > 0 && secs > 0 && cme_trading_day(held_secs) == cme_trading_day(secs))
+        return held_close;
+    return std::numeric_limits<double>::quiet_NaN();
+}
+
+/// The close a ROOT=F alias print (relabelled from `contract`) pairs with:
+/// future_print_close, borrowing the held close only from the SAME contract —
+/// a mid-session remap to the next month must not lend the old month's close.
+inline double alias_print_close(double price, double change, const QString& contract, const QString& held_contract,
+                                double held_close, qint64 held_secs, qint64 secs) {
+    const bool same = !contract.isEmpty() && contract == held_contract;
+    return future_print_close(price, change, same ? held_close : 0, same ? held_secs : 0, secs);
+}
+
 /// Lay a live print of `contract` on `q`: true when it moved it.
 ///
 /// A push print carries Yahoo's change against the contract's own previous
@@ -85,12 +110,13 @@ inline QDate cme_trading_day(qint64 secs) {
 /// prints. Older prints than the one shown (a reconnect replay) are ignored.
 inline bool apply_future_tick(IndexFutureQuote& q, const QString& contract, double price, double change,
                               qint64 time_ms) {
-    if (contract != q.contract || !(price > 0) || !std::isfinite(change))
-        return false;
-    const double ref = price - change;
-    if (!(ref > 0))
+    if (contract != q.contract || !(price > 0))
         return false;
     const qint64 ts = time_ms / 1000;
+    const double ref = future_print_close(price, change, q.ref_price, q.ts, ts);
+    if (!(ref > 0))
+        return false;
+    change = price - ref;
     if (ts > 0 && ts < q.ts)
         return false;
     if (price == q.price && std::abs(ref - q.ref_price) <= 1e-9 * ref)
