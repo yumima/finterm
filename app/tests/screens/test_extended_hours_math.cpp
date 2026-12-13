@@ -302,6 +302,74 @@ class TestExtendedHoursMath : public QObject {
         QVERIFY(!apply_print(all, "NVDA", 4, 157.48, 2.02, kNvdaOvernightMs + 5000, kNvdaNow));
     }
 
+    // 2026-12-11 03:59 ET, the overnight → pre-market hand-off: Yahoo sent
+    // META's 638.67 overnight print with no change, and price − 0 was taken
+    // as the close — 0.00% on a −1.64% night (the close was 649.34). Proto3
+    // omits a zero, so the wire cannot tell "at the close" from "none sent":
+    // such a print only moves the session's current reading, against that
+    // reading's own close.
+    void a_zero_change_print_is_measured_against_the_readings_close() {
+        constexpr qint64 kClose = 1796936399;        // Thu 2026-12-10 16:00 ET
+        constexpr qint64 kEarlier = 1796972040000LL; // Fri 01:54 ET
+        constexpr qint64 kHandoff = 1796979598000LL; // Fri 03:59:58 ET
+        constexpr qint64 kNowSecs = 1796979600;
+        QHash<QString, SymbolExt> all;
+        all["META"].regular = 649.34;
+        all["META"].regular_ts = kClose;
+        QVERIFY(apply_print(all, "META", 4, 645.00, 645.00 - 649.34, kEarlier, kNowSecs));
+        QVERIFY(apply_print(all, "META", 4, 638.67, 0.0, kHandoff, kNowSecs));
+        const auto& on = all["META"].at(ExtSide::Overnight);
+        QCOMPARE(on->price, 638.67);
+        QVERIFY(std::abs(on->regular - 649.34) < 1e-9);
+        QVERIFY(std::abs(on->pct() - (638.67 / 649.34 - 1.0) * 100.0) < 1e-9);
+        // A print really at the close still reads 0.00%.
+        QVERIFY(apply_print(all, "META", 4, 649.34, 0.0, kHandoff + 1000, kNowSecs));
+        QVERIFY(std::abs(all["META"].at(ExtSide::Overnight)->pct()) < 1e-9);
+    }
+
+    void a_zero_change_print_without_a_current_reading_is_dropped() {
+        constexpr qint64 kClose = 1796936399;
+        constexpr qint64 kHandoff = 1796979598000LL;
+        QHash<QString, SymbolExt> all;
+        all["MSFT"].regular = 441.60;
+        all["MSFT"].regular_ts = kClose;
+        // Nothing held for the session: no close to measure against.
+        QVERIFY(!apply_print(all, "MSFT", 4, 436.41, 0.0, kHandoff, 1796979600));
+        QVERIFY(!all["MSFT"].at(ExtSide::Overnight));
+        // Held, but from the night before the last close: not this session's.
+        QVERIFY(apply_print(all, "MSFT", 4, 455.00, 455.00 - 457.89, (kClose - 12 * 3600) * 1000, 1796979600));
+        QVERIFY(!apply_print(all, "MSFT", 4, 436.41, 0.0, kHandoff, 1796979600));
+        QCOMPARE(all["MSFT"].at(ExtSide::Overnight)->price, 455.00);
+    }
+
+    // The close a fetch last saw lags the bell (no fetch 09:30–16:00), so at
+    // 16:00:20 yesterday's after-hours reading still looks current. A
+    // zero-change print must not borrow yesterday's close from it.
+    void a_zero_change_print_does_not_borrow_another_sessions_close() {
+        constexpr qint64 kThuClose = 1796936399;           // Thu 2026-12-10 16:00 ET
+        constexpr qint64 kThuPost = kThuClose + 5400;      // Thu 17:30 ET
+        constexpr qint64 kFriBell20 = kThuClose + 86400 + 20; // Fri 16:00:20 ET
+        QHash<QString, SymbolExt> all;
+        all["AMZN"].regular = 249.89;
+        all["AMZN"].regular_ts = kThuClose; // the fetch has not seen Friday's close yet
+        QVERIFY(apply_print(all, "AMZN", 2, 250.50, 250.50 - 249.89, kThuPost * 1000, kFriBell20));
+        QVERIFY(!apply_print(all, "AMZN", 2, 253.00, 0.0, kFriBell20 * 1000, kFriBell20));
+        QCOMPARE(all["AMZN"].at(ExtSide::Post)->price, 250.50);
+        // Unknown close time: still only the same session's reading lends one.
+        all["AMZN"].regular_ts = 0;
+        QVERIFY(!apply_print(all, "AMZN", 2, 253.00, 0.0, kFriBell20 * 1000, kFriBell20));
+    }
+
+    void session_start_is_the_sessions_own_open() {
+        constexpr qint64 kFri0359 = 1796979598; // Fri 2026-12-11 03:59:58 ET
+        QCOMPARE(session_start(ExtSide::Overnight, kFri0359), qint64(1796950800)); // Thu 20:00 ET
+        QCOMPARE(session_start(ExtSide::Overnight, 1796950800 + 3600), qint64(1796950800));
+        QCOMPARE(session_start(ExtSide::Pre, kFri0359 + 3600), qint64(1796979600)); // Fri 04:00 ET
+        QCOMPARE(session_start(ExtSide::Post, 1797022800 + 60), qint64(1797022800)); // Fri 16:00 ET
+        // Day after Thanksgiving: the bell is 13:00 ET.
+        QCOMPARE(session_start(ExtSide::Post, 1795802400 + 600), qint64(1795802400)); // Fri 2026-11-27 13:00 ET
+    }
+
     // ── the daemon's contract ───────────────────────────────────────────────
 
     // 2026-11-17: Yahoo 429'd the app's first minute and the heatmap read the

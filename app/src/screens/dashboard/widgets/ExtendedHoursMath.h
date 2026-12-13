@@ -95,6 +95,25 @@ inline bool fetch_window_open_at(const QDateTime& at) {
     return (t >= QTime(4, 0) && t < QTime(9, 30)) || (t >= bell && t < post_end);
 }
 
+/// When the session holding a print at `print_ts` began (epoch seconds):
+/// pre-market 04:00 ET, after-hours at the bell (13:00 on an early close),
+/// overnight 20:00 ET the evening it started. Every print in one session is
+/// measured against one close.
+inline qint64 session_start(ExtSide s, qint64 print_ts) {
+    const QTimeZone ny("America/New_York");
+    const QDateTime et = QDateTime::fromSecsSinceEpoch(print_ts, ny); // EVENT-STAMP: a print
+    QDate d = et.date();
+    QTime t(4, 0);
+    if (s == ExtSide::Post) {
+        t = finterm::market_calendar::is_early_close(d) ? QTime(13, 0) : QTime(16, 0);
+    } else if (s == ExtSide::Overnight) {
+        t = QTime(20, 0);
+        if (et.time() < t)
+            d = d.addDays(-1);
+    }
+    return QDateTime(d, t, ny).toSecsSinceEpoch();
+}
+
 /// Only plain US tickers trade these sessions: no exchange suffix, index,
 /// future, FX pair or crypto. Same rule as extended_rules.has_us_extended_session
 /// (scripts/extended_rules.py) — change them together.
@@ -351,11 +370,25 @@ inline bool apply_print(QHash<QString, SymbolExt>& all, const QString& sym, int 
     const auto side = side_of_market_hours(market_hours);
     if (!side || !(price > 0) || !std::isfinite(price) || !std::isfinite(change))
         return false;
-    const double close = price - change;
-    if (!(close > 0))
-        return false;
     const auto it = all.constFind(sym);
     if (it != all.constEnd() && it->declined)
+        return false;
+    const qint64 print_ts = time_ms > 0 ? time_ms / 1000 : now_secs;
+    // A zero change names no close. Proto3 omits a 0, so "at the close" and
+    // "no change sent" are one message — and Yahoo sends the latter on prints
+    // that moved (2026-12-11, the 03:59 ET overnight hand-off: META 638.67
+    // read 0.00% against its 649.34 close). Such a print only moves a reading
+    // from its OWN session, against that reading's close: one session pairs
+    // with one close. ("Current" is not enough — the close a fetch last saw
+    // lags the bell, so yesterday's after-hours still looks current at 16:00.)
+    double close = price - change;
+    if (change == 0.0) {
+        const auto* held = it != all.constEnd() ? &it->at(*side) : nullptr;
+        if (!held || !*held || (*held)->print_ts < session_start(*side, print_ts))
+            return false;
+        close = (*held)->regular;
+    }
+    if (!(close > 0))
         return false;
     if (!has_us_extended_session(sym)) {
         const auto* slot = it != all.constEnd() ? &it->at(*side) : nullptr;
@@ -365,7 +398,7 @@ inline bool apply_print(QHash<QString, SymbolExt>& all, const QString& sym, int 
     Reading r;
     r.price = price;
     r.regular = close;
-    r.print_ts = time_ms > 0 ? time_ms / 1000 : now_secs;
+    r.print_ts = print_ts;
     r.day = QDateTime::fromSecsSinceEpoch(r.print_ts, QTimeZone("America/New_York")).date(); // EVENT-STAMP: a print
     r.updated_at = now_secs;
     SymbolExt& x = all[sym];
