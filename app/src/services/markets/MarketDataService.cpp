@@ -7,6 +7,7 @@
 #include "network/http/HttpClient.h"
 #include "python/PythonRunner.h"
 #include "python/PythonWorker.h"
+#include "services/markets/IndexFutures.h"
 #include "services/markets/LivePrice.h"
 #include "services/markets/SecIdentity.h"
 #include "storage/cache/CacheManager.h"
@@ -661,12 +662,19 @@ void MarketDataService::apply_ticks(const QJsonArray& ticks) {
         const QString source = t.value(QStringLiteral("source")).toString();
         const bool snapshot = source == QLatin1String("quote") || source == QLatin1String("alias");
         double snap_prev = qQNaN();
+        QString contract;
         if (source == QLatin1String("quote")) {
             snap_prev = t.value(QStringLiteral("prev_close")).toDouble(qQNaN());
         } else if (source == QLatin1String("alias")) {
+            // A zero change (proto3 omits it) names no close: only the close
+            // held from the same contract's print in the same CME session.
+            // Without one (NaN) the print rides the polled quote's baseline.
+            contract = t.value(QStringLiteral("contract")).toString();
             const QJsonValue cv = t.value(QStringLiteral("change"));
             const double chg = cv.isUndefined() ? 0.0 : cv.isDouble() ? cv.toDouble() : qQNaN();
-            snap_prev = std::isfinite(chg) ? price - chg : qQNaN();
+            const LastTick held = last_tick_.value(sym);
+            snap_prev = alias_print_close(price, chg, contract, held.contract, held.prev_close, held.time_ms / 1000,
+                                          tms / 1000);
         }
         if (!snapshot) {
             // Every session, in order: a reconnect can replay older prints,
@@ -703,7 +711,7 @@ void MarketDataService::apply_ticks(const QJsonArray& ticks) {
             }
             last_print = now;
         }
-        lt = LastTick{price, vol, tms, now, snap_prev};
+        lt = LastTick{price, vol, tms, now, snap_prev, contract};
 
         // The sparkline's last point is the in-progress hourly bar's close —
         // the last price — but only once the series HAS today's bar: one

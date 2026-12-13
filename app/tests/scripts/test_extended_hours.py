@@ -803,7 +803,8 @@ def test_quote_streamer_fast_lane():
     t = QS.alias_tick("GC=F", {"id": "GCZ26.CMX", "price": 3922.8, "change": 37.5, "time": "1", "market_hours": 1,
                                "exchange": "CMX"})
     check("alias tick: relabelled, Yahoo's change kept as the pair, marked",
-          t["id"] == "GC=F" and t["change"] == 37.5 and t["source"] == "alias" and "exchange" not in t, t)
+          t["id"] == "GC=F" and t["change"] == 37.5 and t["source"] == "alias" and "exchange" not in t
+          and t["contract"] == "GCZ26.CMX", t)
     check("stock / FX / coin → push feed",
           not any(QS.fast_lane(x) for x in ("AAPL", "EURUSD=X", "BTC-USD")), "")
 

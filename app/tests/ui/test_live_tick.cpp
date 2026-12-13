@@ -104,6 +104,41 @@ class TestLiveTick : public QObject {
         QVERIFY(!ex::apply_print(all, "MSFT", 1, 355.9, 1.02, 0, 0)); // regular session: not this column
         QVERIFY(!ex::apply_print(all, "MSFT", 2, 355.9, kNaN, 0, 0)); // no change: no pair
     }
+    // Proto3 omits a zero, so a print with no change names no close: only the
+    // close already held from the same CME session can measure it.
+    void future_zero_change_borrows_only_its_sessions_close() {
+        using finterm::services::future_print_close;
+        constexpr qint64 kThu1500 = 1796932800; // Thu 2026-12-10 15:00 ET (CME day Dec 10)
+        constexpr qint64 kThu1805 = 1796943900; // Thu 18:05 ET (CME day Dec 11)
+        QCOMPARE(future_print_close(7641.5, 26.25, 0, 0, kThu1500), 7615.25);
+        QCOMPARE(future_print_close(7641.5, 0.0, 7615.25, kThu1500 - 60, kThu1500), 7615.25);
+        QVERIFY(std::isnan(future_print_close(7641.5, 0.0, 7615.25, kThu1500, kThu1805))); // a new session
+        QVERIFY(std::isnan(future_print_close(7641.5, 0.0, 0, 0, kThu1500)));             // nothing held
+        QVERIFY(std::isnan(future_print_close(7641.5, 0.0, 7615.25, kThu1500, 0)));       // undated print
+        QVERIFY(std::isnan(future_print_close(7641.5, kNaN, 7615.25, kThu1500, kThu1500)));
+        // ROOT=F alias: the held close lends only to the same contract.
+        using finterm::services::alias_print_close;
+        QCOMPARE(alias_print_close(2650.0, 0.0, "GCG27.CMX", "GCG27.CMX", 2640.0, kThu1500 - 60, kThu1500), 2640.0);
+        QVERIFY(std::isnan(alias_print_close(2671.0, 0.0, "GCG27.CMX", "GCZ26.CMX", 2650.0, kThu1500 - 60, kThu1500)));
+        QVERIFY(std::isnan(alias_print_close(2671.0, 0.0, "", "", 2650.0, kThu1500 - 60, kThu1500)));
+        QCOMPARE(alias_print_close(2671.0, 1.0, "GCG27.CMX", "GCZ26.CMX", 2650.0, kThu1500 - 60, kThu1500), 2670.0);
+
+        finterm::services::IndexFutureQuote q;
+        q.contract = "ESZ26.CME";
+        q.price = 7639.25;
+        q.ref_price = 7615.25;
+        q.change = 24.0;
+        q.pct = 24.0 / 7615.25 * 100.0;
+        q.ts = kThu1500;
+        using finterm::services::apply_future_tick;
+        // Same session, no change sent: measured against the held close, not 0.00%.
+        QVERIFY(apply_future_tick(q, "ESZ26.CME", 7600.0, 0.0, (kThu1500 + 60) * 1000));
+        QCOMPARE(q.ref_price, 7615.25);
+        QVERIFY(std::abs(q.pct - (7600.0 / 7615.25 - 1.0) * 100.0) < 1e-12);
+        // After the settle, a new session: no close to borrow.
+        QVERIFY(!apply_future_tick(q, "ESZ26.CME", 7605.0, 0.0, kThu1805 * 1000));
+        QCOMPARE(q.price, 7600.0);
+    }
     void future_tick_needs_its_contract_and_close() {
         finterm::services::IndexFutureQuote q;
         q.index = "^GSPC";

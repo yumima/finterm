@@ -6470,8 +6470,11 @@ class _QuoteStreamer:
     def alias_tick(alias, msg):
         """A contract's push tick relabelled for its ROOT=F alias. Price and
         Yahoo's change come as a pair from the same print, so the host takes
-        the previous close as price − change (source "alias")."""
+        the previous close as price − change (source "alias"). `contract` names
+        the month that printed: a remap mid-session changes it, and a close
+        held from one month must not measure another's print."""
         t = {k: msg[k] for k in _STREAM_TICK_KEYS if k in msg}
+        t["contract"] = msg.get("id", "")
         t["id"] = alias
         t["source"] = "alias"
         return t
