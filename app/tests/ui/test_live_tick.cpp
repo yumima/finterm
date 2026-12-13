@@ -88,7 +88,7 @@ class TestLiveTick : public QObject {
         QVERIFY(ex::apply_print(all, "X", 2, 98.0, -2.0, 1'002'000, 2000));
         QCOMPARE(all["X"].at(ex::ExtSide::Post)->pct(), -2.0);
         QCOMPARE(all["X"].at(ex::ExtSide::Post)->print_ts, qint64(1002));
-        // a print AT the close arrives with change 0 (proto3 omits it; the service reads 0)
+        // change 0 (proto3 omits it) names no close: measured against the held one
         QVERIFY(ex::apply_print(all, "X", 2, 100.0, 0.0, 1'003'000, 2000));
         QCOMPARE(all["X"].at(ex::ExtSide::Post)->pct(), 0.0);
     }
