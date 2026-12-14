@@ -36,7 +36,7 @@ struct ConditionWidgetDef {
 /// Every condition widget, in reading order.
 inline const QVector<ConditionWidgetDef>& condition_widget_defs() {
     static const QVector<ConditionWidgetDef> k = {
-        {"cond_futures", "Futures Majors", "Front-month futures — live price, trend, 200-day and 1-year position", 4,
+        {"cond_futures", "Futures Majors", "Front-month futures (~10 min delayed) — price, trend, 200-day and 1-year position", 4,
          6},
         {"cond_equity", "ETFs & SPDR Sectors",
          "SPY, QQQ, DIA, the 11 SPDR sectors and broad / regional ETFs with trend, 200-day, percentile", 4, 6},

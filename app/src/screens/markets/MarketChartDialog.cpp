@@ -327,7 +327,7 @@ MarketChartView::MarketChartView(QWidget* parent) : QWidget(parent) {
         {"sma200", "SMA200", "#eab308", "200-bar simple moving average."},
         {"fut", "FUT", "#f97316",
          "The index's futures quote — contract, last price and change since its previous close, "
-         "live day and night. Shown for indices with a future on the feed."},
+         "day and night (Yahoo, ~10 min delayed). Shown for indices with a future on the feed."},
     };
     for (const auto& t : toggles) {
         const QString key = QString::fromLatin1(t.key);

@@ -45,8 +45,9 @@ constexpr int kSessW = 52;
 constexpr int kFutW = 58;
 constexpr int kSparkMinWidth = 430; ///< narrower sections drop the sparkline first
 
-// Futures prints are ~10 min delayed on the batch quote; the stream fills
-// between fetches (same cadence as the dashboard's FUT% column).
+// Futures prints are ~10 min delayed on the batch quote, and Yahoo's push
+// stream carries no futures (silent since at least 2026-12-13), so this
+// fetch is their only source (same cadence as the dashboard's FUT% column).
 constexpr int kFutRefreshMs = 60'000;
 // The par curve is published once a day after the close.
 constexpr int kTreasuryRefreshMs = 30 * 60'000;

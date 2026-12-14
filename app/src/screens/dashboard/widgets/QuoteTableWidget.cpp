@@ -43,7 +43,7 @@ namespace {
 // and chart window through the daemon's cache, and only while on screen.
 constexpr int kFutRefreshMs = 60'000;
 constexpr int kColFut = 4;
-constexpr auto kFutTip = "Each index's futures change since its previous close, live day and night — after the "
+constexpr auto kFutTip = "Each index's futures change since its previous close, day and night (Yahoo, ~10 min delayed) — after the "
                          "cash close, the index's move after-hours and overnight. Hover a cell for details.";
 } // namespace
 
@@ -206,8 +206,8 @@ void QuoteTableWidget::fetch_futures() {
             fut_failed_ = !refused_why.isEmpty();
             if (fut_failed_)
                 set_fut_header(QStringLiteral(" !"),
-                               QStringLiteral("Yahoo refused the futures quote: %1\nRows fill from the contracts' "
-                                              "live prints meanwhile.")
+                               QStringLiteral("Yahoo refused the futures quote: %1\nRows keep their last quote "
+                                              "until the next fetch.")
                                    .arg(refused_why));
             else
                 set_fut_header(QString());
