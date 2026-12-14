@@ -19,7 +19,9 @@ namespace finterm::services {
 
 /// The futures quote for a cash index — ES for the S&P 500, NQ for the
 /// Nasdaq, … — the way a futures board shows it: last price and change since
-/// the contract's previous close, live day and night.
+/// the contract's previous close, day and night — ~10 min delayed: the batch
+/// quote is, and Yahoo's push stream has carried no futures since at least
+/// 2026-12-13 (its prints still apply when they come).
 ///
 /// It is also the only honest after-hours number for an index. A cash index
 /// stops calculating at the bell and Yahoo restamps the closing level (a fake

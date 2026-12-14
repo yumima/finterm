@@ -32,7 +32,7 @@ class QuoteTableWidget : public BaseWidget {
 
     void refresh_data();
 
-    /// Add the FUT% column: each index's futures quote, live — its change
+    /// Add the FUT% column: each index's futures quote (~10 min delayed) — its change
     /// since the previous settle (services::IndexFutures). Rows without a
     /// future show a dash.
     void enable_futures();

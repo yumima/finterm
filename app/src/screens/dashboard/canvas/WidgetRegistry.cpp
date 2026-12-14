@@ -60,7 +60,7 @@ WidgetRegistry::WidgetRegistry() {
     // Existing widgets ignore it until they opt into configurable behaviour.
 
     // ── Markets ───────────────────────────────────────────────────────────────
-    register_widget({"indices", "Market Indices", "Markets", "Major global indices, with their index futures live", 4,
+    register_widget({"indices", "Market Indices", "Markets", "Major global indices, with their index futures (~10 min delayed)", 4,
                      5, 3, 1, [](const QJsonObject&) { return widgets::create_indices_widget(); }});
 
     register_widget({"forex", "Forex Pairs", "Markets", "Major FX pairs — EURUSD, GBPUSD, USDJPY", 4, 4, 2, 1,
@@ -118,7 +118,7 @@ WidgetRegistry::WidgetRegistry() {
 
     // ── Futures (the MARKETS FUTURES pages) ─────────────────────────────────
     register_widget({"fut_board", "Futures Board", "Futures",
-                     "Every root of a futures group, live front month — click one: the page follows", 3, 12, 2, 2,
+                     "Every root of a futures group, front month (~10 min delayed) — click one: the page follows", 3, 12, 2, 2,
                      [](const QJsonObject& cfg) { return new widgets::FuturesBoardWidget(cfg); }});
     register_widget({"fut_curve", "Forward Curve", "Futures",
                      "A futures market's strip and its curve now vs 1W / 1M ago (follows the page's clicks)", 4, 6, 3,
