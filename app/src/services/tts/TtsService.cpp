@@ -73,14 +73,15 @@ QString resolve_model_path() {
     if (!configured.isEmpty() && QFileInfo::exists(configured))
         return configured;
     const QString home = QDir::homePath();
-    // hearth's own folder, then where earlier versions of it put them.
+    // hearth's own folder, then where earlier versions of it put them — all
+    // of them, so an English voice in a later folder beats a German one in
+    // the first; among equals, the earlier folder.
+    QStringList found;
     for (const QString& d : {HearthService::install_dir() + "/voices/piper", home + "/.local/share/finterm/piper",
-                             home + "/.hearth/voices"}) {
-        const QStringList found = QDir(d).entryList(QStringList{"*.onnx"}, QDir::Files, QDir::Name);
-        if (!found.isEmpty())
-            return QDir(d).filePath(found.first());
-    }
-    return {};
+                             home + "/.hearth/voices"})
+        for (const QString& f : QDir(d).entryList(QStringList{"*.onnx"}, QDir::Files, QDir::Name))
+            found << QDir(d).filePath(f);
+    return speech::preferred_piper_voice(found);
 }
 
 /// piper is on PATH (incl. ~/.local/bin, where `hearth voice install` links it).
@@ -212,10 +213,13 @@ QNetworkReply* post_speech(QNetworkAccessManager* nam, const QString& url, const
     QNetworkRequest req{QUrl(url)};
     for (auto it = headers.cbegin(); it != headers.cend(); ++it)
         req.setRawHeader(it.key().toUtf8(), it.value().toUtf8());
-    // Chunks are short (≤ ~900 chars ≈ 5s of CPU synthesis), but the first
-    // request to a freshly started hearth also loads the Piper voice. 60s is
-    // hearth's own synth ceiling; past it the request is dead anyway.
-    req.setTransferTimeout(60000);
+    // The engine answers when the whole clip is made, so this is the time to
+    // synthesise it. A 700-char chunk is ~45 s of speech: on a slowed machine
+    // (power-saver, a build) the engine runs at about real time, and a flat
+    // 60 s killed the reading part-way (2026-12-16). Up to four times the
+    // clip's length, never under 60 s (a cold start loads the voice).
+    const int speech_ms = static_cast<int>(input.size() * 1000 / 14); // ~14 chars a second
+    req.setTransferTimeout(std::max(60000, 4 * speech_ms));
     body["input"] = input;
     return nam->post(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
 }

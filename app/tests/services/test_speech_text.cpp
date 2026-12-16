@@ -100,6 +100,42 @@ class TestSpeechText : public QObject {
                               QStringLiteral("Defense.\nFrance ordered jets.")}));
     }
 
+    void colon_is_no_seam_and_long_pieces_cut_at_a_clause() {
+        // A chunk is synthesised on its own: a seam after "Overall read:"
+        // read the label as a sentence ("Overall read." then a stop).
+        QCOMPARE(split_for_speech("Overall read: Mixed, equities rose sharply on the day.", 30, 4000, 4000, 4096),
+                 (QStringList{QStringLiteral("Overall read: Mixed,"),
+                              QStringLiteral("equities rose sharply on the day.")}));
+        // at an em dash the dash is the seam: neither chunk keeps it
+        QCOMPARE(split_for_speech("Overall read is Mixed — equities found footing after a session.", 30, 4000, 4000,
+                                  4096),
+                 (QStringList{QStringLiteral("Overall read is Mixed"),
+                              QStringLiteral("equities found footing after a session.")}));
+        // a spaced en dash or hyphen may be a range: never a seam
+        QCOMPARE(split_for_speech("Oil traded at 80 – 85 dollars after OPEC met.", 30, 4000, 4000, 4096).first(),
+                 QStringLiteral("Oil traded at 80 – 85"));
+        // no clause in the latter half of the room: the last space, as before
+        QCOMPARE(split_for_speech("Stocks rose broadly across every sector today.", 30, 4000, 4000, 4096).first(),
+                 QStringLiteral("Stocks rose broadly across"));
+    }
+
+    void piper_fallback_voice_is_english() {
+        const QStringList installed = {"/v/de_DE-thorsten-medium.onnx", "/v/en_GB-alan-medium.onnx",
+                                       "/v/en_US-amy-low.onnx", "/v/en_US-amy-medium.onnx", "/v/zh_CN-huayan-medium.onnx"};
+        QCOMPARE(preferred_piper_voice(installed), QStringLiteral("/v/en_US-amy-medium.onnx"));
+        // across folders: an English voice in a later one beats the first's German
+        QCOMPARE(preferred_piper_voice({"/hearth/de_DE-thorsten-medium.onnx", "/old/en_US-amy-medium.onnx"}),
+                 QStringLiteral("/old/en_US-amy-medium.onnx"));
+        QCOMPARE(preferred_piper_voice({"/a/en_US-amy-medium.onnx", "/b/en_US-amy-medium.onnx"}),
+                 QStringLiteral("/a/en_US-amy-medium.onnx"));
+        QCOMPARE(preferred_piper_voice({"de_DE-thorsten-medium.onnx", "en_GB-alan-medium.onnx"}),
+                 QStringLiteral("en_GB-alan-medium.onnx"));
+        // no English voice: the first found (folders in order, names sorted)
+        QCOMPARE(preferred_piper_voice({"de_DE-thorsten-medium.onnx", "fr_FR-siwis-medium.onnx"}),
+                 QStringLiteral("de_DE-thorsten-medium.onnx"));
+        QCOMPARE(preferred_piper_voice({}), QString());
+    }
+
     void cap_is_hard_with_multichar_breaks() {
         const QString text = QStringLiteral("aaaaaaaaa.\n\nbbbbbbbbbbbb.\n\nc.\n\ndddddddddddddddddddd eeeeeeeeeeeeeeeeeeee.");
         for (int cap : {12, 16, 24, 30}) {
