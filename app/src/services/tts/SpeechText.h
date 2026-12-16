@@ -212,7 +212,9 @@ inline QStringList split_for_speech(const QString& raw_text, int first_chunk, in
     // leave silence while chunk 1 synthesises.
     constexpr int kMinFirst = 80;
     cap = cap > 0 ? cap : 4096;
-    static const QRegularExpression kSentenceEnd(QStringLiteral("(?<=[.!?:;])\\s+"));
+    // Not ':' — "Overall read: Mixed …" is one phrase; a chunk seam there
+    // is a separate synthesis, read with a sentence's falling pitch and stop.
+    static const QRegularExpression kSentenceEnd(QStringLiteral("(?<=[.!?;])\\s+"));
     // Pieces = sentences, each tagged with the break after it: a paragraph
     // (line) end, or a section end (a blank line follows — SpeechText.h puts
     // one before each heading).
@@ -265,15 +267,30 @@ inline QStringList split_for_speech(const QString& raw_text, int first_chunk, in
     for (int i = 0; i < pieces.size(); ++i) {
         const int target = std::min(chunks.isEmpty() ? kFirst : chunks.size() == 1 ? kSecond : kRest, cap);
         Piece pc = pieces[i];
-        // A run-on piece longer than this chunk's target is cut on whitespace
-        // and the rest goes back in line — so even a punctuation-free opening
-        // yields a short chunk 0 and audio in ~2s.
+        // A run-on piece longer than this chunk's target is cut and the rest
+        // goes back in line — so even a punctuation-free opening yields a
+        // short chunk 0 and audio in ~2s. At a clause (a comma, a dash) when
+        // there is one in the latter half: each chunk is synthesised on its
+        // own, and a cut mid-phrase is read with a sentence's ending there.
+        // Only an em dash: a spaced en dash or hyphen is often a range
+        // ("80 – 85 dollars"), and a seam there would lose its "to".
         if (cur.isEmpty() && pc.text.size() + kTail > target) {
             const int room = std::max(1, target - kTail);
-            int cut = pc.text.lastIndexOf(QLatin1Char(' '), room);
+            static const QRegularExpression kClause(QStringLiteral("[,;](?= )| —(?= )"));
+            int cut = -1, resume = -1; // a comma stays with its clause; a dash is the seam itself
+            for (auto it = kClause.globalMatch(pc.text.left(room)); it.hasNext();) {
+                const auto m = it.next();
+                if (m.capturedStart() < room / 2)
+                    continue;
+                const bool dash = m.captured().startsWith(QLatin1Char(' '));
+                cut = dash ? m.capturedStart() : m.capturedStart() + 1;
+                resume = m.capturedEnd();
+            }
             if (cut <= 0)
-                cut = room;
-            pieces.insert(i + 1, {pc.text.mid(cut).trimmed(), pc.brk});
+                resume = cut = pc.text.lastIndexOf(QLatin1Char(' '), room);
+            if (cut <= 0)
+                resume = cut = room;
+            pieces.insert(i + 1, {pc.text.mid(resume).trimmed(), pc.brk});
             pc = {pc.text.left(cut), kNoBreak};
         }
         if (!cur.isEmpty() && cur.size() + sep(cur_brk).size() + pc.text.size() + kTail > target) {
@@ -292,6 +309,24 @@ inline QStringList split_for_speech(const QString& raw_text, int first_chunk, in
     if (!cur.isEmpty())
         chunks << cur; // the end of the reading: no pause owed after it
     return chunks;
+}
+
+/// The Piper voice to read with when none is set, from every installed voice
+/// file (paths, in the order they were found): English, since the app's text
+/// is — the voice hearth installs (en_US-amy-medium) first, then another amy,
+/// then any English voice, then the rest. By name alone the first was
+/// de_DE-thorsten: an engine that timed out handed the brief to a German
+/// man's voice (2026-12-16).
+inline QString preferred_piper_voice(QStringList paths) {
+    auto rank = [](const QString& path) {
+        const QString f = path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
+        return f.startsWith(QLatin1String("en_US-amy-medium.")) ? 0
+               : f.startsWith(QLatin1String("en_US-amy"))       ? 1
+               : f.startsWith(QLatin1String("en_"))             ? 2
+                                                                : 3;
+    };
+    std::stable_sort(paths.begin(), paths.end(), [&](const QString& a, const QString& b) { return rank(a) < rank(b); });
+    return paths.value(0);
 }
 
 } // namespace finterm::services::speech
