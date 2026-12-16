@@ -264,8 +264,19 @@ inline QStringList split_for_speech(const QString& raw_text, int first_chunk, in
     };
     // Room left for the break a flush may append ("\n\n"): cap stays a hard limit.
     constexpr int kTail = 2;
+    // A chunk is synthesised while the ones before it play, so it may be only
+    // so much longer than the clip ahead of it: the engine's own ramp says how
+    // much (kSecond / kFirst — 350 / 130 for Kokoro). A fixed ladder broke
+    // when a chunk came out short: the brief's "…support. Top stories:" closed
+    // at 83 chars (the first bullet didn't fit) and the next chunk was 526, so
+    // the speaker sat silent ~20 s after "Top stories:" (2026-12-16). Never
+    // below kFirst, the size the engine starts from.
+    const double growth = kFirst > 0 ? double(kSecond) / kFirst : 1.0;
     for (int i = 0; i < pieces.size(); ++i) {
-        const int target = std::min(chunks.isEmpty() ? kFirst : chunks.size() == 1 ? kSecond : kRest, cap);
+        const int ladder = chunks.isEmpty() ? kFirst : chunks.size() == 1 ? kSecond : kRest;
+        const int after_prev =
+            chunks.isEmpty() ? ladder : std::max<int>(kFirst, int(growth * chunks.last().trimmed().size()));
+        const int target = std::min({ladder, after_prev, cap});
         Piece pc = pieces[i];
         // A run-on piece longer than this chunk's target is cut and the rest
         // goes back in line — so even a punctuation-free opening yields a

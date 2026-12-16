@@ -100,6 +100,27 @@ class TestSpeechText : public QObject {
                               QStringLiteral("Defense.\nFrance ordered jets.")}));
     }
 
+    void chunk_grows_from_the_one_before_it() {
+        // The brief of 2026-12-16: chunk 1 closed at "Top stories:" short,
+        // because the first bullet didn't fit, and the fixed ladder made chunk 2
+        // a 526-char clip the short one couldn't cover — ~20 s of silence.
+        // Each chunk is now at most kSecond/kFirst times the one ahead of it.
+        const QString bullet = QStringLiteral(
+            "Israel approved thousands of new homes in the West Bank and granted status to three outposts, "
+            "deepening Middle East tensions that could weigh on risk appetite across energy-sensitive markets.");
+        const QString text = QStringLiteral("Overall read: Mixed, as geopolitics weighs on sentiment while "
+                                            "selective catalysts provide support.\nTop stories:\n") +
+                             bullet + QLatin1Char('\n') + bullet + QLatin1Char('\n') + bullet;
+        const QStringList chunks = split_for_speech(text, 60, 120, 700, 4096);
+        QVERIFY(chunks.size() >= 4);
+        QVERIFY(chunks[1].endsWith(QLatin1String("Top stories:\n")));
+        for (int i = 1; i < chunks.size(); ++i)
+            QVERIFY2(chunks[i].trimmed().size() <= std::max(60, 2 * int(chunks[i - 1].trimmed().size())),
+                     qPrintable(QString("chunk %1: %2 after %3").arg(i).arg(chunks[i].size()).arg(chunks[i - 1].size())));
+        // the text is all still there, in order
+        QCOMPARE(chunks.join(QLatin1Char(' ')).simplified(), QString(text).replace(QLatin1Char('\n'), QLatin1Char(' ')).simplified());
+    }
+
     void colon_is_no_seam_and_long_pieces_cut_at_a_clause() {
         // A chunk is synthesised on its own: a seam after "Overall read:"
         // read the label as a sentence ("Overall read." then a stop).
