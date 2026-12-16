@@ -397,6 +397,7 @@ def test_yahoo_other_spelling_asked_only_without_history():
             if t in ("BIII-UN", "KTWOU", "NEWU", "RFS-UN"):
                 got[t] = []
                 cache.put(f"splits:{t}", [])
+                cache.put(f"lastbar:{t}", ["2026-12-15", "2026-12-16"])  # as the download writes both
         return {t for t in syms if t == "RFSU"}       # Yahoo refused this one: no answer
     deals = {"b": {"ticker": "BIIIU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 6)},
              "k": {"ticker": "KTWOU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 29)},
@@ -409,7 +410,7 @@ def test_yahoo_other_spelling_asked_only_without_history():
     orig = ic._download_splits
     ic._download_splits = fake
     try:
-        cache = C({"splits:CXIV-UN": []})              # known already: nothing asked for it
+        cache = C({"splits:CXIV-UN": [], "lastbar:CXIV-UN": ["2026-12-15", "2026-12-16"]})  # known: not asked
         ic.split_factors(cache, deals, date(2026, 11, 26), offline=False)
         assert asked == [["BIII-UN", "KTWO-UN", "NEWU", "RFSU"], ["KTWOU"]], asked
         assert [deals[k]["yahoo"] for k in "bkncr"] == ["BIII-UN", "KTWOU", "NEWU", "CXIV-UN", "RFSU"]
@@ -437,6 +438,7 @@ def test_not_on_yahoo_after_a_week_without_history():
             if t == "LIVEU":
                 got[t] = []
                 cache.put(f"splits:{t}", [])
+                cache.put(f"lastbar:{t}", ["2026-12-15", "2026-12-16"])  # as the download writes both
             elif t != "BUSYU":
                 cache.put(f"nohist:{t}", True)   # answered: nothing
         return {"BUSYU"} & set(syms)             # refused: no answer
@@ -500,6 +502,69 @@ def test_not_on_yahoo_once_it_stopped_trading():
     assert deals["gone"].get("on_yahoo") is False, deals["gone"]
     assert "on_yahoo" not in deals["live"] and "on_yahoo" not in deals["seen"]
     assert deals["gone"]["split_factor"] == 1.0   # its splits still count
+
+
+def test_stopped_means_outside_the_quotes_five_sessions():
+    # finterm's quote is 5 sessions of bars: KRAQU (last bar Mon Dec 7) and
+    # JATT (Tue Dec 8) failed it on Dec 16 but were inside 10 calendar days
+    class C:
+        def __init__(self, d): self.d = d
+        def get(self, k, ttl): return self.d.get(k)
+        def stale(self, k): return self.d.get(k)
+        def put(self, k, v): self.d[k] = v
+    assert ic.sessions_between(date(2026, 12, 8), date(2026, 12, 16)) == 5   # 9 10 11 14 15
+    assert ic.sessions_between(date(2026, 12, 9), date(2026, 12, 16)) == 4
+    # Thanksgiving (Thu Nov 26) is no session: Nov 25 is inside the window on Dec 3
+    assert ic.sessions_between(date(2026, 11, 25), date(2026, 12, 3)) == 4   # 27 30 1 2
+    T = date(2026, 12, 16)
+    deals = {t: {"ticker": t, "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 1, 28)}
+             for t in ("KRAQU", "JATTU", "LIVEU", "HOLIU")}
+    cache = C({"splits:KRAQU": [], "lastbar:KRAQU": ["2026-12-07", "2026-12-16"],
+               "splits:JATTU": [], "lastbar:JATTU": ["2026-12-08", "2026-12-16"],
+               "splits:LIVEU": [], "lastbar:LIVEU": ["2026-12-09", "2026-12-16"],
+               "splits:HOLIU": [], "lastbar:HOLIU": ["2026-11-25", "2026-12-03"]})
+    ic.split_factors(cache, deals, T, offline=True)
+    assert deals["KRAQU"].get("on_yahoo") is False and deals["JATTU"].get("on_yahoo") is False
+    assert "on_yahoo" not in deals["LIVEU"]   # Dec 9 is in Dec 16's five
+    assert "on_yahoo" not in deals["HOLIU"]   # a holiday is not a session
+
+
+def test_history_cached_before_lastbar_is_asked_again():
+    # splits: rows written before lastbar: existed kept a stopped unit asked
+    # for a quote until they expired a day later (IPFXU, 2026-12-16)
+    class C:
+        def __init__(self, d): self.d = d
+        def get(self, k, ttl): return self.d.get(k)
+        def stale(self, k): return self.d.get(k)
+        def put(self, k, v): self.d[k] = v
+    asked = []
+
+    def fake(cache, syms, got):
+        asked.append(list(syms))
+        for t in syms:
+            got[t] = []
+            cache.put(f"splits:{t}", [])
+            cache.put(f"lastbar:{t}", ["2026-11-23", "2026-12-16"])
+        return set()
+    T = date(2026, 12, 16)
+    deals = {"gone": {"ticker": "IPFXU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 3, 27)},
+             "barred": {"ticker": "LIVEU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 3, 1)}}
+    orig = ic._download_splits
+    ic._download_splits = fake
+    try:
+        cache = C({"splits:IPFXU": [], "splits:LIVEU": [], "lastbar:LIVEU": ["2026-12-15", "2026-12-16"]})
+        ic.split_factors(cache, deals, T, offline=True)
+        assert asked == [] and "on_yahoo" not in deals["gone"]   # the fast pass downloads nothing
+        ic.split_factors(cache, deals, T, offline=False)
+        assert asked == [["IPFXU"]], asked                        # only the one without a bar
+        assert deals["gone"].get("on_yahoo") is False
+        assert "on_yahoo" not in deals["barred"]
+        deals["gone"].pop("on_yahoo")
+        ic.split_factors(cache, deals, T, offline=False)
+        assert asked == [["IPFXU"]], asked                        # once
+        assert deals["gone"].get("on_yahoo") is False
+    finally:
+        ic._download_splits = orig
 
 
 def test_download_records_no_history_only_for_an_answer():
