@@ -549,6 +549,11 @@ def _weekday(d):
     return d
 
 
+def sessions_between(a, b):
+    """NYSE sessions strictly after `a` and strictly before `b`."""
+    return sum(1 for i in range(1, (b - a).days) if is_trading_day(a + timedelta(days=i)))
+
+
 def prev_trading_day(d):
     d -= timedelta(days=1)
     while not is_trading_day(d):
@@ -793,11 +798,13 @@ def apply_submissions(d, sub, today):
 
 SPLIT_TTL = 86400
 NOT_ON_YAHOO_DAYS = 7  # priced this long ago with no Yahoo history: Yahoo doesn't list it
-# Newest bar older than this when seen: stopped trading. finterm's quote is
-# the last 5 days of bars (yfinance_data: download period="5d"), so a symbol
-# quiet this long already answers "no quote returned"; hiding it hides nothing
-# a quote could show. (A holiday week is shorter.)
-NOT_TRADING_DAYS = 10
+# finterm's quote is the last 5 sessions of bars (yfinance_data: download
+# period="5d"). A symbol whose newest bar has this many NYSE sessions after
+# it, before the day it was seen, is outside that window: its quote can only
+# answer "no quote returned", so hiding it hides nothing a quote could show.
+# Counted in sessions, not calendar days: at 10 calendar days, KRAQU (last
+# bar Dec 7) and JATT (Dec 8) were still asked on Dec 16 and still failed.
+QUOTE_SESSIONS = 5
 NOHIST_OFFLINE_TTL = 3 * 86400
 
 
@@ -910,7 +917,7 @@ def split_factors(cache, deals, today, offline=False):
 
     And `on_yahoo` False for a deal priced NOT_ON_YAHOO_DAYS ago or more that
     Yahoo has no current trading for: no history under any spelling, or a
-    newest bar more than NOT_TRADING_DAYS old (a unit split into its shares
+    newest bar QUOTE_SESSIONS or more sessions old (a unit split into its shares
     and warrants, a deal that merged). IPO Watch does not ask Yahoo for its
     quote or profile (each ask was a "no quote returned" in the data status,
     on every refresh). A fresh listing has no history yet and is still
@@ -943,6 +950,14 @@ def split_factors(cache, deals, today, offline=False):
         # the first guess, then — only where Yahoo said it has no history —
         # the other spelling
         refused = set()
+        # A history cached before lastbar: rows existed has none, and the day
+        # it is kept was a day nothing could be judged stopped: IPFXU, KCAC-UN
+        # and the rest stayed "no quote returned" after the fix (2026-12-16).
+        # Asked again once, with the rest; from then on each download writes
+        # both.
+        unbarred = sorted(t for t in got if cache.stale(f"lastbar:{t}") is None)
+        if unbarred:
+            refused |= _download_splits(cache, unbarred, got)
         for rank in (0, 1):
             ask = sorted({cs[rank] for d in priced if not known(d)
                           for cs in [_yahoo_candidates(d)]
@@ -964,7 +979,8 @@ def split_factors(cache, deals, today, offline=False):
         d["yahoo"] = known(d) or _yahoo_candidates(d)[0]
         k = known(d)
         bar = cache.stale(f"lastbar:{k}") if k else None   # [newest bar, day seen]
-        stopped = bool(bar) and (date.fromisoformat(bar[1]) - date.fromisoformat(bar[0])).days > NOT_TRADING_DAYS
+        stopped = bool(bar) and sessions_between(date.fromisoformat(bar[0]),
+                                                 date.fromisoformat(bar[1])) >= QUOTE_SESSIONS
         if (stopped or (not k and none.issuperset(_yahoo_candidates(d)))) and settled(d):
             d["on_yahoo"] = False
         sp = got.get(d["yahoo"])
