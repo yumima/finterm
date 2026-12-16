@@ -337,6 +337,105 @@ def test_split_factor_from_cached_splits():
     assert miss["m"]["split_factor"] is None   # unknown, not "no split"
 
 
+def test_yahoo_spells_nyse_units_base_un():
+    # 2026-12-16: Yahoo had nothing for BIIIU / AAC'U — it (and SEC's ticker
+    # list) spells an NYSE unit BIII-UN / AAC-UN; a Nasdaq unit keeps its U.
+    y = ic.yahoo_symbol
+    assert y({"ticker": "BIIIU", "exchange": "NYSE", "spac": True}) == "BIII-UN"
+    assert y({"ticker": "UACU", "exchange": "NYSE MKT", "spac": True}) == "UAC-UN"
+    assert y({"ticker": "VIIU", "exchange": "NYSE", "spac": True}) == "VII-UN"
+    assert y({"ticker": "AAC'U", "exchange": "NYSE", "spac": True}) == "AAC-UN"
+    assert y({"ticker": "AAC'U", "exchange": "NYSE", "spac": False}) == "AAC-UN"   # 'U is a unit outright
+    assert y({"ticker": "BBCQU", "exchange": "NASDAQ Global", "spac": True}) == "BBCQU"
+    assert y({"ticker": "INTU", "exchange": "NYSE", "spac": False}) == "INTU"     # a stock ending in U
+    assert y({"ticker": "AAC'U", "exchange": "", "spac": False}) == "AAC-UN"      # 'U whatever the exchange
+    assert y({"ticker": "BIIIU", "exchange": "", "spac": True}) == "BIIIU"         # no exchange: as given
+    assert y({"ticker": "BRK.B", "exchange": "NYSE"}) == "BRK-B"
+    assert y({"ticker": "", "exchange": "NYSE", "spac": True}) == ""
+    # the split lookup asks Yahoo's spelling, and keys its cache by it
+    class C:
+        def __init__(self, d): self.d = d
+        def get(self, k, ttl): return self.d.get(k)
+        def stale(self, k): return self.d.get(k)
+        def put(self, k, v): self.d[k] = v
+    deals = {"u": {"ticker": "BIIIU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 6)},
+             # filed for the NYSE, listed on Nasdaq: Yahoo has KTWOU, not KTWO-UN
+             "k": {"ticker": "KTWOU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 29)},
+             # neither spelling answered yet: the first guess
+             "n": {"ticker": "LEGOU", "exchange": "NYSE MKT", "spac": True, "priced_date": date(2026, 1, 23)},
+             "a": {"ticker": "AAC'U", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 6, 30)}}
+    ic.split_factors(C({"splits:BIII-UN": [], "splits:KTWOU": [], "splits:AAC-UN": []}), deals,
+                     date(2026, 11, 26), offline=True)
+    assert (deals["u"]["yahoo"], deals["u"]["split_factor"]) == ("BIII-UN", 1.0), deals["u"]
+    assert (deals["k"]["yahoo"], deals["k"]["split_factor"]) == ("KTWOU", 1.0), deals["k"]
+    assert (deals["n"]["yahoo"], deals["n"]["split_factor"]) == ("LEGO-UN", None), deals["n"]
+    assert deals["a"]["yahoo"] == "AAC-UN", deals["a"]
+    assert ic._yahoo_candidates({"ticker": "AAC'U", "exchange": "NYSE"}) == ["AAC-UN"]
+    assert ic._yahoo_candidates({"ticker": "INTU", "exchange": "NASDAQ Global"}) == ["INTU", "INT-UN"]
+    # the guess is the calendar's: an exchange the enrich pass fills in later
+    # does not reorder the spellings
+    late = {"ticker": "BIIIU", "exchange": "NYSE", "spac": True, "yahoo_guess": "BIIIU"}
+    assert ic._yahoo_candidates(late) == ["BIIIU", "BIII-UN"]
+
+
+def test_yahoo_other_spelling_asked_only_without_history():
+    class C:
+        def __init__(self, d): self.d = d
+        def get(self, k, ttl): return self.d.get(k)
+        def stale(self, k): return self.d.get(k)
+        def put(self, k, v): self.d[k] = v
+    asked = []
+
+    def fake(cache, syms, got):
+        asked.append(list(syms))
+        for t in syms:
+            if t in ("BIII-UN", "KTWOU", "NEWU"):
+                got[t] = []
+                cache.put(f"splits:{t}", [])
+    deals = {"b": {"ticker": "BIIIU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 6)},
+             "k": {"ticker": "KTWOU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 29)},
+             "n": {"ticker": "NEWU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 2, 1)},
+             "c": {"ticker": "CXIVU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 2, 1)}}
+    for d in deals.values():
+        d["yahoo_guess"] = ic.yahoo_symbol(d)
+    orig = ic._download_splits
+    ic._download_splits = fake
+    try:
+        cache = C({"splits:CXIV-UN": []})              # known already: nothing asked for it
+        ic.split_factors(cache, deals, date(2026, 11, 26), offline=False)
+        assert asked == [["BIII-UN", "KTWO-UN", "NEWU"], ["KTWOU"]], asked
+        assert [deals[k]["yahoo"] for k in "bknc"] == ["BIII-UN", "KTWOU", "NEWU", "CXIV-UN"]
+        asked.clear()                                   # next day: every spelling known, nothing dead re-asked
+        ic.split_factors(cache, deals, date(2026, 11, 27), offline=False)
+        assert asked == [], asked
+    finally:
+        ic._download_splits = orig
+
+
+def test_build_emits_yahoo_symbol():
+    class C:
+        def get(self, k, ttl): return None
+        def stale(self, k): return None
+        def put(self, k, v): pass
+        def written_at(self, k): return None
+    doc = month(priced=[{"dealID": "1", "companyName": "Black Spade Acquisition III Co",
+                         "proposedTickerSymbol": "BIIIU", "proposedExchange": "NYSE",
+                         "proposedSharePrice": "10.00", "pricedDate": "1/06/2026"},
+                        {"dealID": "2", "companyName": "Bleichroeder Acquisition Corp. II",
+                         "proposedTickerSymbol": "BBCQU", "proposedExchange": "NASDAQ Global",
+                         "proposedSharePrice": "10.00", "pricedDate": "1/08/2026"}])
+    orig = (ic.fetch_months, ic.enrich_deals)
+    ic.fetch_months = lambda cache, months, today: ([doc], [], [])
+    ic.enrich_deals = lambda *a, **k: False
+    try:
+        out = ic.build(today=date(2026, 2, 1), cache=C())
+    finally:
+        ic.fetch_months, ic.enrich_deals = orig
+    by = {d["deal_id"]: d for d in out["deals"]}
+    assert (by["1"]["ticker"], by["1"]["yahoo"]) == ("BIIIU", "BIII-UN"), by["1"]
+    assert (by["2"]["ticker"], by["2"]["yahoo"]) == ("BBCQU", "BBCQU"), by["2"]
+
+
 def test_overview_dashes_are_absent():
     po = {"SECCIK": {"value": "0002103076"}, "LockupPeriodNumberofDays": {"value": "--"},
           "ProposedSharePrice": {"value": "$19.00-21.00"}, "SharesOffered": {"value": 16000000.0},

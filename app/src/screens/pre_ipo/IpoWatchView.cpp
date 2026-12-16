@@ -1171,7 +1171,11 @@ IpoWatchView::Entry IpoWatchView::entry_from_json(const QJsonObject& o) {
     Entry x;
     x.deal_id = o.value("deal_id").toString();
     x.company = o.value("company").toString();
-    x.ticker = o.value("ticker").toString();
+    x.listed = o.value("ticker").toString();
+    // Yahoo's spelling (an NYSE unit is BASE-UN); older output has none.
+    x.ticker = o.value("yahoo").toString();
+    if (x.ticker.isEmpty())
+        x.ticker = x.listed;
     x.exchange = o.value("exchange").toString();
     x.status = o.value("status").toString();
     x.filed_date = d("filed_date");
@@ -1299,7 +1303,9 @@ void IpoWatchView::apply_calendar(const QJsonObject& root, bool enriched) {
         for (const auto& v : root.value("lockups").toArray()) {
             const auto o = v.toObject();
             Lockup l;
-            l.ticker = o.value("ticker").toString();
+            l.ticker = o.value("yahoo").toString();
+            if (l.ticker.isEmpty())
+                l.ticker = o.value("ticker").toString();
             l.company = o.value("company").toString();
             l.priced = QDate::fromString(o.value("priced_date").toString(), Qt::ISODate);
             l.expiry = QDate::fromString(o.value("expiry").toString(), Qt::ISODate);
@@ -1386,6 +1392,7 @@ void IpoWatchView::apply_pending_select() {
     for (int i = 0; i < entries_.size() && idx < 0 && !pending_select_.isEmpty(); ++i) {
         const Entry& e = entries_.at(i);
         if ((!e.ticker.isEmpty() && e.ticker.compare(pending_select_, Qt::CaseInsensitive) == 0) ||
+            (!e.listed.isEmpty() && e.listed.compare(pending_select_, Qt::CaseInsensitive) == 0) ||
             e.company.compare(pending_select_, Qt::CaseInsensitive) == 0)
             idx = i;
     }
@@ -2164,7 +2171,7 @@ bool IpoWatchView::entry_passes_filters(const Entry& e, bool apply_status) const
     }
     if (!search_query_.isEmpty()) {
         if (!e.company.toLower().contains(search_query_) && !e.ticker.toLower().contains(search_query_) &&
-            !e.exchange.toLower().contains(search_query_) && !e.bookrunner.toLower().contains(search_query_))
+            !e.listed.toLower().contains(search_query_) && !e.exchange.toLower().contains(search_query_) && !e.bookrunner.toLower().contains(search_query_))
             return false;
     }
     return true;
@@ -2912,7 +2919,7 @@ void IpoWatchView::render_watchlist() {
         if (!exchange_matches(e.exchange))
             continue;
         if (!search_query_.isEmpty() && !e.company.toLower().contains(search_query_) &&
-            !e.ticker.toLower().contains(search_query_))
+            !e.ticker.toLower().contains(search_query_) && !e.listed.toLower().contains(search_query_))
             continue;
         rows.append(i);
     }
@@ -4450,8 +4457,9 @@ void IpoWatchView::render_detail_private(const QString& company_id) {
 
 QString IpoWatchView::starred_key(const Entry& e) {
     // Prefer ticker — stable once announced. Pre-pricing deals frequently have
-    // no ticker yet; fall back to company so they can still be starred.
-    return e.ticker.isEmpty() ? e.company : e.ticker;
+    // no ticker yet; fall back to company so they can still be starred. The
+    // exchange's spelling, as stars were always saved (BIIIU, not BIII-UN).
+    return e.listed.isEmpty() ? e.company : e.listed;
 }
 
 void IpoWatchView::load_starred() {

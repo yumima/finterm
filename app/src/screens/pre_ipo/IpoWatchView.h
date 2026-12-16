@@ -135,7 +135,8 @@ class IpoWatchView : public QWidget {
     struct Entry {
         QString deal_id;
         QString company;
-        QString ticker;
+        QString ticker; ///< as Yahoo and SEC spell it (BIII-UN): every lookup uses this
+        QString listed; ///< as the exchange calendar spells it (BIIIU): the star key, search
         QString exchange;
         // `date` is the event that defines the row for its status — expected
         // (upcoming), first public filing (filed), pricing (priced),

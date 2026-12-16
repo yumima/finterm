@@ -368,6 +368,8 @@ def merge_months(month_docs):
     for d in deals.values():
         d["spac"] = is_spac(d["company"], d["ticker"], _unit_price(d))
         d["status"] = lifecycle_status(d)
+        # From the calendar alone: both passes start from the same guess.
+        d["yahoo_guess"] = yahoo_symbol(d)
     return deals
 
 
@@ -792,8 +794,76 @@ def apply_submissions(d, sub, today):
 SPLIT_TTL = 86400
 
 
-def _yahoo(t):
+_UNIT_QUOTE = re.compile(r"^([A-Z]+)['.]U$")
+
+
+def yahoo_symbol(d):
+    """The deal's ticker as Yahoo (and SEC's ticker list) probably spells it.
+
+    Nasdaq's calendar writes every unit the Nasdaq way, base + "U", and an NYSE
+    unit sometimes as base + "'U". Yahoo and SEC list an NYSE (or NYSE MKT)
+    unit as base + "-UN" — BIIIU is BIII-UN, AAC'U is AAC-UN; asking Yahoo
+    for the calendar's spelling found nothing (2026-12-16: 31 NYSE units in
+    IPO Watch with no return). A Nasdaq unit keeps its U. A plain "…U" on the
+    NYSE is a unit only for a blank-check: an operating company's ticker can
+    end in U. "'U" / ".U" is the NYSE's own unit notation, whatever the row's
+    exchange says. Class shares: "." and "/" are Yahoo's "-".
+
+    The calendar's exchange is the PROPOSED one: K2 Capital (KTWOU) was
+    filed for the NYSE and listed on Nasdaq. So this is the first guess, taken
+    once from the calendar (merge_months: yahoo_guess), and split_factors
+    keeps whichever spelling Yahoo has history for (_yahoo_candidates)."""
+    t = (d.get("ticker") or "").strip().upper()
+    if not t:
+        return ""
+    m = _UNIT_QUOTE.match(t)
+    if m:
+        return m.group(1) + "-UN"
+    if ((d.get("exchange") or "").upper().startswith("NYSE") and d.get("spac") and len(t) >= 4
+            and t.endswith("U") and t.isalpha()):
+        return t[:-1] + "-UN"
     return t.replace(".", "-").replace("/", "-")
+
+
+def _yahoo_candidates(d):
+    """The first guess, then the other spelling a unit could have (BIIIU ↔
+    BIII-UN). The guess comes from the calendar alone (yahoo_guess), so the
+    fast pass and the enrich pass — which fills the exchange and re-judges
+    the SPAC — order them the same way."""
+    first = d.get("yahoo_guess") or yahoo_symbol(d)
+    t = (d.get("ticker") or "").strip().upper()
+    other = []
+    if len(t) >= 4 and t.endswith("U") and t.isalpha():
+        other = [t[:-1] + "-UN", t]
+    elif not _UNIT_QUOTE.match(t):
+        other = [t.replace(".", "-").replace("/", "-")]
+    return [first] + [c for c in other if c and c != first]
+
+
+def _download_splits(cache, syms, got):
+    """Yahoo's split events for `syms` into `got` (and the cache) — only for
+    a symbol with history, so a splits:<symbol> row means Yahoo has it."""
+    try:
+        import yfinance as yf
+    except ImportError:
+        return
+    for i in range(0, len(syms), 100):
+        chunk = syms[i:i + 100]
+        try:
+            data = yf.download(chunk, period="2y", interval="1d", actions=True,
+                               auto_adjust=False, group_by="ticker", progress=False, threads=True)
+        except Exception:
+            continue
+        for t in chunk:
+            try:
+                f = data[t] if t in data.columns.get_level_values(0) else None
+            except Exception:
+                f = None
+            if f is None or "Stock Splits" not in f.columns or f["Close"].dropna().empty:
+                continue  # no history: unknown, asked again tomorrow
+            sp = f["Stock Splits"].fillna(0)
+            got[t] = [[ix.strftime("%Y-%m-%d"), float(v)] for ix, v in sp[sp > 0].items()]
+            cache.put(f"splits:{t}", got[t])
 
 
 def split_factors(cache, deals, today, offline=False):
@@ -802,51 +872,44 @@ def split_factors(cache, deals, today, offline=False):
     IPO price on today's share basis is final_price / split_factor; None when
     the splits are not known. Yahoo's split events, read once a day by the
     enrich pass; the fast pass and the system-Python brief read the cache.
-    (RPGL, $4.00, reverse-split 1:20, 1:40, 1:16, read +125% from IPO.)"""
+    (RPGL, $4.00, reverse-split 1:20, 1:40, 1:16, read +125% from IPO.)
+
+    Also sets `yahoo`: the first of _yahoo_candidates with history (a
+    splits:<symbol> row is only written for a symbol that has it), else the
+    first guess. A spelling already known is the only one asked; the other is
+    asked only when the first guess has no history."""
     priced = [d for d in deals.values() if d.get("priced_date") and d.get("ticker")
               and (today - d["priced_date"]).days <= LOCKUP_LOOKBACK]
-    got, miss = {}, []
-    for t in sorted({d["ticker"] for d in priced}):
+    got = {}
+
+    def known(d):
+        return next((c for c in _yahoo_candidates(d) if c in got), None)
+
+    for t in sorted({c for d in priced for c in _yahoo_candidates(d)}):
         hit = cache.get(f"splits:{t}", SPLIT_TTL)
         if hit is None and offline:
             hit = cache.stale(f"splits:{t}")
         if hit is not None:
             got[t] = hit
-        else:
-            miss.append(t)
-    fetched = set()
-    if miss and not offline:
-        try:
-            import yfinance as yf
-        except ImportError:
-            yf = None
-        for i in range(0, len(miss) if yf else 0, 100):
-            chunk = miss[i:i + 100]
-            try:
-                data = yf.download([_yahoo(t) for t in chunk], period="2y", interval="1d", actions=True,
-                                   auto_adjust=False, group_by="ticker", progress=False, threads=True)
-            except Exception:
-                continue
-            for t in chunk:
-                try:
-                    f = data[_yahoo(t)] if _yahoo(t) in data.columns.get_level_values(0) else None
-                except Exception:
-                    f = None
-                if f is None or "Stock Splits" not in f.columns or f["Close"].dropna().empty:
-                    continue  # no history: unknown, asked again tomorrow
-                sp = f["Stock Splits"].fillna(0)
-                got[t] = [[ix.strftime("%Y-%m-%d"), float(v)] for ix, v in sp[sp > 0].items()]
-                cache.put(f"splits:{t}", got[t])
-                fetched.add(t)
+    if not offline:
+        # the first guess, then — only where it has no history — the other spelling
+        for rank in (0, 1):
+            ask = sorted({cs[rank] for d in priced if not known(d)
+                          for cs in [_yahoo_candidates(d)] if len(cs) > rank} - set(got))
+            if ask:
+                _download_splits(cache, ask, got)
     # not fetched now (no yfinance — the brief's system Python — or Yahoo did
     # not answer): the last copy, however old, beats the unadjusted price
-    for t in miss:
-        if t not in fetched and t not in got:
-            old = cache.stale(f"splits:{t}")
-            if old is not None:
-                got[t] = old
     for d in priced:
-        sp = got.get(d["ticker"])
+        if not known(d):
+            for c in _yahoo_candidates(d):
+                old = cache.stale(f"splits:{c}")
+                if old is not None:
+                    got[c] = old
+                    break
+    for d in priced:
+        d["yahoo"] = known(d) or _yahoo_candidates(d)[0]
+        sp = got.get(d["yahoo"])
         if sp is None:
             d["split_factor"] = None
             continue
@@ -935,8 +998,13 @@ def build(today=None, enrich=False, cache=None):
         if enrich_deals(trial, cache, today, errors=None, offline=True):
             deals, enriched_from = trial, "cache"
             enriched_at = cache.written_at(ENRICH_RUN_KEY)
-    lockups = lockup_rows(deals, today) if enriched_from else []
     split_factors(cache, deals, today, offline=not enrich)
+    # After every SPAC verdict: a unit's spelling depends on it. Recent priced
+    # deals already have the spelling Yahoo answered to (split_factors).
+    for d in deals.values():
+        if not d.get("yahoo"):
+            d["yahoo"] = d.get("yahoo_guess") or yahoo_symbol(d)
+    lockups = lockup_rows(deals, today) if enriched_from else []
 
     # Project only after every stage is known: comparables read the others.
     # Terminal deals return before reading comparables — don't build them.
@@ -978,7 +1046,8 @@ def lockup_rows(deals, today, ahead=180, behind=7):
         exp = prev_trading_day(p) + timedelta(days=days)
         if not (today - timedelta(days=behind) <= exp <= today + timedelta(days=ahead)):
             continue
-        out.append({"deal_id": d["deal_id"], "ticker": d["ticker"], "company": d["company"],
+        out.append({"deal_id": d["deal_id"], "ticker": d["ticker"], "yahoo": d.get("yahoo") or yahoo_symbol(d),
+                    "company": d["company"],
                     "priced_date": p.isoformat(), "lockup_days": days, "expiry": exp.isoformat(),
                     "basis": basis, "shares_offered": d.get("shares"), "cik": d.get("cik"),
                     "final_price": d.get("final_price")})
