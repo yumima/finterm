@@ -829,11 +829,14 @@ def _yahoo_candidates(d):
     """The first guess, then the other spelling a unit could have (BIIIU ↔
     BIII-UN). The guess comes from the calendar alone (yahoo_guess), so the
     fast pass and the enrich pass — which fills the exchange and re-judges
-    the SPAC — order them the same way."""
+    the SPAC — order them the same way. Only a unit (a blank-check, or a
+    $10.00 unit) has another spelling: an operating company's ABCU must
+    never borrow the quote of some NYSE unit ABC-UN."""
     first = d.get("yahoo_guess") or yahoo_symbol(d)
     t = (d.get("ticker") or "").strip().upper()
     other = []
-    if len(t) >= 4 and t.endswith("U") and t.isalpha():
+    unit = d.get("spac") or _unit_price(d) == 10.0
+    if unit and len(t) >= 4 and t.endswith("U") and t.isalpha():
         other = [t[:-1] + "-UN", t]
     elif not _UNIT_QUOTE.match(t):
         other = [t.replace(".", "-").replace("/", "-")]
@@ -842,18 +845,25 @@ def _yahoo_candidates(d):
 
 def _download_splits(cache, syms, got):
     """Yahoo's split events for `syms` into `got` (and the cache) — only for
-    a symbol with history, so a splits:<symbol> row means Yahoo has it."""
+    a symbol with history, so a splits:<symbol> row means Yahoo has it.
+    Returns the symbols Yahoo REFUSED (429, 401, no connection): no answer
+    about them, as against an answer with no history."""
     try:
         import yfinance as yf
+        from yfinance_data import _download_refusals  # the daemon's one reading of yfinance's errors
     except ImportError:
-        return
+        return set(syms)
+    refused = set()
     for i in range(0, len(syms), 100):
         chunk = syms[i:i + 100]
         try:
             data = yf.download(chunk, period="2y", interval="1d", actions=True,
                                auto_adjust=False, group_by="ticker", progress=False, threads=True)
+            errors = dict(getattr(getattr(yf, "shared", None), "_ERRORS", {}) or {})
         except Exception:
+            refused.update(chunk)
             continue
+        refused.update(_download_refusals(chunk, errors))
         for t in chunk:
             try:
                 f = data[t] if t in data.columns.get_level_values(0) else None
@@ -864,6 +874,7 @@ def _download_splits(cache, syms, got):
             sp = f["Stock Splits"].fillna(0)
             got[t] = [[ix.strftime("%Y-%m-%d"), float(v)] for ix, v in sp[sp > 0].items()]
             cache.put(f"splits:{t}", got[t])
+    return refused
 
 
 def split_factors(cache, deals, today, offline=False):
@@ -877,7 +888,8 @@ def split_factors(cache, deals, today, offline=False):
     Also sets `yahoo`: the first of _yahoo_candidates with history (a
     splits:<symbol> row is only written for a symbol that has it), else the
     first guess. A spelling already known is the only one asked; the other is
-    asked only when the first guess has no history."""
+    asked only when Yahoo ANSWERED the first guess with no history — a
+    refusal says nothing about the symbol."""
     priced = [d for d in deals.values() if d.get("priced_date") and d.get("ticker")
               and (today - d["priced_date"]).days <= LOCKUP_LOOKBACK]
     got = {}
@@ -892,12 +904,15 @@ def split_factors(cache, deals, today, offline=False):
         if hit is not None:
             got[t] = hit
     if not offline:
-        # the first guess, then — only where it has no history — the other spelling
+        # the first guess, then — only where Yahoo said it has no history —
+        # the other spelling
+        refused = set()
         for rank in (0, 1):
             ask = sorted({cs[rank] for d in priced if not known(d)
-                          for cs in [_yahoo_candidates(d)] if len(cs) > rank} - set(got))
+                          for cs in [_yahoo_candidates(d)]
+                          if len(cs) > rank and not refused.intersection(cs[:rank])} - set(got))
             if ask:
-                _download_splits(cache, ask, got)
+                refused |= _download_splits(cache, ask, got)
     # not fetched now (no yfinance — the brief's system Python — or Yahoo did
     # not answer): the last copy, however old, beats the unadjusted price
     for d in priced:
