@@ -792,6 +792,13 @@ def apply_submissions(d, sub, today):
 
 
 SPLIT_TTL = 86400
+NOT_ON_YAHOO_DAYS = 7  # priced this long ago with no Yahoo history: Yahoo doesn't list it
+# Newest bar older than this when seen: stopped trading. finterm's quote is
+# the last 5 days of bars (yfinance_data: download period="5d"), so a symbol
+# quiet this long already answers "no quote returned"; hiding it hides nothing
+# a quote could show. (A holiday week is shorter.)
+NOT_TRADING_DAYS = 10
+NOHIST_OFFLINE_TTL = 3 * 86400
 
 
 _UNIT_QUOTE = re.compile(r"^([A-Z]+)['.]U$")
@@ -870,10 +877,20 @@ def _download_splits(cache, syms, got):
             except Exception:
                 f = None
             if f is None or "Stock Splits" not in f.columns or f["Close"].dropna().empty:
-                continue  # no history: unknown, asked again tomorrow
+                if t not in refused:
+                    # Yahoo answered and has nothing: said, so the symbol is
+                    # not asked again for a day (a refusal is no such answer)
+                    cache.put(f"nohist:{t}", True)
+                continue
             sp = f["Stock Splits"].fillna(0)
             got[t] = [[ix.strftime("%Y-%m-%d"), float(v)] for ix, v in sp[sp > 0].items()]
             cache.put(f"splits:{t}", got[t])
+            # its newest bar: a unit that split into shares and warrants, or a
+            # deal that merged, keeps its history and stops trading. With the
+            # day it was seen: a cache read weeks later must not take every
+            # quiet fortnight for a stop.
+            cache.put(f"lastbar:{t}", [f["Close"].dropna().index[-1].strftime("%Y-%m-%d"),
+                                       date.today().isoformat()])
     return refused
 
 
@@ -889,7 +906,15 @@ def split_factors(cache, deals, today, offline=False):
     splits:<symbol> row is only written for a symbol that has it), else the
     first guess. A spelling already known is the only one asked; the other is
     asked only when Yahoo ANSWERED the first guess with no history — a
-    refusal says nothing about the symbol."""
+    refusal says nothing about the symbol.
+
+    And `on_yahoo` False for a deal priced NOT_ON_YAHOO_DAYS ago or more that
+    Yahoo has no current trading for: no history under any spelling, or a
+    newest bar more than NOT_TRADING_DAYS old (a unit split into its shares
+    and warrants, a deal that merged). IPO Watch does not ask Yahoo for its
+    quote or profile (each ask was a "no quote returned" in the data status,
+    on every refresh). A fresh listing has no history yet and is still
+    asked."""
     priced = [d for d in deals.values() if d.get("priced_date") and d.get("ticker")
               and (today - d["priced_date"]).days <= LOCKUP_LOOKBACK]
     got = {}
@@ -897,12 +922,23 @@ def split_factors(cache, deals, today, offline=False):
     def known(d):
         return next((c for c in _yahoo_candidates(d) if c in got), None)
 
+    # Yahoo answered: no history — within the day (the fast pass: within
+    # NOHIST_OFFLINE_TTL, so a listing-day answer can't outlive a run of
+    # refused daily passes and hide a stock that trades)
+    none = set()
     for t in sorted({c for d in priced for c in _yahoo_candidates(d)}):
         hit = cache.get(f"splits:{t}", SPLIT_TTL)
         if hit is None and offline:
             hit = cache.stale(f"splits:{t}")
         if hit is not None:
             got[t] = hit
+        elif cache.get(f"nohist:{t}", NOHIST_OFFLINE_TTL if offline else SPLIT_TTL) is not None:
+            none.add(t)
+
+    def settled(d):
+        # a fresh listing has no bars yet: "no history" stops nothing for it,
+        # so it is asked every pass and finds its spelling on its first bar
+        return (today - d["priced_date"]).days >= NOT_ON_YAHOO_DAYS
     if not offline:
         # the first guess, then — only where Yahoo said it has no history —
         # the other spelling
@@ -910,9 +946,11 @@ def split_factors(cache, deals, today, offline=False):
         for rank in (0, 1):
             ask = sorted({cs[rank] for d in priced if not known(d)
                           for cs in [_yahoo_candidates(d)]
-                          if len(cs) > rank and not refused.intersection(cs[:rank])} - set(got))
+                          if len(cs) > rank and not refused.intersection(cs[:rank])
+                          and not (settled(d) and cs[rank] in none)} - set(got))
             if ask:
                 refused |= _download_splits(cache, ask, got)
+                none |= set(ask) - set(got) - refused
     # not fetched now (no yfinance — the brief's system Python — or Yahoo did
     # not answer): the last copy, however old, beats the unadjusted price
     for d in priced:
@@ -924,6 +962,11 @@ def split_factors(cache, deals, today, offline=False):
                     break
     for d in priced:
         d["yahoo"] = known(d) or _yahoo_candidates(d)[0]
+        k = known(d)
+        bar = cache.stale(f"lastbar:{k}") if k else None   # [newest bar, day seen]
+        stopped = bool(bar) and (date.fromisoformat(bar[1]) - date.fromisoformat(bar[0])).days > NOT_TRADING_DAYS
+        if (stopped or (not k and none.issuperset(_yahoo_candidates(d)))) and settled(d):
+            d["on_yahoo"] = False
         sp = got.get(d["yahoo"])
         if sp is None:
             d["split_factor"] = None

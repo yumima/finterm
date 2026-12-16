@@ -421,6 +421,116 @@ def test_yahoo_other_spelling_asked_only_without_history():
         ic._download_splits = orig
 
 
+def test_not_on_yahoo_after_a_week_without_history():
+    # 2026-12-16: old units Yahoo never listed were asked on every refresh,
+    # each a "no quote returned" in the data status.
+    class C:
+        def __init__(self, d): self.d = d
+        def get(self, k, ttl): return self.d.get(k)
+        def stale(self, k): return self.d.get(k)
+        def put(self, k, v): self.d[k] = v
+    asked = []
+
+    def fake(cache, syms, got):
+        asked.append(list(syms))
+        for t in syms:
+            if t == "LIVEU":
+                got[t] = []
+                cache.put(f"splits:{t}", [])
+            elif t != "BUSYU":
+                cache.put(f"nohist:{t}", True)   # answered: nothing
+        return {"BUSYU"} & set(syms)             # refused: no answer
+    T = date(2026, 12, 16)
+    deals = {"old": {"ticker": "APURU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 5, 21)},
+             "new": {"ticker": "FRSHU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 12, 15)},
+             "busy": {"ticker": "BUSYU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 5, 1)},
+             "live": {"ticker": "LIVEU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 5, 1)}}
+    orig = ic._download_splits
+    ic._download_splits = fake
+    try:
+        cache = C({})
+        ic.split_factors(cache, deals, T, offline=False)
+        assert deals["old"].get("on_yahoo") is False, deals["old"]    # both spellings: nothing, for months
+        assert "on_yahoo" not in deals["new"]                          # priced yesterday: no bars yet
+        assert "on_yahoo" not in deals["busy"]                         # refused is no answer
+        assert "on_yahoo" not in deals["live"]
+        # the next pass that day asks nothing Yahoo already answered about a
+        # settled deal — only the refused one, and the fresh listing (whose
+        # first bar decides its spelling)
+        asked.clear()
+        for d in deals.values():
+            d.pop("on_yahoo", None)
+        ic.split_factors(cache, deals, T, offline=False)
+        assert asked == [["BUSYU", "FRSHU"], ["FRSH-UN"]], asked
+        assert deals["old"].get("on_yahoo") is False
+        # the fast pass (offline) reads the same answer
+        deals["old"].pop("on_yahoo")
+        ic.split_factors(cache, deals, T, offline=True)
+        assert deals["old"].get("on_yahoo") is False
+
+        # ...but not an old one: a listing-day "no history" outliving a week
+        # of refused daily passes must not hide a stock that trades
+        class Aged(C):
+            def get(self, k, ttl):
+                return None if k.startswith("nohist:") and ttl < 5 * 86400 else self.d.get(k)
+        deals["old"].pop("on_yahoo")
+        ic.split_factors(Aged(dict(cache.d)), deals, T, offline=True)
+        assert "on_yahoo" not in deals["old"], deals["old"]
+    finally:
+        ic._download_splits = orig
+
+
+def test_not_on_yahoo_once_it_stopped_trading():
+    # IPFXU (units split into shares and warrants) kept its history, last
+    # bar Nov 23: every quote ask was "no quote returned"
+    class C:
+        def __init__(self, d): self.d = d
+        def get(self, k, ttl): return self.d.get(k)
+        def stale(self, k): return self.d.get(k)
+        def put(self, k, v): self.d[k] = v
+    T = date(2026, 12, 16)
+    deals = {"gone": {"ticker": "IPFXU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 3, 27)},
+             "live": {"ticker": "NWAXU", "exchange": "NYSE", "spac": True, "priced_date": date(2025, 12, 4)},
+             # seen trading on Dec 1, read on Dec 16: quiet since is not a stop
+             "seen": {"ticker": "SEENU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 3, 1)}}
+    cache = C({"splits:IPFXU": [], "lastbar:IPFXU": ["2026-11-23", "2026-12-16"],
+               "splits:NWAX-UN": [], "lastbar:NWAX-UN": ["2026-12-15", "2026-12-16"],
+               "splits:SEENU": [], "lastbar:SEENU": ["2026-12-01", "2026-12-01"]})
+    ic.split_factors(cache, deals, T, offline=True)
+    assert deals["gone"].get("on_yahoo") is False, deals["gone"]
+    assert "on_yahoo" not in deals["live"] and "on_yahoo" not in deals["seen"]
+    assert deals["gone"]["split_factor"] == 1.0   # its splits still count
+
+
+def test_download_records_no_history_only_for_an_answer():
+    import types
+    class Cols:
+        def get_level_values(self, i): return []
+    class Data:
+        columns = Cols()
+    yf = types.ModuleType("yfinance")
+    yf.download = lambda *a, **k: Data()               # nothing for anyone
+    yf.shared = types.SimpleNamespace(_ERRORS={"BUSYU": "YFRateLimitError('Too Many Requests')"})
+    yd = types.ModuleType("yfinance_data")
+    yd._download_refusals = lambda syms, errs: {s: e for s, e in errs.items() if s in syms}
+    saved = {k: sys.modules.get(k) for k in ("yfinance", "yfinance_data")}
+    sys.modules.update({"yfinance": yf, "yfinance_data": yd})
+    try:
+        class C:
+            def __init__(self): self.d = {}
+            def put(self, k, v): self.d[k] = v
+        cache, got = C(), {}
+        refused = ic._download_splits(cache, ["APURU", "BUSYU"], got)
+        assert refused == {"BUSYU"}, refused
+        assert cache.d == {"nohist:APURU": True}, cache.d    # the refused one is not "no history"
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+
+
 def test_build_emits_yahoo_symbol():
     class C:
         def get(self, k, ttl): return None
