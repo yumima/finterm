@@ -371,7 +371,12 @@ def test_yahoo_spells_nyse_units_base_un():
     assert (deals["n"]["yahoo"], deals["n"]["split_factor"]) == ("LEGO-UN", None), deals["n"]
     assert deals["a"]["yahoo"] == "AAC-UN", deals["a"]
     assert ic._yahoo_candidates({"ticker": "AAC'U", "exchange": "NYSE"}) == ["AAC-UN"]
-    assert ic._yahoo_candidates({"ticker": "INTU", "exchange": "NASDAQ Global"}) == ["INTU", "INT-UN"]
+    # only a unit has another spelling: an operating ABCU never borrows ABC-UN's quote
+    assert ic._yahoo_candidates({"ticker": "INTU", "exchange": "NASDAQ Global"}) == ["INTU"]
+    assert ic._yahoo_candidates({"ticker": "BBCQU", "exchange": "NASDAQ Global", "spac": True}) == \
+        ["BBCQU", "BBCQ-UN"]
+    assert ic._yahoo_candidates({"ticker": "XYZU", "exchange": "NASDAQ Global", "final_price": 10.0}) == \
+        ["XYZU", "XYZ-UN"]
     # the guess is the calendar's: an exchange the enrich pass fills in later
     # does not reorder the spellings
     late = {"ticker": "BIIIU", "exchange": "NYSE", "spac": True, "yahoo_guess": "BIIIU"}
@@ -389,13 +394,16 @@ def test_yahoo_other_spelling_asked_only_without_history():
     def fake(cache, syms, got):
         asked.append(list(syms))
         for t in syms:
-            if t in ("BIII-UN", "KTWOU", "NEWU"):
+            if t in ("BIII-UN", "KTWOU", "NEWU", "RFS-UN"):
                 got[t] = []
                 cache.put(f"splits:{t}", [])
+        return {t for t in syms if t == "RFSU"}       # Yahoo refused this one: no answer
     deals = {"b": {"ticker": "BIIIU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 6)},
              "k": {"ticker": "KTWOU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 1, 29)},
              "n": {"ticker": "NEWU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 2, 1)},
-             "c": {"ticker": "CXIVU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 2, 1)}}
+             "c": {"ticker": "CXIVU", "exchange": "NYSE", "spac": True, "priced_date": date(2026, 2, 1)},
+             # refused (429) on the guess: the other spelling is not tried on that
+             "r": {"ticker": "RFSU", "exchange": "NASDAQ Global", "spac": True, "priced_date": date(2026, 2, 1)}}
     for d in deals.values():
         d["yahoo_guess"] = ic.yahoo_symbol(d)
     orig = ic._download_splits
@@ -403,11 +411,12 @@ def test_yahoo_other_spelling_asked_only_without_history():
     try:
         cache = C({"splits:CXIV-UN": []})              # known already: nothing asked for it
         ic.split_factors(cache, deals, date(2026, 11, 26), offline=False)
-        assert asked == [["BIII-UN", "KTWO-UN", "NEWU"], ["KTWOU"]], asked
-        assert [deals[k]["yahoo"] for k in "bknc"] == ["BIII-UN", "KTWOU", "NEWU", "CXIV-UN"]
-        asked.clear()                                   # next day: every spelling known, nothing dead re-asked
+        assert asked == [["BIII-UN", "KTWO-UN", "NEWU", "RFSU"], ["KTWOU"]], asked
+        assert [deals[k]["yahoo"] for k in "bkncr"] == ["BIII-UN", "KTWOU", "NEWU", "CXIV-UN", "RFSU"]
+        assert deals["r"]["split_factor"] is None
+        asked.clear()   # next day: known spellings are not asked; the refused guess is, and only it
         ic.split_factors(cache, deals, date(2026, 11, 27), offline=False)
-        assert asked == [], asked
+        assert asked == [["RFSU"]], asked
     finally:
         ic._download_splits = orig
 
