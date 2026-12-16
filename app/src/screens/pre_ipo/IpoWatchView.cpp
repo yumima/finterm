@@ -1176,6 +1176,7 @@ IpoWatchView::Entry IpoWatchView::entry_from_json(const QJsonObject& o) {
     x.ticker = o.value("yahoo").toString();
     if (x.ticker.isEmpty())
         x.ticker = x.listed;
+    x.on_yahoo = o.value("on_yahoo").toBool(true);
     x.exchange = o.value("exchange").toString();
     x.status = o.value("status").toString();
     x.filed_date = d("filed_date");
@@ -1588,7 +1589,7 @@ void IpoWatchView::enrich_with_profiles() {
     // Yahoo profile, and asking for hundreds of them was most of the burst.
     // Each ticker is asked once per session.
     for (const auto& e : entries_)
-        if (e.status == "priced" && !e.ticker.isEmpty() && !e.profile_fetched)
+        if (e.status == "priced" && !e.ticker.isEmpty() && e.on_yahoo && !e.profile_fetched)
             profile_pump_.add(e.ticker);
 
     QPointer<IpoWatchView> self = this;
@@ -1967,7 +1968,7 @@ void IpoWatchView::follow_priced() {
     QVector<const Entry*> priced;
     if (isVisible() && (active_lens_ == LensPerformance || active_lens_ == LensWatchlist))
         for (const auto& e : entries_)
-            if (e.status == "priced" && !e.ticker.isEmpty() && e.perf_fetched)
+            if (e.status == "priced" && !e.ticker.isEmpty() && e.on_yahoo && e.perf_fetched)
                 priced << &e;
     std::stable_sort(priced.begin(), priced.end(),
                      [](const Entry* a, const Entry* b) { return a->priced_date > b->priced_date; });
@@ -1982,7 +1983,7 @@ void IpoWatchView::follow_priced() {
 // perf_fetched is false, so subsequent lens switches are no-ops.
 void IpoWatchView::enrich_priced_with_quotes() {
     for (const auto& e : entries_)
-        if (e.status == "priced" && !e.ticker.isEmpty() && !e.perf_fetched)
+        if (e.status == "priced" && !e.ticker.isEmpty() && e.on_yahoo && !e.perf_fetched)
             quote_pump_.add(e.ticker);
 
     QPointer<IpoWatchView> self = this;
@@ -2798,7 +2799,7 @@ void IpoWatchView::render_calendar() {
         // SECTOR is populated lazily after the batch_info enrichment lands;
         // "…" while a listed ticker is being asked, "—" once answered without
         // one or when it is never asked (unlisted: no Yahoo profile exists).
-        const QString sector_disp = sector_display(e.sector, e.profile_fetched, e.ticker, e.status);
+        const QString sector_disp = sector_display(e.sector, e.profile_fetched || !e.on_yahoo, e.ticker, e.status);
         table_->setItem(i, C_Sector, new QTableWidgetItem(sector_disp));
     }
     table_->setSortingEnabled(true);
@@ -2869,7 +2870,7 @@ void IpoWatchView::render_performance() {
         } else {
             // "…" only while a quote is still coming: no offer price, or a
             // quote that came and could not give a return, is an answer
-            pop_str = (e.final_price > 0 && !e.perf_fetched) ? QStringLiteral("…") : QStringLiteral("—");
+            pop_str = (e.final_price > 0 && e.on_yahoo && !e.perf_fetched) ? QStringLiteral("…") : QStringLiteral("—");
         }
         auto* pop = new NumSortItem(pop_str, (e.perf_fetched && std::isfinite(e.pop_pct)) ? e.pop_pct : -1e9);
         pop->setForeground(QBrush(pop_col));
@@ -2880,7 +2881,7 @@ void IpoWatchView::render_performance() {
                 ds->setToolTip(QStringLiteral("S-1 filed — not priced"));
             table_->setItem(r, 7, ds);
         }
-        const QString sector_disp = sector_display(e.sector, e.profile_fetched, e.ticker, e.status);
+        const QString sector_disp = sector_display(e.sector, e.profile_fetched || !e.on_yahoo, e.ticker, e.status);
         table_->setItem(r, 8, new QTableWidgetItem(sector_disp));
     }
     table_->setSortingEnabled(true);
@@ -2994,7 +2995,7 @@ void IpoWatchView::render_watchlist() {
                 ds->setToolTip(QStringLiteral("S-1 filed — not priced"));
             table_->setItem(r, 9, ds);
         }
-        const QString sector_disp = sector_display(e.sector, e.profile_fetched, e.ticker, e.status);
+        const QString sector_disp = sector_display(e.sector, e.profile_fetched || !e.on_yahoo, e.ticker, e.status);
         table_->setItem(r, 10, new QTableWidgetItem(sector_disp));
     };
 

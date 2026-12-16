@@ -137,6 +137,10 @@ class IpoWatchView : public QWidget {
         QString company;
         QString ticker; ///< as Yahoo and SEC spell it (BIII-UN): every lookup uses this
         QString listed; ///< as the exchange calendar spells it (BIIIU): the star key, search
+        /// false: priced a week or more ago and Yahoo has no history under any
+        /// spelling — not asked for a quote or profile (each ask was a "no
+        /// quote returned" in the data status, every refresh)
+        bool on_yahoo = true;
         QString exchange;
         // `date` is the event that defines the row for its status — expected
         // (upcoming), first public filing (filed), pricing (priced),
