@@ -45,7 +45,10 @@ IpoDeal IpoDealsFeed::parse_deal(const QJsonObject& o) {
     IpoDeal x;
     x.deal_id = o.value("deal_id").toString();
     x.company = o.value("company").toString();
-    x.ticker = o.value("ticker").toString();
+    // Yahoo's spelling (an NYSE unit is BASE-UN), as IPO Watch shows it.
+    x.ticker = o.value("yahoo").toString();
+    if (x.ticker.isEmpty())
+        x.ticker = o.value("ticker").toString();
     x.exchange = o.value("exchange").toString();
     x.cik = o.value("cik").toString();
     x.status = o.value("status").toString();
