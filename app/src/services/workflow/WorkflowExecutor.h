@@ -63,6 +63,7 @@ class WorkflowExecutor : public QObject {
     WorkflowDef workflow_;
     bool running_ = false;
     bool stop_requested_ = false;
+    QString abort_error_; ///< "<node>: <error>" of the failure that stopped the run, shown as the run's error
 
     // Graph: node_id -> list of downstream node_ids
     QHash<QString, QVector<QString>> adjacency_;

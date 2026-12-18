@@ -210,6 +210,7 @@ void NodePropertiesPanel::build_editor(const NodeDef& node, const NodeTypeDef& t
     // Disabled toggle
     auto* disabled_check = new QCheckBox("Disabled");
     disabled_check->setChecked(node.disabled);
+    disabled_check->setToolTip(tr("This node and every node after it are skipped"));
     disabled_check->setStyleSheet(
         QString("QCheckBox { color: %1; font-family: Consolas; font-size: 12px; }"
                 "QCheckBox::indicator { width: 14px; height: 14px; background: %2; border: 1px solid %3; }"
@@ -220,6 +221,7 @@ void NodePropertiesPanel::build_editor(const NodeDef& node, const NodeTypeDef& t
     // Continue on fail toggle
     auto* cof_check = new QCheckBox("Continue on Fail");
     cof_check->setChecked(node.continue_on_fail);
+    cof_check->setToolTip(tr("If this node fails, the nodes after it still run"));
     cof_check->setStyleSheet(disabled_check->styleSheet());
     editor_layout_->insertWidget(pos++, cof_check);
 }
