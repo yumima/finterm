@@ -20,6 +20,8 @@ class AlgoTradingService : public QObject {
     void delete_strategy(const QString& id);
 
     /// The symbols whose latest `timeframe` bar meets `conditions` (joined by `logic`).
+    /// Factor research (factor_research.py run): reply in factor_result, failure as error_occurred("factor").
+    void run_factor(const QJsonObject& params);
     void run_scan(const QJsonArray& conditions, const QString& logic, const QStringList& symbols,
                   const QString& timeframe);
 
@@ -35,6 +37,7 @@ class AlgoTradingService : public QObject {
     void strategy_deleted(QString id);
     void strategies_loaded(QVector<finterm::services::algo::AlgoStrategy> strategies);
     void scan_result(QJsonObject data);
+    void factor_result(QJsonObject data);
     /// context: save_strategy | list_strategies | delete_strategy | scan
     void error_occurred(QString context, QString message);
 

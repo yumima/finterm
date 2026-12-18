@@ -1544,6 +1544,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_rules.py
     )
     set_tests_properties(algo_rules PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+    # ALGO factor research: look-ahead ranks perfectly, random does not, IC = factor_rating's, run() offline
+    add_test(
+        NAME algo_factor_research
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_factor_research.py
+    )
+    set_tests_properties(algo_factor_research PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     # Quant Lab momentum backtest: signal known at yesterday's close (no look-ahead), costs on turnover
     add_test(
         NAME quantlab_backtest
