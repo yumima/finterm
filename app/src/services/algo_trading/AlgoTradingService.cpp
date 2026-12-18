@@ -204,6 +204,14 @@ const QVector<AlgoTemplate>& AlgoTradingService::library() {
     return lib;
 }
 
+// ── Factor research ───────────────────────────────────────────────────────────
+
+void AlgoTradingService::run_factor(const QJsonObject& params) {
+    const QString json = QString::fromUtf8(QJsonDocument(params).toJson(QJsonDocument::Compact));
+    run_python("algo_trading/factor_research.py", {"run", json}, "factor",
+               [this](const QJsonObject& reply) { emit factor_result(reply); }, /*job=*/true);
+}
+
 // ── BACKTEST hand-off ─────────────────────────────────────────────────────────
 
 QString AlgoTradingService::send_to_backtest(const AlgoStrategy& strategy, const QString& symbol) {

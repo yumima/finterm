@@ -180,7 +180,9 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
         if df is None or len(df) < warm + horizon + 2:
             skipped.append({'symbol': s, 'reason': f'only {0 if df is None else len(df)} bars'})
             continue
-        v = RULES._Cache(RULES._Bars(df)).series(ind, fparams, field)
+        bars = {'open': df['Open'], 'high': df['High'], 'low': df['Low'], 'close': df['Close'],
+                'volume': df['Volume']}
+        v = RULES._Cache(RULES._Bars(bars)).series(ind, fparams, field)
         closes[s] = df['Close'].astype(float)
         scores[s] = pd.Series(v if direction == 'high' else -v, index=df.index)
     if len(closes) < MIN_NAMES:

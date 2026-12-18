@@ -260,6 +260,45 @@ inline QStringList megacap_symbols() {
             "XOM",  "BABA", "PDD",   "ASML", "SAP",  "NVO",  "SHEL", "TTE", "NVS", "UL"};
 }
 
+/// About 100 of today's largest US companies (an S&P 100-like list): a universe big enough for a
+/// cross-sectional ranking. Today's list, so its history has survivorship bias (said in the result).
+inline QStringList largecap_symbols() {
+    return {"AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "BRK-B", "AVGO", "TSLA", "LLY",  "JPM",  "V",
+            "UNH",  "XOM",  "MA",   "JNJ",  "PG",    "HD",   "COST",  "ABBV", "MRK",  "WMT",  "NFLX", "BAC",
+            "CVX",  "KO",   "PEP",  "ADBE", "CRM",   "AMD",  "TMO",   "ORCL", "LIN",  "MCD",  "ACN",  "CSCO",
+            "ABT",  "WFC",  "DHR",  "TXN",  "PM",    "DIS",  "INTU",  "VZ",   "AMGN", "IBM",  "QCOM", "CAT",
+            "GE",   "NOW",  "PFE",  "CMCSA", "UNP",  "SPGI", "LOW",   "RTX",  "NEE",  "HON",  "AMAT", "BKNG",
+            "GS",   "T",    "ISRG", "PLD",  "COP",   "BLK",  "MS",    "SYK",  "ELV",  "MDT",  "SBUX", "LMT",
+            "DE",   "ADP",  "GILD", "BMY",  "MDLZ",  "CVS",  "C",     "MO",   "AXP",  "SCHW", "TJX",
+            "CB",   "SO",   "DUK",  "USB",  "BA",    "UPS",  "CL",    "MU",   "INTC", "TGT",  "EMR",  "GD",
+            "FDX",  "MET",  "AIG",  "KHC",  "F",     "GM"};
+}
+
+/// A factor to start the FACTORS page from: an indicator reading and which end ranks first.
+struct FactorPreset {
+    QString name;
+    QString indicator;
+    QJsonObject params;
+    QString field;
+    bool higher_first = true;
+    QString note;
+};
+
+inline QVector<FactorPreset> factor_presets() {
+    return {
+        {"12-month momentum", "ROC", {{"period", 252}}, "value", true,
+         "Winners of the past year keep winning for a while (Jegadeesh and Titman 1993)."},
+        {"1-month reversal", "ROC", {{"period", 21}}, "value", false,
+         "Last month's losers bounce back the next month (Jegadeesh 1990)."},
+        {"Low volatility", "BOLLINGER", {{"period", 63}, {"std_dev", 2.0}}, "width", false,
+         "Calmer stocks have done as well as wild ones with less risk (Ang et al. 2006). Band width over a "
+         "quarter is the volatility here."},
+        {"RSI oversold", "RSI", {{"period", 14}}, "value", false, "The lowest RSI first: short-term mean reversion."},
+        {"Trend strength", "ADX", {{"period", 14}}, "value", true, "The strongest trends (either way) first."},
+        {"Money flow", "CMF", {{"period", 20}}, "value", true, "Closing near the highs on volume first."},
+    };
+}
+
 inline QStringList bank_symbols() {
     return {"JPM", "BAC", "WFC", "C", "GS", "MS", "USB", "PNC", "HSBC", "BCS", "DB", "UBS"};
 }
