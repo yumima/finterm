@@ -40,6 +40,7 @@ class StrategyBuilderPanel : public QWidget {
     QString id_;
     QLineEdit* name_edit_ = nullptr;
     QLineEdit* desc_edit_ = nullptr;
+    QComboBox* template_combo_ = nullptr; ///< START FROM: the strategy library
     QComboBox* timeframe_combo_ = nullptr;
     RuleListEditor* entry_ = nullptr;
     RuleListEditor* exit_ = nullptr;

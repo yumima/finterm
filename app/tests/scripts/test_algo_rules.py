@@ -215,6 +215,33 @@ for ind, field, p in (("EMA", "value", {"period": 200}), ("RSI", "value", {"peri
     full = cache.series(ind, p, field)[-1]
     check(abs(tail - full) <= 1e-6 * abs(full), f"scan window {load} bars: {ind}.{field} {tail} vs {full}")
 
+# ── 1b''. the strategy library: every example is valid and trades ─────────────
+import json  # noqa: E402
+lib = json.loads((ROOT / "resources" / "algo" / "strategy_library.json").read_text(encoding="utf-8"))["strategies"]
+check(len(lib) >= 30, f"strategy library has {len(lib)} examples")
+check(len({t["id"] for t in lib}) == len(lib), "strategy library ids repeat")
+seen_signals = {}
+for t in lib:
+    tag = f"library {t['id']}"
+    check(t["timeframe"] in SCAN.TIMEFRAMES, f"{tag}: bars {t['timeframe']} not offered")
+    check(len(t.get("note", "")) > 20 and t.get("name") and t.get("category"), f"{tag}: name, category and note")
+    rs = {"entry": t["entry"], "exit": t["exit"], "entryLogic": t["entryLogic"], "exitLogic": t["exitLogic"]}
+    try:
+        R.validate(rs)
+    except R.RulesError as e:
+        check(False, f"{tag}: {e}")
+        continue
+    for k in ("stopLossPct", "trailingStopPct"):
+        check(0 <= t[k] < 100, f"{tag}: {k}")
+    if t["timeframe"] != "1d":
+        continue  # the fixture is daily
+    e, x = R.rule_signals(df, rs)
+    check(e.sum() > 0 and (x.sum() > 0 or t["stopLossPct"] or t["takeProfitPct"] or t["trailingStopPct"]),
+          f"{tag}: {int(e.sum())} buy / {int(x.sum())} sell signals on ten years of SPY")
+    sig = (tuple(np.flatnonzero(e)), tuple(np.flatnonzero(x)))
+    check(sig not in seen_signals, f"{tag}: the same signals as {seen_signals.get(sig)}")
+    seen_signals[sig] = t["id"]
+
 # ── 1c. causal: a truncated history gives the same prefix ──────────────────────
 cut = 1500
 short = R._Cache(R._Bars(df.iloc[:cut]))

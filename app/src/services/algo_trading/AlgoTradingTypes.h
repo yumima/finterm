@@ -27,6 +27,13 @@ struct AlgoStrategy {
     QString updated_at;
 };
 
+/// A starting point from the strategy library (resources/algo/strategy_library.json).
+struct AlgoTemplate {
+    QString id;
+    QString category;
+    AlgoStrategy strategy; ///< no id: opening one starts a new, unsaved strategy
+};
+
 // ── Indicator categories ────────────────────────────────────────────────────
 
 struct IndicatorParam {

@@ -14,7 +14,7 @@ Status: audits of Backtest, Algo, Nodes+QuantLib, upstream Fincept and pro-tool 
 ## Phase 2 — Validation tools professionals expect (Q2)
 - Walk-forward (rolling/anchored, stitched OOS), parameter sweep heatmap, Monte Carlo of trades, Deflated Sharpe + trial count, random-entry baseline — from upstream robustness/monte_carlo.
 - Factor research page (alphalens-style IC, quantile spreads, turnover) on free Yahoo data, with survivorship-bias disclosure.
-- Strategy library: ~30 rule strategies (adapted from upstream AlgoStrategyLibrary) as starting points.
+- DONE: strategy library — 32 examples (upstream's AlgoStrategyLibrary adapted: daily bars, no arbitrary stops, Donchian without the offset upstream needed, duplicate MACD dropped; plus Faber 10-month, 12-month TSMOM, Connors RSI(2)) as START FROM in the builder, the idea leading HOW IT TRADES; algo_rules checks each is valid, trades on SPY and differs from the others. Found on the way: every hourly/minute backtest failed (T-bill alignment), fixed.
 
 ## Phase 3 — Nodes
 - DONE (executor safety): a live order asks in a dialog the service opens itself (default No; closing = No) — nothing ever showed the question, so a live order waited for ever; STOP or another branch failing denies a waiting order; a failed run reports "<node>: <reason>" (was "Execution stopped"). Ports were fixed in Phase 0 (skipped branch). Disabled stays "skip this node and everything after it" (pass-through would carry data past a disabled risk check into an order), now said in its tooltip. Retry left out: no UI sets it, and retrying an order node can place it twice.
