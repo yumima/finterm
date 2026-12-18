@@ -7,6 +7,7 @@
 #   - .pytest_cache / .benchmarks   — pytest caches committed by mistake
 #   - __pycache__                   — Python bytecode caches
 #   - *.db / *.sqlite*              — local SQLite DBs (e.g. memories_alice.db)
+#   - Analytics/backtesting/tests   — the engines' test suite + bar fixtures (ctest only)
 #
 # On macOS anything unexpected inside an .app bundle trips codesign with
 # "bundle format unrecognized, invalid, or unsuitable". On Linux/Windows
@@ -42,6 +43,10 @@ function(_walk dir)
                 OR _name STREQUAL ".benchmarks")
                 set(_blacklisted TRUE)
             elseif(_name MATCHES "\\.deleted$" OR _name MATCHES "\\.deleted\\.")
+                set(_blacklisted TRUE)
+            elseif(_name STREQUAL "tests" AND "${dir}" MATCHES "/Analytics/backtesting$")
+                # The engines' pytest suite and its frozen bar fixtures: run by ctest
+                # from the source tree, never imported by the app.
                 set(_blacklisted TRUE)
             endif()
             if(_blacklisted)
