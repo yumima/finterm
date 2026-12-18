@@ -9,7 +9,9 @@
 #include <QStringList>
 #include <QTimer>
 
+#include <atomic>
 #include <functional>
+#include <memory>
 
 namespace finterm::python {
 
@@ -31,6 +33,10 @@ class PythonRunner : public QObject {
     /// (main thread in practice) as each complete `\n`-terminated line arrives.
     /// `is_stderr` is true for stderr lines, false for stdout.
     using StreamCallback = std::function<void(QString line, bool is_stderr)>;
+    /// Set to true to stop a run_job(): a queued job is answered "Cancelled" without
+    /// starting; a running one is killed within ~250 ms (its callback still runs, as
+    /// for any killed process).
+    using CancelToken = std::shared_ptr<std::atomic<bool>>;
 
     // Default per-process hard timeout. Scripts that make network calls
     // (benchmark fetches, etc.) can hang indefinitely on
@@ -71,6 +77,9 @@ class PythonRunner : public QObject {
     /// be killed at the default timeout, or hold up every screen's data.
     void run_job(const QString& script, const QStringList& args, Callback cb, StreamCallback on_line = {},
                  int timeout_ms = kJobTimeoutMs);
+    /// run_job() that `cancel` can stop (CancelToken).
+    void run_job(const QString& script, const QStringList& args, Callback cb, StreamCallback on_line,
+                 CancelToken cancel, int timeout_ms = kJobTimeoutMs);
 
     /// Start a script that runs until it ends by itself or is stopped: a
     /// server, a job of hours. Holds no slot and has no deadline; it ends with
@@ -141,6 +150,7 @@ class PythonRunner : public QObject {
         Callback cb;
         StreamCallback on_line;
         int timeout_ms = kProcessTimeoutMs;
+        CancelToken cancel; ///< run_job() only; null = not cancellable
     };
 
     PythonRunner();

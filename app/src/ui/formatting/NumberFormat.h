@@ -177,7 +177,7 @@ inline QString format_percent(double v, int dp = 2, bool with_sign = false) {
 }
 
 /// Standard date / datetime renderings so screens stop each picking their own.
-enum class DateStyle {
+enum class DateTimeStyle {
     Date,        ///< "2026-06-16"            (ISO date)
     DateTime,    ///< "2026-06-16 14:05"      (ISO date + 24h HH:mm)
     DateTimeSec, ///< "2026-06-16 14:05:09"
@@ -188,19 +188,19 @@ enum class DateStyle {
 /// Render a QDateTime in one of the standard styles. Invalid/null datetimes
 /// yield placeholder(). All renderings are locale-independent (ISO-ish) so the
 /// same instant reads identically on every screen.
-inline QString format_datetime(const QDateTime& dt, DateStyle style = DateStyle::DateTime) {
+inline QString format_datetime(const QDateTime& dt, DateTimeStyle style = DateTimeStyle::DateTime) {
     if (!dt.isValid())
         return placeholder();
     switch (style) {
-        case DateStyle::Date:
+        case DateTimeStyle::Date:
             return dt.toString(QStringLiteral("yyyy-MM-dd"));
-        case DateStyle::DateTime:
+        case DateTimeStyle::DateTime:
             return dt.toString(QStringLiteral("yyyy-MM-dd HH:mm"));
-        case DateStyle::DateTimeSec:
+        case DateTimeStyle::DateTimeSec:
             return dt.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
-        case DateStyle::Time:
+        case DateTimeStyle::Time:
             return dt.toString(QStringLiteral("HH:mm"));
-        case DateStyle::Compact:
+        case DateTimeStyle::Compact:
             return dt.toString(QStringLiteral("dd MMM yy"));
     }
     return placeholder();
