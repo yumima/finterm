@@ -2,6 +2,7 @@
 
 #include "core/logging/Logger.h"
 #include "services/workflow/AuditLogger.h"
+#include "services/workflow/ConfirmationService.h"
 #include "services/workflow/ExecutionHooks.h"
 #include "services/workflow/NodeRegistry.h"
 
@@ -23,6 +24,7 @@ void WorkflowExecutor::execute(const WorkflowDef& workflow) {
     workflow_ = workflow;
     running_ = true;
     stop_requested_ = false;
+    abort_error_.clear();
     pending_count_ = 0;
     completed_count_ = 0;
     results_.clear();
@@ -105,6 +107,7 @@ void WorkflowExecutor::execute_from(const WorkflowDef& workflow, const QString& 
     workflow_ = workflow;
     running_ = true;
     stop_requested_ = false;
+    abort_error_.clear();
     pending_count_ = 0;
     completed_count_ = 0;
     results_.clear();
@@ -201,6 +204,8 @@ void WorkflowExecutor::stop() {
         return;
     stop_requested_ = true;
     LOG_INFO("Executor", "Stop requested");
+    // A node waiting on the user (a live order) fails now; a later "Yes" does nothing.
+    ConfirmationService::instance().reject_all(QStringLiteral("Workflow stopped"));
 
     // If no nodes are in-flight, finish immediately.
     // Otherwise, in-flight nodes will complete and on_node_done will
@@ -450,7 +455,13 @@ void WorkflowExecutor::on_node_done(const QString& node_id, bool success, const 
 
         if (!continue_on_fail) {
             LOG_ERROR("Executor", QString("Node %1 failed: %2 — aborting").arg(node_id, error));
+            if (!stop_requested_) {
+                const QString name = nd_it != node_map_.constEnd() && !nd_it->name.isEmpty() ? nd_it->name : node_id;
+                abort_error_ = QStringLiteral("%1: %2").arg(name, error.isEmpty() ? QStringLiteral("failed") : error);
+            }
             stop_requested_ = true;
+            // Another branch's order may be waiting on the user: the run is over, so it is not placed.
+            ConfirmationService::instance().reject_all(QStringLiteral("Workflow stopped: ") + abort_error_);
             if (pending_count_ == 0)
                 finish_execution();
             return;
@@ -492,8 +503,7 @@ void WorkflowExecutor::finish_execution() {
 
     if (stop_requested_) {
         wr.success = false;
-        if (wr.error.isEmpty())
-            wr.error = "Execution stopped";
+        wr.error = abort_error_.isEmpty() ? QStringLiteral("Execution stopped") : abort_error_;
     }
 
     LOG_INFO("Executor",

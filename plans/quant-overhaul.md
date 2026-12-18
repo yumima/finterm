@@ -17,7 +17,8 @@ Status: audits of Backtest, Algo, Nodes+QuantLib, upstream Fincept and pro-tool 
 - Strategy library: ~30 rule strategies (adapted from upstream AlgoStrategyLibrary) as starting points.
 
 ## Phase 3 — Nodes
-- Executor: honour target ports, disabled node = pass-through, evaluate expressions in every param, retry, real error text, live-order confirmation dialog wired (today it hangs forever), Deploy = scheduled runs or say "runs once".
+- DONE (executor safety): a live order asks in a dialog the service opens itself (default No; closing = No) — nothing ever showed the question, so a live order waited for ever; STOP or another branch failing denies a waiting order; a failed run reports "<node>: <reason>" (was "Execution stopped"). Ports were fixed in Phase 0 (skipped branch). Disabled stays "skip this node and everything after it" (pass-through would carry data past a disabled risk check into an order), now said in its tooltip. Retry left out: no UI sets it, and retrying an order node can place it twice.
+- Executor, rest: evaluate expressions in every param, Deploy = scheduled runs or say "runs once".
 - Implement or remove the ~20 NOT-IMPL nodes (backtest node calls the Phase 1 engine; screener node calls Screener); fix the 9 broken templates; http/hmac/rss bugs; first workflow ctests; check the upstream quit crash.
 
 ## Phase 4 — Quant Lab + QuantLib

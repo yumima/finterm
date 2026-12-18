@@ -1928,12 +1928,15 @@ add_executable(test_workflow_executor
     services/workflow/test_workflow_executor.cpp
     ../src/services/workflow/WorkflowExecutor.cpp
     ../src/services/workflow/ExecutionHooks.cpp
+    ../src/services/workflow/ConfirmationService.cpp
     ../src/services/workflow/AuditLogger.h
     ../src/core/logging/Logger.cpp)
 target_include_directories(test_workflow_executor PRIVATE ../src)
-target_link_libraries(test_workflow_executor PRIVATE Qt6::Core Qt6::Sql Qt6::Test)
+target_link_libraries(test_workflow_executor PRIVATE Qt6::Core Qt6::Widgets Qt6::Sql Qt6::Test)
 set_target_properties(test_workflow_executor PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME workflow_executor COMMAND test_workflow_executor)
+# The live-order question is a real dialog: headless.
+set_tests_properties(workflow_executor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # ── Backtesting tab (from FinceptTerminal, AGPL-3.0) ─────────────────────────
 # QtCore-only rules of the screen: the provider protocol (progress lines; a killed,

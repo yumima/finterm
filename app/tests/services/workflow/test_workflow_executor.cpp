@@ -5,12 +5,15 @@
 // needs, so a node's behaviour is in view next to the graph that uses it.
 
 #include "services/workflow/AuditLogger.h"
+#include "services/workflow/ConfirmationService.h"
 #include "services/workflow/NodeRegistry.h"
 #include "services/workflow/WorkflowExecutor.h"
 
-#include <QCoreApplication>
+#include <QApplication>
 #include <QElapsedTimer>
 #include <QJsonDocument>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QtTest/QtTest>
 
 using namespace finterm::workflow;
@@ -71,7 +74,15 @@ EdgeDef edge(const QString& s, const QString& sp, const QString& t, const QStrin
     return e;
 }
 
-WorkflowExecutionResult run(const WorkflowDef& wf) {
+void spin_until(const std::function<bool()>& done, int ms = 5000) {
+    QElapsedTimer t;
+    t.start();
+    while (!done() && t.elapsed() < ms)
+        QCoreApplication::processEvents();
+}
+
+// `during(ex)` runs once the workflow has started (to answer a dialog, press stop, …).
+WorkflowExecutionResult run(const WorkflowDef& wf, const std::function<void(WorkflowExecutor&)>& during = {}) {
     g_ran.clear();
     WorkflowExecutor ex;
     bool done = false;
@@ -81,11 +92,33 @@ WorkflowExecutionResult run(const WorkflowDef& wf) {
         done = true;
     });
     ex.execute(wf);
-    QElapsedTimer t;
-    t.start();
-    while (!done && t.elapsed() < 5000)
-        QCoreApplication::processEvents();
+    if (during)
+        during(ex);
+    spin_until([&] { return done; });
     return res;
+}
+
+QMessageBox* open_question() {
+    for (QWidget* w : QApplication::topLevelWidgets())
+        if (auto* b = qobject_cast<QMessageBox*>(w); b && b->isVisible())
+            return b;
+    return nullptr;
+}
+
+NodeDef named(const QString& id, const QString& type) {
+    NodeDef d = node(id, type);
+    d.name = id;
+    d.parameters = QJsonObject{{"id", id}};
+    return d;
+}
+
+// trigger → live order (asks the user, as Place Order does for a live account).
+WorkflowDef live_order_workflow() {
+    WorkflowDef wf;
+    wf.id = "live";
+    wf.nodes = {named("trig", "trigger"), named("order", "live_order")};
+    wf.edges = {edge("trig", "output_main", "order")};
+    return wf;
 }
 
 } // namespace
@@ -116,6 +149,101 @@ class TestWorkflowExecutor : public QObject {
             g_ran << p.value("id").toString();
             cb(true, in.isEmpty() ? QJsonValue{} : in[0], {});
         });
+        reg("fail", [](auto& p, auto&, Callback cb) {
+            g_ran << p.value("id").toString();
+            cb(false, {}, "limit exceeded");
+        });
+        // The Place Order shape for a live account: ask, and "place" (log "placed:<id>") only on a Yes.
+        reg("live_order", [](auto& p, auto&, Callback cb) {
+            const QString id = p.value("id").toString();
+            ConfirmationRequest req;
+            req.type = ConfirmationType::Trade;
+            req.risk = RiskLevel::High;
+            req.title = "BUY SPY x1";
+            req.message = "Place market buy order for 1 of SPY (LIVE)";
+            req.paper_trading = false;
+            ConfirmationService::instance().request(req, [cb, id](bool yes, const QString& notes) {
+                if (!yes) {
+                    cb(false, {}, "Order rejected by user: " + notes);
+                    return;
+                }
+                g_ran << "placed:" + id;
+                cb(true, QJsonObject{{"order_id", "1"}}, {});
+            });
+        });
+    }
+
+    void cleanup() { QVERIFY(ConfirmationService::instance().pending_ids().isEmpty()); }
+
+    // A live order asks the user: the run waits on the answer, and a Yes places it.
+    // (Nothing used to show the question: the run waited for ever.)
+    void live_order_asks_and_yes_places_it() {
+        bool asked = false;
+        const auto res = run(live_order_workflow(), [&](WorkflowExecutor&) {
+            spin_until([] { return open_question() != nullptr; });
+            QMessageBox* box = open_question();
+            asked = box != nullptr;
+            if (box) {
+                QCOMPARE(box->defaultButton(), box->button(QMessageBox::No));
+                box->button(QMessageBox::Yes)->click();
+            }
+        });
+        QVERIFY(asked);
+        QVERIFY2(res.success, qPrintable(res.error));
+        QVERIFY(g_ran.contains("placed:order"));
+    }
+
+    void live_order_no_or_closing_the_dialog_does_not_place_it() {
+        for (const bool close_window : {false, true}) {
+            const auto res = run(live_order_workflow(), [&](WorkflowExecutor&) {
+                spin_until([] { return open_question() != nullptr; });
+                QMessageBox* box = open_question();
+                QVERIFY(box);
+                if (close_window)
+                    box->reject(); // Esc / the window's close button
+                else
+                    box->button(QMessageBox::No)->click();
+            });
+            QVERIFY(!res.success);
+            QVERIFY(!g_ran.contains("placed:order"));
+            QVERIFY2(res.error.startsWith("order: Order rejected by user"), qPrintable(res.error));
+        }
+    }
+
+    // STOP while the question is open: the order fails at once and the question goes away.
+    void stop_while_asking_denies_the_order() {
+        const auto res = run(live_order_workflow(), [&](WorkflowExecutor& ex) {
+            spin_until([] { return open_question() != nullptr; });
+            QVERIFY(open_question());
+            ex.stop();
+        });
+        QVERIFY(!res.success);
+        QVERIFY(!g_ran.contains("placed:order"));
+        spin_until([] { return open_question() == nullptr; }, 1000);
+        QVERIFY(!open_question());
+    }
+
+    // Another branch fails while the order is waiting: the run is over, so the order is not placed.
+    void a_failed_branch_denies_a_waiting_order() {
+        WorkflowDef wf = live_order_workflow();
+        wf.nodes << named("risk", "fail");
+        wf.edges << edge("trig", "output_main", "risk");
+        const auto res = run(wf);
+        QVERIFY(!res.success);
+        QVERIFY(!g_ran.contains("placed:order"));
+        QVERIFY(!open_question() || (spin_until([] { return open_question() == nullptr; }, 1000), !open_question()));
+    }
+
+    // The run's error is the failing node's own reason, not "Execution stopped".
+    void a_failure_reports_the_node_and_its_reason() {
+        WorkflowDef wf;
+        wf.id = "fails";
+        wf.nodes = {named("trig", "trigger"), named("Risk check", "fail"), named("after", "pass")};
+        wf.edges = {edge("trig", "output_main", "Risk check"), edge("Risk check", "output_main", "after")};
+        const auto res = run(wf);
+        QVERIFY(!res.success);
+        QCOMPARE(res.error, QStringLiteral("Risk check: limit exceeded"));
+        QVERIFY(!g_ran.contains("after"));
     }
 
     // The Pre-Trade Compliance shape with the market closed: the "open" branch
