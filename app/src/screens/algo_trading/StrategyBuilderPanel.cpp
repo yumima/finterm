@@ -58,16 +58,18 @@ StrategyBuilderPanel::StrategyBuilderPanel(QWidget* parent) : QWidget(parent) {
     start_new();
     auto& svc = AlgoTradingService::instance();
     connect(&svc, &AlgoTradingService::strategy_saved, this, [this](const QString& id) {
-        if (saving_name_.isEmpty() || id != id_)
+        if (saving_id_.isEmpty() || id != saving_id_)
             return;
         set_status(tr("Saved \"%1\" to MY STRATEGIES.").arg(saving_name_), QStringLiteral("pos"));
+        saving_id_.clear();
         saving_name_.clear();
         save_btn_->setEnabled(true);
     });
     connect(&svc, &AlgoTradingService::error_occurred, this, [this](const QString& context, const QString& msg) {
-        if (context != QLatin1String("save_strategy") || saving_name_.isEmpty())
+        if (context != QLatin1String("save_strategy") || saving_id_.isEmpty())
             return;
         set_status(tr("Not saved: %1").arg(msg), QStringLiteral("neg"));
+        saving_id_.clear();
         saving_name_.clear();
         save_btn_->setEnabled(true);
     });
@@ -219,6 +221,7 @@ void StrategyBuilderPanel::build_ui() {
         }
         if (id_.isEmpty())
             id_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        saving_id_ = id_;
         saving_name_ = name_edit_->text().trimmed();
         save_btn_->setEnabled(false);
         set_status(tr("Saving…"), QStringLiteral("dim"));
@@ -236,7 +239,8 @@ void StrategyBuilderPanel::build_ui() {
             return;
         }
         set_status(QString(), QString());
-        AlgoTradingService::send_to_backtest(current(), sym);
+        if (const QString err = AlgoTradingService::send_to_backtest(current(), sym); !err.isEmpty())
+            set_status(err, QStringLiteral("neg"));
     });
 }
 
@@ -291,6 +295,8 @@ AlgoStrategy StrategyBuilderPanel::current() const {
 }
 
 QString StrategyBuilderPanel::problem() const {
+    if (const QString p = algo_timeframe_problem(timeframe_combo_->currentData().toString()); !p.isEmpty())
+        return p;
     if (entry_->is_empty())
         return tr("Add at least one BUY WHEN condition.");
     if (exit_->is_empty() && stop_spin_->value() <= 0 && take_spin_->value() <= 0 && trail_spin_->value() <= 0)

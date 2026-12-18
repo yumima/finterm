@@ -1,0 +1,1402 @@
+{
+ "version": 1,
+ "strategies": [
+  {
+   "id": "golden-cross",
+   "name": "Golden cross",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "Owns the trend once the 50-day average climbs over the 200-day; out when it falls back under. Slow: few trades, late in and late out.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "SMA",
+     "params": {
+      "period": 50
+     },
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 200
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "SMA",
+     "params": {
+      "period": 50
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 200
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "above-200d",
+   "name": "Above the 200-day average",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "In while the close is above its 200-day average, out below it. The classic trend filter: it gives up some of each rise to sit out long falls.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 200
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "<",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 200
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "faber-10m",
+   "name": "10-month average (Faber)",
+   "category": "Trend",
+   "timeframe": "1mo",
+   "note": "Faber (2007): on monthly bars, hold while the close is above its 10-month average. One decision a month.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 10
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "<",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 10
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "ema-9-21",
+   "name": "EMA 9/21 cross",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "Fast trend: in when the 9-bar EMA crosses over the 21-bar, out on the cross back. Many trades; whipsaws in sideways markets.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 9
+     },
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 21
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 9
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 21
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "ema-stack",
+   "name": "Triple EMA stack",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "In when the 9, 21 and 50-bar EMAs are stacked in order (fast over slow); out when the 9 crosses under the 21.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 9
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 21
+     },
+     "compareField": "value"
+    },
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 21
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 50
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 9
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 21
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "supertrend",
+   "name": "SuperTrend",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "SuperTrend is a line 3 ATRs from the price that flips sides when the trend turns. In when the close crosses above it, out when it crosses below.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "SUPERTREND",
+     "compareParams": {
+      "period": 10,
+      "multiplier": 3.0
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "SUPERTREND",
+     "compareParams": {
+      "period": 10,
+      "multiplier": 3.0
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "adx-trend",
+   "name": "ADX trend filter",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "Only trades a strong trend: ADX over 25 and the 9 EMA over the 21. Out when the trend weakens (ADX under 20) or the EMAs cross back.",
+   "entryLogic": "AND",
+   "exitLogic": "OR",
+   "entry": [
+    {
+     "indicator": "ADX",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "value",
+     "value": 25
+    },
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 9
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 21
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "ADX",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 20
+    },
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 9
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 21
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "ichimoku",
+   "name": "Above the Ichimoku cloud",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "In while the close is above both cloud spans; out when it crosses under the base line (kijun-sen). The spans are drawn 26 bars ahead, so they use only past bars.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "ICHIMOKU",
+     "compareParams": {
+      "tenkan": 9,
+      "kijun": 26,
+      "senkou": 52
+     },
+     "compareField": "senkou_a"
+    },
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "ICHIMOKU",
+     "compareParams": {
+      "tenkan": 9,
+      "kijun": 26,
+      "senkou": 52
+     },
+     "compareField": "senkou_b"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "ICHIMOKU",
+     "compareParams": {
+      "tenkan": 9,
+      "kijun": 26,
+      "senkou": 52
+     },
+     "compareField": "kijun_sen"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "donchian",
+   "name": "Donchian breakout (Turtle)",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "The Turtle rule: in on a new 20-bar high, out on a new 10-bar low. Buys strength; most breakouts fail, a few run far.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "HIGH",
+     "params": {},
+     "field": "value",
+     "operator": ">=",
+     "compareMode": "indicator",
+     "compareIndicator": "DONCHIAN",
+     "compareParams": {
+      "period": 20
+     },
+     "compareField": "upper"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "LOW",
+     "params": {},
+     "field": "value",
+     "operator": "<=",
+     "compareMode": "indicator",
+     "compareIndicator": "DONCHIAN",
+     "compareParams": {
+      "period": 10
+     },
+     "compareField": "lower"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "aroon",
+   "name": "Aroon cross",
+   "category": "Trend",
+   "timeframe": "1d",
+   "note": "Aroon Up measures how recent the 25-bar high is, Aroon Down the low. In when Up crosses over Down, out on the cross back.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "AROON",
+     "params": {
+      "period": 25
+     },
+     "field": "up",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "AROON",
+     "compareParams": {
+      "period": 25
+     },
+     "compareField": "down"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "AROON",
+     "params": {
+      "period": 25
+     },
+     "field": "up",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "AROON",
+     "compareParams": {
+      "period": 25
+     },
+     "compareField": "down"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "tsmom-12m",
+   "name": "12-month momentum",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "Time-series momentum (Moskowitz, Ooi, Pedersen 2012): hold while the price is above where it was 252 bars (a year) ago.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "ROC",
+     "params": {
+      "period": 252
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "ROC",
+     "params": {
+      "period": 252
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "roc-zero",
+   "name": "Rate of change zero cross",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "In when the 12-bar rate of change turns positive, out when it turns negative.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "ROC",
+     "params": {
+      "period": 12
+     },
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "ROC",
+     "params": {
+      "period": 12
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "rsi-breakout",
+   "name": "RSI momentum breakout",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "Momentum, not reversal: in when RSI rises through 60, out when it falls through 40.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "value",
+     "value": 60
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "value",
+     "value": 40
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "macd-cross",
+   "name": "MACD signal cross",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "In when the MACD line crosses over its signal line, out on the cross back.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "MACD",
+     "params": {
+      "fast": 12,
+      "slow": 26,
+      "signal": 9
+     },
+     "field": "line",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "MACD",
+     "compareParams": {
+      "fast": 12,
+      "slow": 26,
+      "signal": 9
+     },
+     "compareField": "signal_line"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "MACD",
+     "params": {
+      "fast": 12,
+      "slow": 26,
+      "signal": 9
+     },
+     "field": "line",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "MACD",
+     "compareParams": {
+      "fast": 12,
+      "slow": 26,
+      "signal": 9
+     },
+     "compareField": "signal_line"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "macd-zero",
+   "name": "MACD above zero",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "In when the MACD line (12-bar EMA minus 26-bar EMA) crosses above zero, that is when the fast average moves over the slow; out when it crosses back under.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "MACD",
+     "params": {
+      "fast": 12,
+      "slow": 26,
+      "signal": 9
+     },
+     "field": "line",
+     "operator": "crosses_above",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "MACD",
+     "params": {
+      "fast": 12,
+      "slow": 26,
+      "signal": 9
+     },
+     "field": "line",
+     "operator": "crosses_below",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "stoch-cross",
+   "name": "Stochastic cross from oversold",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "In when %K crosses over %D while %K is under 30; out when %K crosses back under %D.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "STOCHASTIC",
+     "params": {
+      "k_period": 14,
+      "d_period": 3
+     },
+     "field": "k",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "STOCHASTIC",
+     "compareParams": {
+      "k_period": 14,
+      "d_period": 3
+     },
+     "compareField": "d"
+    },
+    {
+     "indicator": "STOCHASTIC",
+     "params": {
+      "k_period": 14,
+      "d_period": 3
+     },
+     "field": "k",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 30
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "STOCHASTIC",
+     "params": {
+      "k_period": 14,
+      "d_period": 3
+     },
+     "field": "k",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "STOCHASTIC",
+     "compareParams": {
+      "k_period": 14,
+      "d_period": 3
+     },
+     "compareField": "d"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "cci",
+   "name": "CCI from -100",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "In when CCI climbs back over -100 (leaving oversold), out when it drops back under +100.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CCI",
+     "params": {
+      "period": 20
+     },
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "value",
+     "value": -100
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CCI",
+     "params": {
+      "period": 20
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "value",
+     "value": 100
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "williams-r",
+   "name": "Williams %R reversal",
+   "category": "Momentum",
+   "timeframe": "1d",
+   "note": "Williams %R runs 0 to -100. In when it climbs over -80 (leaving oversold), out when it falls under -20.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "WILLIAMS_R",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "value",
+     "value": -80
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "WILLIAMS_R",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "value",
+     "value": -20
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "rsi-oversold",
+   "name": "RSI oversold bounce",
+   "category": "Mean reversion",
+   "timeframe": "1d",
+   "note": "Buys weakness: in when RSI is under 30, out when it recovers over 60.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 30
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "value",
+     "value": 60
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "connors-rsi2",
+   "name": "RSI(2) pullback (Connors)",
+   "category": "Mean reversion",
+   "timeframe": "1d",
+   "note": "Connors and Alvarez: in an uptrend (close over the 200-day average), buy a sharp dip (2-bar RSI under 10); out when the close gets back over its 5-day average.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 200
+     },
+     "compareField": "value"
+    },
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 2
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 10
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "SMA",
+     "compareParams": {
+      "period": 5
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "bb-bounce",
+   "name": "Bollinger bounce",
+   "category": "Mean reversion",
+   "timeframe": "1d",
+   "note": "In when the close is under the lower band (2 standard deviations below the 20-bar average), out when it is back over the average.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "<",
+     "compareMode": "indicator",
+     "compareIndicator": "BOLLINGER",
+     "compareParams": {
+      "period": 20,
+      "std_dev": 2.0
+     },
+     "compareField": "lower"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "BOLLINGER",
+     "compareParams": {
+      "period": 20,
+      "std_dev": 2.0
+     },
+     "compareField": "middle"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "bb-rsi",
+   "name": "Bollinger + RSI oversold",
+   "category": "Mean reversion",
+   "timeframe": "1d",
+   "note": "Two oversold readings together: close under the lower band and RSI under 30. Out at the middle band.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "<",
+     "compareMode": "indicator",
+     "compareIndicator": "BOLLINGER",
+     "compareParams": {
+      "period": 20,
+      "std_dev": 2.0
+     },
+     "compareField": "lower"
+    },
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 30
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "BOLLINGER",
+     "compareParams": {
+      "period": 20,
+      "std_dev": 2.0
+     },
+     "compareField": "middle"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "trend-pullback",
+   "name": "Pullback in an uptrend",
+   "category": "Mean reversion",
+   "timeframe": "1d",
+   "note": "Buys dips only in an uptrend: 50-day EMA over the 200-day and RSI under 40. Out when RSI is over 65.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 50
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 200
+     },
+     "compareField": "value"
+    },
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 40
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "value",
+     "value": 65
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "bb-breakout",
+   "name": "Bollinger breakout",
+   "category": "Volatility",
+   "timeframe": "1d",
+   "note": "The opposite of the bounce: in when the close breaks over the upper band, out when it falls back under the middle.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "BOLLINGER",
+     "compareParams": {
+      "period": 20,
+      "std_dev": 2.0
+     },
+     "compareField": "upper"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "BOLLINGER",
+     "compareParams": {
+      "period": 20,
+      "std_dev": 2.0
+     },
+     "compareField": "middle"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "keltner-breakout",
+   "name": "Keltner breakout",
+   "category": "Volatility",
+   "timeframe": "1d",
+   "note": "Keltner bands are an EMA plus and minus 2 ATRs. In on a close over the upper band, out on a close under the EMA.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "indicator",
+     "compareIndicator": "KELTNER",
+     "compareParams": {
+      "period": 20,
+      "multiplier": 2.0
+     },
+     "compareField": "upper"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "indicator",
+     "compareIndicator": "KELTNER",
+     "compareParams": {
+      "period": 20,
+      "multiplier": 2.0
+     },
+     "compareField": "middle"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "obv-trend",
+   "name": "OBV confirms the trend",
+   "category": "Volume",
+   "timeframe": "1d",
+   "note": "In when on-balance volume has risen 3 bars running and the close is over its 21-bar EMA; out when OBV has fallen 3 bars running.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "OBV",
+     "params": {},
+     "field": "value",
+     "operator": "rising",
+     "compareMode": "value",
+     "value": 0,
+     "lookback": 3
+    },
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 21
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "OBV",
+     "params": {},
+     "field": "value",
+     "operator": "falling",
+     "compareMode": "value",
+     "value": 0,
+     "lookback": 3
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "cmf",
+   "name": "Chaikin money flow",
+   "category": "Volume",
+   "timeframe": "1d",
+   "note": "CMF is positive when closes sit near the highs on volume. In when it turns positive, out when it turns negative.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CMF",
+     "params": {
+      "period": 20
+     },
+     "field": "value",
+     "operator": "crosses_above",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CMF",
+     "params": {
+      "period": 20
+     },
+     "field": "value",
+     "operator": "crosses_below",
+     "compareMode": "value",
+     "value": 0
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "mfi",
+   "name": "Money flow index",
+   "category": "Volume",
+   "timeframe": "1d",
+   "note": "A volume-weighted RSI. In under 20 (oversold), out over 80.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "MFI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 20
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "MFI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "value",
+     "value": 80
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "above-ema20",
+   "name": "Price above EMA 20",
+   "category": "Simple",
+   "timeframe": "1d",
+   "note": "One rule each way: in while the close is over its 20-bar EMA, out under it.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 20
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "<",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 20
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "ema-20-50",
+   "name": "EMA 20 over 50",
+   "category": "Simple",
+   "timeframe": "1d",
+   "note": "In while the 20-bar EMA is over the 50-bar, out when it is under.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 20
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 50
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "EMA",
+     "params": {
+      "period": 20
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 50
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "rsi-dip",
+   "name": "RSI dip",
+   "category": "Simple",
+   "timeframe": "1d",
+   "note": "In on any RSI dip under 45, out once it is over 55.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": "<",
+     "compareMode": "value",
+     "value": 45
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "RSI",
+     "params": {
+      "period": 14
+     },
+     "field": "value",
+     "operator": ">",
+     "compareMode": "value",
+     "value": 55
+    }
+   ],
+   "stopLossPct": 0,
+   "takeProfitPct": 0,
+   "trailingStopPct": 0
+  },
+  {
+   "id": "ema-scalp",
+   "name": "Quick EMA scalp (hourly)",
+   "category": "Simple",
+   "timeframe": "1h",
+   "note": "Hourly bars: in over the 9-bar EMA, out under it, or at +0.8% / -0.5%, whichever comes first. Costs matter most here.",
+   "entryLogic": "AND",
+   "exitLogic": "AND",
+   "entry": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": ">",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 9
+     },
+     "compareField": "value"
+    }
+   ],
+   "exit": [
+    {
+     "indicator": "CLOSE",
+     "params": {},
+     "field": "value",
+     "operator": "<",
+     "compareMode": "indicator",
+     "compareIndicator": "EMA",
+     "compareParams": {
+      "period": 9
+     },
+     "compareField": "value"
+    }
+   ],
+   "stopLossPct": 0.5,
+   "takeProfitPct": 0.8,
+   "trailingStopPct": 0
+  }
+ ]
+}

@@ -128,6 +128,14 @@ inline QStringList algo_timeframes() {
 }
 
 /// The operator's words ("crosses above"); an id the builder does not offer is shown as it is.
+/// Why a strategy cannot be backtested or scanned on its bar size; empty when it can. Strategies
+/// saved by older builds may carry bars this build no longer offers (live, 4h, 1m, …).
+inline QString algo_timeframe_problem(const QString& tf) {
+    if (tf.isEmpty() || algo_timeframes().contains(tf))
+        return {};
+    return QStringLiteral("Bars \"%1\" are not offered; pick one of %2.").arg(tf, algo_timeframes().join(QStringLiteral(", ")));
+}
+
 inline QString algo_operator_label(const QString& id) {
     for (const OperatorDef& d : algo_operators())
         if (d.id == id)

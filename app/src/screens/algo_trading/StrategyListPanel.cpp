@@ -122,19 +122,22 @@ void StrategyListPanel::build_ui() {
             set_status(tr("Enter a symbol to test on."), QStringLiteral("neg"));
             return;
         }
-        AlgoTradingService::send_to_backtest(*s, sym);
+        if (const QString err = AlgoTradingService::send_to_backtest(*s, sym); !err.isEmpty())
+            set_status(tr("%1 Open it to change the bars.").arg(err), QStringLiteral("neg"));
     });
     connect(delete_btn_, &QPushButton::clicked, this, [this]() {
         const AlgoStrategy* s = selected();
         if (!s)
             return;
+        // Copies: the question runs an event loop, and a list reply arriving meanwhile replaces strategies_.
+        const QString id = s->id, name = s->name;
         const auto answer = QMessageBox::question(this, tr("Delete strategy"),
-                                                  tr("Delete \"%1\"? This cannot be undone.").arg(s->name),
+                                                  tr("Delete \"%1\"? This cannot be undone.").arg(name),
                                                   QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
         if (answer != QMessageBox::Yes)
             return;
         set_status(tr("Deleting…"), QStringLiteral("dim"));
-        AlgoTradingService::instance().delete_strategy(s->id);
+        AlgoTradingService::instance().delete_strategy(id);
     });
     update_actions();
 }

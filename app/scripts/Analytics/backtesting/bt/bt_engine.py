@@ -726,9 +726,9 @@ def run_backtest(req: Dict[str, Any]) -> Dict[str, Any]:
         cancel.check()
         res = simulate(spec, make_simulator(spec, panel), sbook, None, spec.params)
         if spec.strategy and int(E.sum()) == 0:
-            warnings.append({'code': 'NO_SIGNALS', 'severity': 'warn', 'symbol': None,
-                             'message': f'The {spec.strategy} rule produced no entry signal in this period with these '
-                                        f'parameters.'})
+            msg = ('The ALGO rules gave no buy signal in this period.' if spec.strategy == 'rules' else
+                   f'The {spec.strategy} rule produced no entry signal in this period with these parameters.')
+            warnings.append({'code': 'NO_SIGNALS', 'severity': 'warn', 'symbol': None, 'message': msg})
         trades = res.trades()
     else:
         dbook = DecisionBook(panel, ppy)
