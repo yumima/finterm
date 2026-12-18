@@ -27,7 +27,7 @@ inline QVector<QuantModule> all_quant_modules() {
         {"model_library", "Model Library", "MODEL", "CORE", QColor("#00E5FF"), "ai_quant_lab/qlib_service.py",
          "30+ ML models: LightGBM, XGBoost, LSTM, Transformer"},
         {"backtesting", "Backtesting", "BTEST", "CORE", QColor("#00D66F"), "ai_quant_lab/qlib_advanced_backtest.py",
-         "Multi-strategy backtesting with portfolio optimization"},
+         "Momentum rotation backtest: top-K by 20-day return, rebalanced daily, with costs"},
         {"live_signals", "Live Signals", "SIGNAL", "CORE", QColor("#FFC400"), "ai_quant_lab/qlib_service.py",
          "Real-time trading signal generation"},
 

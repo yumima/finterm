@@ -661,10 +661,11 @@ def run_backtest(params: Dict[str, Any]) -> Dict[str, Any]:
         dataset_config.instruments  : comma-separated tickers, e.g. "AAPL,MSFT"
         dataset_config.start_date   : "YYYY-MM-DD"
         dataset_config.end_date     : "YYYY-MM-DD"
-        strategy_config.type        : "topk_dropout" | "weight_based" | "enhanced_indexing"
+        strategy_config.type        : "topk_dropout" | "weight_based" | "equal_weight"
         strategy_config.topk        : int (default 10)
         portfolio_config.initial_capital : float (default 1_000_000)
         portfolio_config.benchmark  : str ticker (default "SPY")
+        portfolio_config.commission_bps : cost per unit of turnover, bps (default 10)
     """
     if not PANDAS_AVAILABLE:
         return {"success": False, "error": "pandas/numpy not available"}
@@ -706,6 +707,10 @@ def run_backtest(params: Dict[str, Any]) -> Dict[str, Any]:
         close = raw[["Close"]].rename(columns={"Close": tickers[0]}).dropna()
         volume = raw[["Volume"]].rename(columns={"Volume": tickers[0]}).dropna()
 
+    # yfinance answers an unknown or delisted ticker with an all-NaN column:
+    # drop those, so an absent benchmark is absent, not a flat 0% line.
+    close = close.dropna(axis=1, how="all")
+
     # Drop benchmark from strategy tickers
     strat_tickers = [t for t in tickers if t in close.columns]
     if not strat_tickers:
@@ -714,41 +719,55 @@ def run_backtest(params: Dict[str, Any]) -> Dict[str, Any]:
     topk = min(topk, len(strat_tickers))
 
     # ── Simple momentum strategy signal ──────────────────────────────────────
-    # Rank tickers by trailing 20-day return, hold top-K equally weighted
+    # Rank tickers by trailing 20-day return. The weights held over day t are
+    # decided from the momentum known at the close of day t-1: ranking on day
+    # t's own close and booking day t's return is look-ahead (it turned $1M
+    # into $577M on ten large caps, 2020-24).
     returns       = close[strat_tickers].pct_change()
     momentum_20d  = close[strat_tickers].pct_change(20)
+    commission_bps = float(portfolio_cfg.get("commission_bps", 10.0))
+
+    def target_weights(row_mom):
+        row_mom = row_mom.dropna()
+        if row_mom.empty:
+            return pd.Series(dtype=float)
+        if strategy_type == "topk_dropout":
+            sel = row_mom.nlargest(topk)
+            return pd.Series(1.0 / len(sel), index=sel.index)
+        if strategy_type == "weight_based":
+            # Weight proportional to positive momentum, top-K, long only.
+            pos = row_mom[row_mom > 0].nlargest(topk)
+            if pos.empty:
+                return pd.Series(dtype=float)
+            return pos / pos.sum()
+        # "equal_weight" (formerly labelled enhanced_indexing): every name, equal weight.
+        return pd.Series(1.0 / len(row_mom), index=row_mom.index)
 
     portfolio_returns = []
-    dates = returns.index[20:]  # skip warmup
-
-    for dt in dates:
-        row_mom = momentum_20d.loc[dt].dropna()
-        if row_mom.empty:
-            portfolio_returns.append(0.0)
-            continue
-
-        if strategy_type == "topk_dropout":
-            selected = row_mom.nlargest(topk).index.tolist()
-        elif strategy_type == "weight_based":
-            # weight proportional to momentum score (long only)
-            pos = row_mom[row_mom > 0]
-            selected = pos.nlargest(topk).index.tolist()
-        else:  # enhanced_indexing — equal weight all
-            selected = row_mom.index.tolist()
-
-        if not selected:
-            portfolio_returns.append(0.0)
-            continue
-
-        day_ret = returns.loc[dt, selected].mean()
-        portfolio_returns.append(float(day_ret) if not pd.isna(day_ret) else 0.0)
+    total_costs = 0.0
+    held = pd.Series(dtype=float)
+    dates = returns.index[21:]  # the first signal needs 20 returns, known one day earlier
+    for i, dt in enumerate(dates):
+        prev_dt = returns.index[returns.index.get_loc(dt) - 1]
+        w = target_weights(momentum_20d.loc[prev_dt])
+        turnover = float(w.sub(held, fill_value=0.0).abs().sum())
+        cost = turnover * commission_bps / 10_000.0
+        total_costs += cost
+        day_ret = float((returns.loc[dt, w.index].fillna(0.0) * w).sum()) if not w.empty else 0.0
+        portfolio_returns.append(day_ret - cost)
+        # Weights drift with the day's returns before the next rebalance.
+        if not w.empty:
+            grown = w * (1.0 + returns.loc[dt, w.index].fillna(0.0))
+            held = grown / grown.sum() if grown.sum() > 0 else w
+        else:
+            held = w
 
     # ── Benchmark returns ────────────────────────────────────────────────────
     bm_col = benchmark_ticker if benchmark_ticker in close.columns else None
     if bm_col:
         bm_returns = close[bm_col].pct_change().loc[dates].fillna(0.0).tolist()
     else:
-        bm_returns = [0.0] * len(dates)
+        bm_returns = [float("nan")] * len(dates)
 
     # ── Compute equity curve & metrics ───────────────────────────────────────
     port_series = pd.Series(portfolio_returns, index=dates)
@@ -763,9 +782,9 @@ def run_backtest(params: Dict[str, Any]) -> Dict[str, Any]:
     total_ret   = (final_val - initial_capital) / initial_capital
     ann_ret     = (1 + total_ret) ** (1 / n_years) - 1 if n_years > 0 else 0.0
 
-    # Volatility & Sharpe
+    # Volatility & Sharpe (daily mean/std annualised, risk-free 0)
     ann_vol = float(port_series.std() * np.sqrt(252))
-    sharpe  = ann_ret / ann_vol if ann_vol > 0 else 0.0
+    sharpe  = float(port_series.mean() * 252 / ann_vol) if ann_vol > 0 else None
 
     # Max drawdown
     running_max = port_cum.cummax()
@@ -773,7 +792,7 @@ def run_backtest(params: Dict[str, Any]) -> Dict[str, Any]:
     max_dd      = float(drawdown.min())
 
     # Calmar
-    calmar = ann_ret / abs(max_dd) if max_dd != 0 else 0.0
+    calmar = ann_ret / abs(max_dd) if max_dd != 0 else None
 
     # Win rate
     win_rate = float((port_series > 0).mean())
@@ -791,7 +810,7 @@ def run_backtest(params: Dict[str, Any]) -> Dict[str, Any]:
     step = max(1, len(port_cum) // 100)
     equity_curve = [
         {"date": str(d.date()), "portfolio": round(float(v), 2),
-         "benchmark": round(float(b), 2)}
+         "benchmark": round(float(b), 2) if bm_col else None}
         for d, v, b in zip(port_cum.index[::step],
                            port_cum.values[::step],
                            bm_cum.values[::step])
@@ -809,14 +828,16 @@ def run_backtest(params: Dict[str, Any]) -> Dict[str, Any]:
             "total_return_pct":   round(total_ret * 100, 2),
             "annualised_return":  round(ann_ret * 100, 2),
             "annualised_vol":     round(ann_vol * 100, 2),
-            "sharpe_ratio":       round(sharpe, 3),
+            "sharpe_ratio":       round(sharpe, 3) if sharpe is not None else None,
             "max_drawdown_pct":   round(max_dd * 100, 2),
-            "calmar_ratio":       round(calmar, 3),
+            "calmar_ratio":       round(calmar, 3) if calmar is not None else None,
             "win_rate_pct":       round(win_rate * 100, 2),
             "trading_days":       len(dates),
+            "total_costs_pct":    round(total_costs * 100, 2),
         },
+        "benchmark": bm_col,
         "execution_cost_estimate": {
-            "commission_bps":        round(sample_execution.get("market_impact_bps", 0), 2),
+            "commission_bps":        round(commission_bps, 2),
             "expected_slippage_bps": round(sample_execution.get("expected_slippage_bps", 0), 2),
         },
         "equity_curve": equity_curve,
