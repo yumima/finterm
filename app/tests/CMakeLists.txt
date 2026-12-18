@@ -1518,6 +1518,25 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_requests_tls.py
     )
     set_tests_properties(requests_tls PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+    # The backtesting engines (scripts/Analytics/backtesting): their pytest suite on frozen
+    # bars — contract v2, the simulator, costs, fills, robustness, Monte Carlo, every engine
+    # against reference cases. venv-numpy1 (vectorbt, bt, backtesting.py); 77 = skipped without it.
+    set(_APP_TEST_PY1 "${Python3_EXECUTABLE}")
+    foreach(_root finterm com.fincept.terminal)
+        if(EXISTS "$ENV{HOME}/.local/share/${_root}/venv-numpy1/bin/python3")
+            set(_APP_TEST_PY1 "$ENV{HOME}/.local/share/${_root}/venv-numpy1/bin/python3")
+            break()
+        elseif(EXISTS "$ENV{LOCALAPPDATA}/${_root}/venv-numpy1/Scripts/python.exe")
+            set(_APP_TEST_PY1 "$ENV{LOCALAPPDATA}/${_root}/venv-numpy1/Scripts/python.exe")
+            break()
+        endif()
+    endforeach()
+    add_test(
+        NAME backtesting_engines
+        COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/run_backtesting_suite.py
+                ${CMAKE_CURRENT_BINARY_DIR}/pytest-lib
+    )
+    set_tests_properties(backtesting_engines PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
     # Quant Lab momentum backtest: signal known at yesterday's close (no look-ahead), costs on turnover
     add_test(
         NAME quantlab_backtest

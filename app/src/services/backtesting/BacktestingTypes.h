@@ -26,7 +26,6 @@ inline QVector<Provider> all_providers() {
          {"backtest", "optimize", "walk_forward", "indicator", "indicator_signals", "labels", "splits", "returns",
           "signals"}},
         {"backtestingpy", "Backtesting.py", QColor("#00D66F"), {"backtest", "optimize", "walk_forward", "indicator"}},
-        {"fasttrade", "FastTrade", QColor("#FFC400"), {"backtest"}},
         {"zipline",
          "Zipline",
          QColor("#FF3B8E"),
