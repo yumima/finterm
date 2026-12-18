@@ -93,6 +93,24 @@ void StrategyBuilderPanel::build_ui() {
     // ── left: the strategy ──────────────────────────────────────────────────
     auto* left = new QVBoxLayout;
     left->setSpacing(6);
+    auto* from_row = new QHBoxLayout;
+    from_row->setSpacing(8);
+    from_row->addWidget(caption(tr("START FROM"), content));
+    template_combo_ = new QComboBox(content);
+    template_combo_->setToolTip(tr("A worked example to read, test and change: it opens as a new strategy"));
+    template_combo_->addItem(tr("— an example strategy —"));
+    QString last_cat;
+    for (const AlgoTemplate& t : AlgoTradingService::library()) {
+        if (t.category != last_cat) {
+            if (!last_cat.isEmpty())
+                template_combo_->insertSeparator(template_combo_->count());
+            last_cat = t.category;
+        }
+        template_combo_->addItem(QStringLiteral("%1 · %2").arg(t.category, t.strategy.name), t.id);
+    }
+    from_row->addWidget(template_combo_, 1);
+    left->addLayout(from_row);
+    left->addSpacing(6);
     auto* def_title = new QLabel(tr("STRATEGY"), content);
     def_title->setStyleSheet(algo_style::section());
     left->addWidget(def_title);
@@ -202,8 +220,20 @@ void StrategyBuilderPanel::build_ui() {
 
     for (RuleListEditor* e : {entry_, exit_})
         connect(e, &RuleListEditor::changed, this, &StrategyBuilderPanel::update_summary);
-    for (QLineEdit* e : {name_edit_, desc_edit_})
-        connect(e, &QLineEdit::textChanged, this, &StrategyBuilderPanel::changed);
+    connect(name_edit_, &QLineEdit::textChanged, this, &StrategyBuilderPanel::changed);
+    connect(desc_edit_, &QLineEdit::textChanged, this, &StrategyBuilderPanel::update_summary); // the idea leads it
+    connect(template_combo_, &QComboBox::activated, this, [this](int i) {
+        const QString id = template_combo_->itemData(i).toString();
+        template_combo_->setCurrentIndex(0); // a picker, not a state: the strategy below is what is edited
+        for (const AlgoTemplate& t : AlgoTradingService::library()) {
+            if (t.id != id)
+                continue;
+            load_strategy(t.strategy); // no id: SAVE stores a copy of its own
+            set_status(tr("Example \"%1\": press BACKTEST to see it trade; change it and SAVE to keep your own.")
+                           .arg(t.strategy.name),
+                       QStringLiteral("dim"));
+        }
+    });
     for (QDoubleSpinBox* s : {stop_spin_, take_spin_, trail_spin_})
         connect(s, &QDoubleSpinBox::valueChanged, this, &StrategyBuilderPanel::update_summary);
     connect(timeframe_combo_, &QComboBox::currentIndexChanged, this, &StrategyBuilderPanel::update_summary);
@@ -262,6 +292,7 @@ void StrategyBuilderPanel::load_strategy(const AlgoStrategy& s) {
     id_ = s.id;
     name_edit_->setText(s.name);
     desc_edit_->setText(s.description);
+    desc_edit_->setCursorPosition(0); // a long note reads from its start
     const int tf = timeframe_combo_->findData(s.timeframe);
     if (tf < 0 && !s.timeframe.isEmpty()) {
         timeframe_combo_->addItem(s.timeframe, s.timeframe); // an interval this build does not list: kept
@@ -308,8 +339,11 @@ void StrategyBuilderPanel::update_summary() {
     emit changed();
     const AlgoStrategy s = current();
     QStringList lines;
+    if (!s.description.isEmpty())
+        lines << s.description << QString();
     if (s.entry_conditions.isEmpty()) {
-        summary_->setText(tr("Add a BUY WHEN condition to see how the strategy trades."));
+        lines << tr("Add a BUY WHEN condition to see how the strategy trades.");
+        summary_->setText(lines.join(QLatin1Char('\n')));
         return;
     }
     lines << tr("Buys when %1.").arg(algo_group_text(s.entry_conditions, s.entry_logic));

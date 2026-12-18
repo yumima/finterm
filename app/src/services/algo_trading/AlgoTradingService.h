@@ -27,6 +27,9 @@ class AlgoTradingService : public QObject {
     /// Empty when handed over; otherwise why not (nothing is sent).
     [[nodiscard]] static QString send_to_backtest(const AlgoStrategy& strategy, const QString& symbol);
 
+    /// The strategy library, in file order (read once from the app's resources).
+    static const QVector<AlgoTemplate>& library();
+
   signals:
     void strategy_saved(QString id);
     void strategy_deleted(QString id);

@@ -9,6 +9,7 @@
 #include "services/backtesting/BacktestingTypes.h"
 #include "storage/sqlite/SqliteFiles.h"
 
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QPointer>
@@ -167,6 +168,40 @@ void AlgoTradingService::run_scan(const QJsonArray& conditions, const QString& l
     const QString json = QString::fromUtf8(QJsonDocument(params).toJson(QJsonDocument::Compact));
     run_python("algo_trading/scanner_engine.py", {"scan", json}, "scan",
                [this](const QJsonObject& reply) { emit scan_result(reply); }, /*job=*/true);
+}
+
+// ── Strategy library ──────────────────────────────────────────────────────────
+
+const QVector<AlgoTemplate>& AlgoTradingService::library() {
+    static const QVector<AlgoTemplate> lib = [] {
+        QVector<AlgoTemplate> out;
+        QFile f(QStringLiteral(":/algo/strategy_library.json"));
+        if (!f.open(QIODevice::ReadOnly)) {
+            LOG_WARN("AlgoTrading", "strategy library resource missing");
+            return out;
+        }
+        const QJsonArray arr = QJsonDocument::fromJson(f.readAll()).object().value("strategies").toArray();
+        for (const QJsonValue& v : arr) {
+            const QJsonObject o = v.toObject();
+            AlgoTemplate t;
+            t.id = o.value("id").toString();
+            t.category = o.value("category").toString();
+            AlgoStrategy& s = t.strategy;
+            s.name = o.value("name").toString();
+            s.description = o.value("note").toString();
+            s.timeframe = o.value("timeframe").toString(QStringLiteral("1d"));
+            s.entry_conditions = o.value("entry").toArray();
+            s.exit_conditions = o.value("exit").toArray();
+            s.entry_logic = o.value("entryLogic").toString(QStringLiteral("AND"));
+            s.exit_logic = o.value("exitLogic").toString(QStringLiteral("AND"));
+            s.stop_loss = o.value("stopLossPct").toDouble();
+            s.take_profit = o.value("takeProfitPct").toDouble();
+            s.trailing_stop = o.value("trailingStopPct").toDouble();
+            out.append(t);
+        }
+        return out;
+    }();
+    return lib;
 }
 
 // ── BACKTEST hand-off ─────────────────────────────────────────────────────────

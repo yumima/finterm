@@ -2505,6 +2505,13 @@ qt_add_resources(finterm "updater_scripts"
         src/services/updater/scripts/apply-update.ps1
         src/services/updater/scripts/remove-program.ps1)
 
+# ── ALGO strategy library (the builder's START FROM examples; ctest algo_rules validates it) ──
+qt_add_resources(finterm "algo_library"
+    PREFIX "/algo"
+    BASE "resources/algo"
+    FILES
+        resources/algo/strategy_library.json)
+
 # ── Application version (single source of truth) ─────────────────────────────
 # FINTERM_VERSION_STRING is consumed by main.cpp so QApplication::applicationVersion()
 # always matches the project() VERSION declared at the top of this file.

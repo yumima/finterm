@@ -1497,6 +1497,7 @@ void BtSetupPanel::apply_params(const QJsonObject& params) {
                                          QString::fromUtf8(QJsonDocument(rules_).toJson(QJsonDocument::Compact)));
             build_rules_summary();
             update_strategy_header();
+            emit strategy_changed(); // the label names the rule set: the screen's strategy button reads it
             emit_changed();
         }
         return;
