@@ -193,7 +193,13 @@ for i in range(1, n):
     obv.append(obv[-1] + (v[i] if c[i] > c[i - 1] else -v[i] if c[i] < c[i - 1] else 0.0))
 close_after("OBV", ours("OBV"), obv, 0)
 tp = (h + l + c) / 3
-close_after("VWAP", ours("VWAP"), np.cumsum(tp * v) / np.cumsum(v), 0, rtol=1e-12)
+vw = np.full(n, np.nan)
+for i in range(19, n):
+    vw[i] = (tp[i - 19:i + 1] * v[i - 19:i + 1]).sum() / v[i - 19:i + 1].sum()
+close_after("VWAP", ours("VWAP"), vw, 19, rtol=1e-9)
+# Same value on a bar whatever bar the history starts on (a scan loads less than a backtest).
+late = R._Cache(R._Bars(df.iloc[700:]))
+close_after("VWAP (history from bar 700)", late.series("VWAP", {}, "value"), vw[700:], 19, rtol=1e-9)
 
 # ── 1c. causal: a truncated history gives the same prefix ──────────────────────
 cut = 1500

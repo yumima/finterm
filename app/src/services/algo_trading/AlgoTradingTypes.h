@@ -52,7 +52,7 @@ inline QVector<IndicatorDef> algo_indicators() {
         {"HIGH", "High", "stock", {}, {"value"}},
         {"LOW", "Low", "stock", {}, {"value"}},
         {"VOLUME", "Volume", "stock", {}, {"value"}},
-        {"VWAP", "VWAP (from the first bar)", "stock", {}, {"value"}},
+        {"VWAP", "VWAP", "stock", {{"period", 20}}, {"value"}},
         // Moving averages
         {"SMA", "SMA", "ma", {{"period", 20}}, {"value"}},
         {"EMA", "EMA", "ma", {{"period", 20}}, {"value"}},

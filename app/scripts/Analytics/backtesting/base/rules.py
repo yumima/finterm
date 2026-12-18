@@ -336,8 +336,11 @@ def _cmf(b, p):
 
 
 def _vwap(b, p):
+    # Over the last `period` bars, not from the first bar loaded: a cumulative VWAP depends on
+    # where the history starts, so a scan and a backtest would read different values on one bar.
+    n = _i(p, 'period')
     tp = (b.h + b.l + b.c) / 3.0
-    return {'value': _div(np.cumsum(tp * b.v), np.cumsum(b.v))}
+    return {'value': _div(_rolling(tp * b.v, n, 'sum'), _rolling(b.v, n, 'sum'))}
 
 
 def _dema(b, p):
@@ -363,7 +366,7 @@ INDICATORS: Dict[str, Tuple[str, List[Tuple[str, float]], List[str], Callable]] 
     'HIGH': ('stock', [], ['value'], _one(lambda b, p: b.h)),
     'LOW': ('stock', [], ['value'], _one(lambda b, p: b.l)),
     'VOLUME': ('stock', [], ['value'], _one(lambda b, p: b.v)),
-    'VWAP': ('stock', [], ['value'], _vwap),
+    'VWAP': ('stock', [('period', 20)], ['value'], _vwap),
     'SMA': ('ma', [('period', 20)], ['value'], _one(lambda b, p: sma(b.c, _i(p, 'period')))),
     'EMA': ('ma', [('period', 20)], ['value'], _one(lambda b, p: ema(b.c, _i(p, 'period')))),
     'WMA': ('ma', [('period', 20)], ['value'], _one(lambda b, p: wma(b.c, _i(p, 'period')))),
