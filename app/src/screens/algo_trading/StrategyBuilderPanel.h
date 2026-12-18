@@ -51,7 +51,8 @@ class StrategyBuilderPanel : public QWidget {
     QPushButton* save_btn_ = nullptr;
     QPushButton* backtest_btn_ = nullptr;
     QLabel* status_ = nullptr;
-    QString saving_name_; ///< the name being saved (its id comes back in strategy_saved)
+    QString saving_id_;   ///< the strategy being saved (empty: no save in flight); NEW or OPEN may change id_ meanwhile
+    QString saving_name_; ///< its name, for the status line
 };
 
 } // namespace finterm::screens

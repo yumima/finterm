@@ -7,8 +7,10 @@ ALGO scanner: which symbols meet a set of conditions on their latest bar.
 The conditions are the builder's rules, evaluated by base/rules.py - the evaluator a backtest of
 the same rules uses - on the bars a backtest reads (base/price_store.py: one cached copy per
 symbol and interval, split+dividend adjusted, fetched under one lock with back-off). It loads
-as much history as the longest indicator needs to warm up, plus a margin; a symbol with fewer
-bars is reported, not matched.
+bars_to_load(): far more than the warm-up, because EMA, RSI, ATR, ADX and the like remember where
+they started — with five warm-ups (at least 500 bars) that start has faded and the scan reads the
+values a years-long backtest reads on the same bar. A symbol with fewer than the warm-up is
+reported, not matched (Yahoo keeps 60 days of 5-30 minute bars: there the scan has what exists).
 
 Out: {"success": true, "matches": [{symbol, price, asOf, conditions: [...]}], "errors": [...],
       "total_scanned", "match_count", "timeframe", "barsNeeded"}
@@ -41,6 +43,11 @@ class ScanError(Exception):
     pass
 
 
+def bars_to_load(need: int) -> int:
+    """Bars to load for conditions that need `need` bars to have a value at all."""
+    return max(5 * need, 500)
+
+
 def history_start(timeframe: str, bars: int, today: date) -> date:
     days = int(math.ceil(bars * _DAYS_PER_BAR[timeframe])) + 10
     return today - timedelta(days=min(days, _MAX_DAYS.get(timeframe, days)))
@@ -67,7 +74,8 @@ def scan(params: dict, store=None, today: date = None) -> dict:
     need = RULES.warmup(rules) + 1
     today = today or date.today()
     from base.price_store import get_bars
-    res = get_bars(syms, history_start(tf, need + 20, today), today, interval=tf, progress=False, store=store)
+    res = get_bars(syms, history_start(tf, bars_to_load(need), today), today, interval=tf, progress=False,
+                   store=store)
     matches, errors = [], []
     for s in syms:
         if s in res.errors:

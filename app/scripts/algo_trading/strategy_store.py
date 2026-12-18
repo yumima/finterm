@@ -70,13 +70,17 @@ def open_db(path: str) -> sqlite3.Connection:
     return conn
 
 
-def _percent(s: dict, key: str) -> float:
+def _percent(s: dict, key: str, most: float = 0.0) -> float:
+    """A percent: a loss (stop, trail) from 0 to below 100; with `most`, from 0 to `most` (take-profit)."""
     v = s.get(key, 0) or 0
     try:
         f = float(v)
     except (TypeError, ValueError):
         raise StoreError(f'{key} must be a number of percent, not {v!r}.') from None
-    if not math.isfinite(f) or f < 0 or f >= 100:
+    if most:
+        if not math.isfinite(f) or f < 0 or f > most:
+            raise StoreError(f'{key} must be from 0 to {most:g} percent, not {v!r}.')
+    elif not math.isfinite(f) or f < 0 or f >= 100:
         raise StoreError(f'{key} must be from 0 to below 100 percent, not {v!r}.')
     return f
 
@@ -95,7 +99,8 @@ def save(s: dict, path: str) -> dict:
         RULES.validate(rules)
     except RULES.RulesError as e:
         raise StoreError(str(e)) from None
-    sl, tp, ts = _percent(s, 'stop_loss'), _percent(s, 'take_profit'), _percent(s, 'trailing_stop')
+    sl, ts = _percent(s, 'stop_loss'), _percent(s, 'trailing_stop')
+    tp = _percent(s, 'take_profit', most=1000)  # the builder's spin goes to 1000
     with contextlib.closing(open_db(path)) as conn, conn:
         conn.execute("""
             INSERT INTO algo_strategies (id, name, description, timeframe, entry_conditions, exit_conditions,

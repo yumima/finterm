@@ -69,9 +69,9 @@ AlgoTradingService& AlgoTradingService::instance() {
 AlgoTradingService::AlgoTradingService(QObject* parent) : QObject(parent) {}
 
 void AlgoTradingService::run_python(const QString& script, const QStringList& args, const QString& context,
-                                    std::function<void(const QJsonObject&)> done) {
+                                    std::function<void(const QJsonObject&)> done, bool job) {
     QPointer<AlgoTradingService> self = this;
-    python::PythonRunner::instance().run(script, args, [self, context, done](python::PythonResult result) {
+    auto on_result = [self, context, done](python::PythonResult result) {
         if (!self)
             return;
         // The scripts print one JSON line, {success:false, error} with exit 1 for a refusal: show its reason,
@@ -87,7 +87,12 @@ void AlgoTradingService::run_python(const QString& script, const QStringList& ar
             msg = result.error.trimmed().isEmpty() ? tr("The script gave no answer.") : result.error.trimmed();
         LOG_WARN("AlgoTrading", QStringLiteral("%1 failed: %2").arg(context, msg.left(400)));
         emit self->error_occurred(context, msg);
-    });
+    };
+    auto& runner = python::PythonRunner::instance();
+    if (job)
+        runner.run_job(script, args, std::move(on_result), {}, 10 * 60 * 1000);
+    else
+        runner.run(script, args, std::move(on_result));
 }
 
 // ── Saved strategies ──────────────────────────────────────────────────────────
@@ -161,12 +166,15 @@ void AlgoTradingService::run_scan(const QJsonArray& conditions, const QString& l
     params["timeframe"] = timeframe;
     const QString json = QString::fromUtf8(QJsonDocument(params).toJson(QJsonDocument::Compact));
     run_python("algo_trading/scanner_engine.py", {"scan", json}, "scan",
-               [this](const QJsonObject& reply) { emit scan_result(reply); });
+               [this](const QJsonObject& reply) { emit scan_result(reply); }, /*job=*/true);
 }
 
 // ── BACKTEST hand-off ─────────────────────────────────────────────────────────
 
-void AlgoTradingService::send_to_backtest(const AlgoStrategy& strategy, const QString& symbol) {
+QString AlgoTradingService::send_to_backtest(const AlgoStrategy& strategy, const QString& symbol) {
+    // BACKTEST ignores an interval its list lacks and would run on whatever bars it had.
+    if (const QString p = algo_timeframe_problem(strategy.timeframe); !p.isEmpty())
+        return p;
     QJsonObject config;
     config["symbols"] = QJsonArray{symbol.trimmed().toUpper()};
     config["interval"] = strategy.timeframe.isEmpty() ? QStringLiteral("1d") : strategy.timeframe;
@@ -178,6 +186,7 @@ void AlgoTradingService::send_to_backtest(const AlgoStrategy& strategy, const QS
     config["autoRun"] = true;
     backtest::BacktestingService::instance().set_pending_portfolio_config(config);
     EventBus::instance().publish("nav.switch_screen", QVariantMap{{"screen_id", "backtesting"}});
+    return {};
 }
 
 } // namespace finterm::services::algo

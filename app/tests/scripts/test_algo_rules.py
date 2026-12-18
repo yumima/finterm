@@ -201,6 +201,20 @@ close_after("VWAP", ours("VWAP"), vw, 19, rtol=1e-9)
 late = R._Cache(R._Bars(df.iloc[700:]))
 close_after("VWAP (history from bar 700)", late.series("VWAP", {}, "value"), vw[700:], 19, rtol=1e-9)
 
+# ── 1b'. a scan reads what a long backtest reads ─────────────────────────────
+# The scanner loads bars_to_load(need) bars, not ten years: EMA, RSI, ADX… remember their start,
+# so that window must be long enough for the start to have faded from the last bar's value.
+sys.path.insert(0, str(BT.parent.parent / "algo_trading"))
+import scanner_engine as SCAN  # noqa: E402
+for ind, field, p in (("EMA", "value", {"period": 200}), ("RSI", "value", {"period": 14}),
+                      ("ADX", "value", {"period": 14}), ("MACD", "signal_line", {}), ("ATR", "value", {"period": 14}),
+                      ("KELTNER", "upper", {}), ("TEMA", "value", {"period": 50}), ("SUPERTREND", "value", {})):
+    rule = {"entry": [{"indicator": ind, "params": p, "field": field, "operator": ">", "value": 0}]}
+    load = SCAN.bars_to_load(R.warmup(rule) + 1)
+    tail = R._Cache(R._Bars(df.iloc[-load:])).series(ind, p, field)[-1]
+    full = cache.series(ind, p, field)[-1]
+    check(abs(tail - full) <= 1e-6 * abs(full), f"scan window {load} bars: {ind}.{field} {tail} vs {full}")
+
 # ── 1c. causal: a truncated history gives the same prefix ──────────────────────
 cut = 1500
 short = R._Cache(R._Bars(df.iloc[:cut]))

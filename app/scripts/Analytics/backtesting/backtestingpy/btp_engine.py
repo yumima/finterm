@@ -688,8 +688,9 @@ def run_backtest(req: Dict[str, Any]) -> Dict[str, Any]:
                               f'and the run ends there. The position is reported as still open.', 'warn', sym))
     if sig is not None and spec.strategy != 'buy_and_hold' and not sig['e'].any() and not \
             (spec.allow_short and sig['x'].any()):
-        warnings.append(_warn('NO_SIGNALS', f'The {spec.strategy} rule produced no entry signal in this period with '
-                                            f'these parameters.'))
+        msg = ('The ALGO rules gave no buy signal in this period.' if spec.strategy == 'rules' else
+               f'The {spec.strategy} rule produced no entry signal in this period with these parameters.')
+        warnings.append(_warn('NO_SIGNALS', msg))
     logs = [f'{n} bars of {sym} {str(frame.index[0])[:10]}..{str(frame.index[-1])[:10]}; strategy {spec.strategy} '
             f'{spec.params}; fill {spec.fill}; backtesting.py {lib_version()} run {run_ms} ms.',
             f'{len(run.fills["bar"])} fills; {len(trades)} trades; final equity {float(eq[-1]):,.2f}.']

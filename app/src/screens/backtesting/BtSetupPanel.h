@@ -241,6 +241,7 @@ class BtSetupPanel : public QScrollArea {
     QJsonObject pending_params_;                    ///< applied once the strategy's editors exist
     QString pending_strategy_;                      ///< a hand-off's strategy, selected when its catalogue arrives
     QJsonObject rules_;                             ///< strategy "rules": the ALGO rule set (read-only here)
+    ui::InputMemory* rules_memory_ = nullptr;       ///< "algo_rules": one rule set for every engine
     QLabel* rules_summary_ = nullptr;
 
     QWidget* body_ = nullptr;

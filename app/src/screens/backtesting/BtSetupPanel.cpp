@@ -945,6 +945,10 @@ void BtSetupPanel::set_engine(const QString& slug, const QString& display_name) 
     engine_ = slug;
     engine_label_ = display_name;
     if (changed_engine) {
+        // The ALGO rules run on every engine that takes rule sets: switching to compare keeps them
+        // (set_catalog falls back as usual on an engine without them).
+        if (strategy_id_ == QLatin1String(kRulesStrategyId) && pending_strategy_.isEmpty())
+            pending_strategy_ = strategy_id_;
         engine_caps_ = QJsonObject(); // the previous engine's; the host sends this one's when known
         catalog_ready_ = false;
         catalog_ = StrategyCatalog{};
@@ -1092,7 +1096,9 @@ void BtSetupPanel::rebuild_params() {
     params_memory_->restore(); // load the document: editors tracked below get their stored values at once
     QObject* guard = wheel_guard_;
     if (s->id == QLatin1String(kRulesStrategyId)) {
-        rules_ = QJsonDocument::fromJson(params_memory_->value(QStringLiteral("rules")).toString().toUtf8()).object();
+        if (!rules_memory_)
+            rules_memory_ = new ui::InputMemory(QStringLiteral("backtesting"), QStringLiteral("algo_rules"), this);
+        rules_ = QJsonDocument::fromJson(rules_memory_->value(QStringLiteral("rules")).toString().toUtf8()).object();
         rules_summary_ = new QLabel(params_box_);
         rules_summary_->setObjectName(QStringLiteral("btNote"));
         rules_summary_->setWordWrap(true);
@@ -1486,9 +1492,9 @@ void BtSetupPanel::apply_params(const QJsonObject& params) {
     if (strategy_id_ == QLatin1String(kRulesStrategyId)) {
         if (params.value(QStringLiteral("rules")).isObject()) {
             rules_ = params.value(QStringLiteral("rules")).toObject();
-            if (params_memory_)
-                params_memory_->set_value(QStringLiteral("rules"),
-                                          QString::fromUtf8(QJsonDocument(rules_).toJson(QJsonDocument::Compact)));
+            if (rules_memory_)
+                rules_memory_->set_value(QStringLiteral("rules"),
+                                         QString::fromUtf8(QJsonDocument(rules_).toJson(QJsonDocument::Compact)));
             build_rules_summary();
             update_strategy_header();
             emit_changed();

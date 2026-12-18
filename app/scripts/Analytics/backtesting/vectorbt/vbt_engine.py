@@ -839,9 +839,9 @@ def run_backtest(req: Dict[str, Any]) -> Dict[str, Any]:
     if spec.kind == 'signals' and spec.strategy not in ('buy_and_hold', 'code'):
         n_e = int(book.signals(spec.strategy, spec.params, spec.custom_code)[0].sum())
         if n_e == 0:
-            warnings.append({'code': 'NO_SIGNALS', 'severity': 'warn', 'symbol': None,
-                             'message': f'The {spec.strategy} rule produced no entry signal in this period with these '
-                                        f'parameters.'})
+            msg = ('The ALGO rules gave no buy signal in this period.' if spec.strategy == 'rules' else
+                   f'The {spec.strategy} rule produced no entry signal in this period with these parameters.')
+            warnings.append({'code': 'NO_SIGNALS', 'severity': 'warn', 'symbol': None, 'message': msg})
     logs = [f'{len(panel.dates)} bars x {k} symbol(s) {", ".join(data.symbols)}; strategy {spec.strategy} '
             f'{spec.params}; fill {spec.fill}; simulator backend {res.backend}.',
             f'{len(res.fill_arrays["bar"])} fills; final equity {float(res.equity[-1]):,.2f}.']

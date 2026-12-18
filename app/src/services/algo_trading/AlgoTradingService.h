@@ -24,7 +24,8 @@ class AlgoTradingService : public QObject {
                   const QString& timeframe);
 
     /// Open BACKTEST with `strategy` as its rule set on `symbol` at the strategy's timeframe and stops, and run it.
-    static void send_to_backtest(const AlgoStrategy& strategy, const QString& symbol);
+    /// Empty when handed over; otherwise why not (nothing is sent).
+    [[nodiscard]] static QString send_to_backtest(const AlgoStrategy& strategy, const QString& symbol);
 
   signals:
     void strategy_saved(QString id);
@@ -39,8 +40,9 @@ class AlgoTradingService : public QObject {
     Q_DISABLE_COPY(AlgoTradingService)
 
     /// Runs `script` and hands `done` its JSON reply when it reports success; otherwise error_occurred(context).
+    /// `job`: minutes, not seconds (a scan fetching many symbols): the job lane and its deadline.
     void run_python(const QString& script, const QStringList& args, const QString& context,
-                    std::function<void(const QJsonObject&)> done);
+                    std::function<void(const QJsonObject&)> done, bool job = false);
 };
 
 } // namespace finterm::services::algo
