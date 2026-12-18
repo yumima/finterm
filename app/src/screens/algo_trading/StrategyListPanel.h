@@ -2,49 +2,40 @@
 #pragma once
 #include "services/algo_trading/AlgoTradingTypes.h"
 
-#include <QComboBox>
-#include <QLabel>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QTableWidget>
-#include <QVBoxLayout>
 #include <QWidget>
+
+class QLabel;
+class QLineEdit;
+class QPushButton;
+class QTableWidget;
 
 namespace finterm::screens {
 
-/// Strategy list — the user's saved strategies, compact table with pagination.
+/// MY STRATEGIES: the saved rule strategies, with OPEN (edit in the builder), BACKTEST and DELETE.
 class StrategyListPanel : public QWidget {
     Q_OBJECT
   public:
     explicit StrategyListPanel(QWidget* parent = nullptr);
 
-  private slots:
-    void on_strategies_loaded(QVector<finterm::services::algo::AlgoStrategy> strategies);
-    void on_sort_changed(int index);
-    void on_error(const QString& context, const QString& msg);
-    void on_filter_changed(const QString& text);
-    void go_to_page(int page);
+  signals:
+    void open_requested(const finterm::services::algo::AlgoStrategy& strategy);
 
   private:
     void build_ui();
-    void connect_service();
-    void render_page();
-    void update_pagination_controls();
+    void render();
+    const services::algo::AlgoStrategy* selected() const;
+    void update_actions();
+    void set_status(const QString& text, const QString& tone);
 
-    static constexpr int kPageSize = 50;
-
-    QLineEdit* search_edit_ = nullptr;
-    QLabel* count_label_ = nullptr;
-    QComboBox* sort_combo_ = nullptr;
-    QComboBox* cat_combo_ = nullptr;
+    QLineEdit* search_ = nullptr;
+    QLineEdit* symbol_edit_ = nullptr;
     QTableWidget* table_ = nullptr;
-    QLabel* page_label_ = nullptr;
-    QPushButton* prev_btn_ = nullptr;
-    QPushButton* next_btn_ = nullptr;
-
-    QVector<finterm::services::algo::AlgoStrategy> strategies_; // full list
-    QVector<finterm::services::algo::AlgoStrategy> filtered_;   // after search/sort
-    int current_page_ = 0;                                      // 0-based
+    QPushButton* open_btn_ = nullptr;
+    QPushButton* backtest_btn_ = nullptr;
+    QPushButton* delete_btn_ = nullptr;
+    QLabel* status_ = nullptr;
+    QVector<services::algo::AlgoStrategy> strategies_;
+    bool loaded_ = false;
 };
 
 } // namespace finterm::screens

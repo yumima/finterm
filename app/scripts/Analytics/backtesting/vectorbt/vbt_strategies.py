@@ -59,6 +59,8 @@ import numpy as np
 import vbt_indicators as I
 from vbt_indicators import TA, cross_above, cross_below, edge, gt, lt, prev
 
+from base import rules as RULES
+
 Signals = Tuple[np.ndarray, np.ndarray]
 
 
@@ -287,6 +289,12 @@ def _buy_and_hold(ta: TA, p) -> Signals:
     return ent, ex
 
 
+def _rules(x, p):
+    """The ALGO builder's rule set (params.rules): base/rules.py, the same evaluator the scanner and
+    a deployed strategy read."""
+    return RULES.rule_signals(x, p.get('rules'))
+
+
 BUILDERS: Dict[str, Callable[[TA, Dict[str, Any]], Signals]] = {
     'sma_crossover': _sma_crossover, 'ema_crossover': _ema_crossover, 'macd': _macd, 'macd_crossover': _macd,
     'adx_trend': _adx_trend, 'keltner_breakout': _keltner_breakout, 'triple_ma': _triple_ma,
@@ -294,7 +302,7 @@ BUILDERS: Dict[str, Callable[[TA, Dict[str, Any]], Signals]] = {
     'momentum': _momentum, 'dual_momentum': _dual_momentum, 'breakout': _breakout, 'donchian_breakout': _breakout,
     'volatility_breakout': _volatility_breakout, 'rsi_macd': _rsi_macd, 'macd_adx': _macd_adx,
     'bollinger_rsi': _bollinger_rsi, 'williams_r': _williams_r, 'cci': _cci, 'obv_trend': _obv_trend,
-    'custom_combo': _custom_combo, 'buy_and_hold': _buy_and_hold,
+    'custom_combo': _custom_combo, 'buy_and_hold': _buy_and_hold, 'rules': _rules,
 }
 ALLOCATION = ('rebalance_periodic',)
 ALIASES = {'equal_weight': 'rebalance_periodic', 'rebalance': 'rebalance_periodic', 'buy_hold': 'buy_and_hold',
@@ -354,6 +362,8 @@ def default_warmup(strategy_id: str, params: Dict[str, Any]) -> int:
     """Bars the strategy's indicators need before its first possible signal (for provenance and
     walk-forward warm-up)."""
     p = params or {}
+    if strategy_id == 'rules':
+        return RULES.warmup(p.get('rules'))
     look = [int(round(float(v))) for k, v in p.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
             and any(w in k.lower() for w in ('period', 'lookback', 'window'))]
     base = max(look) if look else 0

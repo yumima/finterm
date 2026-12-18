@@ -140,7 +140,6 @@ The lesson: **vol-related LETFs have catastrophic tail risk**. Don't run shorts 
 
 - **ETF screen** — leveraged ETF universe with borrow rates and historical decay metrics.
 - **Backtesting** — LETF-decay strategy with realistic borrow-cost modelling and crash-period replay.
-- **Algo Trading** — execution module for delta-hedged LETF shorts.
 
 ## See also
 

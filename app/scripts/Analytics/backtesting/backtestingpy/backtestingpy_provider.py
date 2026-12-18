@@ -140,7 +140,7 @@ def get_capabilities(_args):
         'backtestingpy', 'backtesting', E.lib_version(), installed=_library_check() is None, commands=list(COMMANDS),
         fill_model=fill_model_block('next_open'), commission_models=['pct_notional', 'per_share', 'per_trade'],
         slippage_models=['pct_price', 'vol_scaled'], short_selling=True, leverage=True, multi_symbol=False,
-        intraday=True, sizing_methods=list(E.SIZING_MODES), stops=True, monte_carlo_methods=list(MC_METHODS),
+        intraday=True, sizing_methods=list(E.SIZING_MODES), stops=True, rule_sets=True, monte_carlo_methods=list(MC_METHODS),
         optimize_methods=['grid', 'random'], walk_forward_modes=['rolling', 'anchored'],
         not_modelled=['bid/ask spread', 'market impact', 'partial fills', 'volume limits', 'margin calls',
                       'cash interest', 'dividend withholding', 'FX conversion', 'trading halts', 'delisted symbols'],

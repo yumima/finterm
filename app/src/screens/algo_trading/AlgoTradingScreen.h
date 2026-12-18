@@ -15,8 +15,8 @@ class StrategyBuilderPanel;
 class StrategyListPanel;
 class ScannerPanel;
 
-/// Algo Trading screen — 3-tab trading system builder.
-/// Tabs: Builder, My Strategies, Scanner
+/// ALGO: build rule strategies (BUILDER), keep them (MY STRATEGIES), scan for them (SCANNER); a strategy is
+/// tested in the BACKTEST tab as strategy "rules".
 class AlgoTradingScreen : public QWidget, public IStatefulScreen {
     Q_OBJECT
   public:
@@ -36,7 +36,6 @@ class AlgoTradingScreen : public QWidget, public IStatefulScreen {
   private:
     void build_ui();
     QWidget* build_top_bar();
-    QWidget* build_status_bar();
     void update_tab_buttons();
 
     QStackedWidget* content_stack_ = nullptr;
@@ -46,7 +45,6 @@ class AlgoTradingScreen : public QWidget, public IStatefulScreen {
 
     QVector<QPushButton*> tab_buttons_;
     int active_tab_ = 0;
-    QLabel* status_label_ = nullptr;
     bool first_show_ = true;
 };
 

@@ -26,7 +26,7 @@ For practical purposes, **a small handful of factors are widely accepted as real
 
 **Track record.** Strongest factor in US equity literature — premium of ~8–10%/yr with high Sharpe in cross-section. But momentum suffers occasional sharp **crashes** (1932, 2009): when the market rebounds violently from a bear market, prior losers explode upward and momentum gets caught short.
 
-**Where it lives:** price-momentum strategy in Kakushadze & Serur's *151 Trading Strategies* §3.1; in this terminal, the **alpha_arena** and **algo_trading** screens have momentum strategy templates.
+**Where it lives:** price-momentum strategy in Kakushadze & Serur's *151 Trading Strategies* §3.1; in this terminal, **algo_trading** builds a momentum rule (e.g. ROC(12) above 0) to test in BACKTEST.
 
 ### Size
 

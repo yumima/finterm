@@ -4,39 +4,43 @@
 
 #include <QObject>
 
+#include <functional>
+
 namespace finterm::services::algo {
 
-/// Singleton service for Algo Trading — strategy CRUD, scanning, backtesting.
+/// ALGO's Python side: saved strategies (scripts/algo_trading/strategy_store.py) and the scanner
+/// (scanner_engine.py). Both read rules with base/rules.py, the evaluator a backtest of them uses.
 class AlgoTradingService : public QObject {
     Q_OBJECT
   public:
     static AlgoTradingService& instance();
 
-    // ── Strategy CRUD ───────────────────────────────────────────────────────
     void save_strategy(const AlgoStrategy& strategy);
     void list_strategies();
+    void delete_strategy(const QString& id);
 
-    // ── Backtesting ─────────────────────────────────────────────────────────
-    void run_backtest(const QString& strategy_id, const QString& symbol, const QString& start_date,
-                      const QString& end_date, double capital);
+    /// The symbols whose latest `timeframe` bar meets `conditions` (joined by `logic`).
+    void run_scan(const QJsonArray& conditions, const QString& logic, const QStringList& symbols,
+                  const QString& timeframe);
 
-    // ── Scanner ─────────────────────────────────────────────────────────────
-    void run_scan(const QJsonArray& conditions, const QStringList& symbols, const QString& timeframe, int lookback_days,
-                  const QString& logic = "AND");
+    /// Open BACKTEST with `strategy` as its rule set on `symbol` at the strategy's timeframe and stops, and run it.
+    static void send_to_backtest(const AlgoStrategy& strategy, const QString& symbol);
 
   signals:
     void strategy_saved(QString id);
+    void strategy_deleted(QString id);
     void strategies_loaded(QVector<finterm::services::algo::AlgoStrategy> strategies);
-    void backtest_result(QJsonObject data);
     void scan_result(QJsonObject data);
+    /// context: save_strategy | list_strategies | delete_strategy | scan
     void error_occurred(QString context, QString message);
 
   private:
     explicit AlgoTradingService(QObject* parent = nullptr);
     Q_DISABLE_COPY(AlgoTradingService)
 
+    /// Runs `script` and hands `done` its JSON reply when it reports success; otherwise error_occurred(context).
     void run_python(const QString& script, const QStringList& args, const QString& context,
-                    std::function<void(bool, const QString&)> cb);
+                    std::function<void(const QJsonObject&)> done);
 };
 
 } // namespace finterm::services::algo

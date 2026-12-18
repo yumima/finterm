@@ -86,6 +86,7 @@ struct BtSetup {
     bool allow_short = false;
     double stop_loss_pct = 0.0;   ///< 0 = off
     double take_profit_pct = 0.0; ///< 0 = off
+    double trailing_stop_pct = 0.0; ///< 0 = off; below the highest close since the entry
     bool allow_synthetic = false;
     QJsonArray weights;           ///< portfolio hand-off weights (sent when one per symbol)
     QString strategy_id;

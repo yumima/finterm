@@ -3,6 +3,7 @@
 
 #include "screens/backtesting/BacktestResultData.h"
 #include "screens/backtesting/BtTabKit.h"
+#include "services/algo_trading/AlgoTradingTypes.h"
 #include "ui/formatting/FormatWidgets.h"
 #include "ui/widgets/FlowLayout.h"
 #include "ui/widgets/InputMemory.h"
@@ -18,6 +19,7 @@
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLayout>
@@ -160,7 +162,11 @@ void BtStrategyPicker::set_catalog(const QString& engine_label, const StrategyCa
     const QColor dim = tone_color(Tone::Dim);
     int unsupported = 0;
     QModelIndex current;
+    int listed = 0;
     for (const Strategy& s : catalog.strategies) {
+        if (s.id == QLatin1String(kRulesStrategyId))
+            continue; // a rule set comes from ALGO's BACKTEST, not from this list
+        ++listed;
         QString text = s.name + QStringLiteral("   ·   ") + s.category;
         if (!s.params.isEmpty())
             text += QStringLiteral("   ·   ") + tr("%n parameter(s)", nullptr, static_cast<int>(s.params.size()));
@@ -182,7 +188,7 @@ void BtStrategyPicker::set_catalog(const QString& engine_label, const StrategyCa
         if (s.id == current_id)
             current = model_->indexFromItem(item);
     }
-    QString counts = tr("%1 · %2 strategies").arg(engine_label).arg(catalog.strategies.size());
+    QString counts = tr("%1 · %2 strategies").arg(engine_label).arg(listed);
     if (catalog.supported >= 0 && catalog.supported != catalog.total)
         counts += QStringLiteral(" · ") + tr("%1 supported by the engine").arg(catalog.supported);
     if (catalog.runnable >= 0)
@@ -702,6 +708,13 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
     take_spin_->setSuffix(QStringLiteral(" %"));
     take_spin_->setSpecialValueText(tr("off"));
     zv->addWidget(field_row(body_, tr("Take-profit"), take_spin_));
+    trail_spin_ = new QDoubleSpinBox(body_);
+    trail_spin_->setRange(0, 95);
+    trail_spin_->setDecimals(2);
+    trail_spin_->setSuffix(QStringLiteral(" %"));
+    trail_spin_->setSpecialValueText(tr("off"));
+    trail_spin_->setToolTip(tr("Sell when the price falls this far below its highest close since the entry"));
+    zv->addWidget(field_row(body_, tr("Trailing"), trail_spin_));
     sizing_note_ = make_note(QString(), body_);
     sizing_note_->hide();
     zv->addWidget(sizing_note_);
@@ -796,6 +809,7 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
         short_check_->setChecked(false);
         stop_spin_->setValue(0);
         take_spin_->setValue(0);
+        trail_spin_->setValue(0);
         fill_combo_->setCurrentIndex(0);
         rf_source_combo_->setCurrentIndex(0);
         cost_user_set_ = false;
@@ -809,7 +823,7 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
     setWidget(body_);
 
     for (QWidget* w : std::initializer_list<QWidget*>{sizing_combo_, sizing_value_, leverage_spin_, stop_spin_, take_spin_,
-                                                      cost_combo_, commission_spin_, slippage_spin_, fill_combo_,
+                                                      trail_spin_, cost_combo_, commission_spin_, slippage_spin_, fill_combo_,
                                                       rf_source_combo_, rf_spin_})
         bt_sp_guard(w, guard);
 
@@ -821,6 +835,7 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
         memory_->track(QStringLiteral("allow_short"), short_check_);
         memory_->track(QStringLiteral("stop_loss"), stop_spin_);
         memory_->track(QStringLiteral("take_profit"), take_spin_);
+        memory_->track(QStringLiteral("trailing_stop"), trail_spin_);
         memory_->track(QStringLiteral("cost_preset"), cost_combo_);
         memory_->track(QStringLiteral("commission"), commission_spin_);
         memory_->track(QStringLiteral("slippage"), slippage_spin_);
@@ -858,7 +873,8 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
                                                                             : tr("Size %"));
         emit_changed();
     });
-    for (QDoubleSpinBox* s : {sizing_value_, leverage_spin_, stop_spin_, take_spin_, commission_spin_, slippage_spin_, rf_spin_})
+    for (QDoubleSpinBox* s :
+         {sizing_value_, leverage_spin_, stop_spin_, take_spin_, trail_spin_, commission_spin_, slippage_spin_, rf_spin_})
         connect(s, &QDoubleSpinBox::valueChanged, this, [this]() { emit_changed(); });
     connect(rf_source_combo_, &QComboBox::currentIndexChanged, this, [this]() { emit_changed(); });
     connect(short_check_, &QCheckBox::toggled, this, [this]() { emit_changed(); });
@@ -952,7 +968,20 @@ void BtSetupPanel::set_engine_capabilities(const QJsonObject& caps) {
 void BtSetupPanel::set_catalog(const StrategyCatalog& catalog) {
     catalog_ = catalog;
     catalog_ready_ = true;
+    if (provider_support_from_capabilities(engine_, engine_caps_).rule_sets) {
+        Strategy r;
+        r.id = QLatin1String(kRulesStrategyId);
+        r.name = tr("ALGO rules");
+        r.category = tr("Rules");
+        r.kind = QStringLiteral("signals");
+        r.description = tr("The entry and exit conditions built in ALGO.");
+        catalog_.strategies.append(r);
+    }
     QString want = engine_memory_ ? engine_memory_->value(QStringLiteral("strategy")).toString() : QString();
+    if (!pending_strategy_.isEmpty()) {
+        want = pending_strategy_;
+        pending_strategy_.clear();
+    }
     const Strategy* found = nullptr;
     for (const Strategy& s : catalog_.strategies)
         if (s.id == want)
@@ -1017,13 +1046,17 @@ void BtSetupPanel::update_strategy_header() {
         strategy_note_->hide();
         return;
     }
-    strategy_btn_->setText(s->name + QStringLiteral("  ·  ") + s->category + QStringLiteral("  ▾"));
+    strategy_btn_->setText(strategy_label() + QStringLiteral("  ·  ") + s->category + QStringLiteral("  ▾"));
     strategy_btn_->setToolTip(tr("%1 (%2) — pick another strategy (F4)").arg(s->name, s->id));
     strategy_desc_->setText(s->description);
     strategy_desc_->setVisible(!s->description.isEmpty());
     if (!s->supported) {
         strategy_note_->setText(tr("Cannot run here: %1").arg(s->reason.isEmpty() ? tr("not supported") : s->reason));
         set_tone(strategy_note_, Tone::Danger);
+        strategy_note_->show();
+    } else if (s->id == QLatin1String(kRulesStrategyId)) {
+        strategy_note_->setText(tr("Edit the rules in ALGO, then BACKTEST there."));
+        set_tone(strategy_note_, Tone::Dim);
         strategy_note_->show();
     } else if (s->id == QLatin1String("custom_combo")) {
         strategy_note_->setText(tr("Entries need every condition (AND) or any (OR); exits use the opposite side."));
@@ -1042,6 +1075,7 @@ void BtSetupPanel::rebuild_params() {
         delete item;
     }
     editors_.clear();
+    rules_summary_ = nullptr;
     for (ComboRow& r : combo_rows_)
         r = ComboRow{};
     combo_logic_ = nullptr;
@@ -1057,7 +1091,16 @@ void BtSetupPanel::rebuild_params() {
                                          QStringLiteral("params/%1/%2").arg(engine_, s->id), this);
     params_memory_->restore(); // load the document: editors tracked below get their stored values at once
     QObject* guard = wheel_guard_;
-    if (s->id == QLatin1String("custom_combo")) {
+    if (s->id == QLatin1String(kRulesStrategyId)) {
+        rules_ = QJsonDocument::fromJson(params_memory_->value(QStringLiteral("rules")).toString().toUtf8()).object();
+        rules_summary_ = new QLabel(params_box_);
+        rules_summary_->setObjectName(QStringLiteral("btNote"));
+        rules_summary_->setWordWrap(true);
+        rules_summary_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        params_layout_->addWidget(rules_summary_);
+        build_rules_summary();
+        params_reset_->hide();
+    } else if (s->id == QLatin1String("custom_combo")) {
         build_combo_builder(params_layout_);
         params_reset_->hide();
     } else {
@@ -1242,6 +1285,8 @@ void BtSetupPanel::set_param_value(const ParamEditor& e, const QJsonValue& v) {
 
 QJsonObject BtSetupPanel::param_values() const {
     const Strategy* s = strategy();
+    if (s && s->id == QLatin1String(kRulesStrategyId))
+        return QJsonObject{{QStringLiteral("rules"), rules_}};
     if (s && s->id == QLatin1String("custom_combo") && combo_rows_[0].type) {
         QJsonArray inds;
         const int n = (combo_third_ && combo_third_->isChecked()) ? 3 : 2;
@@ -1360,6 +1405,7 @@ void BtSetupPanel::update_support() {
     gate(short_check_, sup.short_selling);
     gate(stop_spin_, sup.stops);
     gate(take_spin_, sup.stops);
+    gate(trail_spin_, sup.stops);
     QStringList ignored;
     if (!sup.sizing)
         ignored << tr("sizing");
@@ -1396,6 +1442,7 @@ void BtSetupPanel::fill_setup(BtSetup& s) const {
     s.allow_short = short_check_->isChecked();
     s.stop_loss_pct = stop_spin_->value();
     s.take_profit_pct = take_spin_->value();
+    s.trailing_stop_pct = trail_spin_->value();
     s.cost_preset = cost_combo_->currentData().toString();
     s.commission_pct = commission_spin_->value();
     s.slippage_pct = slippage_spin_->value();
@@ -1418,6 +1465,7 @@ void BtSetupPanel::apply_setup(const BtSetup& s) {
     short_check_->setChecked(s.allow_short);
     stop_spin_->setValue(s.stop_loss_pct);
     take_spin_->setValue(s.take_profit_pct);
+    trail_spin_->setValue(s.trailing_stop_pct);
     pick(cost_combo_, s.cost_preset);
     commission_spin_->setValue(s.commission_pct);
     slippage_spin_->setValue(s.slippage_pct);
@@ -1429,20 +1477,24 @@ void BtSetupPanel::apply_setup(const BtSetup& s) {
         memory_->set_value(QStringLiteral("cost_user_set"), true);
     updating_ = false;
     update_cost_fields();
-    if (!s.strategy_id.isEmpty()) {
-        pending_params_ = s.strategy_params;
-        if (s.strategy_id == strategy_id_) {
-            const QJsonObject p = pending_params_;
-            pending_params_ = QJsonObject();
-            apply_params(p);
-        } else {
-            select_strategy(s.strategy_id); // rebuild_params() applies pending_params_
-        }
-    }
+    if (!s.strategy_id.isEmpty())
+        apply_strategy(s.strategy_id, s.strategy_params); // waits for the catalogue after an engine switch
     emit_changed();
 }
 
 void BtSetupPanel::apply_params(const QJsonObject& params) {
+    if (strategy_id_ == QLatin1String(kRulesStrategyId)) {
+        if (params.value(QStringLiteral("rules")).isObject()) {
+            rules_ = params.value(QStringLiteral("rules")).toObject();
+            if (params_memory_)
+                params_memory_->set_value(QStringLiteral("rules"),
+                                          QString::fromUtf8(QJsonDocument(rules_).toJson(QJsonDocument::Compact)));
+            build_rules_summary();
+            update_strategy_header();
+            emit_changed();
+        }
+        return;
+    }
     if (params.contains(QStringLiteral("comboConfig")) && combo_rows_[0].type) {
         const QJsonObject cfg = params.value(QStringLiteral("comboConfig")).toObject();
         const QJsonArray inds = cfg.value(QStringLiteral("indicators")).toArray();
@@ -1490,12 +1542,59 @@ QString BtSetupPanel::validation_error() const {
         return tr("%1 cannot run here: %2").arg(s->name, s->reason.isEmpty() ? tr("not supported") : s->reason);
     if (params_error_->isVisible() && !params_error_->text().isEmpty())
         return params_error_->text();
+    if (s->id == QLatin1String(kRulesStrategyId) && rules_.value(QStringLiteral("entry")).toArray().isEmpty())
+        return tr("No rules yet: build them in ALGO and press BACKTEST there.");
     return {};
 }
 
 QString BtSetupPanel::strategy_label() const {
     const Strategy* s = strategy();
+    if (s && s->id == QLatin1String(kRulesStrategyId)) {
+        const QString name = rules_.value(QStringLiteral("name")).toString().trimmed();
+        return name.isEmpty() ? s->name : s->name + QStringLiteral(" · ") + name;
+    }
     return s ? s->name : QString();
+}
+
+void BtSetupPanel::build_rules_summary() {
+    if (!rules_summary_)
+        return;
+    using namespace services::algo;
+    const QJsonArray entry = rules_.value(QStringLiteral("entry")).toArray();
+    if (entry.isEmpty()) {
+        rules_summary_->setText(tr("No rules yet: build them in ALGO and press BACKTEST there."));
+        return;
+    }
+    const QJsonArray exit = rules_.value(QStringLiteral("exit")).toArray();
+    QString text = tr("Buy when %1.").arg(algo_group_text(entry, rules_.value(QStringLiteral("entryLogic")).toString()));
+    text += QLatin1Char('\n');
+    text += exit.isEmpty() ? tr("Sell only at a stop or the end of the test.")
+                           : tr("Sell when %1.").arg(algo_group_text(exit, rules_.value(QStringLiteral("exitLogic")).toString()));
+    rules_summary_->setText(text);
+}
+
+void BtSetupPanel::apply_strategy(const QString& id, const QJsonObject& params) {
+    pending_params_ = params;
+    bool listed = false;
+    for (const Strategy& s : catalog_.strategies)
+        listed = listed || s.id == id;
+    if (!catalog_ready_ || !listed) {
+        pending_strategy_ = id; // set_catalog() selects it (a catalogue that lacks it falls back as usual)
+        return;
+    }
+    if (id == strategy_id_) {
+        const QJsonObject p = pending_params_;
+        pending_params_ = QJsonObject();
+        apply_params(p);
+    } else {
+        select_strategy(id); // rebuild_params() applies pending_params_
+    }
+}
+
+void BtSetupPanel::apply_stops(double stop_loss_pct, double take_profit_pct, double trailing_stop_pct) {
+    stop_spin_->setValue(stop_loss_pct);
+    take_spin_->setValue(take_profit_pct);
+    trail_spin_->setValue(trailing_stop_pct);
 }
 
 QString BtSetupPanel::cost_short() const {
@@ -1535,6 +1634,7 @@ int BtSetupPanel::changed_count() const {
     n += short_check_->isChecked() ? 1 : 0;
     n += stop_spin_->value() > 0 ? 1 : 0;
     n += take_spin_->value() > 0 ? 1 : 0;
+    n += trail_spin_->value() > 0 ? 1 : 0;
     n += fill_combo_->currentIndex() != 0 ? 1 : 0;
     n += rf_source_combo_->currentIndex() != 0 ? 1 : 0;
     n += synthetic_check_->isChecked() ? 1 : 0;

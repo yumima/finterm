@@ -207,7 +207,7 @@ int cmp_priority(const QString& path) {
                                         "costModel",    "commission", "slippage",       "fillTiming",
                                         "positionSizing", "positionSizeValue", "sizing", "leverage",
                                         "allowShort",   "benchmarkSymbol", "benchmark", "riskFreeRate",
-                                        "stopLoss",     "takeProfit"};
+                                        "stopLoss",     "takeProfit", "trailingStop"};
     for (int i = 0; i < static_cast<int>(sizeof(order) / sizeof(order[0])); ++i)
         if (head == QLatin1String(order[i]))
             return i;

@@ -110,7 +110,7 @@ Productive practices share these habits:
 
 - **AI Quant Lab** — module composer, supports hypothesis-to-backtest workflow with module-level attribution.
 - **Backtesting** — historical simulation with IS/OOS, walk-forward, regime breakdowns.
-- **Algo Trading** — strategy builder, paper-trade deployment, performance attribution.
+- **ALGO** — rule strategies (builder, saved strategies, scanner), tested in BACKTEST.
 - **Notes** — durable research log; keep hypotheses + decisions here.
 
 ## See also

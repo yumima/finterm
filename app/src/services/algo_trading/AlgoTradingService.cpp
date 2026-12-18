@@ -2,8 +2,11 @@
 #include "services/algo_trading/AlgoTradingService.h"
 
 #include "core/config/AppPaths.h"
+#include "core/events/EventBus.h"
 #include "core/logging/Logger.h"
 #include "python/PythonRunner.h"
+#include "services/backtesting/BacktestingService.h"
+#include "services/backtesting/BacktestingTypes.h"
 #include "storage/sqlite/SqliteFiles.h"
 
 #include <QFileInfo>
@@ -66,16 +69,29 @@ AlgoTradingService& AlgoTradingService::instance() {
 AlgoTradingService::AlgoTradingService(QObject* parent) : QObject(parent) {}
 
 void AlgoTradingService::run_python(const QString& script, const QStringList& args, const QString& context,
-                                    std::function<void(bool, const QString&)> cb) {
+                                    std::function<void(const QJsonObject&)> done) {
     QPointer<AlgoTradingService> self = this;
-    python::PythonRunner::instance().run(script, args, [self, context, cb](python::PythonResult result) {
+    python::PythonRunner::instance().run(script, args, [self, context, done](python::PythonResult result) {
         if (!self)
             return;
-        cb(result.success, result.success ? result.output : result.error);
+        // The scripts print one JSON line, {success:false, error} with exit 1 for a refusal: show its reason,
+        // not the runner's "exit code 1".
+        const QJsonObject obj =
+            QJsonDocument::fromJson(python::extract_json(result.output).toUtf8()).object();
+        if (obj.value("success").toBool(false)) {
+            done(obj);
+            return;
+        }
+        QString msg = obj.value("error").toString();
+        if (msg.isEmpty())
+            msg = result.error.trimmed().isEmpty() ? tr("The script gave no answer.") : result.error.trimmed();
+        LOG_WARN("AlgoTrading", QStringLiteral("%1 failed: %2").arg(context, msg.left(400)));
+        emit self->error_occurred(context, msg);
     });
 }
 
-// ── Strategy CRUD ─────────────────────────────────────────────────────────────
+// ── Saved strategies ──────────────────────────────────────────────────────────
+
 void AlgoTradingService::save_strategy(const AlgoStrategy& strategy) {
     QJsonObject obj;
     obj["id"] = strategy.id.isEmpty() ? QUuid::createUuid().toString(QUuid::WithoutBraces) : strategy.id;
@@ -89,16 +105,11 @@ void AlgoTradingService::save_strategy(const AlgoStrategy& strategy) {
     obj["stop_loss"] = strategy.stop_loss;
     obj["take_profit"] = strategy.take_profit;
     obj["trailing_stop"] = strategy.trailing_stop;
-
-    auto json = QJsonDocument(obj).toJson(QJsonDocument::Compact);
-    run_python("algo_trading/backtest_engine.py", {"save_strategy", json, "--db", algo_db_path()}, "save_strategy",
-               [this, obj](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("save_strategy", out);
-                       return;
-                   }
+    const QString json = QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
+    run_python("algo_trading/strategy_store.py", {"save", json, "--db", algo_db_path()}, "save_strategy",
+               [this](const QJsonObject& reply) {
+                   emit strategy_saved(reply.value("id").toString());
                    list_strategies(); // show the change at once
-                   emit strategy_saved(obj["id"].toString());
                });
 }
 
@@ -111,7 +122,7 @@ static QVector<AlgoStrategy> parse_strategies(const QJsonArray& arr) {
         s.id = o["id"].toString();
         s.name = o["name"].toString();
         s.description = o["description"].toString();
-        s.timeframe = o["timeframe"].toString();
+        s.timeframe = o["timeframe"].toString("1d");
         s.entry_conditions = o["entry_conditions"].toArray();
         s.exit_conditions = o["exit_conditions"].toArray();
         s.entry_logic = o["entry_logic"].toString("AND");
@@ -127,67 +138,46 @@ static QVector<AlgoStrategy> parse_strategies(const QJsonArray& arr) {
 }
 
 void AlgoTradingService::list_strategies() {
-    // The strategies the user built and saved (algo_strategies in the algo DB).
-    run_python("algo_trading/backtest_engine.py", {"list_strategies", "--db", algo_db_path()}, "list_strategies",
-               [this](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("list_strategies", out);
-                       return;
-                   }
-                   const auto obj = QJsonDocument::fromJson(python::extract_json(out).toUtf8()).object();
-                   // The script reports a DB failure as {success:false} with exit 0:
-                   // an error, not an empty list.
-                   if (!obj.value("success").toBool(false)) {
-                       emit error_occurred("list_strategies", obj.value("error").toString(
-                                                                  QStringLiteral("could not read saved strategies")));
-                       return;
-                   }
-                   emit strategies_loaded(parse_strategies(obj["strategies"].toArray()));
-               });
+    run_python("algo_trading/strategy_store.py", {"list", "--db", algo_db_path()}, "list_strategies",
+               [this](const QJsonObject& reply) { emit strategies_loaded(parse_strategies(reply["strategies"].toArray())); });
 }
 
-// ── Backtesting ───────────────────────────────────────────────────────────────
-void AlgoTradingService::run_backtest(const QString& strategy_id, const QString& symbol, const QString& start_date,
-                                      const QString& end_date, double capital) {
-    QJsonObject params;
-    params["strategy_id"] = strategy_id;
-    params["symbol"] = symbol;
-    params["start_date"] = start_date;
-    params["end_date"] = end_date;
-    params["initial_capital"] = capital;
-    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
-
-    run_python("algo_trading/backtest_engine.py", {"run_backtest", json, "--db", algo_db_path()}, "backtest",
-               [this](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("backtest", out);
-                       return;
-                   }
-                   auto doc = QJsonDocument::fromJson(python::extract_json(out).toUtf8());
-                   emit backtest_result(doc.object());
+void AlgoTradingService::delete_strategy(const QString& id) {
+    run_python("algo_trading/strategy_store.py", {"delete", id, "--db", algo_db_path()}, "delete_strategy",
+               [this](const QJsonObject& reply) {
+                   emit strategy_deleted(reply.value("id").toString());
+                   list_strategies();
                });
 }
 
 // ── Scanner ───────────────────────────────────────────────────────────────────
-void AlgoTradingService::run_scan(const QJsonArray& conditions, const QStringList& symbols, const QString& timeframe,
-                                  int lookback_days, const QString& logic) {
+
+void AlgoTradingService::run_scan(const QJsonArray& conditions, const QString& logic, const QStringList& symbols,
+                                  const QString& timeframe) {
     QJsonObject params;
     params["conditions"] = conditions;
+    params["logic"] = logic;
     params["symbols"] = QJsonArray::fromStringList(symbols);
     params["timeframe"] = timeframe;
-    params["lookback_days"] = lookback_days;
-    params["logic"] = logic;
-    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    const QString json = QString::fromUtf8(QJsonDocument(params).toJson(QJsonDocument::Compact));
+    run_python("algo_trading/scanner_engine.py", {"scan", json}, "scan",
+               [this](const QJsonObject& reply) { emit scan_result(reply); });
+}
 
-    run_python("algo_trading/scanner_engine.py", {"scan", json, "--db", algo_db_path()}, "scan",
-               [this](bool ok, const QString& out) {
-                   if (!ok) {
-                       emit error_occurred("scan", out);
-                       return;
-                   }
-                   auto doc = QJsonDocument::fromJson(python::extract_json(out).toUtf8());
-                   emit scan_result(doc.object());
-               });
+// ── BACKTEST hand-off ─────────────────────────────────────────────────────────
+
+void AlgoTradingService::send_to_backtest(const AlgoStrategy& strategy, const QString& symbol) {
+    QJsonObject config;
+    config["symbols"] = QJsonArray{symbol.trimmed().toUpper()};
+    config["interval"] = strategy.timeframe.isEmpty() ? QStringLiteral("1d") : strategy.timeframe;
+    config["strategy"] = QJsonObject{{"id", QLatin1String(backtest::kRulesStrategyId)},
+                                     {"params", QJsonObject{{"rules", algo_rule_set(strategy)}}}};
+    config["stopLossPct"] = strategy.stop_loss;
+    config["takeProfitPct"] = strategy.take_profit;
+    config["trailingStopPct"] = strategy.trailing_stop;
+    config["autoRun"] = true;
+    backtest::BacktestingService::instance().set_pending_portfolio_config(config);
+    EventBus::instance().publish("nav.switch_screen", QVariantMap{{"screen_id", "backtesting"}});
 }
 
 } // namespace finterm::services::algo

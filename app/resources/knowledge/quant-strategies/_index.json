@@ -18,7 +18,7 @@
       "related": ["mean-reversion", "trend-following", "pairs-trading", "stat-arb", "volatility-quant"],
       "seen_in": [
         {"screen": "ai_quant_lab", "label": "AI Quant Lab — strategy templates"},
-        {"screen": "algo_trading", "label": "Algo Trading"},
+        {"screen": "algo_trading", "label": "ALGO — rule builder"},
         {"screen": "node_editor", "label": "Node Editor — visual builder"}
       ],
       "actions": [
@@ -675,11 +675,10 @@
       "aliases": ["market making", "hft", "high frequency trading", "alpha combos"],
       "related": ["stat-arb", "stocks-multifactor", "fx-triangular-arbitrage"],
       "seen_in": [
-        {"screen": "algo_trading", "label": "Algo Trading — execution"},
         {"screen": "ai_quant_lab", "label": "AI Quant Lab — alpha-combo module"}
       ],
       "actions": [
-        {"label": "Open Algo Trading", "screen": "algo_trading", "ticker": ""}
+        {"label": "Open AI Quant Lab", "screen": "ai_quant_lab", "ticker": ""}
       ],
       "external_links": [
         {"type": "reference", "source": "JFE", "title": "Glosten & Milgrom (1985) — Bid, Ask and Transaction Prices", "url": "https://doi.org/10.1016/0304-405X(85)90044-3"},

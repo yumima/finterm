@@ -912,6 +912,20 @@ void BacktestingScreen::run_backtest_with(const QJsonObject& params) {
 }
 
 void BacktestingScreen::apply_portfolio_config(const QJsonObject& config) {
+    // A strategy hand-off (ALGO's BACKTEST: {strategy: {id, params}, interval, stops in percent}) first: a rule
+    // set needs an engine that runs one, and switching engines reloads the catalogue it is selected from.
+    const QJsonObject strat = config.value(QStringLiteral("strategy")).toObject();
+    const QString sid = strat.value(QStringLiteral("id")).toString();
+    if (sid == QLatin1String(kRulesStrategyId) && !provider_support_from_capabilities(engine_, engine_caps_.value(engine_)).rule_sets)
+        set_engine(QStringLiteral("vectorbt"));
+    if (!sid.isEmpty()) {
+        setup_->apply_strategy(sid, strat.value(QStringLiteral("params")).toObject());
+        setup_->apply_stops(config.value(QStringLiteral("stopLossPct")).toDouble(),
+                            config.value(QStringLiteral("takeProfitPct")).toDouble(),
+                            config.value(QStringLiteral("trailingStopPct")).toDouble());
+    }
+    if (config.contains(QStringLiteral("interval")))
+        strip_->set_interval(config.value(QStringLiteral("interval")).toString());
     QStringList syms;
     for (const QJsonValue& s : config.value(QStringLiteral("symbols")).toArray())
         syms << s.toString();
@@ -924,7 +938,10 @@ void BacktestingScreen::apply_portfolio_config(const QJsonObject& config) {
     if (config.value(QStringLiteral("autoRun")).toBool()) {
         tabs_->setCurrentIndex(TabOverview);
         if (setup_->catalog_ready())
-            QTimer::singleShot(0, this, [this]() { run_pane_->run(); });
+            QTimer::singleShot(0, this, [this]() {
+                update_signature(); // the run's signature is the handed-off setup's, not the one before it
+                run_pane_->run();
+            });
         else
             pending_handoff_run_ = true;
     }
