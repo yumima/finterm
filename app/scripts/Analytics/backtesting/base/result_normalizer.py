@@ -358,7 +358,7 @@ def normalize_backtest(data: Dict[str, Any], request: Dict[str, Any], ohlc: Opti
     if rf_symbol and rf_symbol in frames:
         y = frames[rf_symbol]['Close'].astype(float) / 100.0
         y = y[~y.index.duplicated(keep='last')]
-        al = y.reindex(y.index.union(idx.normalize())).ffill().reindex(idx.normalize())
+        al = M.daily_on_bars(y, idx)
         cov = float(np.isfinite(al.values).mean())
         if cov >= 0.9:
             rf_used = pd.Series(al.values).ffill().bfill().to_numpy()
@@ -398,9 +398,7 @@ def normalize_backtest(data: Dict[str, Any], request: Dict[str, Any], ohlc: Opti
             if rf_yield is None:
                 b_rf = rf_used
             else:   # the same risk-free series as the strategy, on the benchmark's own dates (B3)
-                bi = bwin.index.normalize()
-                b_rf = pd.Series(rf_yield.reindex(rf_yield.index.union(bi)).ffill().reindex(bi).values
-                                 ).ffill().bfill().to_numpy()
+                b_rf = pd.Series(M.daily_on_bars(rf_yield, bwin.index).values).ffill().bfill().to_numpy()
             bh = M.headline(bwin.values, bwin.index, rf=b_rf, ppy=M.infer_periods_per_year(bwin.index))
             bench_summary = {'symbol': bench_sym or None, 'totalReturn': bh['totalReturn'],
                              'annualizedReturn': bh['cagr'], 'cagr': bh['cagr'], 'volatility': bh['volatility'],

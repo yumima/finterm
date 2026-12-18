@@ -1144,7 +1144,8 @@ def risk_free_series(dates, symbol: str = '^IRX', store: Optional[PriceStore] = 
         return None, dict(info, reason=str(res.errors.get(s, 'not loaded')))
     y = res.frames[s]['Close'].astype(float) / 100.0
     y = y[~y.index.duplicated(keep='last')]
-    al = y.reindex(y.index.union(idx.normalize())).ffill().reindex(idx.normalize())
+    from base.metrics import daily_on_bars
+    al = daily_on_bars(y, idx)
     cov = float(np.isfinite(al.values).mean())
     info.update({'coverage': cov, 'cacheAsOf': res.provenance[s].get('cacheAsOf'),
                  'networkCalls': res.network_calls})

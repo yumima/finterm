@@ -99,3 +99,57 @@ def test_a_bad_rule_is_an_input_error(data_dir, engine):
     r = run(engine, 'run_backtest', _request('rules', bad, 'next_open'), env=env, data_dir=data_dir)
     assert r.envelope and not r.envelope.get('success'), (engine, r.envelope)
     assert 'RSI has no field' in str(r.envelope.get('error')), r.envelope
+
+
+@pytest.fixture(scope='module')
+def intraday_dir(spy, irx, tmp_path_factory):
+    """Hourly SPY bars (7 a session, open to close) and the daily ^IRX series, dated to end two
+    sessions ago (the store refuses hourly bars older than 730 days), in a data dir of their own.
+    One day has a yield but no stock bars (Good Friday: NYSE shut, the bond market open)."""
+    import numpy as np
+    import pandas as pd
+    days = pd.bdate_range(end=pd.Timestamp.today().normalize() - pd.offsets.BDay(2), periods=120)
+    src = spy.iloc[-120:]
+    rows, stamps = [], []
+    for i, (day, (_, b)) in enumerate(zip(days, src.iterrows())):
+        if i == 60:
+            continue
+        path = np.linspace(b['Open'], b['Close'], 8)
+        for k in range(7):
+            o, c = path[k], path[k + 1]
+            rows.append({'Open': o, 'High': max(o, c) * 1.001, 'Low': min(o, c) * 0.999, 'Close': c,
+                         'Volume': b['Volume'] / 7})
+            stamps.append(day + pd.Timedelta(hours=9, minutes=30) + pd.Timedelta(hours=k))
+    hourly = pd.DataFrame(rows, index=pd.DatetimeIndex(stamps))
+    rf = irx.iloc[-140:].copy()
+    rf.index = pd.bdate_range(end=days[-1], periods=len(rf))
+    rf_frame = pd.DataFrame({c: rf.values for c in ('Open', 'High', 'Low', 'Close')}, index=rf.index)
+    rf_frame['Volume'] = 0.0
+    d = tmp_path_factory.mktemp('intraday_data')
+    old = os.environ.get('FINTERM_DATA_DIR')
+    os.environ['FINTERM_DATA_DIR'] = str(d)
+    try:
+        os.environ.pop('FINTERM_CACHE_DIR', None)
+        fake = FakeYahoo({'SPY': yahoo_layout(hourly), '^IRX': yahoo_layout(rf_frame)})
+        store = PriceStore(fetcher=fake, offline=False)
+        assert not store.get(['SPY'], days[0].date(), days[-1].date(), interval='1h', progress=False).errors
+        assert not store.get(['^IRX'], rf.index[0].date(), days[-1].date(), progress=False).errors
+    finally:
+        os.environ['FINTERM_DATA_DIR'] = old
+    return str(d), days
+
+
+# Every intraday run with the T-bill series failed: its daily yields were aligned to the bars
+# through a union holding each day seven times ("cannot reindex on an axis with duplicate labels").
+@pytest.mark.parametrize('engine', ['vectorbt', 'backtestingpy', 'bt'])
+def test_an_hourly_backtest_runs_with_the_t_bill_series(intraday_dir, engine):
+    d, days = intraday_dir
+    env = {'FINTERM_PRICE_CACHE_OFFLINE': '1', 'FINTERM_BT_PROGRESS': '0'}
+    req = _request('sma_crossover', {'fastPeriod': 10, 'slowPeriod': 30}, 'next_open')
+    req.update(interval='1h', startDate=str(days[0].date()), endDate=str(days[-1].date()), riskFreeSource='auto',
+               benchmarkSymbol='')
+    r = run(engine, 'run_backtest', req, env=env, data_dir=d)
+    assert r.envelope and r.envelope.get('success'), (engine, r.envelope, r.stderr[-800:])
+    a = r.data['assumptions']
+    assert a.get('riskFreeSource') == '^IRX', a
+    assert r.data['trades'], 'no trades on the hourly fixture'

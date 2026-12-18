@@ -155,6 +155,17 @@ def infer_periods_per_year(dates) -> float:
     return float(max(1.0, per_day) * days_per_year)
 
 
+def daily_on_bars(series, idx):
+    """A daily series read on each bar: the value of the last day on or before the bar's day
+    (pandas Series aligned to `idx`). Intraday bars share their day's value. `series` must have
+    unique day stamps."""
+    import pandas as pd
+    days = pd.DatetimeIndex(idx).normalize()
+    # The union takes each day once: intraday bars repeat a day, and a repeated label makes the
+    # second reindex raise (every intraday backtest with the T-bill series failed on it).
+    return series.reindex(series.index.union(days.unique())).ffill().reindex(days)
+
+
 def describe_periods_per_year(ppy: float) -> str:
     if abs(ppy - 252.0) < 0.5:
         return '252 bars/year (daily bars on an exchange calendar)'
