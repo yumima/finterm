@@ -107,12 +107,22 @@ def _dates(index, mask) -> List[str]:
 # calculate_indicator
 # ════════════════════════════════════════════════════════════════════════════
 
-def _sample(index, arr, points: int = 200) -> List[Dict[str, Any]]:
+# The most points a returned series carries: every bar up to ~8 years of daily
+# bars; a longer one keeps every n-th bar and always its last.
+SERIES_POINTS = 2000
+
+
+def _positions(n: int, points: int = SERIES_POINTS) -> List[int]:
+    stride = max(1, n // points)
+    pos = list(range(0, n, stride))
+    if pos and pos[-1] != n - 1:
+        pos.append(n - 1)
+    return pos
+
+
+def _sample(index, arr, points: int = SERIES_POINTS) -> List[Dict[str, Any]]:
     a = np.asarray(arr, dtype=float)
-    stride = max(1, len(a) // points)
-    idx = list(range(0, len(a), stride))
-    if idx and idx[-1] != len(a) - 1:
-        idx.append(len(a) - 1)
+    idx = _positions(len(a), points)
     return [{'date': _fmt(index[i]), 'value': (None if not np.isfinite(a[i]) else float(a[i]))} for i in idx]
 
 
@@ -743,10 +753,7 @@ def analyze_returns(req: Dict[str, Any]) -> Dict[str, Any]:
         if why:
             out['undefinedMetrics'] = why
         cum = np.cumprod(1.0 + r) - 1.0
-        step = max(1, len(cum) // 100)
-        pos = list(range(0, len(cum), step))
-        if pos[-1] != len(cum) - 1:
-            pos.append(len(cum) - 1)
+        pos = _positions(len(cum))
         out['cumulativeReturns'] = [{'date': _fmt(idx[i + 1]), 'value': float(cum[i])} for i in pos]
     elif at == 'drawdowns':
         eq = pd.Series(close.to_numpy(), index=idx)
@@ -761,9 +768,8 @@ def analyze_returns(req: Dict[str, Any]) -> Dict[str, Any]:
         out['records'] = [{k: v for k, v in d.items() if k not in ('peakIdx', 'troughIdx', 'recoveryIdx')}
                           for d in M.drawdown_table(close.to_numpy(), idx, top=50)]
         dser = dd.drawdown()
-        step = max(1, len(dser) // 100)
         out['drawdownSeries'] = [{'date': _fmt(dser.index[i]), 'value': float(dser.iloc[i])}
-                                 for i in range(0, len(dser), step)]
+                                 for i in _positions(len(dser))]
     elif at == 'ranges':
         th = float(_num(p.get('threshold'), 0.0))
         rs = pd.Series(r, index=idx[1:])
@@ -786,10 +792,7 @@ def analyze_returns(req: Dict[str, Any]) -> Dict[str, Any]:
         ser = _rolling(r, window, metric, ppy, rf_bar, None if b is None else np.where(np.isfinite(b), b, 0.0))
         v = np.asarray(ser, dtype=float)
         ok = np.flatnonzero(np.isfinite(v))
-        step = max(1, len(ok) // 200)
-        sel = list(ok[::step])
-        if len(ok) and sel[-1] != ok[-1]:
-            sel.append(ok[-1])
+        sel = [ok[j] for j in _positions(len(ok))]
         out.update({'metric': metric, 'window': window, 'dataPoints': int(len(ok)),
                     'series': [{'date': _fmt(idx[i + 1]), 'value': float(v[i])} for i in sel]})
     else:

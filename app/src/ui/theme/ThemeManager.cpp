@@ -59,6 +59,15 @@ const ThemeTokens THEME_OBSIDIAN = {
     .font_family = "'Consolas','Courier New',monospace",
     .font_size_base = 14,
     .chart_colors = {"#d97706", "#0891b2", "#16a34a", "#dc2626", "#2563eb", "#ca8a04"},
+    .success = "#16a34a",
+    .danger = "#dc2626",
+    // amber, sky, purple, pink, blue, tan, periwinkle, magenta, cyan, orange, lavender,
+    // yellow: twelve distinct hues on a near-black ground, none of them green or red.
+    .chart_palette = {"#f5ae39", "#3fb1ea", "#9c51cc", "#ffb8df", "#4680f1", "#b98749", "#b7c9fc", "#e45cbe",
+                      "#5ed9e6", "#f67f2f", "#b7a1f5", "#f0d947"},
+    .chart_neutral = "#3d3d3d",
+    .seq_low = "#142a41",
+    .seq_high = "#78c7fd",
 };
 
 // ---------------------------------------------------------------------------
@@ -191,7 +200,10 @@ void ThemeManager::rebuild_and_apply() {
         QGuiApplication::styleHints()->setColorScheme(bg.lightness() < 128 ? Qt::ColorScheme::Dark
                                                                            : Qt::ColorScheme::Light);
     }
+    notifying_ = true;
     emit theme_changed(current_);
+    notifying_ = false;
+    emit appearance_settled();
     LOG_INFO("ThemeManager", "theme_changed emitted");
 }
 

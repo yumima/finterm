@@ -3,6 +3,7 @@
 #include "ui/theme/ThemeTokens.h"
 
 #include <QColor>
+#include <QFont>
 #include <QString>
 
 class QWidget;
@@ -84,6 +85,78 @@ inline constexpr ColorToken HEADER{&ThemeTokens::bg_raised};
 inline constexpr ColorToken BORDER{&ThemeTokens::border_dim};
 inline constexpr ColorToken ROW_ALT{&ThemeTokens::row_alt};
 
+// Status (not price direction): connected / failed, valid / invalid, passed / error.
+inline constexpr ColorToken SUCCESS{&ThemeTokens::success};
+inline constexpr ColorToken DANGER{&ThemeTokens::danger};
+/// Diverging-scale midpoint and "no change" fill for charts.
+inline constexpr ColorToken CHART_NEUTRAL{&ThemeTokens::chart_neutral};
+
+// ── Derived colours ───────────────────────────────────────────────────────────
+
+/// True when the active theme has dark backgrounds (finterm's one theme does).
+inline bool is_dark() {
+    return ThemeManager::instance().is_dark();
+}
+
+/// A foreground colour that is not a token (a brand, category or series colour, chosen
+/// for the dark ground) made legible on the active theme: unchanged on a dark theme.
+inline QColor legible_color(const QColor& color) {
+    return color;
+}
+inline QString legible(const QColor& color) {
+    return legible_color(color).name();
+}
+
+/// An opaque background washed with `color` at `strength` (0..1). For badges, chips, rows.
+inline QColor tint_color(const QColor& color, double strength = 0.14) {
+    return ThemeManager::instance().tint_background(color, strength);
+}
+inline QString tint(const QColor& color, double strength = 0.14) {
+    return tint_color(color, strength).name();
+}
+
+/// A translucent white veil: a stylesheet "rgba(...)" value, or a QColor for painting.
+inline QString overlay(double alpha) {
+    return ThemeManager::instance().overlay_rgba(alpha);
+}
+inline QColor overlay_color(double alpha) {
+    QColor c(255, 255, 255);
+    c.setAlphaF(static_cast<float>(alpha < 0 ? 0.0 : alpha > 1 ? 1.0 : alpha));
+    return c;
+}
+
+/// `color` at `alpha` (0..1) as a stylesheet "rgba(...)" value.
+inline QString alpha(const QColor& color, double alpha) {
+    return QStringLiteral("rgba(%1,%2,%3,%4)")
+        .arg(color.red())
+        .arg(color.green())
+        .arg(color.blue())
+        .arg(QString::number(alpha < 0 ? 0.0 : alpha > 1 ? 1.0 : alpha, 'g', 3));
+}
+inline QString alpha(const ColorToken& token, double a) {
+    return alpha(QColor(token.get()), a);
+}
+
+/// Categorical series colour (12 distinct, wraps). Assign by entity in a fixed order.
+inline QColor chart_color(int index) {
+    return ThemeManager::instance().chart_color(index);
+}
+inline int chart_color_count() {
+    return ThemeManager::kChartColorCount;
+}
+/// Diverging scale for signed values: t in -1..1 (clamped), NEGATIVE → CHART_NEUTRAL → POSITIVE.
+inline QColor diverging_color(double t) {
+    return ThemeManager::instance().diverging_color(t);
+}
+/// Sequential single-hue scale for magnitudes: t in 0..1 (clamped).
+inline QColor sequential_color(double t) {
+    return ThemeManager::instance().sequential_color(t);
+}
+/// Near-white or near-black text, whichever reads better on `bg`.
+inline QColor contrast_text_on(const QColor& bg) {
+    return ThemeManager::instance().contrast_text_on(bg);
+}
+
 } // namespace colors
 
 /// Fonts — read from active theme tokens.
@@ -120,6 +193,20 @@ inline int font_px(int offset = 0) {
 /// At the default base (14px) it returns 12px — the app-wide minimum.
 inline QString ui_px() {
     return QString::number(font_px(-2)) + "px";
+}
+
+/// font_px(offset) as text (no unit), for stylesheets assembled by concatenation:
+///   "font-size:" + ui::fonts::px(-2) + "px;"
+inline QString px(int offset = 0) {
+    return QString::number(font_px(offset));
+}
+
+/// The user's font at `offset` px from the base size, for QPainter text and setFont().
+inline QFont font(int offset = 0, int weight = QFont::Normal) {
+    QFont f = ThemeManager::instance().current_font();
+    f.setPixelSize(font_px(offset));
+    f.setWeight(static_cast<QFont::Weight>(weight));
+    return f;
 }
 } // namespace fonts
 

@@ -624,6 +624,9 @@ endif()
 set(CORE_SOURCES
     src/core/config/AppConfig.cpp
     src/core/config/AppPaths.cpp
+    src/core/currency/CurrencyManager.cpp
+    src/core/market/InstrumentCurrency.cpp
+    src/core/market/MarketSessions.cpp
     src/core/config/BuildInfo.cpp
     src/core/config/LayoutMigrations.cpp
     src/core/config/StartFresh.cpp
@@ -804,6 +807,7 @@ set(STORAGE_SOURCES
     src/storage/sqlite/migrations/v057_saved_strategies.cpp
     src/storage/sqlite/migrations/v058_drop_context_recordings.cpp
     src/storage/sqlite/migrations/v059_engine_link.cpp
+    src/storage/sqlite/migrations/v060_backtest_runs.cpp
 )
 
 # Python runner
@@ -946,6 +950,11 @@ set(SERVICE_SOURCES
     src/services/maritime/MaritimeService.cpp
     src/services/ai_quant_lab/AIQuantLabService.cpp
     src/services/backtesting/BacktestingService.cpp
+    src/services/backtesting/BacktestExportText.cpp
+    src/services/backtesting/BacktestRequest.cpp
+    src/services/backtesting/BacktestResultModel.cpp
+    src/services/backtesting/BacktestRunProtocol.cpp
+    src/services/backtesting/BacktestRunStore.cpp
     src/services/algo_trading/AlgoTradingService.cpp
     src/services/portfolio/PortfolioFx.cpp
     src/services/portfolio/PortfolioLedger.cpp
@@ -1054,6 +1063,43 @@ set(UI_SOURCES
     src/ui/tables/TickFlashDelegate.cpp
     src/ui/charts/ChartFactory.cpp
     src/ui/charts/InlineSparkline.cpp
+    src/ui/tables/LiveTableModel.h
+    src/ui/widgets/PanelHeader.h
+    src/ui/formatting/LocaleFormat.cpp
+    src/ui/theme/ThemePalettes.cpp
+    src/ui/charts/BarChart.cpp
+    src/ui/charts/CandleChart.cpp
+    src/ui/charts/ChartAxisTicks.cpp
+    src/ui/charts/ChartExport.cpp
+    src/ui/charts/ChartKit.cpp
+    src/ui/charts/DistributionChart.cpp
+    src/ui/charts/FanChart.cpp
+    src/ui/charts/MatrixHeatmap.cpp
+    src/ui/charts/MonthlyReturnsHeatmap.cpp
+    src/ui/charts/Sparkline.cpp
+    src/ui/charts/TimeSeriesChart.cpp
+    src/ui/charts/TsChartPaint.cpp
+    src/ui/formatting/CurrencyTable.cpp
+    src/ui/formatting/DateFormat.cpp
+    src/ui/formatting/FormatSettings.cpp
+    src/ui/formatting/FormatWidgets.cpp
+    src/ui/tables/BarCellDelegate.cpp
+    src/ui/tables/SparklineDelegate.cpp
+    src/ui/theme/ChartStyle.cpp
+    src/ui/widgets/AutoLoadGate.cpp
+    src/ui/widgets/AutoLoadPane.cpp
+    src/ui/widgets/AutoLoadPolicy.cpp
+    src/ui/widgets/EmptyState.cpp
+    src/ui/widgets/FlowLayout.cpp
+    src/ui/widgets/InputMemory.cpp
+    src/ui/widgets/KpiStrip.cpp
+    src/ui/widgets/LoadingSkeleton.cpp
+    src/ui/widgets/Requirements.cpp
+    src/ui/widgets/RequirementsLive.cpp
+    src/ui/widgets/ScreenCommandBar.cpp
+    src/ui/widgets/ScreenStatusBar.cpp
+    src/ui/widgets/SensitivityTable.cpp
+    src/ui/widgets/StatTile.cpp
     src/ui/navigation/FKeyBar.cpp
     src/ui/navigation/StatusBar.cpp
     src/ui/navigation/ToolBar.cpp
@@ -1297,6 +1343,30 @@ set(SCREEN_SOURCES
 
     # Backtesting
     src/screens/backtesting/BacktestingScreen.cpp
+    # Q_OBJECT classes declared in a header with no .cpp of its name (AUTOMOC reads listed headers)
+    src/screens/backtesting/BtAnalysisViews.h
+    src/screens/backtesting/BtRunViews.h
+    src/screens/backtesting/BtWorkbenchTabs.h
+    src/screens/backtesting/BacktestCharts.cpp
+    src/screens/backtesting/BacktestResultData.cpp
+    src/screens/backtesting/BtAnalysisTabs.cpp
+    src/screens/backtesting/BtAssumptionsView.cpp
+    src/screens/backtesting/BtCompareTab.cpp
+    src/screens/backtesting/BtCompareView.cpp
+    src/screens/backtesting/BtCostsView.cpp
+    src/screens/backtesting/BtExposureView.cpp
+    src/screens/backtesting/BtMonteCarloView.cpp
+    src/screens/backtesting/BtOptimizeView.cpp
+    src/screens/backtesting/BtOverviewView.cpp
+    src/screens/backtesting/BtPerformanceView.cpp
+    src/screens/backtesting/BtResearchTab.cpp
+    src/screens/backtesting/BtRiskView.cpp
+    src/screens/backtesting/BtRunController.cpp
+    src/screens/backtesting/BtRunsTab.cpp
+    src/screens/backtesting/BtSetupPanel.cpp
+    src/screens/backtesting/BtTabKit.cpp
+    src/screens/backtesting/BtTradesView.cpp
+    src/screens/backtesting/BtWalkForwardView.cpp
 
     # Algo Trading
     src/screens/algo_trading/AlgoTradingScreen.cpp
@@ -1530,6 +1600,26 @@ set_source_files_properties(
     src/screens/auth/LoginScreen.cpp
     src/screens/auth/RegisterScreen.cpp
     src/screens/backtesting/BacktestingScreen.cpp
+    src/screens/backtesting/BacktestCharts.cpp
+    src/screens/backtesting/BacktestResultData.cpp
+    src/screens/backtesting/BtAnalysisTabs.cpp
+    src/screens/backtesting/BtAssumptionsView.cpp
+    src/screens/backtesting/BtCompareTab.cpp
+    src/screens/backtesting/BtCompareView.cpp
+    src/screens/backtesting/BtCostsView.cpp
+    src/screens/backtesting/BtExposureView.cpp
+    src/screens/backtesting/BtMonteCarloView.cpp
+    src/screens/backtesting/BtOptimizeView.cpp
+    src/screens/backtesting/BtOverviewView.cpp
+    src/screens/backtesting/BtPerformanceView.cpp
+    src/screens/backtesting/BtResearchTab.cpp
+    src/screens/backtesting/BtRiskView.cpp
+    src/screens/backtesting/BtRunController.cpp
+    src/screens/backtesting/BtRunsTab.cpp
+    src/screens/backtesting/BtSetupPanel.cpp
+    src/screens/backtesting/BtTabKit.cpp
+    src/screens/backtesting/BtTradesView.cpp
+    src/screens/backtesting/BtWalkForwardView.cpp
     src/screens/code_editor/CodeEditorScreen.cpp
     src/screens/crypto_trading/CryptoBottomPanel.cpp
     src/screens/crypto_trading/CryptoChart.cpp

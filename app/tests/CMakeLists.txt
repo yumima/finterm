@@ -1928,6 +1928,44 @@ target_link_libraries(test_workflow_executor PRIVATE Qt6::Core Qt6::Sql Qt6::Tes
 set_target_properties(test_workflow_executor PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME workflow_executor COMMAND test_workflow_executor)
 
+# ── Backtesting tab (from FinceptTerminal, AGPL-3.0) ─────────────────────────
+# QtCore-only rules of the screen: the provider protocol (progress lines; a killed,
+# cancelled or envelope-less process is never an empty success), the request the
+# screen sends (exact provider keys), contract-v2 parsing + export text on the
+# engines' own samples (scripts/Analytics/backtesting/tests/data, made by
+# make_samples.py), and the pure geometry / range rules of the charts and layouts.
+function(finterm_bt_test _name)
+    add_executable(${_name} ${ARGN})
+    target_include_directories(${_name} PRIVATE ../src)
+    target_link_libraries(${_name} PRIVATE Qt6::Core Qt6::Test)
+    set_target_properties(${_name} PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+    add_test(NAME ${_name} COMMAND ${_name})
+endfunction()
+finterm_bt_test(tst_backtest_protocol screens/backtesting/tst_backtest_protocol.cpp
+    ../src/services/backtesting/BacktestRunProtocol.cpp)
+finterm_bt_test(tst_backtest_request screens/backtesting/tst_backtest_request.cpp
+    ../src/services/backtesting/BacktestRequest.cpp)
+finterm_bt_test(tst_backtest_result_model screens/backtesting/tst_backtest_result_model.cpp
+    ../src/services/backtesting/BacktestResultModel.cpp
+    ../src/services/backtesting/BacktestExportText.cpp)
+set_tests_properties(tst_backtest_result_model PROPERTIES ENVIRONMENT
+    "FINTERM_BT_TEST_DATA=${CMAKE_CURRENT_SOURCE_DIR}/../scripts/Analytics/backtesting/tests/data")
+finterm_bt_test(tst_chart_ranges screens/backtesting/tst_chart_ranges.cpp)
+finterm_bt_test(tst_ts_chart_panes screens/backtesting/tst_ts_chart_panes.cpp)
+finterm_bt_test(tst_flow_layout screens/backtesting/tst_flow_layout.cpp)
+finterm_bt_test(tst_sensitivity_grid screens/backtesting/tst_sensitivity_grid.cpp)
+finterm_bt_test(tst_number_format screens/backtesting/tst_number_format.cpp
+    ../src/ui/formatting/FormatSettings.h
+    ../src/ui/formatting/FormatSettings.cpp
+    ../src/ui/formatting/CurrencyTable.cpp
+    ../src/ui/formatting/LocaleFormat.cpp
+    ../src/ui/formatting/DateFormat.cpp)
+finterm_bt_test(tst_autoload_logic screens/backtesting/tst_autoload_logic.cpp
+    ../src/ui/widgets/AutoLoadPolicy.cpp
+    ../src/ui/widgets/Requirements.cpp)
+finterm_bt_test(tst_input_memory screens/backtesting/tst_input_memory.cpp
+    ../src/ui/widgets/AutoLoadPolicy.cpp)
+
 # ── all_tests: build every test executable without the app ───────────────────
 # CI (.github/workflows/tests.yml) builds this target and runs ctest.
 get_property(_finterm_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

@@ -364,6 +364,20 @@ void PythonRunner::run_job(const QString& script, const QStringList& args, Callb
     start_next();
 }
 
+void PythonRunner::run_job(const QString& script, const QStringList& args, Callback cb, StreamCallback on_line,
+                           CancelToken cancel, int timeout_ms) {
+    if (python_init_done_ && !have_python()) {
+        cb({false, {}, "Python not available — run first-time setup from the app", -1});
+        return;
+    }
+    if (!QFileInfo::exists(scripts_dir_ + "/" + script)) {
+        cb({false, {}, "Script not found: " + scripts_dir_ + "/" + script, -1});
+        return;
+    }
+    job_queue_.enqueue({script, args, std::move(cb), std::move(on_line), timeout_ms, std::move(cancel)});
+    start_next();
+}
+
 void PythonRunner::run_code(const QString& code, Callback cb) {
     queue_code(code, std::move(cb), queue_, kProcessTimeoutMs);
 }
@@ -598,6 +612,10 @@ void PythonRunner::start_next() {
             req.cb({false, {}, "Python not available", -1});
             continue;
         }
+        if (req.cancel && req.cancel->load()) {
+            req.cb({false, {}, "Cancelled", -1}); // stopped while it waited for a slot
+            continue;
+        }
 
         ++*slots_held;
 
@@ -789,6 +807,22 @@ void PythonRunner::start_next() {
             });
             proc_buffers_[proc].timeout_timer = tmr;
             tmr->start();
+        }
+        if (req.cancel) {
+            // A run_job() someone can stop: its token is looked at four times a second. The
+            // timer is the process's child, so it goes with it.
+            auto* poll = new QTimer(proc);
+            poll->setInterval(250);
+            QPointer<QProcess> proc_guard(proc);
+            const CancelToken token = req.cancel;
+            connect(poll, &QTimer::timeout, this, [proc_guard, token, poll, script_name]() {
+                if (!proc_guard || !token->load())
+                    return;
+                poll->stop();
+                LOG_INFO("Python", QString("Script %1 cancelled — killing process").arg(script_name));
+                proc_guard->kill(); // triggers finished(), which calls cb + start_next()
+            });
+            poll->start();
         }
     }
 }

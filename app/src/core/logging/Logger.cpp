@@ -104,6 +104,10 @@ static_assert(kLevelNames.size() == static_cast<std::size_t>(LogLevel::Fatal) + 
 
 } // namespace
 
+QString log_scrub(const QString& text) {
+    return redact_secrets(text);
+}
+
 Logger& Logger::instance() {
     static Logger s;
     // Flush-on-exit hook — runs before static destruction, while Qt is still alive.

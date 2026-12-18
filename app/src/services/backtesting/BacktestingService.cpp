@@ -1,19 +1,25 @@
 // src/services/backtesting/BacktestingService.cpp
 #include "services/backtesting/BacktestingService.h"
 
+#include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
 #include "python/PythonRunner.h"
 #include "storage/cache/CacheManager.h"
 
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonValue>
 #include <QPointer>
-#include <QSet>
+#include <QTimer>
+#include <QtConcurrent/QtConcurrentRun>
 
 static constexpr int kStrategiesTtlSec = 10 * 60;
 static constexpr int kOptionsTtlSec = 10 * 60;
+static constexpr int kCapabilitiesTtlSec = 24 * 60 * 60;
 
 namespace finterm::services::backtest {
 
@@ -22,69 +28,198 @@ BacktestingService& BacktestingService::instance() {
     return inst;
 }
 
-BacktestingService::BacktestingService(QObject* parent) : QObject(parent) {}
+BacktestingService::BacktestingService(QObject* parent) : QObject(parent) {
+    qRegisterMetaType<finterm::services::backtest::BtProgress>();
+    qRegisterMetaType<finterm::services::backtest::BtOutcome>();
+}
 
-void BacktestingService::execute(const QString& provider, const QString& command, const QJsonObject& args) {
+BacktestingService::~BacktestingService() {
+    // Flags of cancelled runs whose process never reported back (app closing mid-run).
+    for (quint64 id : std::as_const(cancelled_))
+        QFile::remove(cancel_flag_path(id));
+}
+
+QString BacktestingService::cancel_flag_path(quint64 run_id) {
+    // finterm's own cache folder, not the OS temp folder other programs share and sweep.
+    const QString dir = QDir(AppPaths::cache()).filePath(QStringLiteral("backtesting"));
+    QDir().mkpath(dir);
+    return QDir(dir).filePath(
+        QStringLiteral("cancel_%1_%2.flag").arg(QCoreApplication::applicationPid()).arg(run_id));
+}
+
+quint64 BacktestingService::execute(const QString& provider, const QString& command, const QJsonObject& args) {
+    const quint64 run_id = next_run_id_++;
+    Run run;
+    run.provider = provider;
+    run.command = command;
+    run.kill = std::make_shared<std::atomic<bool>>(false);
+    run.started_ms = QDateTime::currentMSecsSinceEpoch();
+    runs_.insert(run_id, run);
+    LOG_INFO("Backtesting", logf("Backtest run started", {{"engine", provider}, {"command", command}, {"run", run_id}}));
+
+    // Cooperative cancellation: providers poll this path between loop iterations
+    // (base/progress.py CancelToken) and exit with code 3 as soon as cancel() creates it.
+    QFile::remove(cancel_flag_path(run_id)); // stale flag from a recycled pid
+    QJsonObject run_args = args;
+    run_args["cancelFile"] = QDir::toNativeSeparators(cancel_flag_path(run_id));
+
+    dispatch_python(run_id, provider, command, run_args);
+    return run_id;
+}
+
+bool BacktestingService::cancel(quint64 run_id) {
+    auto it = runs_.find(run_id);
+    if (it == runs_.end())
+        return false;
+    const Run run = it.value();
+    runs_.erase(it);
+    cancelled_.insert(run_id);
+
+    QFile flag(cancel_flag_path(run_id));
+    if (!flag.open(QIODevice::WriteOnly))
+        LOG_WARN("Backtesting", logf("Could not create the cancel flag",
+                                     {{"path", flag.fileName()}, {"error", flag.errorString()}}));
+    flag.close();
+
+    // Kill fallback: a provider that never polls the flag (one long library call)
+    // would keep its Python slot until it ends. Raising the token kills the whole
+    // process tree within ~250 ms (PythonRunner); a provider that honoured the flag
+    // has already exited and the token is a no-op.
+    std::shared_ptr<std::atomic<bool>> kill = run.kill;
+    QPointer<BacktestingService> self = this;
+    QTimer::singleShot(kCancelGraceMs, this, [self, run_id, kill]() {
+        if (!self || !kill)
+            return;
+        if (self->cancelled_.contains(run_id)) // the process has not reported back yet
+            kill->store(true);
+    });
+
+    emit run_cancelled(run_id, run.provider, run.command);
+    return true;
+}
+
+void BacktestingService::dispatch_python(quint64 run_id, const QString& provider, const QString& command,
+                                         QJsonObject args) {
     // Build script path: Analytics/backtesting/{provider}/{provider}_provider.py
-    auto script = QString("Analytics/backtesting/%1/%1_provider.py").arg(provider);
-    auto json_str = QJsonDocument(args).toJson(QJsonDocument::Compact);
+    const auto script = QString("Analytics/backtesting/%1/%1_provider.py").arg(provider);
 
-    // The UI uses short command ids (matching app/src/services/backtesting/
-    // BacktestingTypes.h::all_commands()); every Python provider's main() dispatches
+    // The UI uses short command ids (BacktestingTypes.h::all_commands()); every Python provider's main() dispatches
     // on the canonical, longer names. Translate at the boundary so screen/types
     // code keeps the short ids while the subprocess sees what its dispatcher expects.
     static const QHash<QString, QString> kPyCommandMap{
-        {"backtest", "run_backtest"},  {"indicator", "calculate_indicator"}, {"signals", "generate_signals"},
-        {"labels", "generate_labels"}, {"splits", "generate_splits"},        {"returns", "analyze_returns"},
+        {"backtest", "run_backtest"},
+        {"indicator", "calculate_indicator"},
+        {"signals", "generate_signals"},
+        {"labels", "generate_labels"},
+        {"splits", "generate_splits"},
+        {"returns", "analyze_returns"},
+        {"indicator_sweep", "indicator_param_sweep"},
+        // labels_to_signals, walk_forward, optimize, indicator_signals: UI
+        // short-id matches the Python long name; pass through unchanged.
     };
     const QString py_command = kPyCommandMap.value(command, command);
 
     QPointer<BacktestingService> self = this;
-    auto ctx = QString("%1/%2").arg(provider, command);
 
-    auto done = [self, provider, command, ctx](python::PythonResult result) {
-        if (!self)
+    // The arguments reach the provider over stdin (PythonRunner's launcher), never on the
+    // command line, so a long symbol list is no problem. A backtest takes minutes: the job lane.
+    python::PythonRunner::CancelToken cancel;
+    const auto run_it = runs_.constFind(run_id);
+    if (run_it != runs_.constEnd())
+        cancel = run_it->kill;
+
+    // Progress lines arrive on stderr ("@@BT_PROGRESS {...}"); stdout carries the one
+    // result line and is read once the process ends. Unparseable lines are ignored.
+    python::PythonRunner::StreamCallback on_line = [self, run_id](QString line, bool is_stderr) {
+        if (!is_stderr || !self || !self->runs_.contains(run_id))
             return;
-        if (!result.success) {
-            LOG_ERROR("Backtesting", QString("[%1] Failed: %2").arg(ctx, result.error));
-            emit self->error_occurred(ctx, result.error);
-            return;
-        }
-        auto json_out = python::extract_json(result.output);
-        auto doc = QJsonDocument::fromJson(json_out.toUtf8());
-        if (doc.isNull()) {
-            LOG_ERROR("Backtesting", QString("[%1] Invalid JSON").arg(ctx));
-            emit self->error_occurred(ctx, "Invalid JSON response");
-            return;
-        }
-        // Providers report data/compute failures in-band as
-        // {"success": false, "error": "..."} with exit code 0. Surface those
-        // as errors so the screen never renders an empty/partial result.
-        const QJsonObject obj = doc.object();
-        const QJsonValue success = obj.value("success");
-        if (success.isBool() && !success.toBool()) {
-            QString msg = obj.value("error").toString();
-            if (msg.isEmpty())
-                msg = obj.value("message").toString("Provider reported failure without an error message");
-            LOG_ERROR("Backtesting", QString("[%1] Provider error: %2").arg(ctx, msg));
-            emit self->error_occurred(ctx, msg);
-            return;
-        }
-        LOG_INFO("Backtesting", QString("[%1] Result ready").arg(ctx));
-        emit self->result_ready(provider, command, obj);
+        if (const auto p = parse_progress_line(line))
+            emit self->run_progress(run_id, *p);
     };
-    // What walks the whole history, perhaps many times; the rest is quick and
-    // must not queue behind it.
-    static const QSet<QString> kLong = {"backtest", "optimize", "walk_forward"};
-    auto& runner = python::PythonRunner::instance();
-    if (kLong.contains(command))
-        runner.run_job(script, {py_command, json_str}, std::move(done));
+
+    python::PythonRunner::instance().run_job(
+        script, {py_command, QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Compact))},
+        [self, run_id, provider, command](python::PythonResult result) {
+            if (!self)
+                return;
+            const qint64 started = self->runs_.value(run_id).started_ms;
+            const qint64 duration_ms = started > 0 ? QDateTime::currentMSecsSinceEpoch() - started : -1;
+            if (self->cancelled_.remove(run_id)) {
+                // The user cancelled this run: whatever the process printed (a late
+                // result, or the provider's own "cancelled" exit) is discarded.
+                QFile::remove(cancel_flag_path(run_id));
+                LOG_INFO("Backtesting", logf("Backtest run finished",
+                                             {{"engine", provider}, {"command", command}, {"run", run_id},
+                                              {"outcome", "cancelled"}, {"exit", result.exit_code}}));
+                return;
+            }
+            if (!self->runs_.contains(run_id))
+                return;
+            // Classify (parses up to ~1 MB of JSON) off the GUI thread.
+            const QByteArray out = result.output.toUtf8();
+            const bool ok = result.success;
+            const int exit_code = result.exit_code;
+            const QString err = result.error;
+            QPointer<BacktestingService> guard = self;
+            (void)QtConcurrent::run([guard, run_id, provider, command, ok, exit_code, err, out, duration_ms]() {
+                BtOutcome outcome = classify_run_output(ok, exit_code, err, out);
+                QMetaObject::invokeMethod(
+                    QCoreApplication::instance(),
+                    [guard, run_id, provider, command, outcome = std::move(outcome), duration_ms]() {
+                        if (guard)
+                            guard->finish_run(run_id, provider, command, outcome, duration_ms);
+                    },
+                    Qt::QueuedConnection);
+            });
+        },
+        on_line, cancel);
+}
+
+void BacktestingService::finish_run(quint64 run_id, const QString& provider, const QString& command,
+                                    const BtOutcome& outcome, qint64 duration_ms) {
+    if (cancelled_.remove(run_id)) {
+        // Cancelled while the output was being classified.
+        QFile::remove(cancel_flag_path(run_id));
+        LOG_INFO("Backtesting", logf("Backtest run finished", {{"engine", provider}, {"command", command},
+                                                               {"run", run_id}, {"outcome", "cancelled"}}));
+        return;
+    }
+    if (!runs_.remove(run_id))
+        return;
+    QFile::remove(cancel_flag_path(run_id));
+    const auto ctx = QString("%1/%2").arg(provider, command);
+    const char* kind = outcome.ok() ? "ok" : (outcome.cancelled() ? "cancelled" : "failed");
+    QList<LogField> fields{{"engine", provider}, {"command", command}, {"run", run_id}, {"outcome", kind},
+                           {"duration_ms", duration_ms}};
+    if (!outcome.ok() && !outcome.cancelled()) {
+        fields.append(LogField("error_code", outcome.error_code));
+        fields.append(LogField("error", outcome.message.left(200)));
+    }
+    if (outcome.ok() || outcome.cancelled())
+        LOG_INFO("Backtesting", logf("Backtest run finished", fields));
     else
-        runner.run(script, {py_command, json_str}, std::move(done));
+        LOG_WARN("Backtesting", logf("Backtest run finished", fields));
+
+    emit run_finished(run_id, outcome);
+    if (outcome.cancelled()) {
+        // The provider stopped itself (exit 3) without a cancel from this side.
+        emit run_cancelled(run_id, provider, command);
+        return;
+    }
+    if (!outcome.ok()) {
+        if (!outcome.envelope.isEmpty())
+            emit run_failed_details(run_id, outcome.envelope);
+        emit run_failed(run_id, ctx, outcome.message);
+        emit error_occurred(ctx, outcome.message);
+        return;
+    }
+    emit run_completed(run_id, provider, command, outcome.data);
+    emit result_ready(provider, command, outcome.data);
 }
 
 void BacktestingService::load_strategies(const QString& provider) {
-    const QString cache_key = "backtest:strategies:" + provider;
+    // v3: the request lists every strategy (includeUnsupported) with its reason.
+    const QString cache_key = "backtest:strategies:v3:" + provider;
     const QVariant cached = finterm::CacheManager::instance().get(cache_key);
     if (!cached.isNull()) {
         auto doc = QJsonDocument::fromJson(cached.toString().toUtf8());
@@ -97,10 +232,13 @@ void BacktestingService::load_strategies(const QString& provider) {
     auto script = QString("Analytics/backtesting/%1/%1_provider.py").arg(provider);
     QPointer<BacktestingService> self = this;
     python::PythonRunner::instance().run(
-        script, {"get_strategies", "{}"}, [self, provider, cache_key](python::PythonResult result) {
+        script, {"get_strategies", QStringLiteral("{\"includeUnsupported\": true}")},
+        [self, provider, cache_key](python::PythonResult result) {
             if (!self)
                 return;
             if (!result.success) {
+                LOG_WARN("Backtesting", logf("Strategy catalogue could not be loaded",
+                                             {{"engine", provider}, {"error", result.error.left(200)}}));
                 emit self->error_occurred("load_strategies/" + provider, result.error);
                 return;
             }
@@ -115,7 +253,10 @@ void BacktestingService::load_strategies(const QString& provider) {
 }
 
 void BacktestingService::load_command_options(const QString& provider) {
-    const QString cache_key = "backtest:options:" + provider;
+    // Cache key versioned (v2) — Python option names changed (e.g. mode names,
+    // splitter names, returns analysis types) and older cached entries will
+    // serve UI strings that no longer round-trip through the provider.
+    const QString cache_key = "backtest:options:v2:" + provider;
     const QVariant cached = finterm::CacheManager::instance().get(cache_key);
     if (!cached.isNull()) {
         auto doc = QJsonDocument::fromJson(cached.toString().toUtf8());
@@ -132,7 +273,8 @@ void BacktestingService::load_command_options(const QString& provider) {
             if (!self)
                 return;
             if (!result.success) {
-                LOG_WARN("Backtesting", QString("get_command_options failed for %1 — using defaults").arg(provider));
+                LOG_WARN("Backtesting", logf("Command options could not be loaded, using defaults",
+                                             {{"engine", provider}}));
                 return;
             }
             auto doc = QJsonDocument::fromJson(python::extract_json(result.output).toUtf8());
@@ -145,6 +287,49 @@ void BacktestingService::load_command_options(const QString& provider) {
                 kOptionsTtlSec, "backtesting");
             emit self->command_options_loaded(provider, data);
         });
+}
+
+void BacktestingService::load_capabilities(const QString& provider) {
+    const QString cache_key = "backtest:capabilities:v1:" + provider;
+    const QVariant cached = finterm::CacheManager::instance().get(cache_key);
+    if (!cached.isNull()) {
+        const auto doc = QJsonDocument::fromJson(cached.toString().toUtf8());
+        if (doc.isObject()) {
+            emit capabilities_loaded(provider, doc.object());
+            return;
+        }
+    }
+    const auto script = QString("Analytics/backtesting/%1/%1_provider.py").arg(provider);
+    QPointer<BacktestingService> self = this;
+    python::PythonRunner::instance().run(
+        script, {"get_capabilities", "{}"}, [self, provider, cache_key](python::PythonResult result) {
+            if (!self || !result.success)
+                return; // engines without get_capabilities keep provider_support()
+            const auto doc = QJsonDocument::fromJson(python::extract_json(result.output).toUtf8());
+            if (!doc.isObject())
+                return;
+            const QJsonObject root = doc.object();
+            if (!root.value(QStringLiteral("success")).toBool(false))
+                return;
+            const QJsonObject data = root.value(QStringLiteral("data")).toObject();
+            if (data.isEmpty())
+                return;
+            finterm::CacheManager::instance().put(
+                cache_key, QVariant(QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact))),
+                kCapabilitiesTtlSec, "backtesting");
+            emit self->capabilities_loaded(provider, data);
+        });
+}
+
+void BacktestingService::set_pending_portfolio_config(const QJsonObject& config) {
+    pending_portfolio_config_ = config;
+    emit pending_portfolio_config_set();
+}
+
+QJsonObject BacktestingService::take_pending_portfolio_config() {
+    QJsonObject result;
+    std::swap(result, pending_portfolio_config_);
+    return result;
 }
 
 } // namespace finterm::services::backtest

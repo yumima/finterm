@@ -6,7 +6,7 @@
 #include "screens/surface_analytics/SurfaceLineWidget.h"
 #include "services/markets/MarketDataService.h"
 #include "ui/VisibleRefresh.h"
-#include "ui/formatting/NumberFormat.h"
+#include "ui/formatting/LocaleFormat.h"
 #include "ui/theme/Theme.h"
 
 #include <QDateTime>
@@ -229,7 +229,7 @@ void EquityOptionsTab::on_result(const QString& symbol, bool ok, const QJsonObje
 
     data_as_of_ = QDateTime::fromString(obj.value("as_of").toString(), Qt::ISODate);
     source_label_->setText(QStringLiteral("%1 · %2").arg(obj.value("source").toString(QStringLiteral("Yahoo Finance")),
-                                                         fmt::format_datetime(data_as_of_, fmt::DateStyle::Time)));
+                                                         fmt::format_datetime(data_as_of_, fmt::DateTimeStyle::Time)));
     emit loaded();
 
     if (points_.empty()) {

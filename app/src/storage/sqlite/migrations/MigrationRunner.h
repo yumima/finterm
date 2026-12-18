@@ -127,5 +127,6 @@ void register_migration_v056();
 void register_migration_v057();
 void register_migration_v058();
 void register_migration_v059();
+void register_migration_v060();
 
 } // namespace finterm

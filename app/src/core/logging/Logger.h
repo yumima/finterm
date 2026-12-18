@@ -1,4 +1,5 @@
 #pragma once
+#include "core/logging/LogFields.h"
 #include <QDateTime>
 #include <QDebug>
 #include <QFile>
@@ -10,6 +11,10 @@
 #include <utility>
 
 namespace finterm {
+
+/// `text` with credential-shaped values (API keys in URLs, tokens, Authorization headers)
+/// masked, as every log line is before it is written. For error text shown to the user.
+QString log_scrub(const QString& text);
 
 enum class LogLevel { Trace = 0, Debug = 1, Info = 2, Warn = 3, Error = 4, Fatal = 5 };
 

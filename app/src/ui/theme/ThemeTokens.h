@@ -58,6 +58,16 @@ struct ThemeTokens {
 
     // --- Chart color palette (6 series colors for multi-line/bar charts) ---
     std::array<const char*, 6> chart_colors;
+
+    // --- Status (not price direction): connected / failed, passed / error ---
+    const char* success;
+    const char* danger;
+
+    // --- Data-visualisation scales (ThemeManager::chart_color / diverging_color / sequential_color) ---
+    std::array<const char*, 12> chart_palette; // categorical; no green or red (those mean direction)
+    const char* chart_neutral;                 // diverging-scale midpoint / "no change" fill
+    const char* seq_low;                       // sequential scale, t = 0 (recedes into the surface)
+    const char* seq_high;                      // sequential scale, t = 1
 };
 
 // ---------------------------------------------------------------------------
