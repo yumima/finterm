@@ -76,6 +76,9 @@ inline QVector<Provider> all_providers() {
 // _assumptions() block (scripts/Analytics/backtesting/*/*_provider.py). The
 // screen greys out / annotates the inputs an engine would ignore BEFORE the run;
 // the provider's `assumptions.ignoredSettings` still reports them afterwards.
+/// The strategy id of an ALGO rule set (params.rules) on the engines whose ProviderSupport::rule_sets is set.
+inline constexpr char kRulesStrategyId[] = "rules";
+
 struct ProviderSupport {
     bool commission = true;
     bool slippage = true;
@@ -85,29 +88,24 @@ struct ProviderSupport {
     bool leverage = true;
     bool intraday = true;     ///< intervals other than 1d
     bool multi_symbol = true; ///< every symbol is traded (else only the first)
+    bool rule_sets = false;   ///< runs strategy "rules": the ALGO builder's rule set (base/rules.py)
 };
 
+/// What each engine's get_capabilities reply states (the engines' capabilities_payload calls),
+/// used until that reply arrives.
 inline ProviderSupport provider_support(const QString& slug) {
     ProviderSupport s;
     if (slug == QLatin1String("vectorbt")) {
-        s.short_selling = false; // long-only simulator
-        s.leverage = false;      // positions capped at available cash
+        s.leverage = false; // positions capped at available cash
+        s.rule_sets = true;
     } else if (slug == QLatin1String("backtestingpy")) {
-        s.stops = false;
-        s.sizing = false; // strategies buy with ~100% of equity
         s.multi_symbol = false;
+        s.rule_sets = true;
     } else if (slug == QLatin1String("zipline")) {
-        s.stops = false;
         s.leverage = false;
-        s.intraday = false;
-        s.multi_symbol = false;
     } else if (slug == QLatin1String("bt")) {
-        s.slippage = false;
-        s.stops = false;
-        s.sizing = false; // strategy weights
-        s.short_selling = false;
         s.leverage = false;
-        s.intraday = false;
+        s.rule_sets = true;
     }
     return s;
 }
@@ -134,6 +132,7 @@ inline ProviderSupport provider_support_from_capabilities(const QString& slug, c
     s.multi_symbol = flag("multiSymbol", s.multi_symbol);
     s.intraday = flag("intraday", s.intraday);
     s.stops = flag("stops", s.stops);
+    s.rule_sets = flag("ruleSets", s.rule_sets);
     s.sizing = listed("sizingMethods", s.sizing);
     s.commission = listed("commissionModels", s.commission);
     s.slippage = listed("slippageModels", s.slippage);

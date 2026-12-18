@@ -10,6 +10,7 @@
 #include "ui/theme/Theme.h"
 
 #include <QHBoxLayout>
+#include <QJsonDocument>
 #include <QVBoxLayout>
 
 namespace finterm::screens {
@@ -46,8 +47,12 @@ void AlgoTradingScreen::build_ui() {
     content_stack_->addWidget(strategies_);
     content_stack_->addWidget(scanner_);
     root->addWidget(content_stack_, 1);
-
-    root->addWidget(build_status_bar());
+    connect(builder_, &StrategyBuilderPanel::changed, this,
+            [this]() { ScreenStateManager::instance().notify_changed(this); });
+    connect(strategies_, &StrategyListPanel::open_requested, this, [this](const AlgoStrategy& s) {
+        builder_->load_strategy(s);
+        on_tab_changed(0);
+    });
     setStyleSheet(QString("background:%1;").arg(ui::colors::BG_BASE()));
 }
 
@@ -62,13 +67,13 @@ QWidget* AlgoTradingScreen::build_top_bar() {
     hl->setSpacing(8);
 
     // Title + subtitle matching Economics header style
-    auto* title = new QLabel("ALGO TRADING", bar);
+    auto* title = new QLabel(tr("ALGO"), bar);
     title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700;"
                                  "letter-spacing:1.5px; background:transparent;")
                              .arg(ui::colors::TEXT_PRIMARY()));
     hl->addWidget(title);
 
-    auto* subtitle = new QLabel("strategy builder · backtesting · scanner", bar);
+    auto* subtitle = new QLabel(tr("rules · scanner · tested in BACKTEST"), bar);
     subtitle->setStyleSheet(
         QString("color:%1; font-size:12px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     hl->addWidget(subtitle);
@@ -79,7 +84,7 @@ QWidget* AlgoTradingScreen::build_top_bar() {
     hl->addWidget(div);
 
     // Tab buttons
-    QStringList tabs = {"BUILDER", "MY STRATEGIES", "SCANNER"};
+    const QStringList tabs = {tr("BUILDER"), tr("MY STRATEGIES"), tr("SCANNER")};
     QStringList colors = {"#FF6B35", "#00E5FF", "#FFC400"};
 
     for (int i = 0; i < tabs.size(); ++i) {
@@ -99,34 +104,6 @@ QWidget* AlgoTradingScreen::build_top_bar() {
 
     hl->addStretch(1);
 
-    return bar;
-}
-
-QWidget* AlgoTradingScreen::build_status_bar() {
-    auto* bar = new QWidget(this);
-    bar->setFixedHeight(24);
-    bar->setStyleSheet(
-        QString("background:%1; border-top:1px solid %2;").arg(ui::colors::BG_RAISED(), ui::colors::BORDER_DIM()));
-    auto* hl = new QHBoxLayout(bar);
-    hl->setContentsMargins(12, 0, 12, 0);
-    hl->setSpacing(16);
-    auto s = QString("color:%1; font-size:12px; font-family:%2;")
-                 .arg(ui::colors::TEXT_SECONDARY())
-                 .arg(ui::fonts::DATA_FAMILY);
-    auto* l1 = new QLabel("ENGINE:", bar);
-    l1->setStyleSheet(s);
-    auto* v1 = new QLabel("ALGO v1.0", bar);
-    v1->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2;")
-                          .arg(ui::colors::TEXT_PRIMARY())
-                          .arg(ui::fonts::DATA_FAMILY));
-    hl->addWidget(l1);
-    hl->addWidget(v1);
-    hl->addStretch();
-    status_label_ = new QLabel("IDLE", bar);
-    status_label_->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2;")
-                                     .arg(ui::colors::POSITIVE())
-                                     .arg(ui::fonts::DATA_FAMILY));
-    hl->addWidget(status_label_);
     return bar;
 }
 
@@ -165,10 +142,40 @@ void AlgoTradingScreen::update_tab_buttons() {
 // ── IStatefulScreen ───────────────────────────────────────────────────────────
 
 QVariantMap AlgoTradingScreen::save_state() const {
-    return {{"tab_index", active_tab_}};
+    // The builder's strategy as edited (saved or not), so a restart reopens it.
+    const AlgoStrategy d = builder_->current();
+    const QJsonObject draft{{"id", d.id},
+                            {"name", d.name},
+                            {"description", d.description},
+                            {"timeframe", d.timeframe},
+                            {"entry_conditions", d.entry_conditions},
+                            {"exit_conditions", d.exit_conditions},
+                            {"entry_logic", d.entry_logic},
+                            {"exit_logic", d.exit_logic},
+                            {"stop_loss", d.stop_loss},
+                            {"take_profit", d.take_profit},
+                            {"trailing_stop", d.trailing_stop}};
+    return {{"tab_index", active_tab_},
+            {"draft", QString::fromUtf8(QJsonDocument(draft).toJson(QJsonDocument::Compact))}};
 }
 
 void AlgoTradingScreen::restore_state(const QVariantMap& state) {
+    const QJsonObject o = QJsonDocument::fromJson(state.value("draft").toString().toUtf8()).object();
+    if (!o.isEmpty()) {
+        AlgoStrategy d;
+        d.id = o.value("id").toString();
+        d.name = o.value("name").toString();
+        d.description = o.value("description").toString();
+        d.timeframe = o.value("timeframe").toString("1d");
+        d.entry_conditions = o.value("entry_conditions").toArray();
+        d.exit_conditions = o.value("exit_conditions").toArray();
+        d.entry_logic = o.value("entry_logic").toString("AND");
+        d.exit_logic = o.value("exit_logic").toString("AND");
+        d.stop_loss = o.value("stop_loss").toDouble();
+        d.take_profit = o.value("take_profit").toDouble();
+        d.trailing_stop = o.value("trailing_stop").toDouble();
+        builder_->load_strategy(d);
+    }
     const int idx = state.value("tab_index", 0).toInt();
     if (idx >= 0 && idx < tab_buttons_.size())
         on_tab_changed(idx);

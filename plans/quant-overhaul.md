@@ -5,8 +5,9 @@ Status: audits of Backtest, Algo, Nodes+QuantLib, upstream Fincept and pro-tool 
 ## Phase 1 — One engine (fixes Backtest + Algo, Q1)
 - Import upstream's audited Python backtest layer (base/: contract v2, bar-by-bar simulator, next-open fills, costs, metrics with null-not-0) and its fixed provider evaluators; route its price loading through our yfinance daemon gate.
 - Point the Backtesting screen at contract v2 request/result keys (root cause of "always SPY / no symbols"); drop FastTrade (not installed, dropped upstream); make Zipline either the real package or labelled as our engine.
-- Algo builder runs on the same engine: backtest the strategy in the builder (not by name), honour start/end, show Python errors, fix BB/KC/DC/Aroon/Ichimoku field names, OR logic, indicator params, indicator-vs-indicator rules, trailing stop, costs.
-- Scanner reads bars through the daemon instead of a table nothing fills; MY STRATEGIES gets open/edit/delete.
+- DONE (screen port): upstream's Backtesting screen on our runner and theme (86e5b839d).
+- DONE (Algo on the one engine): one rule evaluator, base/rules.py — 28 indicators matching `ta` or a textbook loop, NaN warm-up, no look-ahead (ctest algo_rules: reconciliation, truncation, mutation-checked, and the C++ table as a contract). Strategy `rules` runs on VectorBT, Backtesting.py and BT (same trades as sma_crossover when written as that cross); trailing stop in BACKTEST setup; builder BACKTEST hands the strategy to the BACKTEST tab (period, costs, engine set there) instead of a second backtester; OR logic, parameters, indicator-vs-indicator, within / rising / falling. Old algo backtester, condition evaluator and `ta`-based indicators deleted.
+- DONE: scanner reads the backtest's own bar cache (base/price_store: gated, paced, cached per symbol) — not the daemon, so a scan and a backtest see the same bars; MY STRATEGIES open / backtest / delete; strategies validated before save; builder draft kept across restarts.
 - Results view shared by both: equity vs buy-and-hold, drawdown, trades marked on price, monthly heatmap, trade list with dates.
 - ctests: contract validator on every provider, one strategy reconciled across engines and against an independent pandas recompute.
 
@@ -30,9 +31,10 @@ Status: audits of Backtest, Algo, Nodes+QuantLib, upstream Fincept and pro-tool 
 - Gallery: 6–8 canonical strategies, each with "how it works" in plain words and one-click demo backtest.
 - Strategy Replay: step/play bar by bar — indicator values, each rule true/false, order, fill with cost, position, equity — trades linked to chart markers.
 - Labs with automatic checks: add costs, find the look-ahead bug, beat a random baseline, walk-forward, build a factor; then "build your own" with a validation checklist before paper trading.
+- Knowledge base audit: its "in this terminal" lines claim features no screen has (LETF-decay strategy, order-book simulation, …); the ALGO ones are fixed, the rest need checking against the code.
 
 ## Q4 — Not asked yet, worth doing
-- Paper trading of a backtested strategy on the same strategy object; survivorship/point-in-time warnings on every result; saved + comparable runs; export report (HTML/PDF); correct Docs pages (they list Backtrader/QuantConnect we don't have).
+- Paper trading of a backtested strategy on the same strategy object; survivorship/point-in-time warnings on every result; saved + comparable runs; export report (HTML/PDF); correct Docs pages (BACKTEST and ALGO done; the other quant pages still to check).
 
 ## Q5 — Tabs (proposal)
 - Merge BACKTEST + ALGO into one STRATEGY tab (Build · Backtest · Validate · Scan · Learn), one engine.

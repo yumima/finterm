@@ -1,330 +1,209 @@
 // src/screens/algo_trading/StrategyListPanel.cpp
 #include "screens/algo_trading/StrategyListPanel.h"
 
-#include "core/logging/Logger.h"
+#include "screens/algo_trading/AlgoStyle.h"
 #include "services/algo_trading/AlgoTradingService.h"
-#include "ui/theme/Theme.h"
 
+#include <QDateTime>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QPushButton>
-#include <QScrollArea>
-#include <QTableWidgetItem>
+#include <QTableWidget>
+#include <QTimeZone>
 #include <QVBoxLayout>
-
-#include <algorithm>
 
 namespace finterm::screens {
 
 using namespace finterm::services::algo;
 
-// ── Constructor ──────────────────────────────────────────────────────────────
+namespace {
+constexpr int kIdRole = Qt::UserRole + 1;
+
+QString stops_text(const AlgoStrategy& s) {
+    QStringList parts;
+    if (s.stop_loss > 0)
+        parts << QObject::tr("stop %1%").arg(s.stop_loss);
+    if (s.take_profit > 0)
+        parts << QObject::tr("take %1%").arg(s.take_profit);
+    if (s.trailing_stop > 0)
+        parts << QObject::tr("trail %1%").arg(s.trailing_stop);
+    return parts.isEmpty() ? QStringLiteral("—") : parts.join(QStringLiteral(" · "));
+}
+} // namespace
 
 StrategyListPanel::StrategyListPanel(QWidget* parent) : QWidget(parent) {
     build_ui();
-    connect_service();
-    LOG_INFO("AlgoTrading", "StrategyListPanel constructed");
-}
-
-// ── Service connections ──────────────────────────────────────────────────────
-
-void StrategyListPanel::connect_service() {
     auto& svc = AlgoTradingService::instance();
-    connect(&svc, &AlgoTradingService::strategies_loaded, this, &StrategyListPanel::on_strategies_loaded);
-    connect(&svc, &AlgoTradingService::error_occurred, this, &StrategyListPanel::on_error);
+    connect(&svc, &AlgoTradingService::strategies_loaded, this, [this](const QVector<AlgoStrategy>& list) {
+        strategies_ = list;
+        loaded_ = true;
+        render();
+    });
+    connect(&svc, &AlgoTradingService::strategy_deleted, this,
+            [this](const QString&) { set_status(tr("Deleted."), QStringLiteral("dim")); });
+    connect(&svc, &AlgoTradingService::error_occurred, this, [this](const QString& context, const QString& msg) {
+        if (context == QLatin1String("list_strategies"))
+            set_status(tr("Could not read the saved strategies: %1").arg(msg), QStringLiteral("neg"));
+        else if (context == QLatin1String("delete_strategy"))
+            set_status(tr("Not deleted: %1").arg(msg), QStringLiteral("neg"));
+    });
 }
-
-// ── Build UI ─────────────────────────────────────────────────────────────────
 
 void StrategyListPanel::build_ui() {
-    using namespace finterm::ui;
+    setStyleSheet(algo_style::inputs());
+    auto* v = new QVBoxLayout(this);
+    v->setContentsMargins(16, 12, 16, 12);
+    v->setSpacing(8);
 
-    auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(0);
+    auto* bar = new QHBoxLayout;
+    bar->setSpacing(8);
+    search_ = new QLineEdit(this);
+    search_->setPlaceholderText(tr("Filter by name or rule"));
+    search_->setClearButtonEnabled(true);
+    search_->setMaximumWidth(280);
+    open_btn_ = new QPushButton(tr("OPEN"), this);
+    open_btn_->setToolTip(tr("Edit it in the builder"));
+    backtest_btn_ = new QPushButton(tr("BACKTEST"), this);
+    backtest_btn_->setToolTip(tr("Run it in BACKTEST on the symbol beside"));
+    delete_btn_ = new QPushButton(tr("DELETE"), this);
+    for (QPushButton* b : {open_btn_, backtest_btn_, delete_btn_}) {
+        b->setStyleSheet(algo_style::ghost_button());
+        b->setCursor(Qt::PointingHandCursor);
+    }
+    symbol_edit_ = new QLineEdit(QStringLiteral("SPY"), this);
+    symbol_edit_->setMaximumWidth(100);
+    symbol_edit_->setToolTip(tr("Symbol to backtest on"));
+    bar->addWidget(search_);
+    bar->addStretch(1);
+    bar->addWidget(open_btn_);
+    bar->addWidget(symbol_edit_);
+    bar->addWidget(backtest_btn_);
+    bar->addWidget(delete_btn_);
+    v->addLayout(bar);
 
-    // ── Top bar ──────────────────────────────────────────────────────────────
-    auto* top_bar = new QWidget(this);
-    top_bar->setFixedHeight(44);
-    top_bar->setStyleSheet(
-        QString("background:%1; border-bottom:1px solid %2;").arg(colors::BG_RAISED(), colors::BORDER_DIM()));
-    auto* top_hl = new QHBoxLayout(top_bar);
-    top_hl->setContentsMargins(12, 0, 12, 0);
-    top_hl->setSpacing(8);
-
-    search_edit_ = new QLineEdit(top_bar);
-    search_edit_->setPlaceholderText("Search strategies...");
-    search_edit_->setFixedHeight(28);
-    search_edit_->setStyleSheet(QString("QLineEdit { background:%1; border:1px solid %2; color:%3;"
-                                        " padding:4px 8px; font-size:%4px; font-family:%5; }"
-                                        "QLineEdit:focus { border-color:%6; }")
-                                    .arg(colors::BG_SURFACE(), colors::BORDER_DIM(), colors::TEXT_PRIMARY())
-                                    .arg(fonts::SMALL)
-                                    .arg(fonts::DATA_FAMILY(), colors::BORDER_BRIGHT()));
-    top_hl->addWidget(search_edit_, 2);
-
-    // Timeframe filter
-    cat_combo_ = new QComboBox(top_bar);
-    cat_combo_->setFixedHeight(28);
-    cat_combo_->setFixedWidth(150);
-    cat_combo_->addItem("All Timeframes");
-    const QString combo_style = QString("QComboBox { background:%1; color:%2; border:1px solid %3;"
-                                        " padding:2px 6px; font-size:%4px; font-family:%5; }"
-                                        "QComboBox::drop-down { border:none; }"
-                                        "QComboBox QAbstractItemView { background:%1; color:%2; border:1px solid %3;"
-                                        " selection-background-color:%6; font-family:%5; }")
-                                    .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), colors::BORDER_DIM())
-                                    .arg(fonts::TINY)
-                                    .arg(fonts::DATA_FAMILY(), colors::BG_HOVER());
-    cat_combo_->setStyleSheet(combo_style);
-    top_hl->addWidget(cat_combo_);
-
-    // Sort
-    auto* sort_lbl = new QLabel("SORT:", top_bar);
-    sort_lbl->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3;"
-                                    " background:transparent; border:none;")
-                                .arg(colors::TEXT_SECONDARY())
-                                .arg(fonts::TINY)
-                                .arg(fonts::DATA_FAMILY()));
-    top_hl->addWidget(sort_lbl);
-
-    sort_combo_ = new QComboBox(top_bar);
-    sort_combo_->setFixedHeight(28);
-    sort_combo_->setFixedWidth(120);
-    sort_combo_->addItems({"Name A→Z", "Name Z→A", "Timeframe"});
-    sort_combo_->setStyleSheet(combo_style);
-    top_hl->addWidget(sort_combo_);
-
-    count_label_ = new QLabel("0 strategies", top_bar);
-    count_label_->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3;"
-                                        " background:transparent; border:none;")
-                                    .arg(colors::TEXT_SECONDARY())
-                                    .arg(fonts::TINY)
-                                    .arg(fonts::DATA_FAMILY()));
-    top_hl->addWidget(count_label_);
-
-    root->addWidget(top_bar);
-
-    // ── Table ────────────────────────────────────────────────────────────────
-    table_ = new QTableWidget(this);
-    table_->setColumnCount(4); // #, NAME, TIMEFRAME, ID
-    table_->setHorizontalHeaderLabels({"#", "STRATEGY NAME", "TIMEFRAME", "ID"});
-    table_->verticalHeader()->setVisible(false);
+    table_ = new QTableWidget(0, 6, this);
+    table_->setHorizontalHeaderLabels({tr("NAME"), tr("BARS"), tr("BUY WHEN"), tr("SELL WHEN"), tr("STOPS"), tr("SAVED")});
+    table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
+    table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
-    table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table_->setAlternatingRowColors(true);
-    table_->setSortingEnabled(false); // we sort ourselves
-    table_->setShowGrid(false);
-    table_->setFocusPolicy(Qt::NoFocus);
-    table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
-    table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
-    table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
-    table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
-    table_->setColumnWidth(0, 40);
-    table_->setColumnWidth(2, 180);
-    table_->setColumnWidth(3, 120);
-    table_->verticalHeader()->setDefaultSectionSize(26);
-    table_->setStyleSheet(QString("QTableWidget { background:%1; alternate-background-color:%2;"
-                                  " color:%3; border:none; font-size:%4px; font-family:%5; gridline-color:%6; }"
-                                  "QTableWidget::item { padding:2px 8px; border:none; }"
-                                  "QTableWidget::item:selected { background:%7; color:%3; }"
-                                  "QHeaderView::section { background:%8; color:%9; font-size:%4px;"
-                                  " font-weight:700; font-family:%5; border:none;"
-                                  " border-bottom:1px solid %6; padding:4px 8px; }")
-                              .arg(colors::BG_BASE(), colors::BG_SURFACE(), colors::TEXT_PRIMARY())
-                              .arg(fonts::SMALL)
-                              .arg(fonts::DATA_FAMILY(), colors::BORDER_DIM(), colors::BG_HOVER(), colors::BG_RAISED(),
-                                   colors::TEXT_SECONDARY()));
-    root->addWidget(table_, 1);
+    table_->setWordWrap(false);
+    table_->verticalHeader()->setVisible(false);
+    table_->setStyleSheet(algo_style::table());
+    v->addWidget(table_, 1);
 
-    // ── Pagination bar ───────────────────────────────────────────────────────
-    auto* page_bar = new QWidget(this);
-    page_bar->setFixedHeight(36);
-    page_bar->setStyleSheet(
-        QString("background:%1; border-top:1px solid %2;").arg(colors::BG_RAISED(), colors::BORDER_DIM()));
-    auto* page_hl = new QHBoxLayout(page_bar);
-    page_hl->setContentsMargins(12, 0, 12, 0);
-    page_hl->setSpacing(8);
+    status_ = new QLabel(this);
+    status_->setWordWrap(true);
+    status_->setStyleSheet(algo_style::text(QStringLiteral("dim")));
+    v->addWidget(status_);
 
-    const QString btn_style = QString("QPushButton { background:%1; color:%2; border:1px solid %3;"
-                                      " font-size:%4px; font-family:%5; padding:2px 12px; }"
-                                      "QPushButton:hover { border-color:%6; color:%6; }"
-                                      "QPushButton:disabled { color:%3; border-color:%3; }")
-                                  .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), colors::BORDER_DIM())
-                                  .arg(fonts::TINY)
-                                  .arg(fonts::DATA_FAMILY(), colors::CYAN());
-
-    prev_btn_ = new QPushButton("◀ PREV", page_bar);
-    prev_btn_->setFixedHeight(24);
-    prev_btn_->setCursor(Qt::PointingHandCursor);
-    prev_btn_->setStyleSheet(btn_style);
-    page_hl->addWidget(prev_btn_);
-
-    page_label_ = new QLabel("Page 1 of 1", page_bar);
-    page_label_->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3;"
-                                       " background:transparent; border:none;")
-                                   .arg(colors::TEXT_SECONDARY())
-                                   .arg(fonts::TINY)
-                                   .arg(fonts::DATA_FAMILY()));
-    page_label_->setAlignment(Qt::AlignCenter);
-    page_hl->addWidget(page_label_, 1);
-
-    next_btn_ = new QPushButton("NEXT ▶", page_bar);
-    next_btn_->setFixedHeight(24);
-    next_btn_->setCursor(Qt::PointingHandCursor);
-    next_btn_->setStyleSheet(btn_style);
-    page_hl->addWidget(next_btn_);
-
-    root->addWidget(page_bar);
-
-    // ── Connections ──────────────────────────────────────────────────────────
-    connect(search_edit_, &QLineEdit::textChanged, this, &StrategyListPanel::on_filter_changed);
-    connect(cat_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-            [this](int) { on_filter_changed(search_edit_->text()); });
-    connect(sort_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-            &StrategyListPanel::on_sort_changed);
-    connect(prev_btn_, &QPushButton::clicked, this, [this]() { go_to_page(current_page_ - 1); });
-    connect(next_btn_, &QPushButton::clicked, this, [this]() { go_to_page(current_page_ + 1); });
+    connect(search_, &QLineEdit::textChanged, this, &StrategyListPanel::render);
+    connect(table_, &QTableWidget::itemSelectionChanged, this, &StrategyListPanel::update_actions);
+    connect(table_, &QTableWidget::cellDoubleClicked, this, [this]() {
+        if (const AlgoStrategy* s = selected())
+            emit open_requested(*s);
+    });
+    connect(open_btn_, &QPushButton::clicked, this, [this]() {
+        if (const AlgoStrategy* s = selected())
+            emit open_requested(*s);
+    });
+    connect(backtest_btn_, &QPushButton::clicked, this, [this]() {
+        const AlgoStrategy* s = selected();
+        const QString sym = symbol_edit_->text().trimmed();
+        if (!s)
+            return;
+        if (sym.isEmpty()) {
+            set_status(tr("Enter a symbol to test on."), QStringLiteral("neg"));
+            return;
+        }
+        AlgoTradingService::send_to_backtest(*s, sym);
+    });
+    connect(delete_btn_, &QPushButton::clicked, this, [this]() {
+        const AlgoStrategy* s = selected();
+        if (!s)
+            return;
+        const auto answer = QMessageBox::question(this, tr("Delete strategy"),
+                                                  tr("Delete \"%1\"? This cannot be undone.").arg(s->name),
+                                                  QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+        if (answer != QMessageBox::Yes)
+            return;
+        set_status(tr("Deleting…"), QStringLiteral("dim"));
+        AlgoTradingService::instance().delete_strategy(s->id);
+    });
+    update_actions();
 }
 
-// ── Render page ──────────────────────────────────────────────────────────────
-
-void StrategyListPanel::render_page() {
-    using namespace finterm::ui;
-
-    table_->setSortingEnabled(false);
+void StrategyListPanel::render() {
+    const QString keep = selected() ? selected()->id : QString();
+    const QString q = search_->text().trimmed();
     table_->setRowCount(0);
-
-    const int total = filtered_.size();
-    const int start = current_page_ * kPageSize;
-    const int end = qMin(start + kPageSize, total);
-    const int page_num = total > 0 ? current_page_ + 1 : 0;
-    const int total_pages = (total + kPageSize - 1) / qMax(kPageSize, 1);
-
-    table_->setRowCount(end - start);
-
-    for (int i = start; i < end; ++i) {
-        const auto& s = filtered_[i];
-        const int row = i - start;
-
-        // Col 0: row number
-        auto* num_item = new QTableWidgetItem(QString::number(i + 1));
-        num_item->setTextAlignment(Qt::AlignCenter);
-        num_item->setForeground(QColor(colors::TEXT_SECONDARY()));
-        table_->setItem(row, 0, num_item);
-
-        // Col 1: name
-        auto* name_item = new QTableWidgetItem(s.name);
-        name_item->setForeground(QColor(colors::AMBER()));
-        table_->setItem(row, 1, name_item);
-
-        // Col 2: timeframe (saved strategies carry free-text descriptions, not categories)
-        auto* cat_item = new QTableWidgetItem(s.timeframe);
-        cat_item->setToolTip(s.description);
-        cat_item->setForeground(QColor(colors::CYAN()));
-        cat_item->setTextAlignment(Qt::AlignCenter);
-        table_->setItem(row, 2, cat_item);
-
-        // Col 3: ID
-        auto* id_item = new QTableWidgetItem(s.id);
-        id_item->setForeground(QColor(colors::TEXT_SECONDARY()));
-        table_->setItem(row, 3, id_item);
-    }
-
-    update_pagination_controls();
-
-    page_label_->setText(total > 0
-                             ? QString("Page %1 of %2  ·  %3 strategies").arg(page_num).arg(total_pages).arg(total)
-                             : "No strategies");
-
-    count_label_->setText(QString("%1 of %2").arg(total).arg(strategies_.size()));
-}
-
-void StrategyListPanel::update_pagination_controls() {
-    const int total_pages = (filtered_.size() + kPageSize - 1) / qMax(kPageSize, 1);
-    prev_btn_->setEnabled(current_page_ > 0);
-    next_btn_->setEnabled(current_page_ < total_pages - 1);
-}
-
-void StrategyListPanel::go_to_page(int page) {
-    const int total_pages = (filtered_.size() + kPageSize - 1) / qMax(kPageSize, 1);
-    current_page_ = qBound(0, page, qMax(0, total_pages - 1));
-    render_page();
-}
-
-// ── Filter + sort ─────────────────────────────────────────────────────────────
-
-void StrategyListPanel::on_filter_changed(const QString&) {
-    const QString text = search_edit_->text().trimmed().toLower();
-    const QString cat = cat_combo_->currentIndex() == 0 ? QString() : cat_combo_->currentText();
-
-    filtered_.clear();
-    filtered_.reserve(strategies_.size());
-    for (const auto& s : strategies_) {
-        if (!text.isEmpty() && !s.name.toLower().contains(text) && !s.description.toLower().contains(text))
+    int shown = 0;
+    for (const AlgoStrategy& s : strategies_) {
+        const QString buy = algo_group_text(s.entry_conditions, s.entry_logic);
+        const QString sell = algo_group_text(s.exit_conditions, s.exit_logic);
+        if (!q.isEmpty() && !s.name.contains(q, Qt::CaseInsensitive) && !buy.contains(q, Qt::CaseInsensitive) &&
+            !sell.contains(q, Qt::CaseInsensitive))
             continue;
-        if (!cat.isEmpty() && s.timeframe != cat)
-            continue;
-        filtered_.append(s);
+        const int r = table_->rowCount();
+        table_->insertRow(r);
+        // SQLite CURRENT_TIMESTAMP is UTC: shown in local time.
+        QDateTime saved = QDateTime::fromString(s.updated_at, QStringLiteral("yyyy-MM-dd HH:mm:ss"));
+        saved.setTimeZone(QTimeZone::UTC);
+        const QString saved_text =
+            saved.isValid() ? saved.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm")) : s.updated_at;
+        const QStringList cells = {s.name, s.timeframe, buy, sell.isEmpty() ? QStringLiteral("—") : sell,
+                                   stops_text(s), saved_text};
+        for (int c = 0; c < cells.size(); ++c) {
+            auto* item = new QTableWidgetItem(cells.at(c));
+            item->setToolTip(c == 0 && !s.description.isEmpty() ? s.description : cells.at(c));
+            item->setData(kIdRole, s.id);
+            if (c == 0)
+                item->setForeground(QColor(ui::colors::AMBER()));
+            table_->setItem(r, c, item);
+            if (s.id == keep && c == 0)
+                table_->selectRow(r);
+        }
+        ++shown;
     }
-
-    current_page_ = 0;
-    render_page();
+    table_->resizeColumnToContents(0);
+    table_->resizeColumnToContents(1);
+    table_->resizeColumnToContents(4);
+    table_->resizeColumnToContents(5);
+    if (!loaded_)
+        set_status(tr("Loading…"), QStringLiteral("dim"));
+    else if (strategies_.isEmpty())
+        set_status(tr("No saved strategies yet: build one in BUILDER and press SAVE."), QStringLiteral("dim"));
+    else
+        set_status(tr("%1 of %2 strategies").arg(shown).arg(strategies_.size()), QStringLiteral("dim"));
+    update_actions();
 }
 
-void StrategyListPanel::on_sort_changed(int index) {
-    if (index == 0) { // Name A→Z
-        std::sort(filtered_.begin(), filtered_.end(),
-                  [](const AlgoStrategy& a, const AlgoStrategy& b) { return a.name < b.name; });
-    } else if (index == 1) { // Name Z→A
-        std::sort(filtered_.begin(), filtered_.end(),
-                  [](const AlgoStrategy& a, const AlgoStrategy& b) { return a.name > b.name; });
-    } else if (index == 2) { // Category
-        std::sort(filtered_.begin(), filtered_.end(), [](const AlgoStrategy& a, const AlgoStrategy& b) {
-            return a.timeframe < b.timeframe || (a.timeframe == b.timeframe && a.name < b.name);
-        });
-    }
-    current_page_ = 0;
-    render_page();
+const AlgoStrategy* StrategyListPanel::selected() const {
+    const auto items = table_->selectedItems();
+    if (items.isEmpty())
+        return nullptr;
+    const QString id = items.first()->data(kIdRole).toString();
+    for (const AlgoStrategy& s : strategies_)
+        if (s.id == id)
+            return &s;
+    return nullptr;
 }
 
-// ── Slots ─────────────────────────────────────────────────────────────────────
-
-void StrategyListPanel::on_strategies_loaded(QVector<AlgoStrategy> strategies) {
-    strategies_ = std::move(strategies);
-
-    // Populate the timeframe filter from the timeframes in use
-    const QString prev_cat = cat_combo_->currentIndex() > 0 ? cat_combo_->currentText() : QString();
-    cat_combo_->blockSignals(true);
-    cat_combo_->clear();
-    cat_combo_->addItem("All Timeframes");
-    QStringList cats;
-    for (const auto& s : strategies_)
-        if (!s.timeframe.isEmpty() && !cats.contains(s.timeframe))
-            cats.append(s.timeframe);
-    cats.sort();
-    for (const auto& c : cats)
-        cat_combo_->addItem(c);
-    if (!prev_cat.isEmpty()) {
-        int idx = cat_combo_->findText(prev_cat);
-        if (idx >= 0)
-            cat_combo_->setCurrentIndex(idx);
-    }
-    cat_combo_->blockSignals(false);
-
-    // Reset filtered to full list, sort by name
-    filtered_ = strategies_;
-    std::sort(filtered_.begin(), filtered_.end(),
-              [](const AlgoStrategy& a, const AlgoStrategy& b) { return a.name < b.name; });
-    current_page_ = 0;
-    render_page();
-
-    LOG_INFO("AlgoTrading", QString("Loaded %1 strategies").arg(strategies_.size()));
+void StrategyListPanel::update_actions() {
+    const bool any = selected() != nullptr;
+    for (QPushButton* b : {open_btn_, backtest_btn_, delete_btn_})
+        b->setEnabled(any);
 }
 
-void StrategyListPanel::on_error(const QString& context, const QString& msg) {
-    LOG_ERROR("AlgoTrading", QString("StrategyList error [%1]: %2").arg(context, msg));
+void StrategyListPanel::set_status(const QString& text, const QString& tone) {
+    status_->setText(text);
+    status_->setStyleSheet(algo_style::text(tone));
 }
 
 } // namespace finterm::screens

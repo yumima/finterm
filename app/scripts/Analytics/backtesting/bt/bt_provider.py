@@ -204,7 +204,7 @@ def get_capabilities(_args):
         'bt', 'bt', library_version(), installed=library_installed(), commands=list(COMMANDS),
         fill_model=fill_model_block('next_open'), commission_models=['pct_notional', 'per_share', 'per_trade'],
         slippage_models=['pct_price', 'vol_scaled'], short_selling=True, leverage=False, multi_symbol=True,
-        intraday=True, sizing_methods=list(E.SIZING_MODES), stops=True, monte_carlo_methods=list(MC_METHODS),
+        intraday=True, sizing_methods=list(E.SIZING_MODES), stops=True, rule_sets=True, monte_carlo_methods=list(MC_METHODS),
         optimize_methods=['grid', 'random'], walk_forward_modes=['rolling', 'anchored'],
         not_modelled=[x for x in NOT_MODELLED_VOCABULARY if x not in modelled],
         engine_implementation=_identity_text(), fill_timings=['next_open', 'next_close', 'same_close'],

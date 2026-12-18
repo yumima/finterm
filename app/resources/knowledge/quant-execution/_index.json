@@ -17,11 +17,9 @@
       "aliases": ["transaction costs", "slippage", "tca", "market impact"],
       "related": ["position-sizing", "backtesting-discipline"],
       "seen_in": [
-        {"screen": "algo_trading", "label": "Algo Trading — execution algorithms"},
         {"screen": "backtesting", "label": "Backtesting — cost model"}
       ],
       "actions": [
-        {"label": "Open Algo Trading", "screen": "algo_trading", "ticker": ""},
         {"label": "Open Backtesting", "screen": "backtesting", "ticker": ""}
       ],
       "external_links": [

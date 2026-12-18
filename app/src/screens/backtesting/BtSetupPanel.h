@@ -176,6 +176,11 @@ class BtSetupPanel : public QScrollArea {
     void apply_setup(const services::backtest::BtSetup& setup);
     /// APPLY of an optimised parameter set.
     void apply_params(const QJsonObject& params);
+    /// A hand-off (ALGO's BACKTEST): select `id` with `params` now, or as soon as the catalogue that lists it
+    /// arrives.
+    void apply_strategy(const QString& id, const QJsonObject& params);
+    /// A hand-off's stops, in percent (0 = off).
+    void apply_stops(double stop_loss_pct, double take_profit_pct, double trailing_stop_pct);
     /// The venue's default cost preset, unless the user picked one.
     void set_venue_cost_default(const QString& preset_id);
 
@@ -221,6 +226,7 @@ class BtSetupPanel : public QScrollArea {
     void update_cost_fields();
     void update_support();
     void update_strategy_header();
+    void build_rules_summary();
     void emit_changed();
 
     ui::InputMemory* memory_ = nullptr;             ///< the screen's "setup" document
@@ -233,6 +239,9 @@ class BtSetupPanel : public QScrollArea {
     bool catalog_ready_ = false;
     QString strategy_id_;
     QJsonObject pending_params_;                    ///< applied once the strategy's editors exist
+    QString pending_strategy_;                      ///< a hand-off's strategy, selected when its catalogue arrives
+    QJsonObject rules_;                             ///< strategy "rules": the ALGO rule set (read-only here)
+    QLabel* rules_summary_ = nullptr;
 
     QWidget* body_ = nullptr;
     QVBoxLayout* body_layout_ = nullptr;
@@ -259,6 +268,7 @@ class BtSetupPanel : public QScrollArea {
     QCheckBox* short_check_ = nullptr;
     QDoubleSpinBox* stop_spin_ = nullptr;
     QDoubleSpinBox* take_spin_ = nullptr;
+    QDoubleSpinBox* trail_spin_ = nullptr;
     QLabel* sizing_note_ = nullptr;
     // COSTS & EXECUTION
     QComboBox* cost_combo_ = nullptr;

@@ -209,6 +209,11 @@ def parse_request(req: Dict[str, Any]) -> Spec:
         cat = next((c for c in ST.CATALOG if c['type'] == sid), None)
         params = {p['id']: p['default'] for p in (cat or {}).get('parameters', [])}
     params.update(given or {})
+    if sid == 'rules':
+        try:
+            ST.RULES.validate(params.get('rules'))
+        except ValueError as e:
+            raise EngineInputError(str(e))
     try:
         fill = fill_mode_from_request(req)
     except ValueError as e:

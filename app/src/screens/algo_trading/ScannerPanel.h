@@ -2,42 +2,41 @@
 #pragma once
 #include "services/algo_trading/AlgoTradingTypes.h"
 
-#include <QComboBox>
-#include <QJsonArray>
-#include <QLabel>
-#include <QLineEdit>
-#include <QSpinBox>
-#include <QTableWidget>
-#include <QTextEdit>
-#include <QVBoxLayout>
+#include <QJsonObject>
 #include <QWidget>
+
+class QComboBox;
+class QLabel;
+class QPushButton;
+class QTableWidget;
+class QTextEdit;
 
 namespace finterm::screens {
 
-/// Market scanner — find symbols matching condition rules.
+class RuleListEditor;
+
+/// SCANNER: which symbols meet a set of rules on their latest bar (scripts/algo_trading/scanner_engine.py:
+/// the rule engine and the bars a backtest uses).
 class ScannerPanel : public QWidget {
     Q_OBJECT
   public:
     explicit ScannerPanel(QWidget* parent = nullptr);
 
-  private slots:
-    void on_scan();
-    void on_scan_result(const QJsonObject& data);
-    void on_error(const QString& context, const QString& msg);
-
   private:
     void build_ui();
-    void connect_service();
-    void apply_preset(int index);
+    void on_scan();
+    void on_result(const QJsonObject& data);
+    void set_status(const QString& text, const QString& tone);
 
-    QVBoxLayout* conditions_layout_ = nullptr;
+    QComboBox* preset_combo_ = nullptr;
+    RuleListEditor* rules_ = nullptr;
     QTextEdit* symbols_edit_ = nullptr;
     QComboBox* timeframe_combo_ = nullptr;
-    QSpinBox* lookback_spin_ = nullptr;
-    QComboBox* preset_combo_ = nullptr;
-    QComboBox* logic_combo_ = nullptr;
-    QTableWidget* results_table_ = nullptr; // replaced QVBoxLayout
-    QLabel* status_label_ = nullptr;
+    QPushButton* scan_btn_ = nullptr;
+    QLabel* status_ = nullptr;
+    QTableWidget* results_ = nullptr;
+    bool scanning_ = false;
+    QJsonArray scanned_; ///< the conditions of the scan in flight (labels for its readings)
 };
 
 } // namespace finterm::screens

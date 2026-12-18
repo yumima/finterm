@@ -225,6 +225,8 @@ QJsonObject build_backtest_request(const BtSetup& setup) {
         args[QStringLiteral("stopLoss")] = setup.stop_loss_pct / 100.0;
     if (setup.take_profit_pct > 0)
         args[QStringLiteral("takeProfit")] = setup.take_profit_pct / 100.0;
+    if (setup.trailing_stop_pct > 0)
+        args[QStringLiteral("trailingStop")] = setup.trailing_stop_pct / 100.0;
 
     QJsonObject strategy;
     strategy[QStringLiteral("type")] = setup.strategy_id;
@@ -310,6 +312,7 @@ BtSetup setup_from_request(const QJsonObject& r, const QString& engine) {
     s.allow_short = r.value(QStringLiteral("allowShort")).toBool(false);
     s.stop_loss_pct = r.value(QStringLiteral("stopLoss")).toDouble(0.0) * 100.0;
     s.take_profit_pct = r.value(QStringLiteral("takeProfit")).toDouble(0.0) * 100.0;
+    s.trailing_stop_pct = r.value(QStringLiteral("trailingStop")).toDouble(0.0) * 100.0;
     const QJsonObject st = r.value(QStringLiteral("strategy")).toObject();
     s.strategy_id = st.value(QStringLiteral("type")).toString();
     s.strategy_name = st.value(QStringLiteral("name")).toString();

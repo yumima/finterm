@@ -98,7 +98,7 @@ def get_capabilities(_args):
         'vectorbt', None, None, installed=True, commands=list(COMMANDS), fill_model=fill_model_block('next_open'),
         commission_models=['pct_notional', 'per_share', 'per_trade'], slippage_models=['pct_price', 'vol_scaled'],
         short_selling=True, leverage=False, multi_symbol=True, intraday=True, sizing_methods=list(E.SIZING_MODES),
-        stops=True, optimize_methods=['grid', 'random'], walk_forward_modes=['rolling', 'anchored'],
+        stops=True, rule_sets=True, optimize_methods=['grid', 'random'], walk_forward_modes=['rolling', 'anchored'],
         not_modelled=[x for x in NOT_MODELLED_VOCABULARY if x not in modelled],
         engine_implementation=_identity_text(), fill_timings=['next_open', 'next_close', 'same_close'],
         intervals=[iv for iv in INTERVALS], cost_presets=sorted(PRESETS),

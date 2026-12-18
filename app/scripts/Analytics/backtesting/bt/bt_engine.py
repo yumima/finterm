@@ -170,6 +170,8 @@ def parse_request(req: Dict[str, Any]) -> Spec:
     try:
         if kind == 'allocation':
             ST.allocation_stack(sid, params)
+        elif sid == 'rules':
+            ST.RULES.validate(params.get('rules'))
         else:   # signal parameters are validated when the rule is built; check they are numbers here
             for key, v in params.items():
                 if not isinstance(v, (int, float)) or isinstance(v, bool):

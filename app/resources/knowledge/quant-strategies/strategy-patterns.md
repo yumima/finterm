@@ -19,7 +19,7 @@ The catalog below draws on Kakushadze & Serur's *151 Trading Strategies* (2018),
 **Capacity.** High in liquid markets ($100B+ for AQR-style); limited in small-cap.
 
 ### In this terminal
-- **algo_trading** — trend strategy templates
+- **algo_trading** — build a trend rule (close crosses above its 50-day average) and backtest it
 - **alpha_arena** — momentum competition environment
 - **node_editor** — visual trend signal construction
 

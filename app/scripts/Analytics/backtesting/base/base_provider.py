@@ -802,6 +802,7 @@ def capabilities_payload(engine: str, library: Optional[str], library_version: O
                          slippage_models: Optional[List[str]] = None, short_selling: bool = False,
                          leverage: bool = False, multi_symbol: bool = False, intraday: bool = False,
                          sizing_methods: Optional[List[str]] = None, stops: bool = False,
+                         rule_sets: bool = False,
                          monte_carlo_methods: Optional[List[str]] = None,
                          optimize_methods: Optional[List[str]] = None,
                          walk_forward_modes: Optional[List[str]] = None,
@@ -819,6 +820,7 @@ def capabilities_payload(engine: str, library: Optional[str], library_version: O
       requestKeys  {'honoured': [request keys applied as sent], 'ignored': [request keys accepted but not
                    applied - each also produces an IGNORED_SETTING warning when set], 'notes': {key: text}}
       costPresets  base.costs presets accepted in costModel.preset
+    ruleSets: the engine runs strategy 'rules' (the ALGO builder's rule set, base/rules.py).
     """
     extra: Dict[str, Any] = {}
     if fill_timings is not None:
@@ -839,7 +841,7 @@ def capabilities_payload(engine: str, library: Optional[str], library_version: O
         'commissionModels': list(commission_models or ['pct_notional']),
         'slippageModels': list(slippage_models or ['pct_price']), 'shortSelling': bool(short_selling),
         'leverage': bool(leverage), 'multiSymbol': bool(multi_symbol), 'intraday': bool(intraday),
-        'sizingMethods': list(sizing_methods or ['percent']), 'stops': bool(stops),
+        'sizingMethods': list(sizing_methods or ['percent']), 'stops': bool(stops), 'ruleSets': bool(rule_sets),
         'monteCarloMethods': list(monte_carlo_methods or ['trade_bootstrap', 'trade_shuffle', 'returns_bootstrap',
                                                           'block_bootstrap']),
         'optimizeMethods': list(optimize_methods or ['grid', 'random']),

@@ -73,6 +73,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
+from base import rules as RULES
 from base import signals as S
 
 Signals = Dict[str, Any]
@@ -560,6 +561,12 @@ def _atr_trailing_stop(ta, p):
     return _sig(_gt(ta.c, ma), _lt(ta.c, ma), tr=dist)
 
 
+def _rules(ta, p):
+    """The ALGO builder's rule set (params.rules): base/rules.py, the same evaluator the scanner and
+    a deployed strategy read."""
+    return _sig(*RULES.rule_signals(ta, p.get('rules')))
+
+
 BUILDERS: Dict[str, Callable[[TA, Dict[str, Any]], Signals]] = {
     'buy_and_hold': _buy_and_hold, 'sma_crossover': _sma_crossover, 'ema_crossover': _ema_crossover,
     'macd': _macd, 'macd_zero_cross': _macd_zero_cross, 'adx_trend': _adx_trend,
@@ -568,7 +575,7 @@ BUILDERS: Dict[str, Callable[[TA, Dict[str, Any]], Signals]] = {
     'rsi': _rsi, 'stochastic': _stochastic, 'williams_r': _williams_r, 'momentum': _momentum,
     'dual_momentum': _dual_momentum, 'cci': _cci, 'breakout': _breakout, 'volatility_breakout': _volatility_breakout,
     'rsi_macd': _rsi_macd, 'macd_adx': _macd_adx, 'bollinger_rsi': _bollinger_rsi, 'obv_trend': _obv_trend,
-    'mfi': _mfi, 'atr_trailing_stop': _atr_trailing_stop,
+    'mfi': _mfi, 'atr_trailing_stop': _atr_trailing_stop, 'rules': _rules,
 }
 ALIASES = {'buy_hold': 'buy_and_hold', 'buyandhold': 'buy_and_hold', 'sma': 'sma_crossover',
            'ema': 'ema_crossover', 'macd_crossover': 'macd', 'donchian_breakout': 'breakout',
@@ -614,6 +621,8 @@ def slice_signals(sig: Signals, a: int, e: int) -> Signals:
 def default_warmup(strategy_id: str, params: Dict[str, Any]) -> int:
     """Bars the strategy's indicators need before its first possible signal."""
     p = params or {}
+    if strategy_id == 'rules':
+        return RULES.warmup(p.get('rules'))
     look = [int(round(float(v))) for k, v in p.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
             and any(w in k.lower() for w in ('period', 'lookback', 'window')) and float(v) >= 1]
     base = max(look) if look else 0

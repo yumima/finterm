@@ -62,7 +62,7 @@ This knowledge tree has cross-linked entries that walk through each part of the 
 - **AI Quant Lab** — module composer with backtesting integration.
 - **QuantLib** — reusable indicator and metric library.
 - **Backtesting** — historical strategy simulation, walk-forward, IS/OOS splits.
-- **Algo Trading** — strategy builder, scanner, deployment.
+- **ALGO** — rule-strategy builder and scanner; strategies are tested in BACKTEST.
 - **Node Editor** — visual signal composition.
 - **Alpha Arena** — competition / paper-trading environment.
 

@@ -1537,6 +1537,13 @@ if(Python3_Interpreter_FOUND)
                 ${CMAKE_CURRENT_BINARY_DIR}/pytest-lib
     )
     set_tests_properties(backtesting_engines PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+    # The ALGO rule engine (base/rules.py): every indicator against `ta` or a textbook loop on
+    # frozen SPY bars, no warm-up fill, no look-ahead, the operators, and the builder's table.
+    add_test(
+        NAME algo_rules
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_rules.py
+    )
+    set_tests_properties(algo_rules PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     # Quant Lab momentum backtest: signal known at yesterday's close (no look-ahead), costs on turnover
     add_test(
         NAME quantlab_backtest

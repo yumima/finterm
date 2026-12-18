@@ -14,84 +14,191 @@ struct AlgoStrategy {
     QString id;
     QString name;
     QString description;
-    QString timeframe; // live, 1m, 5m, 15m, 1h, 4h, 1d
+    QString timeframe;            // algo_timeframes()
     QJsonArray entry_conditions;
     QJsonArray exit_conditions;
     QString entry_logic = "AND"; // AND, OR
     QString exit_logic = "AND";
-    double stop_loss = 0;
-    double take_profit = 0;
-    double trailing_stop = 0;
+    double stop_loss = 0;     // percent of the entry price, 0 = none
+    double take_profit = 0;   // percent
+    double trailing_stop = 0; // percent below the highest close since the entry
     bool is_active = true;
     QString created_at;
     QString updated_at;
 };
 
-// ── Condition ───────────────────────────────────────────────────────────────
-
 // ── Indicator categories ────────────────────────────────────────────────────
 
+struct IndicatorParam {
+    QString name;
+    double default_value = 0;
+};
+
+/// The rule engine's indicators (scripts/Analytics/backtesting/base/rules.py INDICATORS):
+/// same ids, parameters, defaults and fields — the ctest algo_rules compares the two.
 struct IndicatorDef {
     QString id;
     QString label;
     QString category; // stock, ma, momentum, trend, volatility, volume
-    QStringList params;
+    QVector<IndicatorParam> params;
     QStringList fields;
 };
 
 inline QVector<IndicatorDef> algo_indicators() {
     return {
         // Stock attributes
-        {"CLOSE", "Close Price", "stock", {}, {"value"}},
-        {"OPEN", "Open Price", "stock", {}, {"value"}},
-        {"HIGH", "High Price", "stock", {}, {"value"}},
-        {"LOW", "Low Price", "stock", {}, {"value"}},
+        {"CLOSE", "Close", "stock", {}, {"value"}},
+        {"OPEN", "Open", "stock", {}, {"value"}},
+        {"HIGH", "High", "stock", {}, {"value"}},
+        {"LOW", "Low", "stock", {}, {"value"}},
         {"VOLUME", "Volume", "stock", {}, {"value"}},
-        {"VWAP", "VWAP", "stock", {}, {"value"}},
+        {"VWAP", "VWAP (from the first bar)", "stock", {}, {"value"}},
         // Moving averages
-        {"SMA", "SMA", "ma", {"period"}, {"value"}},
-        {"EMA", "EMA", "ma", {"period"}, {"value"}},
-        {"WMA", "WMA", "ma", {"period"}, {"value"}},
-        {"DEMA", "DEMA", "ma", {"period"}, {"value"}},
-        {"TEMA", "TEMA", "ma", {"period"}, {"value"}},
+        {"SMA", "SMA", "ma", {{"period", 20}}, {"value"}},
+        {"EMA", "EMA", "ma", {{"period", 20}}, {"value"}},
+        {"WMA", "WMA", "ma", {{"period", 20}}, {"value"}},
+        {"DEMA", "DEMA", "ma", {{"period", 20}}, {"value"}},
+        {"TEMA", "TEMA", "ma", {{"period", 20}}, {"value"}},
         // Momentum
-        {"RSI", "RSI", "momentum", {"period"}, {"value"}},
-        {"MACD", "MACD", "momentum", {"fast", "slow", "signal"}, {"line", "signal_line", "histogram"}},
-        {"STOCHASTIC", "Stochastic", "momentum", {"k_period", "d_period"}, {"k", "d"}},
-        {"CCI", "CCI", "momentum", {"period"}, {"value"}},
-        {"WILLIAMS_R", "Williams %R", "momentum", {"period"}, {"value"}},
-        {"MFI", "MFI", "momentum", {"period"}, {"value"}},
-        {"ROC", "Rate of Change", "momentum", {"period"}, {"value"}},
+        {"RSI", "RSI", "momentum", {{"period", 14}}, {"value"}},
+        {"MACD", "MACD", "momentum", {{"fast", 12}, {"slow", 26}, {"signal", 9}}, {"line", "signal_line", "histogram"}},
+        {"STOCHASTIC", "Stochastic", "momentum", {{"k_period", 14}, {"d_period", 3}}, {"k", "d"}},
+        {"CCI", "CCI", "momentum", {{"period", 20}}, {"value"}},
+        {"WILLIAMS_R", "Williams %R", "momentum", {{"period", 14}}, {"value"}},
+        {"MFI", "MFI", "momentum", {{"period", 14}}, {"value"}},
+        {"ROC", "Rate of change", "momentum", {{"period", 12}}, {"value"}},
         // Trend
-        {"ADX", "ADX", "trend", {"period"}, {"value", "plus_di", "minus_di"}},
-        {"SUPERTREND", "SuperTrend", "trend", {"period", "multiplier"}, {"value", "direction"}},
-        {"AROON", "Aroon", "trend", {"period"}, {"up", "down"}},
+        {"ADX", "ADX", "trend", {{"period", 14}}, {"value", "plus_di", "minus_di"}},
+        {"SUPERTREND", "SuperTrend", "trend", {{"period", 10}, {"multiplier", 3.0}}, {"value", "direction"}},
+        {"AROON", "Aroon", "trend", {{"period", 25}}, {"up", "down"}},
         {"ICHIMOKU",
          "Ichimoku",
          "trend",
-         {"tenkan", "kijun", "senkou"},
+         {{"tenkan", 9}, {"kijun", 26}, {"senkou", 52}},
          {"tenkan_sen", "kijun_sen", "senkou_a", "senkou_b"}},
         // Volatility
-        {"ATR", "ATR", "volatility", {"period"}, {"value"}},
+        {"ATR", "ATR", "volatility", {{"period", 14}}, {"value"}},
         {"BOLLINGER",
          "Bollinger Bands",
          "volatility",
-         {"period", "std_dev"},
+         {{"period", 20}, {"std_dev", 2.0}},
          {"upper", "middle", "lower", "width", "pct_b"}},
-        {"KELTNER", "Keltner Channel", "volatility", {"period", "multiplier"}, {"upper", "middle", "lower"}},
-        {"DONCHIAN", "Donchian Channel", "volatility", {"period"}, {"upper", "lower"}},
+        {"KELTNER", "Keltner Channel", "volatility", {{"period", 20}, {"multiplier", 2.0}}, {"upper", "middle", "lower"}},
+        {"DONCHIAN", "Donchian Channel", "volatility", {{"period", 20}}, {"upper", "lower"}},
         // Volume
-        {"OBV", "On Balance Volume", "volume", {}, {"value"}},
-        {"CMF", "Chaikin Money Flow", "volume", {"period"}, {"value"}},
+        {"OBV", "On-balance volume", "volume", {}, {"value"}},
+        {"CMF", "Chaikin money flow", "volume", {{"period", 20}}, {"value"}},
     };
 }
 
-inline QStringList algo_operators() {
-    return {">", "<", ">=", "<=", "==", "crosses_above", "crosses_below", "rising", "falling"};
+inline const IndicatorDef* algo_indicator(const QString& id) {
+    static const QVector<IndicatorDef> defs = algo_indicators();
+    for (const IndicatorDef& d : defs)
+        if (d.id == id)
+            return &d;
+    return nullptr;
 }
 
+/// The rule operators the builder offers (rules.py OPERATORS also reads == and between).
+struct OperatorDef {
+    QString id;
+    QString label;
+    bool needs_target = true;   ///< a value or another indicator
+    bool needs_lookback = false; ///< bars
+};
+
+inline QVector<OperatorDef> algo_operators() {
+    return {
+        {">", ">", true, false},
+        {"<", "<", true, false},
+        {">=", "≥", true, false},
+        {"<=", "≤", true, false},
+        {"crosses_above", "crosses above", true, false},
+        {"crosses_below", "crosses below", true, false},
+        {"crossed_above_within", "crossed above within", true, true},
+        {"crossed_below_within", "crossed below within", true, true},
+        {"rising", "rising for", false, true},
+        {"falling", "falling for", false, true},
+    };
+}
+
+/// Bar intervals a rule strategy runs on (the BACKTEST tab's list; the scanner's TIMEFRAMES).
 inline QStringList algo_timeframes() {
-    return {"live", "1m", "3m", "5m", "10m", "15m", "30m", "1h", "4h", "1d"};
+    return {"1d", "1wk", "1mo", "1h", "30m", "15m", "5m"};
+}
+
+/// The operator's words ("crosses above"); an id the builder does not offer is shown as it is.
+inline QString algo_operator_label(const QString& id) {
+    for (const OperatorDef& d : algo_operators())
+        if (d.id == id)
+            return d.label;
+    return id;
+}
+
+/// "SMA(20)", "MACD(12,26,9) histogram", "CLOSE": an indicator with its parameters and field.
+inline QString algo_series_text(const QString& id, const QJsonObject& params, const QString& field) {
+    QString out = id;
+    const IndicatorDef* def = algo_indicator(id);
+    QStringList ps;
+    if (def)
+        for (const IndicatorParam& p : def->params)
+            ps << QString::number(params.value(p.name).toDouble(p.default_value), 'g', 6);
+    if (!ps.isEmpty())
+        out += QLatin1Char('(') + ps.join(QLatin1Char(',')) + QLatin1Char(')');
+    if (!field.isEmpty() && field != QLatin1String("value"))
+        out += QLatin1Char(' ') + field;
+    return out;
+}
+
+/// One condition as a sentence: "RSI(14) < 30", "CLOSE crosses above SMA(50)", "SMA(20) rising for 5 bars".
+inline QString algo_condition_text(const QJsonObject& c) {
+    const QString lhs = algo_series_text(c.value("indicator").toString(), c.value("params").toObject(),
+                                         c.value("field").toString("value"));
+    const QString op = c.value("operator").toString(">");
+    QString op_text = op;
+    bool target = true;
+    bool lookback = false;
+    for (const OperatorDef& d : algo_operators())
+        if (d.id == op) {
+            op_text = d.label;
+            target = d.needs_target;
+            lookback = d.needs_lookback;
+        }
+    QString out = lhs + QLatin1Char(' ') + op_text;
+    if (op == QLatin1String("between")) {
+        out += QStringLiteral(" %1 and %2")
+                   .arg(QString::number(c.value("value").toDouble(), 'g', 6),
+                        QString::number(c.value("value2").toDouble(), 'g', 6));
+    } else if (target) {
+        if (c.value("compareMode").toString() == QLatin1String("indicator"))
+            out += QLatin1Char(' ') + algo_series_text(c.value("compareIndicator").toString(),
+                                                       c.value("compareParams").toObject(),
+                                                       c.value("compareField").toString("value"));
+        else
+            out += QLatin1Char(' ') + QString::number(c.value("value").toDouble(), 'g', 6);
+    }
+    if (lookback)
+        out += QStringLiteral(" %1 bars").arg(c.value("lookback").toInt(5));
+    return out;
+}
+
+/// A group of conditions joined by its logic: "RSI(14) < 30 and CLOSE > SMA(200)".
+inline QString algo_group_text(const QJsonArray& conds, const QString& logic) {
+    QStringList parts;
+    for (const QJsonValue& v : conds)
+        if (v.isObject())
+            parts << algo_condition_text(v.toObject());
+    return parts.join(logic.compare(QLatin1String("OR"), Qt::CaseInsensitive) == 0 ? QStringLiteral(" or ")
+                                                                                   : QStringLiteral(" and "));
+}
+
+/// The rule set BACKTEST runs as strategy "rules" (params.rules; base/rules.py reads it).
+inline QJsonObject algo_rule_set(const AlgoStrategy& s) {
+    return QJsonObject{{"name", s.name},
+                       {"entry", s.entry_conditions},
+                       {"exit", s.exit_conditions},
+                       {"entryLogic", s.entry_logic},
+                       {"exitLogic", s.exit_logic}};
 }
 
 // ── Scanner preset conditions ───────────────────────────────────────────────
@@ -103,46 +210,31 @@ struct ScannerPreset {
 };
 
 inline QVector<ScannerPreset> scanner_presets() {
-    QVector<ScannerPreset> presets;
-
-    auto make_cond = [](const QString& ind, const QJsonObject& params, const QString& field, const QString& op,
+    const auto num = [](const QString& ind, const QJsonObject& params, const QString& field, const QString& op,
                         double val) {
-        QJsonObject c;
-        c["indicator"] = ind;
-        c["params"] = params;
-        c["field"] = field;
-        c["operator"] = op;
-        c["value"] = val;
-        return c;
+        return QJsonObject{{"indicator", ind}, {"params", params},   {"field", field},
+                           {"operator", op},   {"compareMode", "value"}, {"value", val}};
     };
-
-    // RSI Oversold
-    QJsonArray rsi_os;
-    rsi_os.append(make_cond("RSI", {{"period", 14}}, "value", "<", 30));
-    presets.append({"RSI Oversold", "momentum", rsi_os});
-
-    // RSI Overbought
-    QJsonArray rsi_ob;
-    rsi_ob.append(make_cond("RSI", {{"period", 14}}, "value", ">", 70));
-    presets.append({"RSI Overbought", "momentum", rsi_ob});
-
-    // MACD Bullish
-    QJsonArray macd_bull;
-    macd_bull.append(make_cond("MACD", {{"fast", 12}, {"slow", 26}, {"signal", 9}}, "histogram", ">", 0));
-    presets.append({"MACD Bullish", "momentum", macd_bull});
-
-    // Bollinger Squeeze
-    QJsonArray bb_sq;
-    bb_sq.append(make_cond("BOLLINGER", {{"period", 20}, {"std_dev", 2}}, "width", "<", 0.05));
-    presets.append({"Bollinger Squeeze", "volatility", bb_sq});
-
-    // Volume Breakout
-    QJsonArray vol_bo;
-    QJsonObject vol_params;
-    vol_params["period"] = 20;
-    vol_bo.append(make_cond("VOLUME", {}, "value", ">", 1000000));
-    presets.append({"High Volume", "volume", vol_bo});
-
+    const auto vs = [](const QString& ind, const QJsonObject& params, const QString& field, const QString& op,
+                       const QString& other, const QJsonObject& other_params, const QString& other_field) {
+        return QJsonObject{{"indicator", ind},          {"params", params},
+                           {"field", field},            {"operator", op},
+                           {"compareMode", "indicator"}, {"compareIndicator", other},
+                           {"compareParams", other_params}, {"compareField", other_field}};
+    };
+    QVector<ScannerPreset> presets;
+    presets.append({"RSI oversold", "momentum", {num("RSI", {{"period", 14}}, "value", "<", 30)}});
+    presets.append({"RSI overbought", "momentum", {num("RSI", {{"period", 14}}, "value", ">", 70)}});
+    presets.append({"MACD above its signal", "momentum",
+                    {num("MACD", {{"fast", 12}, {"slow", 26}, {"signal", 9}}, "histogram", ">", 0)}});
+    presets.append({"Above the 200-day average", "trend",
+                    {vs("CLOSE", {}, "value", ">", "SMA", {{"period", 200}}, "value")}});
+    QJsonObject golden = vs("SMA", {{"period", 50}}, "value", "crossed_above_within", "SMA", {{"period", 200}}, "value");
+    golden["lookback"] = 5;
+    presets.append({"Golden cross (last 5 bars)", "trend", {golden}});
+    presets.append({"New 20-bar high", "trend", {vs("HIGH", {}, "value", ">=", "DONCHIAN", {{"period", 20}}, "upper")}});
+    presets.append({"Bollinger squeeze", "volatility",
+                    {num("BOLLINGER", {{"period", 20}, {"std_dev", 2}}, "width", "<", 0.05)}});
     return presets;
 }
 

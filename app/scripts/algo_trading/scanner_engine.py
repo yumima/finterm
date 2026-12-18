@@ -1,126 +1,114 @@
 """
-Scanner Engine
+ALGO scanner: which symbols meet a set of conditions on their latest bar.
 
-One-shot scanner: evaluates conditions across multiple symbols.
-Returns list of symbols that match the given conditions.
+    python scanner_engine.py scan '<json>'
+    {"conditions": [...], "logic": "AND" | "OR", "symbols": [...], "timeframe": "1d"}
 
-Usage (called by C++ AlgoTradingService):
-    python scanner_engine.py scan <json_params> --db <path>
+The conditions are the builder's rules, evaluated by base/rules.py - the evaluator a backtest of
+the same rules uses - on the bars a backtest reads (base/price_store.py: one cached copy per
+symbol and interval, split+dividend adjusted, fetched under one lock with back-off). It loads
+as much history as the longest indicator needs to warm up, plus a margin; a symbol with fewer
+bars is reported, not matched.
 
-JSON params:
-    {
-        "conditions": [...],
-        "symbols": [...],
-        "timeframe": "1d",
-        "lookback_days": 365,
-        "logic": "AND"
-    }
+Out: {"success": true, "matches": [{symbol, price, asOf, conditions: [...]}], "errors": [...],
+      "total_scanned", "match_count", "timeframe", "barsNeeded"}
 """
 
-import json
-import sys
 import argparse
-import sqlite3
+import json
+import math
 import os
+import sys
+from datetime import date, timedelta
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from condition_evaluator import load_candles_from_db, evaluate_condition_group
-from finterm_paths import user_data_dir
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SCRIPTS = os.path.dirname(_HERE)
+for _p in (_SCRIPTS, os.path.join(_SCRIPTS, 'Analytics', 'backtesting')):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from base import rules as RULES  # noqa: E402
+
+TIMEFRAMES = ('1d', '1wk', '1mo', '1h', '30m', '15m', '5m')
+# Calendar days that hold one bar of each timeframe, with room for weekends and holidays.
+_DAYS_PER_BAR = {'1d': 1.6, '1wk': 7.5, '1mo': 31.0, '1h': 1.6 / 6.5, '30m': 1.6 / 13, '15m': 1.6 / 26,
+                 '5m': 1.6 / 78}
+# Yahoo serves intraday bars only this far back.
+_MAX_DAYS = {'1h': 729, '30m': 59, '15m': 59, '5m': 59}
 
 
-def get_db_path(arg_db: str) -> str:
-    """The algo-trading database: the path the app passes (created on first
-    use), else the app's data folder. Never a file in the scripts tree."""
-    if arg_db:
-        return arg_db
-    path = user_data_dir() / "algo_trading.db"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    return str(path)
+class ScanError(Exception):
+    pass
 
 
-def main():
-    parser = argparse.ArgumentParser(description='Algo Scanner Engine')
-    parser.add_argument('command', choices=['scan'], help='Subcommand')
-    parser.add_argument('payload', help='JSON params: conditions, symbols, timeframe, lookback_days, logic')
-    parser.add_argument('--db', default=None, help='SQLite database path')
-    args = parser.parse_args()
+def history_start(timeframe: str, bars: int, today: date) -> date:
+    days = int(math.ceil(bars * _DAYS_PER_BAR[timeframe])) + 10
+    return today - timedelta(days=min(days, _MAX_DAYS.get(timeframe, days)))
 
-    db_path = get_db_path(args.db)
 
+def scan(params: dict, store=None, today: date = None) -> dict:
+    conds = params.get('conditions') or []
+    logic = str(params.get('logic') or 'AND').upper()
+    tf = str(params.get('timeframe') or '1d')
+    syms = []
+    for s in params.get('symbols') or []:
+        s = str(s).strip().upper()
+        if s and s not in syms:
+            syms.append(s)
+    if tf not in TIMEFRAMES:
+        raise ScanError(f'Timeframe {tf} is not offered (use {", ".join(TIMEFRAMES)}).')
+    if not syms:
+        raise ScanError('Add at least one symbol to scan.')
+    rules = {'entry': conds, 'entryLogic': logic}
     try:
-        params = json.loads(args.payload)
-    except json.JSONDecodeError as e:
-        print(json.dumps({'success': False, 'error': f'Invalid JSON: {e}'}))
-        sys.exit(1)
+        RULES.validate(rules)
+    except RULES.RulesError as e:
+        raise ScanError(str(e)) from None
+    need = RULES.warmup(rules) + 1
+    today = today or date.today()
+    from base.price_store import get_bars
+    res = get_bars(syms, history_start(tf, need + 20, today), today, interval=tf, progress=False, store=store)
+    matches, errors = [], []
+    for s in syms:
+        if s in res.errors:
+            errors.append({'symbol': s, 'error': str(res.errors[s])})
+            continue
+        df = res.frames.get(s)
+        if df is None or not len(df):
+            errors.append({'symbol': s, 'error': 'No bars.'})
+            continue
+        if len(df) < need:
+            errors.append({'symbol': s, 'error': f'Only {len(df)} bars; the conditions need {need}.'})
+            continue
+        bars = {'open': df['Open'], 'high': df['High'], 'low': df['Low'], 'close': df['Close'],
+                'volume': df['Volume']}
+        met, details = RULES.evaluate_last(bars, conds, logic)
+        if met:
+            ts = df.index[-1]
+            matches.append({'symbol': s, 'price': float(df['Close'].iloc[-1]),
+                            'asOf': ts.strftime('%Y-%m-%d' if tf in ('1d', '1wk', '1mo') else '%Y-%m-%d %H:%M'),
+                            'conditions': details})
+    return {'success': True, 'matches': matches, 'match_count': len(matches), 'total_scanned': len(syms),
+            'errors': errors, 'timeframe': tf, 'barsNeeded': need}
 
-    conditions = params.get('conditions', [])
-    symbols = params.get('symbols', [])
-    timeframe = params.get('timeframe', '1d')
-    limit = int(params.get('lookback_days', 365))
-    logic = params.get('logic', 'AND')
 
-    if not conditions:
-        print(json.dumps({'success': False, 'error': 'No conditions provided'}))
-        sys.exit(1)
-
-    if not isinstance(symbols, list) or not symbols:
-        print(json.dumps({'success': False, 'error': 'symbols must be a non-empty array'}))
-        sys.exit(1)
-
-    matches = []
-    errors = []
-    scanned = 0
-    debug_log = []
-
-    debug_log.append(f'[scanner] db={db_path}')
-    debug_log.append(f'[scanner] timeframe={timeframe}, symbols={len(symbols)}, conditions={len(conditions)}, logic={logic}')
-
-    # Log candle_cache state for diagnostics
+def main() -> int:
+    ap = argparse.ArgumentParser(description='ALGO scanner')
+    ap.add_argument('command', choices=['scan'])
+    ap.add_argument('payload')
+    a = ap.parse_args()
     try:
-        conn_check = sqlite3.connect(db_path)
-        cur = conn_check.cursor()
-        cur.execute('SELECT COUNT(*) FROM candle_cache WHERE timeframe = ?', (timeframe,))
-        total_rows = cur.fetchone()[0]
-        debug_log.append(f'[scanner] candle_cache rows for tf={timeframe}: {total_rows}')
-        conn_check.close()
-    except Exception as e:
-        debug_log.append(f'[scanner] DB check skipped: {e}')
-
-    for symbol in symbols:
-        scanned += 1
         try:
-            df = load_candles_from_db(db_path, symbol, timeframe, limit)
-            if df.empty or len(df) < 10:
-                errors.append({'symbol': symbol, 'error': f'Insufficient data ({len(df)} candles)'})
-                continue
-
-            result = evaluate_condition_group(conditions, df)
-
-            if result['result']:
-                current_price = float(df['close'].iloc[-1])
-                matches.append({
-                    'symbol': symbol,
-                    'price': current_price,
-                    'conditions': result.get('details', []),
-                })
-
-        except Exception as e:
-            errors.append({'symbol': symbol, 'error': str(e)})
-            debug_log.append(f'[scanner] {symbol} exception: {e}')
-
-    debug_log.append(f'[scanner] done: scanned={scanned}, matches={len(matches)}, errors={len(errors)}')
-
-    print(json.dumps({
-        'success': True,
-        'matches': matches,
-        'match_count': len(matches),
-        'total_scanned': scanned,
-        'condition_count': len(conditions),
-        'errors': errors,
-        'timeframe': timeframe,
-        'scanner_debug': debug_log,
-    }))
+            params = json.loads(a.payload)
+        except ValueError as e:
+            raise ScanError(f'Invalid JSON: {e}') from None
+        out = scan(params if isinstance(params, dict) else {})
+    except ScanError as e:
+        print(json.dumps({'success': False, 'error': str(e)}))
+        return 1
+    print(json.dumps(out))
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

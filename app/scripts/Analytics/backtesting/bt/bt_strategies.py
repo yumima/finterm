@@ -64,6 +64,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
+from base import rules as RULES
+
 Signals = Tuple[np.ndarray, np.ndarray]
 
 
@@ -356,10 +358,16 @@ def _momentum(b: Bars, p) -> Signals:
     return _gt(r, th), _lt(r, -th)
 
 
+def _rules(x, p):
+    """The ALGO builder's rule set (params.rules): base/rules.py, the same evaluator the scanner and
+    a deployed strategy read."""
+    return RULES.rule_signals(x, p.get('rules'))
+
+
 BUILDERS: Dict[str, Callable[[Bars, Dict[str, Any]], Signals]] = {
     'sma_crossover': _sma_crossover, 'ema_crossover': _ema_crossover, 'macd': _macd, 'adx_trend': _adx_trend,
     'mean_reversion': _mean_reversion, 'bollinger_bands': _bollinger_bands, 'rsi': _rsi,
-    'stochastic': _stochastic, 'breakout': _breakout, 'momentum': _momentum,
+    'stochastic': _stochastic, 'breakout': _breakout, 'momentum': _momentum, 'rules': _rules,
 }
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -489,6 +497,8 @@ def default_warmup(sid: str, params: Dict[str, Any]) -> int:
             return int(allocation_stack(sid, p)['lookback'])
         except ValueError:
             return 0
+    if sid == 'rules':
+        return RULES.warmup(p.get('rules'))
     if sid == 'macd':
         return _i(p, 'slowPeriod', 26) + _i(p, 'signalPeriod', 9)
     if sid == 'adx_trend':

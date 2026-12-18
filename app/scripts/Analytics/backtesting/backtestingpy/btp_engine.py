@@ -217,6 +217,11 @@ def parse_request(req: Dict[str, Any]) -> Spec:
         strat.get('parameters') if isinstance(strat.get('parameters'), dict) else {})
     params = ST.default_params(sid) if sid != 'code' else {}
     params.update(given or {})
+    if sid == 'rules':
+        try:
+            ST.RULES.validate(params.get('rules'))
+        except ValueError as e:
+            raise EngineInputError(str(e))
     try:
         if not (req.get('fillTiming') or req.get('fillModel') or req.get('executionTiming')) and req.get('tradeOnClose'):
             fill = 'same_close'

@@ -236,8 +236,8 @@ QWidget* DocsScreen::page_welcome() {
                                      "■  DBnomics access to 100+ data providers, 500K+ datasets\n"
                                      "■  Surface analytics for derivatives, fixed income, credit, risk\n"
                                      "■  Report builder with drag-and-drop components\n"
-                                     "■  Backtesting with 6 providers and 50+ strategies\n"
-                                     "■  Algorithmic trading with strategy builder and scanner",
+                                     "■  Backtesting on four engines, with optimisation, walk-forward and Monte Carlo\n"
+                                     "■  Rule strategies built in ALGO, a scanner for them",
                                      ui::colors::POSITIVE));
 
     vl->addWidget(make_section_panel("■", "WHO IS THIS FOR?",
@@ -611,51 +611,55 @@ QWidget* DocsScreen::page_paper_trading() {
 
 QWidget* DocsScreen::page_algo_trading() {
     return make_page(
-        "ALGO TRADING", "Algorithmic strategy builder, scanner, and deployment",
+        "ALGO", "Build rule strategies, keep them, scan for them",
         {
-            {"OVERVIEW", "The Algo Trading screen provides a complete environment for building, testing, "
-                         "and deploying algorithmic trading strategies. It includes a strategy builder, "
-                         "market scanner, and deployment dashboard."},
-            {"KEY FEATURES", "■  Strategy Builder — Define entry/exit rules, position sizing, risk limits\n"
-                             "■  Market Scanner — Scan markets for strategy-matching conditions\n"
-                             "■  Deployment Dashboard — Monitor live strategy performance\n"
-                             "■  Strategy Library — 50+ pre-built strategies as templates\n"
-                             "■  Risk Management — Max drawdown, position limits, daily loss limits\n"
-                             "■  Real-time monitoring with P&L and trade logs"},
-            {"REAL-WORLD USAGE", "■  Momentum strategies: Scan for breakouts, deploy auto-entry\n"
-                                 "■  Mean reversion: Detect overbought/oversold conditions\n"
-                                 "■  Pairs trading: Monitor spread and auto-execute when divergence detected\n"
-                                 "■  Market making: Automated bid/ask placement with spread capture"},
-            {"SKILL LEVELS", "BEGINNER: Explore pre-built strategies, understand entry/exit logic\n"
-                             "INTERMEDIATE: Modify strategy parameters, run scanner on your watchlist\n"
-                             "ADVANCED: Build custom strategies, combine multiple signals, set risk limits\n"
-                             "PRO: Deploy multi-strategy portfolios, optimize parameters, run live with real capital"},
+            {"OVERVIEW", "ALGO builds a strategy from rules — buy when these conditions hold, sell when those do — "
+                         "and tests it in BACKTEST. The rules are read by one evaluator everywhere: a backtest on "
+                         "any engine, and the scanner. ALGO places no orders."},
+            {"KEY FEATURES", "■  BUILDER — entry and exit conditions (28 indicators with their parameters; compare "
+                             "with a number or another indicator; above / below, crosses, crossed within N bars, "
+                             "rising / falling for N bars), all-of or any-of logic, stop-loss, take-profit and "
+                             "trailing stop; a plain-language reading of how it trades\n"
+                             "■  BACKTEST — opens the strategy in the BACKTEST tab on a symbol and runs it there "
+                             "(period, capital, costs and engine are set there)\n"
+                             "■  MY STRATEGIES — saved strategies: open to edit, backtest, delete\n"
+                             "■  SCANNER — which symbols meet a set of rules on their latest bar, with each "
+                             "condition's reading"},
+            {"HOW A RULE IS READ", "■  On a bar once it has closed; BACKTEST fills at the next bar's open by default\n"
+                                   "■  An indicator has no value until it has enough bars; a rule on it is false "
+                                   "until then (nothing is filled in)\n"
+                                   "■  Crosses: the bar before was on the other side — it fires once; above holds "
+                                   "every bar"},
+            {"SKILL LEVELS", "BEGINNER: Start from the example (close crosses its 50-day average), read HOW IT "
+                             "TRADES, press BACKTEST\n"
+                             "INTERMEDIATE: Add a second condition, try any-of logic, add a trailing stop\n"
+                             "ADVANCED: Compare indicator against indicator, scan a watchlist with the same rules\n"
+                             "PRO: Test the strategy out of sample in BACKTEST's WALK-FWD and MONTE CARLO"},
         });
 }
 
 QWidget* DocsScreen::page_backtesting() {
     return make_page(
-        "BACKTESTING", "Historical strategy testing with 6 providers and 50+ strategies",
+        "BACKTESTING", "Historical strategy testing on four engines",
         {
-            {"OVERVIEW", "The Backtesting screen lets you test trading strategies against historical data "
-                         "using multiple backtesting providers. Supports 9 commands, 50+ built-in strategies, "
-                         "and detailed performance analytics."},
-            {"PROVIDERS", "■  Backtrader — Python-based, full-featured backtesting engine\n"
-                          "■  Zipline — Quantopian's backtesting library\n"
-                          "■  VectorBT — Vectorized backtesting for high performance\n"
-                          "■  QuantConnect (Lean) — Cloud-based institutional backtesting\n"
-                          "■  Custom Python — Write your own backtesting scripts\n"
-                          "■  Built-in Engine — Simple built-in for quick tests"},
+            {"OVERVIEW", "BACKTEST runs a strategy on historical bars and reports what it would have done: "
+                         "equity, trades, risk, costs and exposure, with optimisation, walk-forward, Monte Carlo, "
+                         "run comparison and research tools. One request runs on any engine; the same strategy "
+                         "gives the same trades on each."},
+            {"ENGINES", "■  VectorBT — vectorised and fast; several symbols\n"
+                        "■  Backtesting.py — one symbol at a time\n"
+                        "■  BT — signal and allocation (rebalancing) strategies across several symbols\n"
+                        "■  Zipline — event-driven; its own strategy list (no ALGO rule sets)"},
             {"KEY METRICS", "■  Total Return, CAGR, Max Drawdown\n"
-                            "■  Sharpe Ratio, Sortino Ratio, Calmar Ratio\n"
-                            "■  Win Rate, Profit Factor, Average Win/Loss\n"
-                            "■  Trade count, Average holding period\n"
-                            "■  Equity curve, Drawdown chart, Trade distribution"},
+                            "■  Sharpe Ratio, Sortino Ratio, VaR / CVaR\n"
+                            "■  Win Rate, Profit Factor, Expectancy\n"
+                            "■  Trade count, Average holding period, Exposure, Costs\n"
+                            "■  Equity curve, Drawdown chart, Monthly returns, Trade distribution"},
             {"SKILL LEVELS",
-             "BEGINNER: Run a pre-built SMA crossover strategy on SPY, read the performance report\n"
-             "INTERMEDIATE: Compare multiple strategies, optimize parameters, test on different assets\n"
-             "ADVANCED: Build multi-asset strategies, walk-forward optimization, Monte Carlo simulation\n"
-             "PRO: Custom backtesting engines, survivorship bias correction, transaction cost modeling"},
+             "BEGINNER: Run the SMA crossover on SPY, read the performance report\n"
+             "INTERMEDIATE: Compare strategies in COMPARE, optimise parameters in OPTIMISE\n"
+             "ADVANCED: Walk-forward and Monte Carlo; the deflated Sharpe and PBO of an optimisation\n"
+             "PRO: Your own rules from ALGO, cost models, fill timing, a hold-out period"},
         });
 }
 

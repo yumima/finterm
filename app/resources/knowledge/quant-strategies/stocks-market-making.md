@@ -146,7 +146,6 @@ Most readers of this catalogue will never run a true market-making strategy — 
 
 ## Where to do this in the terminal
 
-- **Algo Trading** — execution algorithms that interact with market-making (smart-order routing, dark-pool access).
 - **Backtesting** — limit-order-book simulation for studying market-making strategies (limited; full HFT backtesting requires tick-level data and microsecond timestamps).
 - **AI Quant Lab** — alpha-combo construction module for combining multiple short-horizon signals.
 

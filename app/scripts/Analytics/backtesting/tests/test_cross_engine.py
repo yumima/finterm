@@ -64,3 +64,38 @@ def test_every_engine_gives_the_same_trades(data_dir, strategy, fill):
                                   [t for t in expect if t not in trades][:3])
         # whole shares leave up to one share's price in cash at every entry
         assert abs(final / ref_final - 1) < 0.01, (eng, final, ref_final)
+
+
+# The ALGO builder's rule set (strategy 'rules', base/rules.py): an SMA cross written as two rules
+# must trade exactly like the catalogue's sma_crossover, on every engine that runs signal strategies.
+RULE_SMA_CROSS = {'rules': {
+    'entry': [{'indicator': 'SMA', 'params': {'period': 20}, 'field': 'value', 'operator': 'crosses_above',
+               'compareMode': 'indicator', 'compareIndicator': 'SMA', 'compareParams': {'period': 50},
+               'compareField': 'value'}],
+    'exit': [{'indicator': 'SMA', 'params': {'period': 20}, 'field': 'value', 'operator': 'crosses_below',
+              'compareMode': 'indicator', 'compareIndicator': 'SMA', 'compareParams': {'period': 50},
+              'compareField': 'value'}],
+    'entryLogic': 'AND', 'exitLogic': 'AND'}}
+
+
+@pytest.mark.parametrize('engine', ['vectorbt', 'backtestingpy', 'bt'])
+def test_rule_set_trades_like_the_catalogue_strategy(data_dir, engine):
+    env = {'FINTERM_PRICE_CACHE_OFFLINE': '1', 'FINTERM_BT_PROGRESS': '0'}
+    got = {}
+    for strategy, params in (('sma_crossover', SHARED['sma_crossover']), ('rules', RULE_SMA_CROSS)):
+        r = run(engine, 'run_backtest', _request(strategy, params, 'next_open'), env=env, data_dir=data_dir)
+        assert r.envelope and r.envelope.get('success'), (engine, strategy, r.envelope, r.stderr[-800:])
+        d = r.data
+        got[strategy] = ([(t['entryDate'][:10], (t['exitDate'] or '')[:10]) for t in d['trades']],
+                         d['statistics']['finalCapital'])
+    assert got['sma_crossover'][0], 'the fixture produced no trades'
+    assert got['rules'] == got['sma_crossover']
+
+
+@pytest.mark.parametrize('engine', ['vectorbt', 'backtestingpy', 'bt'])
+def test_a_bad_rule_is_an_input_error(data_dir, engine):
+    env = {'FINTERM_PRICE_CACHE_OFFLINE': '1', 'FINTERM_BT_PROGRESS': '0'}
+    bad = {'rules': {'entry': [{'indicator': 'RSI', 'field': 'line', 'operator': '>', 'value': 50}]}}
+    r = run(engine, 'run_backtest', _request('rules', bad, 'next_open'), env=env, data_dir=data_dir)
+    assert r.envelope and not r.envelope.get('success'), (engine, r.envelope)
+    assert 'RSI has no field' in str(r.envelope.get('error')), r.envelope

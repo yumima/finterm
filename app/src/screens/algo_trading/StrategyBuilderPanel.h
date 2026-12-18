@@ -2,77 +2,56 @@
 #pragma once
 #include "services/algo_trading/AlgoTradingTypes.h"
 
-#include <QComboBox>
-#include <QDoubleSpinBox>
-#include <QGridLayout>
-#include <QJsonArray>
-#include <QLabel>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QSplitter>
-#include <QVBoxLayout>
 #include <QWidget>
+
+class QComboBox;
+class QDoubleSpinBox;
+class QLabel;
+class QLineEdit;
+class QPushButton;
 
 namespace finterm::screens {
 
-/// Strategy builder — QSplitter workstation layout.
-/// Left: strategy editor (definition + conditions + risk).
-/// Right: backtest params + Quant Lab-style KPI result cards.
+class RuleListEditor;
+
+/// ALGO's builder: a strategy's entry and exit rules, timeframe and stops; a plain-language reading
+/// of what it does; SAVE to MY STRATEGIES; BACKTEST opens it in the BACKTEST tab (strategy "rules").
 class StrategyBuilderPanel : public QWidget {
     Q_OBJECT
   public:
     explicit StrategyBuilderPanel(QWidget* parent = nullptr);
 
-  private slots:
-    void on_save();
-    void on_backtest();
-    void on_backtest_result(const QJsonObject& data);
-    void on_error(const QString& context, const QString& msg);
+    /// Edit a saved strategy (MY STRATEGIES' OPEN).
+    void load_strategy(const services::algo::AlgoStrategy& s);
+    /// The strategy as edited (id empty until it is saved once).
+    services::algo::AlgoStrategy current() const;
+
+  signals:
+    /// Any edit (the screen saves the draft with its state).
+    void changed();
 
   private:
     void build_ui();
-    void connect_service();
-    QWidget* build_left_pane();
-    QWidget* build_right_pane();
-    QWidget* build_condition_row(QWidget* parent);
-    void display_backtest_result(const QJsonObject& data);
-    void clear_results();
+    void start_new();
+    void update_summary();
+    void set_status(const QString& text, const QString& tone);
+    QString problem() const; ///< empty when the strategy can be tested
 
-    // Left pane — strategy editor
+    QString id_;
     QLineEdit* name_edit_ = nullptr;
     QLineEdit* desc_edit_ = nullptr;
     QComboBox* timeframe_combo_ = nullptr;
-    QComboBox* entry_logic_combo_ = nullptr;
-    QComboBox* exit_logic_combo_ = nullptr;
-    QDoubleSpinBox* stop_loss_spin_ = nullptr;
-    QDoubleSpinBox* take_profit_spin_ = nullptr;
-    QDoubleSpinBox* trailing_stop_spin_ = nullptr;
-    QVBoxLayout* entry_conditions_layout_ = nullptr;
-    QVBoxLayout* exit_conditions_layout_ = nullptr;
-
-    // Right pane — backtest
-    QLineEdit* bt_symbol_ = nullptr;
-    QDoubleSpinBox* bt_capital_ = nullptr;
-    QLineEdit* bt_start_date_ = nullptr;
-    QLineEdit* bt_end_date_ = nullptr;
-    QLabel* status_label_ = nullptr;
-    QVBoxLayout* results_layout_ = nullptr;
-    QLabel* bt_empty_label_ = nullptr;
-
-    // KPI card value labels — updated in display_backtest_result()
-    QLabel* kpi_total_return_val_ = nullptr;
-    QLabel* kpi_total_return_sub_ = nullptr;
-    QLabel* kpi_sharpe_val_ = nullptr;
-    QLabel* kpi_sharpe_sub_ = nullptr;
-    QLabel* kpi_max_dd_val_ = nullptr;
-    QLabel* kpi_max_dd_sub_ = nullptr;
-    QLabel* kpi_win_rate_val_ = nullptr;
-    QLabel* kpi_win_rate_sub_ = nullptr;
-    QLabel* kpi_trades_val_ = nullptr;
-    QLabel* kpi_trades_sub_ = nullptr;
-    QLabel* kpi_profit_factor_val_ = nullptr;
-    QLabel* kpi_profit_factor_sub_ = nullptr;
-    QWidget* kpi_grid_widget_ = nullptr; // hidden until first result
+    RuleListEditor* entry_ = nullptr;
+    RuleListEditor* exit_ = nullptr;
+    QDoubleSpinBox* stop_spin_ = nullptr;
+    QDoubleSpinBox* take_spin_ = nullptr;
+    QDoubleSpinBox* trail_spin_ = nullptr;
+    QLabel* summary_ = nullptr;
+    QLineEdit* symbol_edit_ = nullptr;
+    QPushButton* save_btn_ = nullptr;
+    QPushButton* backtest_btn_ = nullptr;
+    QLabel* status_ = nullptr;
+    QString saving_name_; ///< the name being saved (its id comes back in strategy_saved)
 };
 
 } // namespace finterm::screens
