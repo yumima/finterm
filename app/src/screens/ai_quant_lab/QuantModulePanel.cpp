@@ -1050,7 +1050,8 @@ QWidget* QuantModulePanel::build_backtesting_panel() {
     vl->setSpacing(12);
 
     auto* strat = new QComboBox(w);
-    strat->addItems({"topk_dropout", "weight_based", "enhanced_indexing"});
+    // Momentum: rank by 20-day return known at yesterday's close.
+    strat->addItems({"topk_dropout", "weight_based", "equal_weight"});
     strat->setStyleSheet(combo_ss());
     combo_inputs_["bt_strategy"] = strat;
     vl->addWidget(build_input_row("Strategy", strat, w));
@@ -1087,10 +1088,15 @@ QWidget* QuantModulePanel::build_backtesting_panel() {
     vl->addWidget(build_input_row("Top K Positions", topk, w));
 
     auto* benchmark = new QLineEdit(w);
-    benchmark->setPlaceholderText("SH000300 (CSI300)");
+    benchmark->setPlaceholderText("SPY");
     benchmark->setStyleSheet(input_ss());
     text_inputs_["bt_benchmark"] = benchmark;
     vl->addWidget(build_input_row("Benchmark", benchmark, w));
+
+    auto* cost_bps = make_double_spin(0, 500, 10, 1, " bps", w);
+    cost_bps->setToolTip("Cost charged on every dollar traded (commission + slippage), in basis points");
+    double_inputs_["bt_cost_bps"] = cost_bps;
+    vl->addWidget(build_input_row("Trading Cost", cost_bps, w));
 
     auto* run = make_run_button("RUN BACKTEST", w);
     connect(run, &QPushButton::clicked, this, [this]() {
@@ -1108,6 +1114,7 @@ QWidget* QuantModulePanel::build_backtesting_panel() {
         QJsonObject portfolio;
         portfolio["initial_capital"] = double_inputs_["bt_capital"]->value();
         portfolio["benchmark"] = text_inputs_["bt_benchmark"]->text();
+        portfolio["commission_bps"] = double_inputs_["bt_cost_bps"]->value();
         params["portfolio_config"] = portfolio;
         AIQuantLabService::instance().run_backtest(params);
     });
@@ -2076,7 +2083,10 @@ void QuantModulePanel::display_backtest_result(const QJsonObject& payload) {
          sharpe >= 0.5, !known(sharpe)},
         {"MAX DRAWDOWN", fmt_pct(max_dd), QString("Calmar: %1").arg(num_txt(calmar, 3)), false, !known(max_dd)},
         {"WIN RATE", num_txt(win_rate, 1, "%"), QString("%1 days").arg(t_days), win_rate >= 50, !known(win_rate)},
-        {"CAPITAL", fmt_usd(init_cap), "Initial capital", true, true},
+        {"CAPITAL", fmt_usd(init_cap),
+         metrics.contains("total_costs_pct") ? QString("Costs paid: %1").arg(num_txt(jnum(metrics["total_costs_pct"]), 1, "%"))
+                                            : QString("Initial capital"),
+         true, true},
     };
 
     auto* cards_w = new QWidget;

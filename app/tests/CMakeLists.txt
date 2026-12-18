@@ -1518,6 +1518,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_requests_tls.py
     )
     set_tests_properties(requests_tls PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+    # Quant Lab momentum backtest: signal known at yesterday's close (no look-ahead), costs on turnover
+    add_test(
+        NAME quantlab_backtest
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quantlab_backtest.py
+    )
+    set_tests_properties(quantlab_backtest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
     # FRED keyless (fred_data.py): error page ≠ empty series, "." ≠ 0, keyed shape
     add_test(
         NAME fred_data
@@ -1891,6 +1897,18 @@ target_link_libraries(test_data_transfer PRIVATE Qt6::Core Qt6::Sql Qt6::Test)
 set_target_properties(test_data_transfer PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME data_transfer COMMAND test_data_transfer)
 
+# ── Workflow executor: branch routing (an order below a skipped safety branch never runs)
+add_executable(test_workflow_executor
+    services/workflow/test_workflow_executor.cpp
+    ../src/services/workflow/WorkflowExecutor.cpp
+    ../src/services/workflow/ExecutionHooks.cpp
+    ../src/services/workflow/AuditLogger.h
+    ../src/core/logging/Logger.cpp)
+target_include_directories(test_workflow_executor PRIVATE ../src)
+target_link_libraries(test_workflow_executor PRIVATE Qt6::Core Qt6::Sql Qt6::Test)
+set_target_properties(test_workflow_executor PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME workflow_executor COMMAND test_workflow_executor)
+
 # ── all_tests: build every test executable without the app ───────────────────
 # CI (.github/workflows/tests.yml) builds this target and runs ctest.
 get_property(_finterm_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
@@ -1901,4 +1919,5 @@ foreach(_t IN LISTS _finterm_test_targets)
         add_dependencies(all_tests ${_t})
     endif()
 endforeach()
+
 

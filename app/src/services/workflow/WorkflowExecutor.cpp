@@ -522,6 +522,12 @@ QVector<QJsonValue> WorkflowExecutor::collect_inputs(const QString& node_id) con
         if (output.isObject()) {
             QJsonObject obj = output.toObject();
 
+            // A node skipped by branch routing passes nothing on: its output is
+            // a marker, not data. Handing it on would run the nodes below the
+            // branch not taken (an order placed after a failed safety check).
+            if (obj.value("_skipped").toBool())
+                continue;
+
             // If/Else branching: _branch = "true" or "false"
             if (obj.contains("_branch")) {
                 QString branch = obj.value("_branch").toString();
