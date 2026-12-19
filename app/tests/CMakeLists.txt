@@ -1126,6 +1126,29 @@ set_target_properties(test_worker_restart PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME worker_restart COMMAND test_worker_restart)
 set_tests_properties(worker_restart PROPERTIES TIMEOUT 300)
 
+# ── QUANTLIB: the screen's client against the real ql_local/cli.py ─────────
+add_executable(test_quantlib_client
+    quantlib/test_quantlib_client.cpp
+    ../src/services/quantlib/QuantLibClient.cpp
+    ../src/python/PythonRunner.cpp
+    ../src/python/PythonSetupManager.cpp
+    ../src/core/config/AppPaths.cpp
+    ../src/core/config/ProfileManager.cpp
+    ../src/core/util/AppLifecycle.cpp
+    ../src/core/util/HostCpu.cpp
+    ../src/core/util/SecureRandom.cpp
+    ../src/core/logging/Logger.cpp
+)
+target_compile_definitions(test_quantlib_client PRIVATE FINTERM_TEST_VENV="${_app_test_venv}")
+target_include_directories(test_quantlib_client PRIVATE ../src)
+target_link_libraries(test_quantlib_client PRIVATE Qt6::Core Qt6::Network Qt6::Concurrent Qt6::Test)
+if(WIN32)
+    target_link_libraries(test_quantlib_client PRIVATE bcrypt) # SecureRandom.cpp
+endif()
+set_target_properties(test_quantlib_client PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME quantlib_client COMMAND test_quantlib_client)
+set_tests_properties(quantlib_client PROPERTIES TIMEOUT 300)
+
 # ── hearth: its states, and what finterm offers for each ─────────────────────
 add_executable(test_engine_state ai_chat/test_engine_state.cpp)
 target_include_directories(test_engine_state PRIVATE ../src)
@@ -1550,6 +1573,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_contract.py
     )
     set_tests_properties(quant_lab_contract PROPERTIES TIMEOUT 60)
+    # QUANTLIB: every catalogue calculation runs on its defaults; pricing/bond/swap/CDS/curve identities
+    add_test(
+        NAME ql_local
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_ql_local.py
+    )
+    set_tests_properties(ql_local PROPERTIES TIMEOUT 600 SKIP_RETURN_CODE 77)
     # ALGO factor research: look-ahead ranks perfectly, random does not, IC = factor_rating's, run() offline
     add_test(
         NAME algo_factor_research

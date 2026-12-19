@@ -136,6 +136,9 @@ deepagents==0.4.12
 # scripts/agents/rdagents/mcp_server.py (came only with other packages before)
 mcp>=1.20,<2.0
 gs-quant==1.4.67
+# QUANTLIB screen: pricing, bonds, swaps, curves, calendars (scripts/ql_local). Wheels for every
+# platform; the folder is ql_local, not quantlib, so it never shadows `import QuantLib`.
+QuantLib==1.44.1
 
 # Prediction Markets — Polymarket + Kalshi trading (Phase 6/7)
 # Polymarket uses EIP-712 signing via py_clob_client (Polygon wallet);
