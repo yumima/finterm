@@ -8,25 +8,21 @@ Complete implementation of portfolio construction strategies including:
 - Mean-Variance Optimization
 """
 
+import importlib.util
 import json
+import os
 import sys
 from typing import Dict, List, Any, Optional, Union
 import warnings
 warnings.filterwarnings('ignore')
 
-# Check Qlib availability
-QLIB_AVAILABLE = False
-try:
-    import qlib
-    from qlib.contrib.strategy.signal_strategy import (
-        BaseSignalStrategy, TopkDropoutStrategy,
-        WeightStrategyBase, EnhancedIndexingStrategy
-    )
-    from qlib.backtest import executor, exchange
-    from qlib.backtest.position import Position
-    QLIB_AVAILABLE = True
-except ImportError:
-    QLIB_AVAILABLE = False
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import finterm_json
+
+# Nothing below calls into qlib: the strategy configs only NAME qlib classes. Importing
+# it (qlib + its backtest stack, several seconds per call) just to set this flag made
+# every Strategy Builder click pay the cold start; whether it is installed is enough.
+QLIB_AVAILABLE = importlib.util.find_spec("qlib") is not None
 
 try:
     import pandas as pd
@@ -110,6 +106,80 @@ class StrategyService:
             }
         except Exception as e:
             return {"success": False, "error": f"Failed to create TopK strategy: {str(e)}"}
+
+    def build_topk_dropout_book(self,
+                                signal: List[float],
+                                assets: Optional[List[str]] = None,
+                                topk: int = 50,
+                                n_drop: int = 5) -> Dict[str, Any]:
+        """
+        Rank one cross-section of signal values the way Qlib's TopkDropoutStrategy does.
+
+        TopkDropoutStrategy holds the `topk` best-scored names and, on every rebalance,
+        sells the `n_drop` worst-ranked holdings and buys the best-ranked names it does
+        not hold. Starting from cash, the first book is the top-k by signal, equally
+        weighted; the lowest-ranked `n_drop` of it are the first to go if the ranking
+        holds. Pure ranking - no Qlib data is needed.
+
+        Args:
+            signal: One score per asset (higher = more attractive)
+            assets: Optional names, same order and length as `signal`
+            topk: Number of names to hold
+            n_drop: Names replaced per rebalance
+
+        Returns:
+            Selection, equal weights, drop candidates and the full ranking
+        """
+        values = [float(v) for v in (signal or [])]
+        if not values:
+            return {"success": False, "error": "signal is empty"}
+        if any(v != v or v in (float('inf'), float('-inf')) for v in values):
+            return {"success": False, "error": "signal contains NaN or infinite values"}
+        topk = int(topk)
+        n_drop = int(n_drop)
+        if topk < 1:
+            return {"success": False, "error": f"topk must be at least 1 (got {topk})"}
+        if n_drop < 0 or n_drop >= topk:
+            return {"success": False, "error": f"n_drop must be between 0 and topk - 1 (got {n_drop})"}
+
+        names = [str(a) for a in assets] if assets and len(assets) == len(values) else []
+        if not names or len(set(names)) != len(names):
+            names = [f"Asset {i + 1}" for i in range(len(values))]
+
+        order = sorted(range(len(values)), key=lambda i: values[i], reverse=True)
+        k = min(topk, len(values))
+        selected = [names[i] for i in order[:k]]
+        weight = 1.0 / k
+        weights = {name: weight for name in selected}
+        # With no name outside the book there is nothing to rotate into.
+        drop_candidates = selected[-n_drop:] if (n_drop > 0 and len(values) > k) else []
+
+        strategy_id = f"topk_dropout_{topk}_{n_drop}"
+        self.strategies[strategy_id] = {"topk": topk, "n_drop": n_drop, "selected": selected}
+
+        if drop_candidates:
+            rotation = (f"On each rebalance the {n_drop} lowest-ranked holdings are sold and replaced by the "
+                        f"best-ranked names not held; first to go if the ranking holds: "
+                        f"{', '.join(drop_candidates)}.")
+        else:
+            rotation = (f"All {len(values)} names are held, so there is nothing to rotate into "
+                        f"(give more names than Top-K to see the dropout).")
+        return {
+            "success": True,
+            "strategy_id": strategy_id,
+            "strategy_type": "TopK Dropout",
+            "selected": selected,
+            "next_drop_candidates": drop_candidates,
+            "weights": weights,
+            "ranking": [{"rank": r + 1, "asset": names[i], "signal": values[i], "held": r < k}
+                        for r, i in enumerate(order)],
+            "universe_size": len(values),
+            "config": {"topk": topk, "n_drop": n_drop, "method_sell": "bottom", "method_buy": "top"},
+            "expected_turnover": f"{(n_drop / topk) * 100:.1f}% per rebalance",
+            "description": (f"Initial book: top {k} of {len(values)} names by signal, equally weighted "
+                            f"({weight * 100:.2f}% each). " + rotation),
+            "suitable_for": ["Long-only portfolios", "Stock selection", "Momentum strategies"],
+        }
 
     def create_enhanced_indexing_strategy(self,
                                          signal: pd.DataFrame,
@@ -251,9 +321,11 @@ class StrategyService:
             # Risk parity optimization
             weights = self._calculate_risk_parity_weights(cov_matrix)
 
-            # Scale to target risk
-            portfolio_vol = np.sqrt(weights @ cov_matrix @ weights)
-            scale = target_risk / portfolio_vol
+            # Scale to target risk. target_risk is an ANNUAL volatility (docstring) but
+            # the covariance of periodic returns is per-period: annualise it (daily
+            # data, 252 periods) or the scale -- and the leverage -- is ~16x too high.
+            portfolio_vol = np.sqrt(weights @ cov_matrix.values @ weights) * np.sqrt(252)
+            scale = target_risk / portfolio_vol if portfolio_vol > 0 else 1.0
             scaled_weights = weights * scale
 
             strategy_id = f"risk_parity_{int(target_risk*100)}"
@@ -263,6 +335,8 @@ class StrategyService:
                 "strategy_id": strategy_id,
                 "strategy_type": "Risk Parity",
                 "weights": dict(zip(returns.columns, scaled_weights)),
+                "unscaled_weights": dict(zip(returns.columns, weights)),
+                "gross_exposure": float(np.sum(scaled_weights)),
                 "target_risk": target_risk,
                 "rebalance_frequency": rebalance_frequency,
                 "description": "Equal risk contribution from each asset",
@@ -366,31 +440,34 @@ class StrategyService:
     def _calculate_risk_parity_weights(self, cov_matrix: pd.DataFrame) -> np.ndarray:
         """Calculate risk parity weights using optimization"""
         n_assets = cov_matrix.shape[0]
+        cov = np.asarray(cov_matrix, dtype=float)
+        vols = np.sqrt(np.clip(np.diag(cov), 1e-18, None))
 
-        def risk_budget_objective(weights):
-            # Risk parity: minimize difference in risk contributions
-            portfolio_vol = np.sqrt(weights @ cov_matrix @ weights)
-            marginal_contrib = cov_matrix @ weights
-            risk_contrib = weights * marginal_contrib / portfolio_vol
+        # Equal risk contribution via the convex log-barrier problem (Spinu 2013;
+        # Maillard, Roncalli & Teiletche 2010):
+        #     min_y  0.5 * y' S y - (1/n) * sum(log y),   y > 0
+        # Its unique optimum has y_i (S y)_i = 1/n for every i, i.e. equal risk
+        # shares; w = y / sum(y). The previous SLSQP least-squares fit on risk
+        # shares stalled on non-convex ground: with a hedging (negatively
+        # correlated) asset it returned e.g. 50% / 50% / -0.05% risk shares for a
+        # 3-asset book and still reported it as risk parity.
+        def objective(y):
+            return 0.5 * y @ cov @ y - np.sum(np.log(y)) / n_assets
 
-            # Objective: minimize variance of risk contributions
-            target_risk_contrib = 1.0 / n_assets
-            return np.sum((risk_contrib - target_risk_contrib)**2)
-
-        # Constraints
-        cons = [{'type': 'eq', 'fun': lambda w: np.sum(w) - 1}]
-        bounds = tuple((0.001, 1) for _ in range(n_assets))
-        init_weights = np.array([1.0/n_assets] * n_assets)
+        def gradient(y):
+            return cov @ y - 1.0 / (n_assets * y)
 
         result = optimize.minimize(
-            risk_budget_objective,
-            init_weights,
-            method='SLSQP',
-            bounds=bounds,
-            constraints=cons
+            objective,
+            1.0 / vols,
+            jac=gradient,
+            method='L-BFGS-B',
+            bounds=[(1e-12, None)] * n_assets,
+            options={'ftol': 1e-15, 'gtol': 1e-12, 'maxiter': 10000},
         )
-
-        return result.x
+        y = result.x if result.success and np.all(np.isfinite(result.x)) else 1.0 / vols
+        # Inverse-volatility is the documented fallback (exact ERC when correlations are equal).
+        return y / np.sum(y)
 
     def _calculate_risk_contributions(self, weights: np.ndarray, cov_matrix: pd.DataFrame) -> Dict[str, float]:
         """Calculate risk contribution of each asset"""
@@ -429,13 +506,18 @@ class StrategyService:
 
             # Maximum drawdown
             cumulative = (1 + returns).cumprod()
-            running_max = cumulative.expanding().max()
+            # Peak includes the starting capital, so a first-day loss counts.
+            running_max = cumulative.expanding().max().clip(lower=1.0)
             drawdown = (cumulative - running_max) / running_max
             max_drawdown = drawdown.min()
 
-            # Sortino ratio (downside deviation)
-            downside_returns = returns[returns < 0]
-            downside_std = downside_returns.std() * np.sqrt(252)
+            # Sortino ratio: downside deviation below the (daily) risk-free rate,
+            # sqrt(mean(min(r - rf, 0)^2)) over ALL days, annualised. It used the
+            # std of the negative days only — a dispersion measure that ignores how
+            # often losses happen and inflates/deflates Sortino arbitrarily.
+            rf_daily = risk_free_rate / 252.0
+            shortfall = np.minimum(returns.values - rf_daily, 0.0)
+            downside_std = np.sqrt(np.mean(shortfall ** 2)) * np.sqrt(252)
             sortino = (annual_return - risk_free_rate) / downside_std if downside_std > 0 else 0
 
             # Calmar ratio
@@ -500,10 +582,25 @@ class StrategyService:
         }
 
 
+def _json_safe(obj):
+    """Replace NaN / +-Infinity with None before json.dumps.
+
+    Python emits them as bare ``NaN`` / ``Infinity`` tokens, which are not JSON: the
+    terminal's parser rejects the WHOLE payload ("malformed JSON") over one empty cell.
+    """
+    if isinstance(obj, float):
+        return obj if obj == obj and obj not in (float('inf'), float('-inf')) else None
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    return obj
+
+
 def main():
     """CLI interface for Strategy service"""
     if len(sys.argv) < 2:
-        print(json.dumps({"success": False, "error": "No command specified"}))
+        finterm_json.emit({"success": False, "error": "No command specified"})
         sys.exit(1)
 
     command = sys.argv[1]
@@ -518,43 +615,42 @@ def main():
                 "qlib_available": QLIB_AVAILABLE,
                 "pandas_available": pd is not None,
                 "numpy_available": np is not None,
-                "scipy_available": 'optimize' in dir()
+                # dir() inside main() lists main's locals, so this was always False
+                "scipy_available": 'optimize' in globals() and optimize is not None
             }
 
         elif command == "create_topk_dropout":
-            params = json.loads(sys.argv[2])
-            # Note: signal would need to be passed differently in real implementation
-            result = service.create_topk_dropout_strategy(
-                signal=None,  # Placeholder
+            # The panel sends one cross-section of signal values; rank it into the book
+            # (it was discarded and only topk / n_drop were echoed back).
+            result = service.build_topk_dropout_book(
+                signal=params.get("signal", []),
+                assets=params.get("assets"),
                 topk=params.get("topk", 50),
-                n_drop=params.get("n_drop", 5),
-                method_sell=params.get("method_sell", "bottom"),
-                method_buy=params.get("method_buy", "top")
+                n_drop=params.get("n_drop", 5)
             )
 
-        elif command == "create_enhanced_indexing":
-            params = json.loads(sys.argv[2])
-            result = service.create_enhanced_indexing_strategy(
-                signal=None,  # Placeholder
-                benchmark=params.get("benchmark", "SH000300"),
-                tracking_error_target=params.get("tracking_error", 0.02),
-                alpha_target=params.get("alpha_target", 0.01)
-            )
-
-        elif command == "create_weight_strategy":
-            params = json.loads(sys.argv[2])
-            result = service.create_weight_strategy(
-                signal=None,  # Placeholder
-                weight_method=params.get("weight_method", "signal_proportional"),
-                constraints=params.get("constraints")
-            )
+        elif command in ("create_enhanced_indexing", "create_weight_strategy"):
+            # These only echoed their inputs back (signal=None, "expected" figures that
+            # were the targets typed in). No caller uses them; refuse instead of returning
+            # a configuration that looks like a constructed portfolio.
+            result = {"success": False,
+                      "error": f"{command} is not implemented: it needs a signal panel (datetime x instrument "
+                               "scores) and computes no portfolio. Use create_topk_dropout, create_risk_parity "
+                               "or create_mean_variance."}
 
         elif command == "list_strategies":
             result = service.list_strategies()
 
         elif command == "create_risk_parity":
+            rp_returns = pd.DataFrame(params.get("returns", []))
+            if rp_returns.shape[0] < 2 or rp_returns.shape[1] < 2:
+                raise ValueError("Risk parity needs a returns matrix with at least 2 periods (rows) "
+                                 "and 2 assets (columns)")
+            names = params.get("assets")
+            rp_returns.columns = (list(names) if names and len(names) == rp_returns.shape[1]
+                                  else [f"Asset {i + 1}" for i in range(rp_returns.shape[1])])
             result = service.create_risk_parity_strategy(
-                returns=pd.DataFrame(params.get("returns", [])),
+                returns=rp_returns,
                 target_risk=params.get("target_risk", 0.10),
                 rebalance_frequency=params.get("rebalance_frequency", "monthly")
             )
@@ -583,10 +679,10 @@ def main():
         else:
             result = {"success": False, "error": f"Unknown command: {command}"}
 
-        print(json.dumps(result))
+        finterm_json.emit(_json_safe(result))
 
     except Exception as e:
-        print(json.dumps({"success": False, "error": str(e)}))
+        finterm_json.emit({"success": False, "error": str(e)})
         sys.exit(1)
 
 

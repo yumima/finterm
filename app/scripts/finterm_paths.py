@@ -94,3 +94,35 @@ def feature_dir(*parts: str) -> Path:
 
 def market_data_path(filename: str) -> str:
     return str(_sub("market_data") / filename)
+
+
+def quant_dir(*parts: str) -> Path:
+    """The user's AI Quant Lab work (trained models, pipelines, rolling configs) for this profile:
+    user/quant_lab/<parts>."""
+    return _user_sub("quant_lab", *parts)
+
+
+def quant_file(*parts: str) -> Path:
+    """A file in quant_dir(*parts[:-1]) (its folder made)."""
+    return quant_dir(*parts[:-1]) / parts[-1]
+
+
+def atomic_write_text(path, text: str, encoding: str = "utf-8") -> None:
+    """Replace `path` with `text` in one step: a reader sees the old or the new content, never
+    half a file, and a crash mid-write leaves the old file."""
+    import tempfile
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".tmp", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "w", encoding=encoding, newline="") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise

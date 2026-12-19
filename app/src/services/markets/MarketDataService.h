@@ -410,6 +410,11 @@ class MarketDataService : public QObject, public finterm::datahub::Producer {
         QString error;              ///< the vendor's own reason when !ok
     };
     using BarsCallback = std::function<void(const BarsReply&)>;
+    /// The DataHub topic of a price history: "market:history:<SYM>:<period>:<interval>"
+    /// (value: QVector<HistoryPoint>).
+    static QString history_topic(const QString& symbol, const QString& period, const QString& interval) {
+        return QStringLiteral("market:history:") + symbol + QLatin1Char(':') + period + QLatin1Char(':') + interval;
+    }
     /// The ONE price-history read: `historical_period` through one parser
     /// (bars::parse), one cache entry per (symbol, period, interval, adjusted)
     /// and concurrent asks for the same series coalesced onto one request.

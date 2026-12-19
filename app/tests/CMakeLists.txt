@@ -1544,6 +1544,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_rules.py
     )
     set_tests_properties(algo_rules PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+    # AI Quant Lab: every (script, command) the C++ starts is a command that script dispatches
+    add_test(
+        NAME quant_lab_contract
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_contract.py
+    )
+    set_tests_properties(quant_lab_contract PROPERTIES TIMEOUT 60)
     # ALGO factor research: look-ahead ranks perfectly, random does not, IC = factor_rating's, run() offline
     add_test(
         NAME algo_factor_research

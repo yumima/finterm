@@ -30,9 +30,11 @@ class AIQuantLabScreen : public QWidget, public IStatefulScreen {
     QString state_key() const override { return "ai_quant_lab"; }
     int state_version() const override { return 1; }
 
+
   protected:
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
   private slots:
     void on_module_selected(int index);
@@ -44,14 +46,17 @@ class AIQuantLabScreen : public QWidget, public IStatefulScreen {
     QWidget* build_right_sidebar();
     QWidget* build_status_bar();
     void refresh_theme();
+    void retranslateUi();
     void update_right_panel();
-    void update_sidebar_selection();
+    /// Restyles the module buttons whose selection changed (`all`: every button — theme / font change).
+    void update_sidebar_selection(bool all = false);
 
     // Lazy panel construction — returns existing or newly built panel
     QuantModulePanel* get_or_create_panel(int index);
 
     QVector<services::quant::QuantModule> modules_;
     int active_index_ = 0;
+    int styled_index_ = -1; ///< the module whose buttons carry the "active" style
 
     // Lazy panel map: module index → panel (nullptr = not yet built)
     QMap<int, QuantModulePanel*> panels_;
@@ -70,8 +75,16 @@ class AIQuantLabScreen : public QWidget, public IStatefulScreen {
     QWidget* right_panel_ = nullptr;
     QWidget* status_bar_ = nullptr;
     QLabel* sidebar_title_ = nullptr;
+    QLabel* info_title_ = nullptr;
+    QLabel* brand_lbl_ = nullptr;
+    QLabel* module_count_lbl_ = nullptr;
+    QLabel* engine_lbl_ = nullptr;
     QWidget* stats_card_ = nullptr;
     QLabel* stats_title_ = nullptr;
+    QLabel* stat_modules_lbl_ = nullptr;
+    QLabel* stat_ml_lbl_ = nullptr;
+    QLabel* stat_rl_lbl_ = nullptr;
+    QLabel* stat_py_lbl_ = nullptr;
 
     QVBoxLayout* left_items_layout_ = nullptr;
 
