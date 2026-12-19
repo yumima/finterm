@@ -2029,6 +2029,19 @@ finterm_bt_test(tst_backtest_result_model screens/backtesting/tst_backtest_resul
     ../src/services/backtesting/BacktestExportText.cpp)
 set_tests_properties(tst_backtest_result_model PROPERTIES ENVIRONMENT
     "FINTERM_BT_TEST_DATA=${CMAKE_CURRENT_SOURCE_DIR}/../scripts/Analytics/backtesting/tests/data")
+# The backtest report: the screen's snapshot rows, warnings, synthetic banner, trade cap, chart, HTML + PDF
+finterm_bt_test(tst_bt_report screens/backtesting/tst_bt_report.cpp
+    ../src/screens/backtesting/BtReport.cpp
+    ../src/screens/backtesting/BtOverviewRows.cpp
+    ../src/screens/backtesting/BtFormat.cpp
+    ../src/services/backtesting/BacktestResultModel.cpp
+    ../src/ui/formatting/FormatSettings.cpp
+    ../src/ui/formatting/CurrencyTable.cpp
+    ../src/ui/formatting/LocaleFormat.cpp
+    ../src/ui/formatting/DateFormat.cpp)
+target_link_libraries(tst_bt_report PRIVATE Qt6::Gui Qt6::Widgets Qt6::PrintSupport)
+set_tests_properties(tst_bt_report PROPERTIES ENVIRONMENT
+    "FINTERM_BT_TEST_DATA=${CMAKE_CURRENT_SOURCE_DIR}/../scripts/Analytics/backtesting/tests/data;QT_QPA_PLATFORM=offscreen")
 finterm_bt_test(tst_chart_ranges screens/backtesting/tst_chart_ranges.cpp)
 finterm_bt_test(tst_ts_chart_panes screens/backtesting/tst_ts_chart_panes.cpp)
 finterm_bt_test(tst_flow_layout screens/backtesting/tst_flow_layout.cpp)
