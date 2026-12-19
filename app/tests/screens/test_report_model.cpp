@@ -329,7 +329,7 @@ class TestReportModel : public QObject {
         QVERIFY(std::isnan(implied_price("x", 20, 5, kNaN).vs_now_pct));
     }
 
-    void findings_fire_only_on_data() {
+    void findings_fire_only_on_evidence() {
         QVERIFY(derive_findings(Inputs{}).isEmpty()); // nothing known: nothing claimed
 
         Inputs in;

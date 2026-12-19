@@ -279,7 +279,7 @@ class TestReportRender : public QObject {
         }
     }
 
-    void bare_report_stands_without_data() {
+    void bare_report_stands_without_figures() {
         QString html;
         int charts = 0;
         const QImage img = page(sample(false), Palette::paper(), 900, &html, &charts);

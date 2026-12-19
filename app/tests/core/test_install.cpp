@@ -622,7 +622,7 @@ class TestInstall : public QObject {
         QCOMPARE(left, QStringList{"finterm.desktop"});
     }
 
-    void uninstall_removes_the_python_tools_not_the_data() {
+    void uninstall_keeps_what_the_user_made() {
         QTemporaryDir root;
         QTemporaryDir elsewhere;
         const auto make = [&](const QString& rel) {
