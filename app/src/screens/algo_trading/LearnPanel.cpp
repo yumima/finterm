@@ -3,6 +3,7 @@
 
 #include "core/logging/Logger.h"
 #include "screens/algo_trading/AlgoStyle.h"
+#include "screens/algo_trading/LabView.h"
 #include "screens/algo_trading/ReplayView.h"
 #include "services/algo_trading/AlgoTradingService.h"
 #include "services/backtesting/BacktestRequest.h"
@@ -22,6 +23,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QStackedWidget>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -100,11 +102,23 @@ void LearnPanel::build_ui() {
         auto* item = new QListWidgetItem(QStringLiteral("%1  %2").arg(t.learn_order).arg(t.strategy.name), list_);
         item->setToolTip(t.category);
     }
-    sl->addWidget(list_, 1);
+    list_->setFixedHeight(list_->sizeHintForRow(0) * std::max<qsizetype>(1, lessons_.size()) + 6);
+    sl->addWidget(list_);
     auto* how = para(side, QStringLiteral("dim"));
     how->setText(tr("Each one is a rule set from the ALGO library. Read the idea, run the demo, then step "
                     "through it: the rules on every bar, the orders they give, the fills and what they cost."));
     sl->addWidget(how);
+    sl->addSpacing(10);
+    sl->addWidget(caption(tr("LABS"), side));
+    labs_list_ = new QListWidget(side);
+    labs_list_->setStyleSheet(algo_style::table());
+    labs_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    labs_list_->setTextElideMode(Qt::ElideRight);
+    sl->addWidget(labs_list_, 1);
+    auto* labs_how = para(side, QStringLiteral("dim"));
+    labs_how->setText(tr("Experiments on the engine: predict the result, then run it. The last one checks a "
+                         "strategy of your own before you trust it."));
+    sl->addWidget(labs_how);
     root->addWidget(side);
 
     auto* scroll = new QScrollArea(this);
@@ -218,7 +232,17 @@ void LearnPanel::build_ui() {
     replay_->setMinimumHeight(560);
     v->addWidget(replay_, 1);
     scroll->setWidget(content);
-    root->addWidget(scroll, 1);
+    pages_ = new QStackedWidget(this);
+    pages_->addWidget(scroll);
+    auto* lab_scroll = new QScrollArea(this);
+    lab_scroll->setWidgetResizable(true);
+    lab_scroll->setFrameShape(QFrame::NoFrame);
+    lab_scroll->setStyleSheet(algo_style::scroll_area());
+    lab_view_ = new LabView;
+    lab_view_->set_lessons(lessons_);
+    lab_scroll->setWidget(lab_view_);
+    pages_->addWidget(lab_scroll);
+    root->addWidget(pages_, 1);
 
     memory_ = new ui::InputMemory(QStringLiteral("algo"), QStringLiteral("learn"), this);
     memory_->track(QStringLiteral("symbol"), symbol_);
@@ -227,19 +251,52 @@ void LearnPanel::build_ui() {
     memory_->restore();
 
     connect(list_, &QListWidget::currentRowChanged, this, &LearnPanel::show_lesson);
+    connect(labs_list_, &QListWidget::currentRowChanged, this, &LearnPanel::show_lab);
     int start = 0;
     const QString remembered = memory_->value(QStringLiteral("lesson")).toString();
     for (int i = 0; i < lessons_.size(); ++i)
         if (lessons_[i].id == remembered)
             start = i;
-    if (!lessons_.isEmpty())
+    if (!lessons_.isEmpty() && !remembered.startsWith(QLatin1String("lab:")))
         list_->setCurrentRow(start);
+    load_labs();
+}
+
+void LearnPanel::load_labs() {
+    labs_list_->clear();
+    labs_list_->addItem(tr("Loading…"));
+    labs_list_->item(0)->setFlags(Qt::NoItemFlags);
+    catalog_run_ = bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("lab_catalog"),
+                                                              QJsonObject{});
+}
+
+void LearnPanel::show_lab(int row) {
+    if (row < 0 || row >= labs_.size())
+        return;
+    cancel_run();
+    if (current_ >= 0) {
+        QSignalBlocker block(list_);
+        list_->setCurrentRow(-1);
+        list_->clearSelection();
+        current_ = -1;
+    }
+    const QJsonObject lab = labs_.at(row).toObject();
+    memory_->set_value(QStringLiteral("lesson"), QStringLiteral("lab:%1").arg(lab.value(QStringLiteral("id")).toString()));
+    lab_view_->set_lab(lab);
+    pages_->setCurrentIndex(1);
 }
 
 void LearnPanel::show_lesson(int row) {
     if (row < 0 || row >= lessons_.size() || row == current_)
         return;
     cancel_run();
+    lab_view_->cancel_run();
+    {
+        QSignalBlocker block(labs_list_);
+        labs_list_->setCurrentRow(-1);
+        labs_list_->clearSelection();
+    }
+    pages_->setCurrentIndex(0);
     current_ = row;
     const AlgoTemplate& t = lessons_[row];
     memory_->set_value(QStringLiteral("lesson"), t.id);
@@ -285,19 +342,7 @@ void LearnPanel::run_demo() {
         set_status(p, QStringLiteral("neg"));
         return;
     }
-    bt::BtSetup setup;
-    setup.engine = QStringLiteral("vectorbt");
-    setup.symbols = {symbol};
-    setup.end = QDate::currentDate();
-    setup.start = setup.end.addYears(-years_->value());
-    setup.interval = s.timeframe.isEmpty() ? QStringLiteral("1d") : s.timeframe;
-    setup.cost_preset = costs_->currentData().toString();
-    setup.stop_loss_pct = s.stop_loss;
-    setup.take_profit_pct = s.take_profit;
-    setup.trailing_stop_pct = s.trailing_stop;
-    setup.strategy_id = QLatin1String(bt::kRulesStrategyId);
-    setup.strategy_name = s.name;
-    setup.strategy_params = QJsonObject{{QStringLiteral("rules"), algo_rule_set(s)}};
+    const bt::BtSetup setup = learn_setup(s, symbol, years_->value(), costs_->currentData().toString());
     replay_->clear();
     summary_->clear();
     run_btn_->setEnabled(false);
@@ -307,6 +352,34 @@ void LearnPanel::run_demo() {
 }
 
 void LearnPanel::on_finished(quint64 run_id, const bt::BtOutcome& outcome) {
+    if (run_id != 0 && run_id == catalog_run_) {
+        catalog_run_ = 0;
+        labs_list_->clear();
+        labs_ = outcome.ok() ? outcome.data.value(QStringLiteral("labs")).toArray() : QJsonArray{};
+        if (labs_.isEmpty()) {
+            auto* item = new QListWidgetItem(tr("Labs unavailable — %1").arg(outcome.ok() ? tr("none listed") : outcome.message),
+                                             labs_list_);
+            item->setFlags(Qt::NoItemFlags);
+            item->setToolTip(outcome.message);
+            if (current_ < 0 && !lessons_.isEmpty())
+                list_->setCurrentRow(0);
+            return;
+        }
+        const QString remembered = memory_->value(QStringLiteral("lesson")).toString();
+        int pick = -1;
+        for (int i = 0; i < labs_.size(); ++i) {
+            const QJsonObject lab = labs_.at(i).toObject();
+            new QListWidgetItem(QStringLiteral("%1  %2").arg(QChar('A' + i)).arg(lab.value(QStringLiteral("title")).toString()),
+                                labs_list_);
+            if (remembered == QStringLiteral("lab:%1").arg(lab.value(QStringLiteral("id")).toString()))
+                pick = i;
+        }
+        if (pick >= 0 && current_ < 0)
+            labs_list_->setCurrentRow(pick);
+        else if (current_ < 0 && !lessons_.isEmpty())
+            list_->setCurrentRow(0);
+        return;
+    }
     if (run_id == 0 || run_id != run_id_)
         return;
     run_id_ = 0;
