@@ -76,10 +76,13 @@ QString value_text(const QJsonObject& v) {
     return unit.isEmpty() ? s : s + QLatin1Char(' ') + unit;
 }
 
+/// "2019-03-26" / "2019-03-26 14:30" as epoch ms, the bar's wall time read as UTC (as the replay does).
 double date_ms(const QString& s) {
     const QDate d = QDate::fromString(s.left(10), Qt::ISODate);
-    return d.isValid() ? double(QDateTime(d, QTime(0, 0), QTimeZone::UTC).toMSecsSinceEpoch())
-                       : std::numeric_limits<double>::quiet_NaN();
+    if (!d.isValid())
+        return std::numeric_limits<double>::quiet_NaN();
+    const QTime t = s.size() > 10 ? QTime::fromString(s.mid(11, 5), QStringLiteral("HH:mm")) : QTime(0, 0);
+    return double(QDateTime(d, t.isValid() ? t : QTime(0, 0), QTimeZone::UTC).toMSecsSinceEpoch());
 }
 
 } // namespace
@@ -388,7 +391,8 @@ void LabView::run_check() {
         QJsonArray others;
         for (const QString& o : others_->text().split(QRegularExpression(QStringLiteral("[\\s,;]+")), Qt::SkipEmptyParts))
             others.append(o.toUpper());
-        req.insert(QStringLiteral("otherSymbols"), others);
+        if (!others.isEmpty()) // blank: the engine's default markets
+            req.insert(QStringLiteral("otherSymbols"), others);
     }
     asked_choice_ = choices_->checkedButton() ? choices_->checkedButton()->property("choice").toString() : QString();
     clear_result();
@@ -461,7 +465,10 @@ void LabView::show_result(const QJsonObject& d) {
             return percent ? QStringLiteral("%1%").arg(y, 0, 'f', 1)
                            : QLocale(QLocale::English).toString(y, 'f', std::fabs(y) >= 100 ? 0 : 2);
         });
-        if (!dates) {
+        if (dates) { // the chart keeps formatters across clear(): drop the number axis's from an earlier lab
+            chart_->set_time_formatter({});
+            chart_->set_tick_time_formatter({});
+        } else {
             const QString x_label = c.value(QStringLiteral("xLabel")).toString();
             chart_->set_time_formatter([x_label](double x) { return QStringLiteral("%1 %2").arg(x_label).arg(x, 0, 'f', 1); });
             chart_->set_tick_time_formatter([](double x) { return QString::number(x, 'f', 0); });

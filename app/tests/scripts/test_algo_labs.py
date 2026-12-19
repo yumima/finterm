@@ -14,7 +14,12 @@ import math
 import os
 import sys
 
-import numpy as np
+try:
+    import numpy as np
+    import pandas  # noqa: F401
+except ImportError as e:  # the CI's plain Python: no engine to test
+    print(f'SKIP: {e}')
+    sys.exit(77)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.normpath(os.path.join(HERE, '..', '..', 'scripts'))
@@ -134,6 +139,9 @@ for _ in range(50):
     check(sorted((ext - ent).tolist()) == sorted(lengths), f'random_signals: lengths {sorted(ext - ent)}')
     check(all(ent[i + 1] > ext[i] for i in range(len(ent) - 1)), 'random_signals: trades overlap')
 check(LAB.random_signals(50, [30, 30], 1, rng) is None, 'random_signals: trades that cannot fit')
+e, x = LAB.random_signals(100, [0, 4], 10, rng)  # a trade stopped on its entry bar is held one bar
+ent, ext = np.flatnonzero(e[:, 0]) + 1, np.flatnonzero(x[:, 0]) + 1
+check(len(ent) == 2 and sorted((ext - ent).tolist()) == [1, 4], f'random_signals: a 0-bar trade ({ext - ent})')
 d = lab('random', sid='bb-bounce')
 again = lab('random', sid='bb-bounce')
 check(d.get('values') == again.get('values'), 'random: not repeatable (seeded)')
@@ -195,6 +203,23 @@ n_pass = sum(1 for c in items if c['passed'])
 check(val(d, 'Checks passed') == f'{n_pass} of 6', 'checklist: count')
 markets = items[-1]['detail'] if items else ''
 check('AAA' in markets and 'BBB' in markets and 'SPY' not in markets, f'checklist: other markets {markets}')
+
+check(LAB.other_markets({'otherSymbols': []}, 'SPY') == ['QQQ', 'IWM', 'DIA', 'EFA'], 'blank other markets: no default')
+check(LAB.other_markets({'otherSymbols': ['spy', ' aaa ', '']}, 'SPY') == ['AAA'], 'other markets: cleaning')
+
+# ── intraday: a lab's dates keep the bar's time ──────────────────────────────
+hourly, t = [], 1735828200  # 2025-01-02 14:30 UTC
+hrng = np.random.default_rng(9)
+px = 100.0
+while len(hourly) < 1400:
+    if ((t // 86400) + 3) % 7 < 5 and 14 * 3600 + 1800 <= t % 86400 <= 20 * 3600 + 1800:
+        px *= float(np.exp(hrng.normal(0, 0.004)))
+        hourly.append({'t': t, 'o': px, 'h': px * 1.002, 'l': px * 0.998, 'c': px, 'v': 1e5})
+    t += 3600
+d = lab('costs', interval='1h', symbols=['HR'], brokerCandles={'HR': hourly}, startDate='2025-01-01',
+        endDate='2026-01-01')
+xs = d.get('chart', {}).get('series', [{}])[0].get('x', [])
+check(len(xs) > 100 and len(set(xs)) == len(xs) and ':' in xs[1], f'intraday dates collapse: {xs[:3]}')
 
 # ── refusals ─────────────────────────────────────────────────────────────────
 out = VP.dispatch('lab', dict(req('nope')))
