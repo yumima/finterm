@@ -74,6 +74,9 @@ class LabView : public QWidget {
     QButtonGroup* choices_ = nullptr;
     QWidget* strategy_row_ = nullptr;
     QComboBox* strategy_ = nullptr;
+    QWidget* symbol_box_ = nullptr;
+    QWidget* years_box_ = nullptr;
+    QWidget* costs_box_ = nullptr;
     QLineEdit* symbol_ = nullptr;
     QSpinBox* years_ = nullptr;
     QComboBox* costs_ = nullptr;

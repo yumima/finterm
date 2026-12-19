@@ -4,8 +4,9 @@ The catalogue is complete (questions, distinct choices, library strategies). Eac
 follows from its own numbers by the bucket the question states. Costs: what they took = gross
 minus net, and no costs take nothing. Look-ahead: the honest run IS run_backtest's. Random: a
 random strategy holds exactly the real one's lengths, and the run repeats (seeded). Hold-out: the
-in-sample winner is the best in sample. Checklist: six checks, counted right, other markets
-from the request.
+in-sample winner is the best in sample. Factor: planted momentum is found (t >= 2, the top group
+ahead) and the answer follows t. Checklist: six checks, counted right, other markets from the
+request.
 """
 
 import json
@@ -18,7 +19,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.normpath(os.path.join(HERE, '..', '..', 'scripts'))
 BT = os.path.join(SCRIPTS, 'Analytics', 'backtesting')
-for p in (BT, os.path.join(BT, 'vectorbt'), SCRIPTS):
+for p in (BT, os.path.join(BT, 'vectorbt'), os.path.join(BT, 'tests'), SCRIPTS):
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -87,8 +88,12 @@ def val(d, label):
 # ── catalogue ────────────────────────────────────────────────────────────────
 cat = VP.dispatch('lab_catalog', {})
 labs = cat['data']['labs']
-check([c['id'] for c in labs] == ['costs', 'lookahead', 'random', 'holdout', 'checklist'], 'lab ids / order')
+check([c['id'] for c in labs] == ['costs', 'lookahead', 'random', 'holdout', 'factor', 'checklist'], 'lab ids / order')
 for c in labs:
+    check(set(c.get('inputs', [])) <= {'strategy', 'symbol', 'years', 'costs', 'others'} and c.get('inputs'),
+          f'{c["id"]}: inputs {c.get("inputs")}')
+    check(('strategy' in c['inputs']) == (c['strategy'] is not None or c['id'] == 'checklist'),
+          f'{c["id"]}: a strategy input without a strategy, or the reverse')
     if c['id'] != 'checklist':
         ids = [x['id'] for x in c['choices']]
         check(c['question'] and len(ids) >= 3 and len(set(ids)) == len(ids), f'{c["id"]}: question / choices')
@@ -149,6 +154,38 @@ where = (place - 1) / max(1, pairs - 1)
 want = 'top' if where <= 0.25 else ('middle' if where <= 0.75 else 'bottom')
 check(d['answer'] == want, f'holdout: answer {d["answer"]} for place {place}')
 
+# ── factor ───────────────────────────────────────────────────────────────────
+import tempfile  # noqa: E402
+from datetime import date  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import pandas as pd  # noqa: E402
+from base.price_store import PriceStore  # noqa: E402
+from helpers import FakeYahoo, yahoo_layout  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    today = date(2026, 6, 30)
+    days = pd.bdate_range(end=pd.Timestamp(today), periods=1700)
+    frng = np.random.default_rng(11)
+    frames = {}
+    for i in range(20):  # each stock keeps its own drift: past winners keep winning (momentum is real here)
+        c = np.exp(np.cumsum(frng.normal(-0.0012 + 0.00012 * i, 0.012, len(days)))) * 50
+        frames[f'S{i}'] = yahoo_layout(pd.DataFrame({'Open': c, 'High': c * 1.01, 'Low': c * 0.99, 'Close': c,
+                                                     'Volume': 1e6}, index=days))
+    fake = FakeYahoo(frames, today=str(today))
+    store = PriceStore(root=Path(tmp), fetcher=fake, offline=False, clock=fake.clock)
+    freq = {'startDate': '2021-06-30', 'endDate': '2026-06-30', 'factorSymbols': list(frames)}
+    d = LAB._lab_factor(freq, store, today)
+    t = val(dict(d, lab='factor'), 'IC t-statistic')
+    want = 'noise' if abs(t) < 2 else ('works' if t > 0 else 'reversed')
+    check(d['answer'] == want, f'factor: answer {d["answer"]} for t {t}')
+    check(t >= 2, f'factor: planted momentum not found (t {t})')
+    rows = d['table']['rows']
+    check(len(rows) == 5 and float(rows[-1][2].rstrip('%')) > float(rows[0][2].rstrip('%')),
+          f'factor: top group not ahead {rows}')
+    check(val(dict(d, lab='factor'), 'Stocks ranked') == 20, 'factor: names')
+    check('today' in d['explain'], 'factor: no survivorship note')
+
 # ── checklist ────────────────────────────────────────────────────────────────
 d = lab('checklist', sid='trend-pullback', otherSymbols=['AAA', 'BBB'],
         brokerCandles={'TEST': BARS['TEST'], 'AAA': BARS['AAA'], 'BBB': BARS['BBB']})
@@ -168,5 +205,5 @@ check(not out.get('success') and 'rule set' in json.dumps(out), 'catalogue strat
 if FAILURES:
     print('FAIL:\n  ' + '\n  '.join(FAILURES))
     sys.exit(1)
-print('OK: 5 labs: answers follow their numbers, the honest run is the backtest, random strategies hold the '
+print('OK: 6 labs: answers follow their numbers, the honest run is the backtest, random strategies hold the '
       'same lengths, the checklist counts')
