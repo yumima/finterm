@@ -2,22 +2,100 @@
 #include "services/ai_quant_lab/AIQuantLabService.h"
 
 #include "ai_chat/LlmService.h"
+#include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
 #include "python/PythonRunner.h"
 #include "services/agents/AgentService.h"
 #include "storage/cache/CacheManager.h"
 #include "storage/repositories/LlmProfileRepository.h"
 
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QMetaObject>
 #include <QPointer>
 #include <QSet>
+#include <QUuid>
+
+#include <algorithm>
+#include <memory>
+#include <utility>
 
 namespace finterm::services::quant {
 
-static QString compact(const QJsonObject& o) {
+namespace {
+// Cache key prefix for a module's cached read commands (see run_python_cached).
+QString aiq_cache_prefix(const QString& module_id) {
+    return QStringLiteral("aiquant:") + module_id + QLatin1Char(':');
+}
+
+QString compact(const QJsonObject& o) {
     return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
 }
+
+// A script's failure reported in its payload: an "error" that is set ({"error": "..."}, or
+// {"error": true} with a "message"). "success": false alone is a result the panel explains.
+QString aiq_error_envelope(const QJsonObject& o) {
+    const QJsonValue err = o.value(QLatin1String("error"));
+    if (err.isUndefined() || err.isNull() || (err.isBool() && !err.toBool()) ||
+        (err.isString() && err.toString().trimmed().isEmpty()))
+        return {};
+    if (err.isString())
+        return err.toString();
+    if (err.isObject()) {
+        const QJsonObject eo = err.toObject();
+        for (const char* k : {"message", "error"})
+            if (eo.value(QLatin1String(k)).isString())
+                return eo.value(QLatin1String(k)).toString();
+    }
+    const QString msg = o.value(QLatin1String("message")).toString().trimmed();
+    return msg.isEmpty() ? QStringLiteral("Script reported an error") : msg;
+}
+
+QString aiq_failure_message(const python::PythonResult& result) {
+    const auto doc = QJsonDocument::fromJson(python::extract_json(result.output).toUtf8());
+    QString msg = doc.isObject() ? aiq_error_envelope(doc.object()) : QString();
+    if (msg.isEmpty())
+        msg = result.error.trimmed();
+    if (msg.isEmpty())
+        msg = QString("Script failed (exit code %1)").arg(result.exit_code);
+    return msg;
+}
+
+// What takes minutes goes in a job's slot (and can be cancelled); the rest is asked for by a
+// reader who is waiting, and must not queue behind a training.
+bool is_long_job(const QString& module_id, const QString& command) {
+    static const QSet<QString> commands = {
+        QStringLiteral("train"),           QStringLiteral("train_model"),
+        QStringLiteral("retrain"),         QStringLiteral("execute_retrain"),
+        QStringLiteral("run_backtest"),    QStringLiteral("backtest"),
+        QStringLiteral("optimize_portfolio"), QStringLiteral("execute_task"),
+        QStringLiteral("run_selection"),   QStringLiteral("tune_hyperparameters"),
+        QStringLiteral("create_ensemble"), QStringLiteral("generate_evaluation_report"),
+        QStringLiteral("build_dataset"),   QStringLiteral("update_dataset"),
+        QStringLiteral("download_data"),
+    };
+    if (command == QLatin1String("evaluate"))
+        return module_id == QLatin1String("rl_trading"); // plays whole episodes
+    // Forecasting wrappers fit a model to answer ("forecast", "forecast_deepar").
+    return commands.contains(command) || command.startsWith(QLatin1String("forecast")) ||
+           (module_id == QLatin1String("gluonts") && !command.contains(QLatin1String("status")));
+}
+
+// Runs a module script: a long one in a job slot that `cancel` stops, the rest in the ordinary
+// slots (a cancelled one's answer is dropped by the caller).
+void aiq_start(const QString& script, const QStringList& args, const QString& module_id, const QString& command,
+               const std::shared_ptr<std::atomic<bool>>& cancel, python::PythonRunner::Callback cb) {
+    auto& runner = python::PythonRunner::instance();
+    if (is_long_job(module_id, command))
+        runner.run_job(script, args, std::move(cb), {}, cancel);
+    else
+        runner.run(script, args, std::move(cb));
+}
+} // namespace
 
 // ── Singleton ────────────────────────────────────────────────────────────────
 AIQuantLabService& AIQuantLabService::instance() {
@@ -31,132 +109,162 @@ AIQuantLabService::AIQuantLabService(QObject* parent) : QObject(parent) {
         script_map_[mod.id] = mod.script;
 }
 
+// ── Request scopes ───────────────────────────────────────────────────────────
+quint64 AIQuantLabService::next_request_id() {
+    static quint64 next = 0; // GUI thread only
+    return ++next;
+}
+
+AIQuantLabService::RequestScope::RequestScope(quint64 request_id, std::shared_ptr<std::atomic<bool>> cancel) {
+    auto& svc = AIQuantLabService::instance();
+    prev_id_ = svc.scope_id_;
+    prev_cancel_ = svc.scope_cancel_;
+    prev_dispatched_ = svc.scope_dispatched_;
+    svc.scope_id_ = request_id;
+    svc.scope_cancel_ = std::move(cancel);
+    svc.scope_dispatched_ = 0;
+}
+
+AIQuantLabService::RequestScope::~RequestScope() {
+    auto& svc = AIQuantLabService::instance();
+    svc.scope_id_ = prev_id_;
+    svc.scope_cancel_ = prev_cancel_;
+    svc.scope_dispatched_ = prev_dispatched_;
+}
+
+int AIQuantLabService::RequestScope::dispatched() const {
+    return AIQuantLabService::instance().scope_dispatched_;
+}
+
+AIQuantLabService::Tag AIQuantLabService::take_tag() {
+    Tag t;
+    t.id = scope_id_;
+    t.cancel = scope_cancel_;
+    if (t.id != 0)
+        ++scope_dispatched_;
+    return t;
+}
+
+void AIQuantLabService::emit_done(const Tag& tag, const QString& module_id, const QString& command,
+                                  const QJsonObject& data) {
+    const bool dataset_changed = (command == QLatin1String("build_dataset") ||
+                                  command == QLatin1String("update_dataset") ||
+                                  command == QLatin1String("download_data")) &&
+                                 data.value(QStringLiteral("success")).toBool();
+    if (tag.id != 0)
+        emit request_finished(tag.id, module_id, command, data);
+    else
+        emit result_ready(module_id, command, data);
+    if (dataset_changed)
+        emit datasets_changed(module_id, command, data);
+}
+
+void AIQuantLabService::emit_failed(const Tag& tag, const QString& module_id, const QString& message) {
+    if (tag.id != 0)
+        emit request_failed(tag.id, module_id, message);
+    else
+        emit error_occurred(module_id, message);
+}
+
 // ── Python helper ────────────────────────────────────────────────────────────
-// Quant-lab scripts report failure in-band ({"success": false, "error": ...}
-// or a bare {"error": ...}), frequently on stdout with exit 1 and an empty
-// stderr. Returns that message, or empty when the payload is a real result.
-static QString aiq_in_band_error(const QJsonObject& o) {
-    const QJsonValue ev = o.value("error");
-    const bool has_error = !ev.isUndefined() && !ev.isNull() && !(ev.isString() && ev.toString().isEmpty()) &&
-                           !(ev.isBool() && !ev.toBool());
-    if (!has_error && o.value("success").toBool(true))
-        return {};
-    if (ev.isString())
-        return ev.toString();
-    if (o.value("message").isString())
-        return o.value("message").toString();
-    return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)).left(500);
-}
-
-static QString aiq_failure_message(const python::PythonResult& result) {
-    const auto doc = QJsonDocument::fromJson(python::extract_json(result.output).toUtf8());
-    QString msg = doc.isObject() ? aiq_in_band_error(doc.object()) : QString();
-    if (msg.isEmpty())
-        msg = result.error.trimmed();
-    if (msg.isEmpty())
-        msg = QString("Script failed (exit code %1)").arg(result.exit_code);
-    return msg;
-}
-// What takes minutes goes in a job's slot; the rest is asked for by a reader
-// who is waiting, and must not queue behind a training.
-static bool is_long_job(const QString& module_id, const QString& command) {
-    static const QSet<QString> commands = {
-        QStringLiteral("train"),
-        QStringLiteral("train_model"),
-        QStringLiteral("retrain"),
-        QStringLiteral("run_backtest"),
-        QStringLiteral("backtest"),
-        QStringLiteral("optimize_portfolio"),
-        QStringLiteral("execute_task"),
-        QStringLiteral("run_selection"),
-        QStringLiteral("tune_hyperparameters"),
-        QStringLiteral("create_ensemble"),
-        QStringLiteral("generate_evaluation_report"),
-    };
-    if (command == QLatin1String("evaluate"))
-        return module_id == QLatin1String("rl_trading"); // plays whole episodes
-    // Forecasting wrappers fit a model to answer ("forecast", "forecast_deepar").
-    return commands.contains(command) || command.startsWith(QLatin1String("forecast")) ||
-           (module_id == QLatin1String("gluonts") && !command.contains(QLatin1String("status")));
-}
-
 void AIQuantLabService::run_python(const QString& script, const QStringList& args, const QString& module_id,
                                    const QString& command) {
     QPointer<AIQuantLabService> self = this;
-    auto done = [self, module_id, command](python::PythonResult result) {
-        if (!self)
-            return;
-        if (!result.success) {
-            const QString msg = aiq_failure_message(result);
-            LOG_ERROR("AIQuantLab", QString("[%1/%2] Failed: %3").arg(module_id, command, msg));
-            emit self->error_occurred(module_id, msg);
-            return;
-        }
-        auto json_str = python::extract_json(result.output);
-        auto doc = QJsonDocument::fromJson(json_str.toUtf8());
-        if (doc.isNull()) {
-            LOG_ERROR("AIQuantLab", QString("[%1/%2] Invalid JSON").arg(module_id, command));
-            emit self->error_occurred(module_id, "Invalid JSON response");
-            return;
-        }
-        if (const QString msg = aiq_in_band_error(doc.object()); !msg.isEmpty()) {
-            // In-band error: report it as a failure and never cache it as a result.
-            LOG_ERROR("AIQuantLab", QString("[%1/%2] Script reported error: %3").arg(module_id, command, msg));
-            emit self->error_occurred(module_id, msg);
-            return;
-        }
-        LOG_INFO("AIQuantLab", QString("[%1/%2] Result ready").arg(module_id, command));
-        emit self->result_ready(module_id, command, doc.object());
-    };
-    auto& runner = python::PythonRunner::instance();
-    if (is_long_job(module_id, command))
-        runner.run_job(script, args, std::move(done));
-    else
-        runner.run(script, args, std::move(done));
-}
-
-void AIQuantLabService::run_python_cached(const QString& script, const QStringList& args, const QString& module_id,
-                                          const QString& command, int ttl_sec) {
-    const QString cache_key = "aiquant:" + module_id + ":" + command;
-    const QVariant cached = finterm::CacheManager::instance().get(cache_key);
-    if (!cached.isNull()) {
-        auto doc = QJsonDocument::fromJson(cached.toString().toUtf8());
-        if (!doc.isNull()) {
-            LOG_DEBUG("AIQuantLab", QString("[%1/%2] Cache hit").arg(module_id, command));
-            emit result_ready(module_id, command, doc.object());
-            return;
-        }
-    }
-
-    QPointer<AIQuantLabService> self = this;
-    python::PythonRunner::instance().run(
-        script, args, [self, module_id, command, cache_key, ttl_sec](python::PythonResult result) {
+    const Tag tag = take_tag();
+    aiq_start(
+        script, args, module_id, command, tag.cancel, [self, tag, module_id, command](python::PythonResult result) {
             if (!self)
                 return;
+            if (tag.cancel && tag.cancel->load()) {
+                LOG_DEBUG("AIQuantLab", QString("[%1/%2] Cancelled").arg(module_id, command));
+                self->emit_failed(tag, module_id, QStringLiteral("Cancelled"));
+                return;
+            }
             if (!result.success) {
-                const QString msg = aiq_failure_message(result);
-                LOG_ERROR("AIQuantLab", QString("[%1/%2] Failed: %3").arg(module_id, command, msg));
-                emit self->error_occurred(module_id, msg);
+                result.error = aiq_failure_message(result);
+                // A run its view gave up on (left the tab, superseded, timed out) is not a failure.
+                if (tag.cancel && tag.cancel->load())
+                    LOG_DEBUG("AIQuantLab", QString("[%1/%2] Cancelled").arg(module_id, command));
+                else
+                    LOG_ERROR("AIQuantLab", QString("[%1/%2] Failed: %3").arg(module_id, command, result.error));
+                self->emit_failed(tag, module_id, result.error);
                 return;
             }
             auto json_str = python::extract_json(result.output);
             auto doc = QJsonDocument::fromJson(json_str.toUtf8());
             if (doc.isNull()) {
                 LOG_ERROR("AIQuantLab", QString("[%1/%2] Invalid JSON").arg(module_id, command));
-                emit self->error_occurred(module_id, "Invalid JSON response");
+                self->emit_failed(tag, module_id, "Invalid JSON response");
                 return;
             }
-            if (const QString msg = aiq_in_band_error(doc.object()); !msg.isEmpty()) {
-                // In-band error: report it as a failure and never cache it as a result.
-                LOG_ERROR("AIQuantLab", QString("[%1/%2] Script reported error: %3").arg(module_id, command, msg));
-                emit self->error_occurred(module_id, msg);
+            if (const QString msg = aiq_error_envelope(doc.object()); !msg.isEmpty()) {
+                // A failure the script reported: never a result, never cached.
+                LOG_ERROR("AIQuantLab", QString("[%1/%2] Script reported: %3").arg(module_id, command, msg));
+                self->emit_failed(tag, module_id, msg);
+                return;
+            }
+            // A successful command may have created / deleted / trained something that a
+            // cached list command (list_models, list, get_results, ...) reports -- drop
+            // those entries so the next LIST reflects it instead of serving up to
+            // kListTtlSec-old data (a deleted schedule kept showing for five minutes).
+            finterm::CacheManager::instance().remove_prefix(aiq_cache_prefix(module_id));
+            LOG_DEBUG("AIQuantLab", QString("[%1/%2] Result ready").arg(module_id, command));
+            self->emit_done(tag, module_id, command, doc.object());
+        });
+}
+
+void AIQuantLabService::run_python_cached(const QString& script, const QStringList& args, const QString& module_id,
+                                          const QString& command, int ttl_sec) {
+    const Tag tag = take_tag();
+    const QString cache_key = "aiquant:" + module_id + ":" + command;
+    const QVariant cached = finterm::CacheManager::instance().get(cache_key);
+    if (!cached.isNull()) {
+        auto doc = QJsonDocument::fromJson(cached.toString().toUtf8());
+        if (!doc.isNull()) {
+            LOG_DEBUG("AIQuantLab", QString("[%1/%2] Cache hit").arg(module_id, command));
+            emit_done(tag, module_id, command, doc.object());
+            return;
+        }
+    }
+
+    QPointer<AIQuantLabService> self = this;
+    aiq_start(
+        script, args, module_id, command, tag.cancel,
+        [self, tag, module_id, command, cache_key, ttl_sec](python::PythonResult result) {
+            if (!self)
+                return;
+            if (tag.cancel && tag.cancel->load()) {
+                LOG_DEBUG("AIQuantLab", QString("[%1/%2] Cancelled").arg(module_id, command));
+                self->emit_failed(tag, module_id, QStringLiteral("Cancelled"));
+                return;
+            }
+            if (!result.success) {
+                result.error = aiq_failure_message(result);
+                if (tag.cancel && tag.cancel->load())
+                    LOG_DEBUG("AIQuantLab", QString("[%1/%2] Cancelled").arg(module_id, command));
+                else
+                    LOG_ERROR("AIQuantLab", QString("[%1/%2] Failed: %3").arg(module_id, command, result.error));
+                self->emit_failed(tag, module_id, result.error);
+                return;
+            }
+            auto json_str = python::extract_json(result.output);
+            auto doc = QJsonDocument::fromJson(json_str.toUtf8());
+            if (doc.isNull()) {
+                LOG_ERROR("AIQuantLab", QString("[%1/%2] Invalid JSON").arg(module_id, command));
+                self->emit_failed(tag, module_id, "Invalid JSON response");
+                return;
+            }
+            if (const QString msg = aiq_error_envelope(doc.object()); !msg.isEmpty()) {
+                // A failure the script reported: never a result, never cached.
+                LOG_ERROR("AIQuantLab", QString("[%1/%2] Script reported: %3").arg(module_id, command, msg));
+                self->emit_failed(tag, module_id, msg);
                 return;
             }
             finterm::CacheManager::instance().put(
                 cache_key, QVariant(QString::fromUtf8(QJsonDocument(doc.object()).toJson(QJsonDocument::Compact))),
                 ttl_sec, "ai_quant_lab");
-            LOG_INFO("AIQuantLab", QString("[%1/%2] Result ready").arg(module_id, command));
-            emit self->result_ready(module_id, command, doc.object());
+            LOG_DEBUG("AIQuantLab", QString("[%1/%2] Result ready").arg(module_id, command));
+            self->emit_done(tag, module_id, command, doc.object());
         });
 }
 
@@ -197,15 +305,6 @@ void AIQuantLabService::run_module(const QString& module_id, const QString& comm
 }
 
 // ── Qlib core ────────────────────────────────────────────────────────────────
-void AIQuantLabService::list_models() {
-    run_python_cached("ai_quant_lab/qlib_service.py", {"list_models"}, "model_library", "list_models", kListTtlSec);
-}
-
-void AIQuantLabService::get_factor_library() {
-    run_python_cached("ai_quant_lab/qlib_service.py", {"get_factor_library"}, "factor_discovery", "get_factor_library",
-                      kListTtlSec);
-}
-
 void AIQuantLabService::run_backtest(const QJsonObject& params) {
     run_module("backtesting", "run_backtest", params);
 }
@@ -226,8 +325,11 @@ void AIQuantLabService::train_rl_agent(const QJsonObject& params) {
                 auto obj = doc.object();
                 const auto event = obj.value("event").toString();
                 if (event == "progress") {
+                    // reward_mean / loss are null until the first episode ends / the first
+                    // update runs: pass NaN (shown as "—"), not a made-up 0.
                     emit self->training_progress("rl_trading", obj.value("step").toInt(), obj.value("total").toInt(),
-                                                 obj.value("reward_mean").toDouble(), obj.value("loss").toDouble());
+                                                 obj.value("reward_mean").toDouble(qQNaN()),
+                                                 obj.value("loss").toDouble(qQNaN()));
                     return;
                 }
                 if (event == "log") {
@@ -244,9 +346,15 @@ void AIQuantLabService::train_rl_agent(const QJsonObject& params) {
     };
 
     // Called once when the process ends — authoritative parse for the final result.
-    auto on_finished = [self](python::PythonResult result) {
+    const Tag tag = take_tag();
+    auto on_finished = [self, tag](python::PythonResult result) {
         if (!self)
             return;
+        if (tag.cancel && tag.cancel->load()) {
+            LOG_DEBUG("AIQuantLab", "[rl_trading/train] Cancelled");
+            self->emit_failed(tag, "rl_trading", QStringLiteral("Cancelled"));
+            return;
+        }
         QJsonObject final_result;
         bool found_result = false;
         const auto lines = result.output.split('\n', Qt::SkipEmptyParts);
@@ -268,11 +376,16 @@ void AIQuantLabService::train_rl_agent(const QJsonObject& params) {
         // after the script emitted a result line would otherwise surface stale
         // data as success — unsafe for a finance-critical training path.
         if (found_result && result.success) {
-            LOG_INFO("AIQuantLab", "[rl_trading/train] Result ready");
-            emit self->result_ready("rl_trading", "train", final_result);
+            LOG_DEBUG("AIQuantLab", "[rl_trading/train] Result ready");
+            self->emit_done(tag, "rl_trading", "train", final_result);
         } else {
             QString msg;
-            if (found_result && !result.success) {
+            // The script itself reported the failure ({"event":"result","success":false,
+            // "error":...}) and exited 0: surface its message, not "exited abnormally".
+            const QString script_error = final_result.value("error").toString().trimmed();
+            if (found_result && !final_result.value("success").toBool(true) && !script_error.isEmpty()) {
+                msg = script_error;
+            } else if (found_result && !result.success) {
                 msg =
                     QString("Training process exited abnormally (exit=%1) after emitting result").arg(result.exit_code);
                 if (!result.error.isEmpty())
@@ -283,11 +396,12 @@ void AIQuantLabService::train_rl_agent(const QJsonObject& params) {
                 msg = QStringLiteral("Training ended without result");
             }
             LOG_ERROR("AIQuantLab", QString("[rl_trading/train] Failed: %1").arg(msg));
-            emit self->error_occurred("rl_trading", msg);
+            self->emit_failed(tag, "rl_trading", msg);
         }
     };
 
-    python::PythonRunner::instance().run_job("ai_quant_lab/qlib_rl.py", {"train", json}, on_finished, on_line);
+    python::PythonRunner::instance().run_job("ai_quant_lab/qlib_rl.py", {"train", json}, on_finished, on_line,
+                                             tag.cancel);
 }
 
 // ── GS Quant ─────────────────────────────────────────────────────────────────
@@ -327,6 +441,173 @@ void AIQuantLabService::gs_statistics(const QJsonObject& params) {
     run_python("Analytics/gs_quant_wrapper/gs_quant_service.py", {"statistics", json}, "gs_quant", "statistics");
 }
 
+void AIQuantLabService::gs_component_var(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python("Analytics/gs_quant_wrapper/gs_quant_service.py", {"component_var", json}, "gs_quant",
+               "component_var");
+}
+
+// ── Functime ─────────────────────────────────────────────────────────────────
+namespace {
+constexpr const char* kFunctimeScript = "Analytics/functime_wrapper/functime_service.py";
+} // namespace
+
+void AIQuantLabService::functime_forecast(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFunctimeScript, {"forecast", json}, "functime", "forecast");
+}
+
+void AIQuantLabService::functime_anomaly_detection(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFunctimeScript, {"anomaly_detection", json}, "functime", "anomaly_detection");
+}
+
+void AIQuantLabService::functime_seasonality(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFunctimeScript, {"seasonality", json}, "functime", "seasonality");
+}
+
+void AIQuantLabService::functime_metrics(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFunctimeScript, {"metrics", json}, "functime", "metrics");
+}
+
+void AIQuantLabService::functime_confidence_intervals(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFunctimeScript, {"confidence_intervals", json}, "functime", "confidence_intervals");
+}
+
+void AIQuantLabService::functime_stationarity(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFunctimeScript, {"stationarity", json}, "functime", "stationarity");
+}
+
+// ── Statsmodels ──────────────────────────────────────────────────────────────
+namespace {
+constexpr const char* kStatsmodelsScript = "Analytics/statsmodels_wrapper/statsmodels_service.py";
+} // namespace
+
+void AIQuantLabService::sm_ols(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"ols", json}, "statsmodels", "ols");
+}
+
+void AIQuantLabService::sm_arima(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"arima", json}, "statsmodels", "arima");
+}
+
+void AIQuantLabService::sm_stationarity_tests(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"stationarity_tests", json}, "statsmodels", "stationarity_tests");
+}
+
+void AIQuantLabService::sm_acf_pacf(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"acf_pacf", json}, "statsmodels", "acf_pacf");
+}
+
+void AIQuantLabService::sm_granger_causality(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"granger_causality", json}, "statsmodels", "granger_causality");
+}
+
+void AIQuantLabService::sm_descriptive(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"descriptive", json}, "statsmodels", "descriptive");
+}
+
+void AIQuantLabService::sm_cointegration(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"cointegration", json}, "statsmodels", "cointegration");
+}
+
+void AIQuantLabService::sm_rolling_ols(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"rolling_ols", json}, "statsmodels", "rolling_ols");
+}
+
+void AIQuantLabService::sm_regime_switching(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"regime_switching", json}, "statsmodels", "regime_switching");
+}
+
+void AIQuantLabService::sm_pca(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"pca", json}, "statsmodels", "pca");
+}
+
+void AIQuantLabService::sm_decompose(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kStatsmodelsScript, {"decompose", json}, "statsmodels", "decompose");
+}
+
+// ── Fortitudo ────────────────────────────────────────────────────────────────
+namespace {
+constexpr const char* kFortitudoScript = "Analytics/fortitudo_tech_wrapper/fortitudo_service.py";
+} // namespace
+
+void AIQuantLabService::fort_portfolio_metrics(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFortitudoScript, {"portfolio_metrics", json}, "fortitudo", "portfolio_metrics");
+}
+
+void AIQuantLabService::fort_covariance_matrix(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFortitudoScript, {"covariance_matrix", json}, "fortitudo", "covariance_matrix");
+}
+
+void AIQuantLabService::fort_mean_variance_optimize(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFortitudoScript, {"mean_variance_optimize", json}, "fortitudo", "mean_variance_optimize");
+}
+
+void AIQuantLabService::fort_mean_cvar_optimize(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFortitudoScript, {"mean_cvar_optimize", json}, "fortitudo", "mean_cvar_optimize");
+}
+
+void AIQuantLabService::fort_efficient_frontier(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFortitudoScript, {"efficient_frontier", json}, "fortitudo", "efficient_frontier");
+}
+
+void AIQuantLabService::fort_exp_decay_probabilities(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kFortitudoScript, {"exp_decay_probabilities", json}, "fortitudo", "exp_decay_probabilities");
+}
+
+// ── GluonTS ──────────────────────────────────────────────────────────────────
+namespace {
+constexpr const char* kGluonTsScript = "Analytics/gluonts_wrapper/gluonts_service.py";
+} // namespace
+
+void AIQuantLabService::gluon_probabilistic_forecast(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kGluonTsScript, {"probabilistic_forecast", json}, "gluonts", "probabilistic_forecast");
+}
+
+void AIQuantLabService::gluon_quantile_forecast(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kGluonTsScript, {"quantile_forecast", json}, "gluonts", "quantile_forecast");
+}
+
+void AIQuantLabService::gluon_distribution_fit(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kGluonTsScript, {"distribution_fit", json}, "gluonts", "distribution_fit");
+}
+
+void AIQuantLabService::gluon_evaluate_forecast(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kGluonTsScript, {"evaluate_forecast", json}, "gluonts", "evaluate_forecast");
+}
+
+void AIQuantLabService::gluon_seasonal_naive(const QJsonObject& params) {
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    run_python(kGluonTsScript, {"seasonal_naive", json}, "gluonts", "seasonal_naive");
+}
+
+// ── Advanced Models ──────────────────────────────────────────────────────────
 void AIQuantLabService::train_advanced_model(const QJsonObject& params) {
     run_module("advanced_models", "train_model", params);
 }
@@ -380,10 +661,10 @@ void AIQuantLabService::hft_snapshot(const QJsonObject& params) {
     run_module("hft", "analyze", params); // full analysis: book + trades + all metrics
 }
 void AIQuantLabService::hft_market_making_quotes(const QJsonObject& params) {
-    run_module("hft", "market_making", params); // live book → A-S quotes
+    run_module("hft", "market_making", params); // live book → inventory-skewed quotes
 }
 void AIQuantLabService::hft_detect_toxic(const QJsonObject& params) {
-    run_module("hft", "toxic_flow", params); // live trades → PIN score
+    run_module("hft", "toxic_flow", params); // live trades → heuristic toxicity score
 }
 void AIQuantLabService::hft_execute_order(const QJsonObject& params) {
     run_module("hft", "slippage", params); // order book walk → slippage estimate
@@ -431,25 +712,76 @@ void AIQuantLabService::rolling_create_schedule(const QJsonObject& params) {
     run_module("rolling_retraining", "create", params);
 }
 void AIQuantLabService::rolling_execute_retrain(const QJsonObject& params) {
-    // Retrain emits multiple JSON lines (streaming progress events).
-    // We parse each line individually and emit result_ready per event.
-    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
-    QPointer<AIQuantLabService> self = this;
-    auto done = [self](const python::PythonResult& result) {
-        if (!self)
-            return;
-        // Every event it got to, then — when it did not end well — why.
-        for (const auto& line : result.output.split('\n', Qt::SkipEmptyParts)) {
-            const auto doc = QJsonDocument::fromJson(line.trimmed().toUtf8());
-            if (doc.isObject())
-                emit self->result_ready("rolling_retraining", "retrain", doc.object());
-        }
-        if (!result.success)
-            emit self->error_occurred("rolling_retraining", result.error.trimmed().isEmpty()
-                                                                ? QStringLiteral("The retrain ended without a result")
-                                                                : result.error.trimmed());
+    // Retrain emits one JSON event per line (start / window / ensemble / done / error), flushed
+    // as the run progresses. Forward each event the moment it arrives so the panel's progress
+    // bar and log are live (they used to be replayed only after the process exited, i.e. after
+    // up to an hour of silence), then make sure a run that never reached a terminal event is
+    // reported as a failure instead of leaving the bar on "Starting...".
+    struct RetrainState {
+        bool saw_event = false; // at least one JSON object was forwarded
+        bool terminal = false;  // a done / error event (or a bare failure object) was forwarded
     };
-    python::PythonRunner::instance().run_job("ai_quant_lab/qlib_rolling_retraining.py", {"retrain", json}, done);
+    auto state = std::make_shared<RetrainState>();
+    QPointer<AIQuantLabService> self = this;
+    // A tagged retrain (the panel's Execute Retrain view) still streams every event on
+    // result_ready for the live progress bar and log; its terminal event (or the failure)
+    // also completes the request.
+    const Tag tag = take_tag();
+
+    auto forward = [self, state, tag](const QString& line) {
+        const auto trimmed = line.trimmed();
+        if (!self || !trimmed.startsWith('{'))
+            return;
+        const auto doc = QJsonDocument::fromJson(trimmed.toUtf8());
+        if (doc.isNull() || !doc.isObject())
+            return;
+        const auto obj = doc.object();
+        const auto event = obj.value("event").toString();
+        state->saw_event = true;
+        const bool terminal =
+            event == "done" || event == "error" || (event.isEmpty() && !obj.value("success").toBool(true));
+        if (terminal)
+            state->terminal = true;
+        emit self->result_ready("rolling_retraining", "retrain", obj);
+        if (terminal && tag.id != 0) {
+            if (event == "done")
+                emit self->request_finished(tag.id, "rolling_retraining", "retrain", obj);
+            else
+                emit self->request_failed(tag.id, "rolling_retraining",
+                                          obj.value("error").toString(QStringLiteral("Retrain failed")));
+        }
+    };
+
+    auto json = QJsonDocument(params).toJson(QJsonDocument::Compact);
+    python::PythonRunner::instance().run_job(
+        "ai_quant_lab/qlib_rolling_retraining.py", {"retrain", json},
+        [self, state, forward, tag](python::PythonResult result) {
+            if (!self)
+                return;
+            // A retrain updates the schedule's last_run / last_status.
+            finterm::CacheManager::instance().remove_prefix(aiq_cache_prefix("rolling_retraining"));
+            if (!state->saw_event) {
+                // Nothing came through on_line: replay the buffered output once, in case the
+                // runner delivered it only with the finished callback.
+                for (const auto& line : result.output.split('\n', Qt::SkipEmptyParts))
+                    forward(line);
+            }
+            if (!state->terminal) {
+                const QString msg = result.error.trimmed().isEmpty()
+                                        ? QStringLiteral("Retrain ended without a result")
+                                        : result.error.trimmed();
+                LOG_ERROR("AIQuantLab", QString("[rolling_retraining/retrain] Failed: %1").arg(msg));
+                // The progress bar / log listen on error_occurred; the request (if any) fails too.
+                emit self->error_occurred("rolling_retraining", msg);
+                if (tag.id != 0)
+                    emit self->request_failed(tag.id, "rolling_retraining", msg);
+            }
+        },
+        [forward](QString line, bool is_stderr) {
+            if (!is_stderr)
+                forward(line);
+        },
+        tag.cancel);
 }
 void AIQuantLabService::rolling_list_schedules() {
     run_python_cached("ai_quant_lab/qlib_rolling_retraining.py", {"list"}, "rolling_retraining", "list", kListTtlSec);
@@ -762,7 +1094,15 @@ void AIQuantLabService::reporting_model_performance(const QJsonObject& params) {
 }
 
 void AIQuantLabService::reporting_cumulative_returns(const QJsonObject& params) {
-    run_module("quant_reporting", "cumulative_return_graph", params);
+    run_module("quant_reporting", "cumulative_returns", params);
+}
+
+void AIQuantLabService::reporting_risk_report(const QJsonObject& params) {
+    run_module("quant_reporting", "risk_report", params);
+}
+
+void AIQuantLabService::reporting_factor_quantiles(const QJsonObject& params) {
+    run_module("quant_reporting", "factor_quantiles", params);
 }
 
 } // namespace finterm::services::quant

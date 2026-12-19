@@ -1069,6 +1069,7 @@ set(UI_SOURCES
     src/ui/theme/ThemePalettes.cpp
     src/ui/charts/BarChart.cpp
     src/ui/charts/CandleChart.cpp
+    src/ui/charts/DonutChart.cpp
     src/ui/charts/ChartAxisTicks.cpp
     src/ui/charts/ChartExport.cpp
     src/ui/charts/ChartKit.cpp
@@ -1340,6 +1341,28 @@ set(SCREEN_SOURCES
     # AI Quant Lab
     src/screens/ai_quant_lab/AIQuantLabScreen.cpp
     src/screens/ai_quant_lab/QuantModulePanel.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Results.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_GS.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Functime.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Statsmodels.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Fortitudo.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Gluonts.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_CFA.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_CFA_Display.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Backtesting.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_RL.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_DeepAgent.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_QuantReporting.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AdvancedDisplays.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AdvancedDisplays_Models.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AdvancedDisplays_Factors.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AIMLDisplays.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_CoreDisplays.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Misc.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_HFT.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_LiveLearning.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AutoLoad.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Series.cpp
 
     # Backtesting
     src/screens/backtesting/BacktestingScreen.cpp
@@ -1567,6 +1590,28 @@ set_source_files_properties(
     src/screens/agent_config/WorkflowsViewPanel.cpp
     src/screens/ai_quant_lab/AIQuantLabScreen.cpp
     src/screens/ai_quant_lab/QuantModulePanel.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Results.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_GS.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Functime.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Statsmodels.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Fortitudo.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Gluonts.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_CFA.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_CFA_Display.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Backtesting.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_RL.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_DeepAgent.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_QuantReporting.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AdvancedDisplays.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AdvancedDisplays_Models.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AdvancedDisplays_Factors.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AIMLDisplays.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_CoreDisplays.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Misc.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_HFT.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_LiveLearning.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_AutoLoad.cpp
+    src/screens/ai_quant_lab/QuantModulePanel_Series.cpp
     src/screens/akshare/AkShareScreen.cpp
     src/screens/algo_trading/AlgoTradingScreen.cpp
     src/screens/algo_trading/ScannerPanel.cpp

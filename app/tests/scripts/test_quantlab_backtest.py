@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Quant Lab › Backtesting (ai_quant_lab/qlib_advanced_backtest.py run_backtest).
 
-No network: yfinance.download is replaced by seeded random prices. The guard
+No network: finterm_yahoo.download is replaced by seeded random prices. The guard
 that matters: the weights held on day t come from momentum known at the close
 of day t-1. Ranking on day t's own close and booking day t's return (as the
 module once did) turned $1M into $577M on ten large caps. The test recomputes
 the strategy independently, with the signal lagged, and the module must match
-it; costs charged on turnover must lower the result.
+it (TopK-Dropout with n_drop = topk and a daily rebalance is plain top-K); costs charged
+on turnover must lower the result.
 """
 
 import json
@@ -31,16 +32,17 @@ close = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0, 0.02, (len(idx), 6)), 
 volume = pd.DataFrame(1e6, index=idx, columns=close.columns)
 
 
-def fake_download(tickers, start=None, end=None, auto_adjust=True, progress=False):
-    # Like yfinance: a ticker it can't find comes back as an all-NaN column.
+def fake_download(tickers, start=None, end=None, auto_adjust=True, **_):
+    # Like finterm_yahoo.download: (Price, Ticker) columns; a ticker it can't find is all-NaN.
     c = close.reindex(columns=list(tickers))
     v = volume.reindex(columns=list(tickers))
     return pd.concat({"Close": c, "Volume": v}, axis=1)
 
 
-fake_yf = types.ModuleType("yfinance")
-fake_yf.download = fake_download
-sys.modules["yfinance"] = fake_yf
+fake_fy = types.ModuleType("finterm_yahoo")
+fake_fy.yf = lambda: None
+fake_fy.download = fake_download
+sys.modules["finterm_yahoo"] = fake_fy
 
 from ai_quant_lab import qlib_advanced_backtest as m  # noqa: E402
 
@@ -53,10 +55,11 @@ def check(cond, msg):
 
 
 def params(cost_bps, topk=2):
-    return {"strategy_config": {"type": "topk_dropout", "topk": topk},
+    return {"strategy_config": {"type": "topk_dropout", "topk": topk, "n_drop": topk, "rebalance_days": 1},
             "dataset_config": {"instruments": ",".join(TICKERS), "start_date": "2021-01-01",
                                "end_date": "2022-01-01"},
-            "portfolio_config": {"initial_capital": 1_000_000, "benchmark": "SPY", "commission_bps": cost_bps}}
+            "portfolio_config": {"initial_capital": 1_000_000, "benchmark": "SPY", "commission_bps": cost_bps,
+                                 "slippage_bps": 0}}
 
 
 def reference(topk, lag):
@@ -76,13 +79,13 @@ growth = res["metrics"]["final_value"] / 1_000_000
 lagged, same_day = reference(2, 1), reference(2, 0)
 check(abs(growth - lagged) < 1e-4 * lagged, f"growth {growth:.6f} != lagged reference {lagged:.6f}")
 check(abs(same_day - lagged) > 0.05, "fixture too weak: same-day and lagged references agree")
-check(res["metrics"]["total_costs_pct"] == 0, "costs charged at 0 bps")
+check(res["costs"]["total_cost_drag_pct"] == 0, "costs charged at 0 bps")
 check(res.get("benchmark") == "SPY", "benchmark not reported")
 
 res_cost = m.run_backtest(params(25))
-check(res_cost["metrics"]["total_costs_pct"] > 0, "no costs charged at 25 bps")
+check(res_cost["costs"]["total_cost_drag_pct"] > 0, "no costs charged at 25 bps")
 check(res_cost["metrics"]["final_value"] < res["metrics"]["final_value"], "costs did not lower the result")
-check(res_cost["execution_cost_estimate"]["commission_bps"] == 25, "reported cost is not the cost applied")
+check(res_cost["costs"]["commission_bps"] == 25, "reported cost is not the cost applied")
 
 missing_bm = params(0)
 missing_bm["portfolio_config"]["benchmark"] = "ZZZZ"

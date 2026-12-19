@@ -9,10 +9,14 @@ Complete implementation of factor and model evaluation including:
 """
 
 import json
+import os
 import sys
 from typing import Dict, List, Any, Optional, Union, Tuple
 import warnings
 warnings.filterwarnings('ignore')
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import finterm_json
 
 try:
     import pandas as pd
@@ -26,14 +30,11 @@ except ImportError:
     np = None
     stats = None
 
-# Qlib imports
-QLIB_AVAILABLE = False
-try:
-    import qlib
-    from qlib.data import D
-    QLIB_AVAILABLE = True
-except ImportError:
-    QLIB_AVAILABLE = False
+# Nothing here uses qlib; it used to be imported (several seconds of cold start on
+# every call) only to report a flag. check_status looks for it without importing it.
+def _qlib_installed() -> bool:
+    import importlib.util
+    return importlib.util.find_spec("qlib") is not None
 
 
 class EvaluationService:
@@ -70,6 +71,10 @@ class EvaluationService:
         """
         if not PANDAS_AVAILABLE:
             return {"success": False, "error": "Pandas not available"}
+
+        if isinstance(predictions, pd.Series):
+            # The CLI/panel supplies flat lists, not a datetime x instrument frame.
+            return self._ic_metrics_1d(predictions, returns, method)
 
         try:
             # Align data
@@ -156,6 +161,133 @@ class EvaluationService:
         """
         return self.calculate_ic_metrics(predictions, returns, method="spearman")
 
+    # ------------------------------------------------------------------
+    # Flat-vector (1-D) evaluation -- what the C++ panel actually sends
+    # ------------------------------------------------------------------
+    # The DataFrame methods above need a datetime x instrument panel. The panel
+    # (and the MCP tools) send two flat lists, which used to crash every call with
+    # "'Series' object has no attribute 'columns'" and score every factor 0 / "Very
+    # Poor". These helpers evaluate one prediction vector against one return vector.
+
+    @staticmethod
+    def _paired(predictions, returns) -> Tuple[np.ndarray, np.ndarray]:
+        pair = pd.concat([pd.Series(predictions).reset_index(drop=True),
+                          pd.Series(returns).reset_index(drop=True)], axis=1).dropna()
+        return pair.iloc[:, 0].astype(float).values, pair.iloc[:, 1].astype(float).values
+
+    def _ic_metrics_1d(self, predictions, returns, method: str = "pearson") -> Dict[str, Any]:
+        """IC of one prediction vector against realised returns.
+
+        ``IC_mean`` is the full-sample correlation. Dispersion statistics (std, ICIR,
+        positive rate, ...) come from a rolling-window IC series and are only
+        meaningful with >= 2 windows, so ``rolling_ic_available`` says whether they
+        were computed rather than reporting a made-up zero.
+        """
+        try:
+            x, y = self._paired(predictions, returns)
+            n = len(x)
+            if n < 3:
+                return {"success": False,
+                        "error": f"IC needs at least 3 paired observations (got {n})"}
+            if np.std(x) == 0 or np.std(y) == 0:
+                return {"success": False,
+                        "error": "IC is undefined: predictions or returns are constant"}
+
+            corr = spearmanr if method == "spearman" else pearsonr
+            ic, p_value = corr(x, y)
+
+            window = max(10, n // 5)
+            rolling = []
+            if n >= 2 * window:
+                for end in range(window, n + 1):
+                    xs, ys = x[end - window:end], y[end - window:end]
+                    if np.std(xs) == 0 or np.std(ys) == 0:
+                        continue
+                    rolling.append((end, float(corr(xs, ys)[0])))
+
+            result = {
+                "success": True,
+                "IC_mean": float(ic),
+                "p_value": float(p_value),
+                "is_significant": bool(p_value < 0.05),
+                "observations": int(n),
+                "method": method,
+                "rolling_window": int(window),
+                "rolling_ic_available": len(rolling) >= 2,
+            }
+            if len(rolling) >= 2:
+                vals = np.array([r[1] for r in rolling])
+                std = float(np.std(vals))
+                result.update({
+                    "IC_std": std,
+                    "ICIR": float(np.mean(vals) / std) if std > 0 else 0.0,
+                    "IC_positive_rate": float(np.mean(vals > 0)),
+                    "IC_max": float(np.max(vals)),
+                    "IC_min": float(np.min(vals)),
+                    "IC_median": float(np.median(vals)),
+                    "IC_skewness": float(stats.skew(vals)),
+                    "IC_kurtosis": float(stats.kurtosis(vals)),
+                    "ic_series": [{"date": f"obs {end}", "ic": v} for end, v in rolling],
+                })
+            else:
+                result.update({
+                    "IC_std": 0.0, "ICIR": 0.0, "IC_positive_rate": 0.0,
+                    "IC_max": float(ic), "IC_min": float(ic), "IC_median": float(ic),
+                    "IC_skewness": 0.0, "IC_kurtosis": 0.0, "ic_series": [],
+                    "note": (f"Only {n} observations: rolling-IC statistics (std, ICIR, positive "
+                             f"rate) need at least {2 * window}. IC shown is the full-sample correlation."),
+                })
+            return result
+        except Exception as e:
+            return {"success": False, "error": f"IC calculation failed: {str(e)}"}
+
+    def _quantiles_1d(self, factor_values, returns, quantiles: int = 5) -> Dict[str, Any]:
+        """Bucket observations by factor value (Q1 = lowest) and compare realised returns.
+
+        Orientation: a predictive factor has returns that INCREASE from Q1 to Q<n>,
+        so the long-short leg is top bucket minus bottom bucket.
+        """
+        try:
+            x, y = self._paired(factor_values, returns)
+            n = len(x)
+            quantiles = int(quantiles)
+            if n < quantiles * 4:
+                return {"success": False,
+                        "error": f"Quantile analysis needs at least {quantiles * 4} observations "
+                                 f"for {quantiles} buckets (got {n})"}
+            labels = pd.qcut(pd.Series(x).rank(method="first"), q=quantiles, labels=False)
+            stats_by_q = {}
+            means = []
+            for q in range(quantiles):
+                vals = y[(labels == q).values]
+                if len(vals) == 0:
+                    continue
+                sd = float(np.std(vals))
+                stats_by_q[f"Q{q + 1}"] = {
+                    "mean_return": float(np.mean(vals)),
+                    "std_return": sd,
+                    "sharpe": float(np.mean(vals) / sd * np.sqrt(252)) if sd > 0 else 0.0,
+                    "win_rate": float(np.mean(vals > 0)),
+                    "observations": int(len(vals)),
+                }
+                means.append(float(np.mean(vals)))
+            top = y[(labels == quantiles - 1).values]
+            bottom = y[(labels == 0).values]
+            spread = float(np.mean(top) - np.mean(bottom))
+            pooled = float(np.sqrt((np.var(top) + np.var(bottom)) / 2))
+            steps = len(means) - 1
+            return {
+                "success": True,
+                "quantile_stats": stats_by_q,
+                "long_short_mean_return": spread,
+                "long_short_sharpe": float(spread / pooled * np.sqrt(252)) if pooled > 0 else 0.0,
+                "monotonicity": float(sum(1 for i in range(steps) if means[i + 1] > means[i]) / steps)
+                                if steps > 0 else 0.0,
+                "spread": spread,
+            }
+        except Exception as e:
+            return {"success": False, "error": f"Factor returns analysis failed: {str(e)}"}
+
     def analyze_factor_returns(self,
                                factor_values: pd.DataFrame,
                                returns: pd.DataFrame,
@@ -175,6 +307,9 @@ class EvaluationService:
         """
         if not PANDAS_AVAILABLE:
             return {"success": False, "error": "Pandas not available"}
+
+        if isinstance(factor_values, pd.Series):
+            return self._quantiles_1d(factor_values, returns, quantiles)
 
         try:
             common_dates = factor_values.index.intersection(returns.index)
@@ -253,6 +388,10 @@ class EvaluationService:
         if not PANDAS_AVAILABLE:
             return {"success": False, "error": "Pandas not available"}
 
+        if isinstance(factor_values, pd.Series):
+            return {"success": False,
+                    "error": "Turnover needs a datetime x instrument factor panel, not a flat vector"}
+
         try:
             dates = sorted(factor_values.index)
             turnovers = []
@@ -304,9 +443,10 @@ class EvaluationService:
             # Volatility
             volatility = returns.std() * np.sqrt(252)
 
-            # Downside deviation
-            downside_returns = returns[returns < 0]
-            downside_deviation = downside_returns.std() * np.sqrt(252)
+            # Downside deviation (target 0): sqrt(mean(min(r, 0)^2)) over ALL
+            # observations, annualised. The std of the negative subset measured
+            # dispersion among losing days, not downside risk.
+            downside_deviation = np.sqrt(np.mean(np.minimum(returns.values, 0.0) ** 2)) * np.sqrt(252)
 
             # Value at Risk (VaR)
             var = returns.quantile(1 - confidence_level)
@@ -316,7 +456,9 @@ class EvaluationService:
 
             # Maximum drawdown
             cumulative = (1 + returns).cumprod()
-            running_max = cumulative.expanding().max()
+            # The peak includes the starting capital (1.0): a loss on day one is a
+            # drawdown too.
+            running_max = cumulative.expanding().max().clip(lower=1.0)
             drawdown = (cumulative - running_max) / running_max
             max_drawdown = drawdown.min()
 
@@ -331,6 +473,10 @@ class EvaluationService:
                     if current_period > 0:
                         drawdown_periods.append(current_period)
                     current_period = 0
+            if current_period > 0:
+                # Still under water at the last observation — usually the longest
+                # episode, and it used to be dropped.
+                drawdown_periods.append(current_period)
             max_drawdown_duration = max(drawdown_periods) if drawdown_periods else 0
 
             metrics = {
@@ -375,53 +521,130 @@ class EvaluationService:
             return {"success": False, "error": f"Risk metrics calculation failed: {str(e)}"}
 
     def combine_factors(self,
-                       factors: Dict[str, pd.DataFrame],
+                       factors: Dict[str, pd.Series],
                        weights: Optional[Dict[str, float]] = None,
-                       method: str = "equal_weight") -> Dict[str, Any]:
+                       method: str = "equal_weight",
+                       returns: Optional[pd.Series] = None) -> Dict[str, Any]:
         """
-        Combine multiple factors into a composite signal.
+        Combine several factors into one composite signal.
+
+        Every factor is z-scored first (otherwise the factor with the largest scale
+        dominates the sum), then weighted:
+          equal_weight  1/n each
+          custom        the caller's weights (one per factor), scaled to sum(|w|) = 1
+          ic_weight     w_i proportional to factor i's IC with the forward returns
+                        (a negative-IC factor gets a negative weight, i.e. is flipped)
+          max_ic        w = C^-1 . ic (C = factor correlation matrix): the weights that
+                        maximise the composite's IC (Grinold-Kahn); "optimal" is an alias
+        ic_weight / max_ic estimate their weights on the returns supplied and report the
+        composite IC on that same sample, i.e. in-sample.
 
         Args:
-            factors: Dict of factor name -> factor values DataFrame
-            weights: Optional weights for each factor
-            method: Combination method ('equal_weight', 'ic_weight', 'optimal')
-
-        Returns:
-            Combined factor DataFrame and metadata
+            factors: factor name -> values (one value per observation, all the same length)
+            weights: custom weights (method "custom")
+            method:  see above
+            returns: forward returns aligned with the factors (required by ic_weight /
+                     max_ic; optional otherwise -- when given, the IC of every factor and of
+                     the composite is reported)
         """
         if not PANDAS_AVAILABLE:
             return {"success": False, "error": "Pandas not available"}
 
+        method = str(method or "equal_weight").lower()
+        if method == "optimal":
+            method = "max_ic"
+        if method not in ("equal_weight", "custom", "ic_weight", "max_ic"):
+            return {"success": False,
+                    "error": f"Unknown method '{method}' -- use equal_weight, custom, ic_weight or max_ic"}
+        if not isinstance(factors, dict) or len(factors) < 2:
+            return {"success": False, "error": "Combining needs at least two factors"}
+
         try:
-            factor_dfs = list(factors.values())
+            names = list(factors.keys())
+            frame = pd.DataFrame({k: pd.Series(v, dtype=float).reset_index(drop=True)
+                                  for k, v in factors.items()})
+            lengths = {k: len(v) for k, v in factors.items()}
+            if len(set(lengths.values())) != 1:
+                return {"success": False,
+                        "error": "All factors must have the same number of values; got "
+                                 + ", ".join(f"{k}={n}" for k, n in lengths.items())}
+            n_obs = len(frame)
+            if n_obs < 3:
+                return {"success": False, "error": f"Need at least 3 observations per factor; got {n_obs}"}
+
+            std = frame.std(ddof=1)
+            flat = [k for k in names if not np.isfinite(std[k]) or std[k] == 0]
+            if flat:
+                return {"success": False, "error": f"Constant factor(s) cannot be standardised: {', '.join(flat)}"}
+            z = (frame - frame.mean()) / std
+
+            ret = None
+            if returns is not None and len(returns) > 0:
+                ret = pd.Series(returns, dtype=float).reset_index(drop=True)
+                if len(ret) != n_obs:
+                    return {"success": False,
+                            "error": f"returns has {len(ret)} values but each factor has {n_obs}"}
+
+            def ic_of(series: pd.Series) -> Optional[float]:
+                mask = series.notna() & ret.notna()
+                if mask.sum() < 3 or series[mask].std() == 0 or ret[mask].std() == 0:
+                    return None
+                return float(np.corrcoef(series[mask], ret[mask])[0, 1])
+
+            factor_ic = {k: ic_of(z[k]) for k in names} if ret is not None else None
 
             if method == "equal_weight":
-                # Simple average
-                combined = sum(factor_dfs) / len(factor_dfs)
-                weights_used = {name: 1.0/len(factors) for name in factors.keys()}
-
-            elif method == "ic_weight" and weights:
-                # Weight by IC or provided weights
-                combined = sum(df * weights.get(name, 1.0/len(factors))
-                             for name, df in factors.items())
-                weights_used = weights
-
-            elif method == "optimal":
-                # Optimal weights to maximize IC (simplified)
-                combined = sum(factor_dfs) / len(factor_dfs)  # Placeholder
-                weights_used = {name: 1.0/len(factors) for name in factors.keys()}
-
+                w = pd.Series(1.0 / len(names), index=names)
+            elif method == "custom":
+                if not isinstance(weights, dict) or not weights:
+                    return {"success": False, "error": "method 'custom' needs a weight for every factor"}
+                missing = [k for k in names if k not in weights]
+                if missing:
+                    return {"success": False, "error": f"No weight given for: {', '.join(missing)}"}
+                w = pd.Series({k: float(weights[k]) for k in names})
             else:
-                combined = sum(factor_dfs) / len(factor_dfs)
-                weights_used = {name: 1.0/len(factors) for name in factors.keys()}
+                if ret is None:
+                    return {"success": False,
+                            "error": f"method '{method}' estimates its weights from the forward returns -- "
+                                     "supply 'returns' (or use equal_weight / custom)"}
+                if any(v is None for v in factor_ic.values()):
+                    bad = [k for k, v in factor_ic.items() if v is None]
+                    return {"success": False,
+                            "error": f"IC undefined for: {', '.join(bad)} (too few paired values)"}
+                ic_vec = pd.Series(factor_ic)
+                if method == "ic_weight":
+                    w = ic_vec
+                else:
+                    corr = z.corr().loc[names, names].values
+                    w = pd.Series(np.linalg.pinv(corr) @ ic_vec.loc[names].values, index=names)
 
-            return {
+            total = float(w.abs().sum())
+            if not np.isfinite(total) or total == 0:
+                return {"success": False, "error": "All weights are zero -- nothing to combine"}
+            w = w / total
+
+            # Rows where a factor is missing use the factors that are present (re-weighted).
+            weighted = z.mul(w, axis=1)
+            present = z.notna().mul(w.abs(), axis=1).sum(axis=1)
+            combined = weighted.sum(axis=1, min_count=1) / present.where(present > 0)
+
+            result = {
                 "success": True,
-                "combined_factor": combined.to_dict(),
-                "weights": weights_used,
                 "method": method,
-                "num_factors": len(factors)
+                "num_factors": len(names),
+                "observations": int(n_obs),
+                "weights": {k: float(w[k]) for k in names},
+                "combined_factor": combined.tolist(),
+                "standardised": True,
             }
+            if ret is not None:
+                result["factor_ic"] = factor_ic
+                result["combined_ic"] = ic_of(combined)
+                if method in ("ic_weight", "max_ic"):
+                    result["in_sample"] = True
+                    result["note"] = ("Weights were estimated on these returns and the composite IC is measured "
+                                      "on the same sample (in-sample); expect a lower IC out of sample.")
+            return result
 
         except Exception as e:
             return {"success": False, "error": f"Factor combination failed: {str(e)}"}
@@ -484,6 +707,9 @@ class EvaluationService:
                 }
             }
 
+            if isinstance(predictions, pd.Series):
+                return self._report_1d(report, predictions, returns)
+
             # IC Analysis
             ic_metrics = self.calculate_ic_metrics(predictions, returns)
             report["ic_analysis"] = ic_metrics
@@ -512,6 +738,36 @@ class EvaluationService:
 
         except Exception as e:
             return {"success": False, "error": f"Report generation failed: {str(e)}"}
+
+    def _report_1d(self, report: Dict[str, Any], predictions, returns) -> Dict[str, Any]:
+        """Full evaluation report for flat prediction / return vectors."""
+        ic_metrics = self._ic_metrics_1d(predictions, returns, "pearson")
+        rank_ic = self._ic_metrics_1d(predictions, returns, "spearman")
+        quantile_analysis = self._quantiles_1d(predictions, returns)
+        report["ic_analysis"] = ic_metrics
+        report["rank_ic_analysis"] = rank_ic
+        report["quantile_analysis"] = quantile_analysis
+        report["turnover_analysis"] = {}   # undefined without a time x instrument panel
+
+        if not ic_metrics.get("success"):
+            return {"success": False, "error": ic_metrics.get("error", "IC calculation failed")}
+
+        # Same point scheme as _calculate_factor_score, but re-based on the components
+        # that exist for a flat vector (no turnover; ICIR only with rolling windows),
+        # so a good factor is not capped at 60-80 by terms that cannot be computed.
+        earned, possible = 0.0, 20.0
+        earned += min(abs(ic_metrics.get("IC_mean", 0)) * 400, 20)
+        if ic_metrics.get("rolling_ic_available"):
+            possible += 20.0
+            earned += min(abs(ic_metrics.get("ICIR", 0)) * 5, 20)
+        if quantile_analysis.get("success"):
+            possible += 40.0
+            earned += min(abs(quantile_analysis.get("long_short_sharpe", 0)) * 10, 20)
+            earned += quantile_analysis.get("monotonicity", 0) * 20
+        score = min(earned / possible * 100.0, 100.0)
+        report["overall_score"] = score
+        report["rating"] = self._get_factor_rating(score)
+        return {"success": True, "report": report}
 
     def _calculate_factor_score(self,
                                 ic_metrics: Dict,
@@ -555,10 +811,25 @@ class EvaluationService:
             return "Very Poor"
 
 
+def _json_safe(obj):
+    """Replace NaN / +-Infinity with None before json.dumps.
+
+    Python emits them as bare ``NaN`` / ``Infinity`` tokens, which are not JSON: the
+    terminal's parser rejects the WHOLE payload ("malformed JSON") over one empty cell.
+    """
+    if isinstance(obj, float):
+        return obj if obj == obj and obj not in (float('inf'), float('-inf')) else None
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    return obj
+
+
 def main():
     """CLI interface"""
     if len(sys.argv) < 2:
-        print(json.dumps({"success": False, "error": "No command specified"}))
+        finterm_json.emit({"success": False, "error": "No command specified"})
         sys.exit(1)
 
     command = sys.argv[1]
@@ -571,7 +842,7 @@ def main():
             result = {
                 "success": True,
                 "pandas_available": PANDAS_AVAILABLE,
-                "qlib_available": QLIB_AVAILABLE
+                "qlib_available": _qlib_installed()
             }
 
         elif command == "calculate_ic":
@@ -603,10 +874,15 @@ def main():
             result = service.calculate_risk_metrics(returns, benchmark_returns, confidence_level)
 
         elif command == "combine_factors":
-            factors = {k: pd.Series(v) for k, v in params.get("factors", {}).items()}
+            raw = params.get("factors", {})
+            if not isinstance(raw, dict):
+                raise ValueError('factors must be an object of name -> [values], e.g. {"mom": [...], "value": [...]}')
+            factors = {k: pd.Series(v, dtype=float) for k, v in raw.items()}
             weights = params.get("weights")
             method = params.get("method", "equal_weight")
-            result = service.combine_factors(factors, weights, method)
+            rets = params.get("returns")
+            returns = pd.Series(rets, dtype=float) if rets else None
+            result = service.combine_factors(factors, weights, method, returns)
 
         elif command == "generate_evaluation_report":
             factor_name = params.get("factor_name", "factor")
@@ -617,10 +893,10 @@ def main():
         else:
             result = {"success": False, "error": f"Unknown command: {command}"}
 
-        print(json.dumps(result))
+        finterm_json.emit(_json_safe(result))
 
     except Exception as e:
-        print(json.dumps({"success": False, "error": str(e)}))
+        finterm_json.emit({"success": False, "error": str(e)})
         sys.exit(1)
 
 

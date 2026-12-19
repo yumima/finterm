@@ -752,9 +752,7 @@ void MarketDataService::apply_ticks(const QJsonArray& ticks) {
 
 void MarketDataService::publish_history_to_hub(const QString& symbol, const QString& period, const QString& interval,
                                                const QVector<HistoryPoint>& points) {
-    const QString topic =
-        QStringLiteral("market:history:") + symbol + QLatin1Char(':') + period + QLatin1Char(':') + interval;
-    datahub::DataHub::instance().publish(topic, QVariant::fromValue(points));
+    datahub::DataHub::instance().publish(history_topic(symbol, period, interval), QVariant::fromValue(points));
 }
 
 void MarketDataService::publish_sparkline_to_hub(const QString& symbol, const QVector<double>& points) {
