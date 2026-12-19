@@ -176,6 +176,8 @@ def _error_from(e: BaseException):
         PriceDataError = RuntimeError
     if isinstance(e, (E.EngineInputError, RS.ResearchInputError)):
         return error_envelope(str(e), 'INPUT')
+    if isinstance(e, E.ShortPeriodError):
+        return error_envelope(str(e), 'DATA', periodBars=e.bars)
     if isinstance(e, (E.EngineDataError, PriceDataError)):
         return error_envelope(str(e), 'DATA')
     if isinstance(e, (ValueError, KeyError, TypeError)):

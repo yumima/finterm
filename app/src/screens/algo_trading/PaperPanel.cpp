@@ -69,16 +69,14 @@ PaperPanel::PaperPanel(QWidget* parent) : QWidget(parent) {
     build_ui();
     auto& svc = AlgoTradingService::instance();
     connect(&svc, &AlgoTradingService::paper_loaded, this, &PaperPanel::on_loaded);
-    connect(&svc, &AlgoTradingService::paper_started, this,
-            [this](const QString&) { set_status(tr("Started. It reads its first close today or on the next "
-                                                   "session."), QStringLiteral("dim")); });
+    connect(&svc, &AlgoTradingService::paper_started, this, [this](const QString&) { set_error(QString()); });
     connect(&svc, &AlgoTradingService::error_occurred, this, [this](const QString& context, const QString& msg) {
         if (context == QLatin1String("list_paper"))
             set_status(tr("Could not read the paper trades: %1").arg(msg), QStringLiteral("neg"));
         else if (context == QLatin1String("start_paper"))
-            set_status(tr("Not started: %1").arg(msg), QStringLiteral("neg"));
+            set_error(tr("Not started: %1").arg(msg));
         else if (context == QLatin1String("stop_paper"))
-            set_status(tr("Not stopped: %1").arg(msg), QStringLiteral("neg"));
+            set_error(tr("Not stopped: %1").arg(msg));
     });
     connect(&bt::BacktestingService::instance(), &bt::BacktestingService::run_finished, this, &PaperPanel::on_finished);
 }
@@ -144,6 +142,11 @@ void PaperPanel::build_ui() {
     connect(table_, &QTableWidget::itemSelectionChanged, this, &PaperPanel::show_selected);
     v->addWidget(table_);
 
+    error_ = new QLabel(content);
+    error_->setWordWrap(true);
+    error_->setStyleSheet(algo_style::text(QStringLiteral("neg")));
+    error_->hide();
+    v->addWidget(error_);
     status_ = new QLabel(content);
     status_->setWordWrap(true);
     v->addWidget(status_);
@@ -182,6 +185,7 @@ void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
     trades_ = trades;
     results_.clear();
     queue_.clear();
+    one_bar_.clear();
     {
         QSignalBlocker block(table_);
         table_->setRowCount(int(trades_.size()));
@@ -224,13 +228,16 @@ void PaperPanel::run_next() {
             bt::BtSetup setup = learn_setup(t.strategy, t.symbol, 1, t.cost_preset);
             // On its first day the period is one bar, which no backtest runs; the decision at that close
             // depends only on prices (the rules are warmed), so a short run ending that day gives it.
-            running_first_day_ = t.started >= last;
+            // (a start on a weekend counts from the next weekday; a holiday in between is found by the engine:
+            // its one-bar refusal sends the trade round again as a first day)
+            running_first_day_ = weekday_from(t.started) >= last || one_bar_.contains(t.id);
             setup.start = running_first_day_ ? last.addDays(-14) : t.started;
             setup.end = last;
             setup.capital = t.capital;
             running_id_ = t.id;
-            run_id_ = bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("replay"),
-                                                                 bt::build_backtest_request(setup));
+            QJsonObject req = bt::build_backtest_request(setup);
+            req.insert(QStringLiteral("refreshPrices"), true); // not a bar cached before today's close
+            run_id_ = bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("replay"), req);
             set_status(tr("Computing %1 on %2 to the close of %3…").arg(t.strategy.name, t.symbol, last.toString(Qt::ISODate)),
                        QStringLiteral("dim"));
             return;
@@ -249,6 +256,15 @@ void PaperPanel::on_finished(quint64 run_id, const bt::BtOutcome& outcome) {
     if (run_id == 0 || run_id != run_id_)
         return;
     run_id_ = 0;
+    if (!outcome.ok() && !running_first_day_ &&
+        outcome.envelope.value(QStringLiteral("periodBars")).toInt(-1) == 1) {
+        one_bar_.insert(running_id_); // started before a holiday or a weekend: still its first day
+        for (int r = 0; r < trades_.size(); ++r)
+            if (trades_[r].id == running_id_)
+                queue_.prepend(r);
+        run_next();
+        return;
+    }
     Result res;
     res.first_day = running_first_day_;
     if (outcome.ok())
@@ -405,6 +421,11 @@ void PaperPanel::stop_selected() {
 int PaperPanel::selected_row() const {
     const auto rows = table_->selectionModel() ? table_->selectionModel()->selectedRows() : QModelIndexList{};
     return rows.isEmpty() ? -1 : rows.first().row();
+}
+
+void PaperPanel::set_error(const QString& text) {
+    error_->setText(text);
+    error_->setVisible(!text.isEmpty());
 }
 
 void PaperPanel::set_status(const QString& text, const QString& tone) {

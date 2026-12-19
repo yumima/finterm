@@ -109,9 +109,11 @@ class _Run:
             raise E.EngineInputError('A lab runs an ALGO rule set: choose one of the strategies.')
         if len(self.spec.symbols) != 1:
             raise E.EngineInputError('A lab follows one symbol: give exactly one.')
-        self.data, self.panel, self.book, lead = E.load_run(self.spec, req)
-        # the first bar the rules can act on: 1 when warmed before the period, else after their warm-up
-        self.ready_from = 1 if lead > 0 else max(1, int(ST.default_warmup(self.spec.strategy, self.spec.params)) + 1)
+        self.data, self.panel, self.book, wait = E.load_run(self.spec, req)
+        # the first bar the rules can act on: after what of their warm-up the period still holds
+        if wait is None:
+            wait = int(ST.default_warmup(self.spec.strategy, self.spec.params))
+        self.ready_from = max(1, wait + 1)
         self.ppy = E.periods_per_year_by_symbol(self.data.frames, self.data.symbols)
         self.per_year = float(self.ppy.get(self.data.symbols[0], 252.0))
         self.entries, self.exits = self.book.signals(self.spec.strategy, self.spec.params, self.spec.custom_code)

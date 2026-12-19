@@ -73,6 +73,15 @@ class EngineDataError(RuntimeError):
     """Market data could not be loaded (plain sentence, DATA error code)."""
 
 
+class ShortPeriodError(EngineDataError):
+    """The period holds fewer than 2 bars (the envelope carries periodBars, so a host can tell this apart)."""
+
+    def __init__(self, bars: int, first: str = ''):
+        when = f' ({first})' if first else ''
+        super().__init__(f'The period has {bars} bar(s){when}: a backtest needs at least 2.')
+        self.bars = bars
+
+
 # ════════════════════════════════════════════════════════════════════════════
 # Request
 # ════════════════════════════════════════════════════════════════════════════
@@ -340,7 +349,9 @@ def load_data(spec: Spec, req: Dict[str, Any], benchmark: Optional[str] = None) 
         return Data(frames=frames, symbols=list(spec.symbols), provenance=prov, warnings=warnings, source=src)
     want = list(spec.symbols) + ([bench] if bench and bench not in spec.symbols else [])
     try:
-        res = get_bars(want, spec.start, spec.end, interval=spec.interval)
+        # refreshPrices (paper trading): ask Yahoo for the tail even when the cache is fresh, so a bar cached
+        # before today's close is not read as the close
+        res = get_bars(want, spec.start, spec.end, interval=spec.interval, refresh=bool(req.get('refreshPrices')))
     except ValueError as e:
         raise EngineInputError(str(e))
     loaded = [s for s in spec.symbols if s in res.frames and len(res.frames[s]) >= 2]
@@ -425,10 +436,12 @@ def cut_data(data: 'Data', first) -> 'Data':
 
 
 def load_run(spec: 'Spec', req: Dict[str, Any], bench: Optional[str] = None):
-    """(data, panel, book, lead) of a run: the bars, the aligned panel and the signal book (signals
-    built). With req['warmupHistory'] the indicators get their warm-up from `lead` bars BEFORE the
-    start, so the strategy can act from the first bar of the period; panel, book and data then cover
-    the period only (a note in spec.notes says so). lead is 0 without it."""
+    """(data, panel, book, wait) of a run: the bars, the aligned panel and the signal book (signals
+    built). With req['warmupHistory'] the indicators get their warm-up from bars BEFORE the start, so
+    the strategy can act from the first bar of the period; panel, book and data then cover the period
+    only (a note in spec.notes says so), and `wait` is how many bars of the period still wait for the
+    indicators (0 when enough history came before the start; more for a symbol listed shortly before
+    it). wait is None without warmupHistory (the strategy's own warm-up applies)."""
     lead = 0
     if req.get('warmupHistory') and spec.kind == 'signals' and spec.strategy != 'code':
         lead = int(ST.default_warmup(spec.strategy, spec.params) or 0)
@@ -454,9 +467,15 @@ def load_run(spec: 'Spec', req: Dict[str, Any], bench: Optional[str] = None):
         panel = panel_slice(panel, k0, panel.n)
         book = SlicedBook(book, k0, panel)
         data = cut_data(data, panel.dates[0])
-        spec.notes.append(f'The indicators were warmed on {k0} bar(s) before {spec.start} (the strategy needs '
-                          f'{lead}); the period, its trades and every figure start at the first bar on or after it.')
-    return data, panel, book, lead
+        if k0 >= lead:
+            spec.notes.append(f'The indicators were warmed on {k0} bar(s) before {spec.start} (the strategy '
+                              f'needs {lead}); the period, its trades and every figure start at the first bar on '
+                              f'or after it.')
+        else:
+            spec.notes.append(f'Only {k0} bar(s) came before {spec.start} (the strategy needs {lead}): its first '
+                              f'{lead - k0} bar(s) wait for the indicators.')
+        return data, panel, book, max(0, lead - k0)
+    return data, panel, book, None
 
 
 def frame_rows(panel, frame) -> np.ndarray:
@@ -883,10 +902,9 @@ def run_backtest(req: Dict[str, Any], replay: bool = False) -> Dict[str, Any]:
     cancel = CancelToken(req)
     spec = parse_request(req)
     bench = str(req.get('benchmarkSymbol') or req.get('benchmark') or '').strip() or None
-    data, panel, book, lead = load_run(spec, req, bench)
+    data, panel, book, wait = load_run(spec, req, bench)
     if panel.n < 2:  # no return, no fill (an order fills at the next bar), no metric
-        when = f' ({str(panel.dates[0])[:10]})' if panel.n else ''
-        raise EngineDataError(f'The period has {panel.n} bar(s){when}: a backtest needs at least 2.')
+        raise ShortPeriodError(panel.n, str(panel.dates[0])[:10] if panel.n else '')
     cancel.check()
     k = len(data.symbols)
     prog = Progress('run', total=k + 1, message=f'Simulating {spec.strategy} on {k} symbol(s)')
@@ -901,8 +919,8 @@ def run_backtest(req: Dict[str, Any], replay: bool = False) -> Dict[str, Any]:
     ex = res.exposure_series()
     shorts = spec.allow_short and spec.kind == 'signals'
     warmup = ST.default_warmup(spec.strategy, spec.params) if spec.strategy != 'code' else None
-    if lead > 0:
-        warmup = 0  # warmed before the period: no bar of it waits for the indicators
+    if wait is not None:
+        warmup = wait  # warmed before the period: only what history was missing still waits
     nreq = dict(req)
     nreq['symbols'] = list(data.symbols)
     strat = dict(req.get('strategy') or {}) if isinstance(req.get('strategy'), dict) else {}

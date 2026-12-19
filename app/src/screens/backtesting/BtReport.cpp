@@ -470,6 +470,13 @@ bool bt_write_report_html(const BtRun& r, const QString& path) {
 }
 
 int bt_write_report_pdf(const BtRun& r, const QString& path) {
+    // Truncate first: it proves the file can be written (QPrinter fails silently), and a print that then
+    // writes nothing leaves an empty file, not an older report that would read as success.
+    {
+        QFile target(path);
+        if (!target.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return 0;
+    }
     QPrinter printer(QPrinter::ScreenResolution);
     printer.setResolution(kPdfDpi);
     printer.setPageSize(QPageSize(QPageSize::A4));

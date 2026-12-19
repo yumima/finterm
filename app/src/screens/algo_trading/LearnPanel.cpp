@@ -229,6 +229,12 @@ void LearnPanel::build_ui() {
             set_status(tr("Type a symbol first."), QStringLiteral("neg"));
             return;
         }
+        if (lessons_[current_].strategy.timeframe != QLatin1String("1d")) {
+            set_status(tr("Paper trading follows daily bars; this lesson is on %1.")
+                           .arg(lessons_[current_].strategy.timeframe),
+                       QStringLiteral("neg"));
+            return;
+        }
         AlgoTradingService::instance().start_paper(lessons_[current_].strategy, symbol,
                                                    costs_->currentData().toString(), 100000.0);
         emit open_paper();
