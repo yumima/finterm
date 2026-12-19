@@ -641,7 +641,7 @@ def _operand(cache: _Cache, ind: Any, params: Any, field: Any) -> Dict[str, Any]
 
 def trace(bars: Any, rules: Dict[str, Any]) -> Dict[str, Any]:
     """Every condition of a rule set on every bar, as rule_signals reads it:
-    {'conditions': [{'side': 'entry'|'exit', 'text', 'a': operand, 'b': operand | None,
+    {'conditions': [{'side': 'entry'|'exit', 'text', 'operator', 'lookback', 'a': operand, 'b': operand | None,
     'levels': [numbers] | None, 'met': bool array}], 'entryLogic', 'exitLogic', 'entry', 'exit'}.
     An operand is {'label', 'indicator', 'price' (drawn over the price), 'values'}. 'entry' / 'exit'
     are rule_signals' own arrays."""
@@ -664,7 +664,8 @@ def trace(bars: Any, rules: Dict[str, Any]) -> Dict[str, Any]:
                 b = _operand(cache, c.get('compareIndicator'), c.get('compareParams'), c.get('compareField'))
             else:
                 levels = [_number(c, 'value')]
-            out.append({'side': side, 'text': describe(c), 'a': a, 'b': b, 'levels': levels,
+            out.append({'side': side, 'text': describe(c), 'operator': op, 'lookback': _lookback(c)
+                        if op in _LOOKBACK_OPS else None, 'a': a, 'b': b, 'levels': levels,
                         'met': condition_series(c, cache)})
     return {'conditions': out, 'entryLogic': logic['entry'], 'exitLogic': logic['exit'], 'entry': ent, 'exit': ex}
 
