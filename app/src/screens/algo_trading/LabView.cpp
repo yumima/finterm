@@ -101,6 +101,7 @@ bt::BtSetup learn_setup(const AlgoStrategy& s, const QString& symbol, int years,
     setup.strategy_id = QLatin1String(bt::kRulesStrategyId);
     setup.strategy_name = s.name;
     setup.strategy_params = QJsonObject{{QStringLiteral("rules"), algo_rule_set(s)}};
+    setup.warmup_history = true; // the rules can act from the first day shown
     return setup;
 }
 

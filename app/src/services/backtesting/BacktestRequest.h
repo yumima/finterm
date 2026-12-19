@@ -88,6 +88,9 @@ struct BtSetup {
     double take_profit_pct = 0.0; ///< 0 = off
     double trailing_stop_pct = 0.0; ///< 0 = off; below the highest close since the entry
     bool allow_synthetic = false;
+    /// Warm the indicators on bars before the start, so the strategy can act from the first bar (LEARN, paper
+    /// trading); the result covers the period only.
+    bool warmup_history = false;
     QJsonArray weights;           ///< portfolio hand-off weights (sent when one per symbol)
     QString strategy_id;
     QString strategy_name;

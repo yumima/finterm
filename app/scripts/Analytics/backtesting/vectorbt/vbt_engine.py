@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import math
 import time
+import dataclasses
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -382,6 +383,80 @@ def panel_slice(panel, a: int, e: int):
                  low=panel.low[sl], close=panel.close[sl], volume=panel.volume[sl], tradable=panel.tradable[sl],
                  dividends=None if panel.dividends is None else panel.dividends[sl],
                  splits=None if panel.splits is None else panel.splits[sl], adjustment=panel.adjustment)
+
+
+def lead_days(interval: str, bars: int) -> int:
+    """Calendar days that hold at least `bars` bars of `interval` (weekends, holidays, short sessions)."""
+    per_day = {'1h': 7, '30m': 13, '15m': 26, '5m': 78, '1m': 390}.get(interval)
+    if per_day:
+        return int(math.ceil(bars / per_day * 7.0 / 5.0)) + 7
+    days = {'1wk': 7.0, '1mo': 31.0}.get(interval)
+    if days:
+        return int(math.ceil(bars * days * 1.1)) + 10
+    return int(math.ceil(bars * 7.0 / 5.0 * 1.1)) + 10
+
+
+class SlicedBook:
+    """A SignalBook seen from panel row k0 on: signals computed on the whole (warm-up) history,
+    handed out for rows k0.. only; rows map each frame bar into the sliced panel (-1 before it)."""
+
+    def __init__(self, book: 'SignalBook', k0: int, panel):
+        self.full, self.k0, self.panel = book, k0, panel
+        self.symbols, self.tas, self.frames = book.symbols, book.tas, book.frames
+        self.rows = {s: np.where(r >= k0, r - k0, -1) for s, r in book.rows.items()}
+
+    def signals(self, *a, **k):
+        E, X = self.full.signals(*a, **k)
+        return E[self.k0:], X[self.k0:]
+
+
+def cut_data(data: 'Data', first) -> 'Data':
+    """`data` from bar `first` on: frames (benchmark included) and their provenance."""
+    frames = {s: f.loc[f.index >= first] for s, f in data.frames.items()}
+    prov = {}
+    for s, p in data.provenance.items():
+        p = dict(p)
+        f = frames.get(s)
+        if f is not None and len(f):
+            p['bars'] = len(f)
+            p['firstBar'] = str(f.index[0])[:10]
+        prov[s] = p
+    return dataclasses.replace(data, frames=frames, provenance=prov)
+
+
+def load_run(spec: 'Spec', req: Dict[str, Any], bench: Optional[str] = None):
+    """(data, panel, book, lead) of a run: the bars, the aligned panel and the signal book (signals
+    built). With req['warmupHistory'] the indicators get their warm-up from `lead` bars BEFORE the
+    start, so the strategy can act from the first bar of the period; panel, book and data then cover
+    the period only (a note in spec.notes says so). lead is 0 without it."""
+    lead = 0
+    if req.get('warmupHistory') and spec.kind == 'signals' and spec.strategy != 'code':
+        lead = int(ST.default_warmup(spec.strategy, spec.params) or 0)
+    load_spec = spec
+    if lead > 0:
+        import pandas as pd
+        early = (pd.Timestamp(spec.start) - pd.Timedelta(days=lead_days(spec.interval, lead))).strftime('%Y-%m-%d')
+        load_spec = dataclasses.replace(spec, start=early)
+    data = load_data(load_spec, req, benchmark=bench)
+    panel = make_panel(data)
+    book = SignalBook(panel, data.frames, data.symbols)
+    if spec.kind == 'signals':
+        book.signals(spec.strategy, spec.params, spec.custom_code)   # builds (and caches) every symbol's signals
+    if lead > 0:
+        import pandas as pd
+        idx = pd.DatetimeIndex(panel.dates)
+        ts = pd.Timestamp(spec.start)
+        if idx.tz is not None:
+            ts = ts.tz_localize(idx.tz)
+        k0 = int(idx.searchsorted(ts))  # the first bar on or after the start
+        if k0 >= panel.n:
+            raise EngineDataError(f'No bars from {spec.start} on.')
+        panel = panel_slice(panel, k0, panel.n)
+        book = SlicedBook(book, k0, panel)
+        data = cut_data(data, panel.dates[0])
+        spec.notes.append(f'The indicators were warmed on {k0} bar(s) before {spec.start} (the strategy needs '
+                          f'{lead}); the period, its trades and every figure start at the first bar on or after it.')
+    return data, panel, book, lead
 
 
 def frame_rows(panel, frame) -> np.ndarray:
@@ -808,14 +883,10 @@ def run_backtest(req: Dict[str, Any], replay: bool = False) -> Dict[str, Any]:
     cancel = CancelToken(req)
     spec = parse_request(req)
     bench = str(req.get('benchmarkSymbol') or req.get('benchmark') or '').strip() or None
-    data = load_data(spec, req, benchmark=bench)
+    data, panel, book, lead = load_run(spec, req, bench)
     cancel.check()
-    panel = make_panel(data)
     k = len(data.symbols)
     prog = Progress('run', total=k + 1, message=f'Simulating {spec.strategy} on {k} symbol(s)')
-    book = SignalBook(panel, data.frames, data.symbols)
-    if spec.kind == 'signals':
-        book.signals(spec.strategy, spec.params, spec.custom_code)   # builds (and caches) every symbol's signals
     prog.update(k, 'Signals ready')
     cancel.check()
     notes: List[str] = []
@@ -827,6 +898,8 @@ def run_backtest(req: Dict[str, Any], replay: bool = False) -> Dict[str, Any]:
     ex = res.exposure_series()
     shorts = spec.allow_short and spec.kind == 'signals'
     warmup = ST.default_warmup(spec.strategy, spec.params) if spec.strategy != 'code' else None
+    if lead > 0:
+        warmup = 0  # warmed before the period: no bar of it waits for the indicators
     nreq = dict(req)
     nreq['symbols'] = list(data.symbols)
     strat = dict(req.get('strategy') or {}) if isinstance(req.get('strategy'), dict) else {}
