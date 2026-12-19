@@ -1,46 +1,50 @@
 #pragma once
-// QuantLibClient.h — Shared HTTP client for all QuantLib API calls.
-// Used by QuantLibScreen (async) and MCP QuantLibTools (sync-wrapped).
+// QuantLibClient.h — runs the QUANTLIB screen's calculations on this computer:
+// scripts/ql_local/cli.py, on the QuantLib library (BSD) in the numpy2 environment.
+//
+//   catalog()  every calculation, its group, what it computes and its inputs
+//              (ql_local/registry.py is the one list; the screen is built from it)
+//   call()     one calculation: {"values", "table"?, "chart"?, "notes"?}
 
-#include "mcp/McpTypes.h"
-
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
+#include <QString>
 
 #include <functional>
 
 namespace finterm::services {
 
-/// Callback type: delivers unwrapped data payload or error string.
-/// On success: result.success == true, result.data has the payload.
-/// On failure: result.success == false, result.error has the message.
-using QuantLibCallback = std::function<void(mcp::ToolResult)>;
+struct QuantLibReply {
+    bool ok = false;
+    QJsonObject data;   ///< the whole answer when ok
+    QString error;      ///< one sentence when !ok
+    bool input = false; ///< the error names an input to fix (not a failed calculation)
+};
+
+using QuantLibCallback = std::function<void(QuantLibReply)>;
 
 class QuantLibClient : public QObject {
     Q_OBJECT
   public:
     static QuantLibClient& instance();
 
-    /// Async call — callback posted on Qt event loop (use from UI thread).
-    void call(const QString& endpoint, const QJsonObject& body, QuantLibCallback callback);
+    /// The catalogue: {"groups": [...], "endpoints": [{id, group, name, summary, params}],
+    /// "quantlib_version"}. Kept after the first success; a failure is asked again next time.
+    void catalog(QuantLibCallback callback);
 
-    static const QString API_BASE;
+    /// One calculation with `params` (the endpoint's input names → values).
+    void call(const QString& endpoint, const QJsonObject& params, QuantLibCallback callback);
 
-    /// GET-only endpoints (no request body).
-    static bool is_get_endpoint(const QString& endpoint);
-
-    /// Query-param endpoints: body fields become URL query params, POST with empty body.
-    static bool is_query_param_endpoint(const QString& endpoint);
+    /// Parses what cli.py printed (exposed for the test).
+    static QuantLibReply parse(bool process_ok, const QString& output, const QString& error);
 
     QuantLibClient(const QuantLibClient&) = delete;
     QuantLibClient& operator=(const QuantLibClient&) = delete;
 
   private:
     explicit QuantLibClient(QObject* parent = nullptr);
-
-    /// Parses raw HTTP response bytes into a ToolResult, unwrapping the
-    /// {"success", "message", "data"} envelope and handling 422/4xx errors.
-    static mcp::ToolResult parse_response(int http_status, const QByteArray& raw);
+    QJsonObject catalog_;
 };
 
 } // namespace finterm::services

@@ -229,7 +229,7 @@ QWidget* DocsScreen::page_welcome() {
                                      "■  Multi-exchange crypto trading (Kraken, HyperLiquid, Binance, etc.)\n"
                                      "■  Paper trading engine with simulated order matching\n"
                                      "■  100+ Python analytics scripts (CFA-level: equity, portfolio, derivatives)\n"
-                                     "■  18-module QuantLib quantitative analysis suite (590+ endpoints)\n"
+                                     "■  QuantLib pricing on this computer: options, bonds, swaps, curves, volatility\n"
                                      "■  AI Quant Lab with ML models, factor discovery, HFT, RL trading\n"
                                      "■  Multiple AI agent frameworks (Geopolitics, Economic, Hedge Fund)\n"
                                      "■  Visual node editor for workflow automation\n"
@@ -825,37 +825,28 @@ QWidget* DocsScreen::page_ai_quant_lab() {
 
 QWidget* DocsScreen::page_quantlib() {
     return make_page(
-        "QUANTLIB SUITE", "18 quantitative analysis modules with 590+ endpoints",
+        "QUANTLIB", "Option, bond, swap, curve and calendar calculations on the QuantLib library",
         {
-            {"OVERVIEW", "The QuantLib Suite provides access to 590+ quantitative analysis endpoints organized "
-                         "into 18 modules. Powered by a REST API backend, it covers everything from basic "
-                         "statistics to complex derivative pricing and risk modeling."},
-            {"MODULES (18)", "■  Core — Fundamental quantitative operations\n"
-                             "■  Analysis — Statistical analysis and hypothesis testing\n"
-                             "■  Curves — Yield curves, forward curves, discount factors\n"
-                             "■  Economics — Macro modeling, GDP, inflation, employment\n"
-                             "■  Instruments — Bond, swap, option, futures pricing\n"
-                             "■  ML — Machine learning models for finance\n"
-                             "■  Models — Interest rate models (Hull-White, HJM, LMM)\n"
-                             "■  Numerical — Numerical methods, PDE solvers, Monte Carlo\n"
-                             "■  Physics — Physics-inspired financial models\n"
-                             "■  Portfolio — Portfolio optimization, efficient frontier\n"
-                             "■  Pricing — Exotic option pricing, structured products\n"
-                             "■  Regulatory — Basel III/IV, FRTB, CVA/DVA/FVA\n"
-                             "■  Risk — VaR, CVaR, stress testing, scenario analysis\n"
-                             "■  Scheduling — Date math, day count conventions, roll rules\n"
-                             "■  Solver — Root finding, optimization, calibration\n"
-                             "■  Statistics — Distributions, regression, time series\n"
-                             "■  Stochastic — Stochastic processes, Brownian motion, jump diffusion\n"
-                             "■  Volatility — Vol models, SABR, Heston, local vol"},
-            {"REAL-WORLD USAGE", "■  Quantitative analyst: Price complex derivatives, calibrate models\n"
-                                 "■  Risk manager: Run VaR, stress tests, regulatory calculations\n"
-                                 "■  Portfolio manager: Optimize allocation, efficient frontier analysis\n"
-                                 "■  Fixed income: Yield curve construction, swap valuation"},
-            {"SKILL LEVELS", "BEGINNER: Use the Statistics module for basic data analysis\n"
-                             "INTERMEDIATE: Price bonds and options, build yield curves\n"
-                             "ADVANCED: Calibrate vol models, run Monte Carlo simulations, regulatory calculations\n"
-                             "PRO: Custom model development, multi-curve pricing, XVA calculations"},
+            {"OVERVIEW", "Every calculation runs on this computer with the open-source QuantLib library "
+                         "(installed with finterm's Python packages): no account, no network. Pick a calculation "
+                         "on the left, edit its inputs (hover a field for what it means), press RUN or Enter. "
+                         "Each starts from an example; DEFAULTS puts it back. The inputs you change are kept."},
+            {"GROUPS", "■  Options — Black-Scholes price and Greeks, implied volatility, digital, Black-76 "
+                       "(futures, caplets, swaptions), Bachelier, American, barrier, Asian, Heston, Merton "
+                       "jump-diffusion, spread (Kirk), exchange (Margrabe), FX (Garman-Kohlhagen), Greeks across spot\n"
+                       "■  Volatility — SABR smile and calibration, SVI calibration\n"
+                       "■  Bonds & Rates — bond price/yield/cash flows/z-spread, zero-coupon bond, interest-rate "
+                       "swap with DV01, FRA, FX forward, credit default swap, Treasury bill, IRR/XIRR\n"
+                       "■  Curves — bootstrap from deposit and swap quotes, Nelson-Siegel, Svensson, "
+                       "interpolation, forward rates, parallel/twist/butterfly shifts\n"
+                       "■  Calendars — business days, holidays and schedules for 13 market calendars, year fractions"},
+            {"READING THE ANSWER", "Results come as a list of values, often with a chart (an option's value "
+                                   "against its payoff, a smile, a curve) and a table (cash flows, a schedule). "
+                                   "The example curves and quotes are illustrations: put in today's market to "
+                                   "price today's trade. Probabilities are risk-neutral, not forecasts."},
+            {"SKILL LEVELS", "BEGINNER: Black-Scholes price, then Greeks across spot to see delta and gamma move\n"
+                             "INTERMEDIATE: Price and yield a bond, read its cash flows; price a swap and its DV01\n"
+                             "ADVANCED: Bootstrap a curve, calibrate SABR or SVI to a smile, price barriers and Asians"},
         });
 }
 

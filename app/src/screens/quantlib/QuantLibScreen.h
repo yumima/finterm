@@ -1,34 +1,23 @@
 #pragma once
+// QuantLibScreen.h — QUANTLIB: option, bond, swap, curve, volatility and calendar calculations on
+// the QuantLib library, run on this computer (scripts/ql_local). The tree, each calculation's
+// description and its input form all come from the engine's catalogue, so the screen lists only
+// what the engine computes.
 
 #include "screens/IStatefulScreen.h"
 
-#include <QComboBox>
+#include <QHash>
 #include <QJsonObject>
-#include <QLabel>
-#include <QLineEdit>
-#include <QListWidget>
-#include <QPushButton>
-#include <QStackedWidget>
-#include <QTableWidget>
-#include <QTextEdit>
-#include <QTreeWidget>
 #include <QWidget>
+
+class QFormLayout;
+class QLabel;
+class QPushButton;
+class QTreeWidget;
+class QVBoxLayout;
 
 namespace finterm::screens {
 
-/// QuantLib module descriptor.
-struct QuantModule {
-    QString id;
-    QString name;
-    int endpoint_count;
-    QStringList panels; // sub-panel names
-};
-
-/// QuantLib Suite — 18 quantitative analysis modules with 590+ endpoints.
-/// Modules: Core, Analysis, Curves, Economics, Instruments, ML, Models,
-/// Numerical, Physics, Portfolio, Pricing, Regulatory, Risk, Scheduling,
-/// Solver, Statistics, Stochastic, Volatility.
-/// All computations via the localhost-stub REST API.
 class QuantLibScreen : public QWidget, public IStatefulScreen {
     Q_OBJECT
   public:
@@ -37,59 +26,49 @@ class QuantLibScreen : public QWidget, public IStatefulScreen {
     void restore_state(const QVariantMap& state) override;
     QVariantMap save_state() const override;
     QString state_key() const override { return "quantlib"; }
-    int state_version() const override { return 1; }
+    int state_version() const override { return 2; }
 
-  private slots:
-    void on_module_changed(int index);
-    void on_endpoint_changed(int index);
-    void on_execute();
+  protected:
+    void showEvent(QShowEvent* e) override;
 
   private:
-    void setup_ui();
-    QWidget* create_header();
-    QWidget* create_sidebar();
-    QWidget* create_center_panel();
-    QWidget* create_right_panel();
-    QWidget* create_status_bar();
+    void build_ui();
+    void load_catalog();
+    void build_tree();
+    void select_endpoint(const QString& id);
+    void build_form(const QJsonObject& entry);
+    /// The form's values as the engine's params; a blank field is left out (the engine says it is required).
+    QJsonObject form_params() const;
+    void remember_inputs();
+    void run();
+    void reset_form();
+    void clear_result();
+    void show_message(const QString& text, bool error);
+    void show_result(const QJsonObject& data);
+    void set_running(bool running);
 
-    void populate_panels(int module_index);
-    void execute_api(const QString& endpoint, const QJsonObject& params);
-    void display_result(const QJsonObject& result);
-    void display_result_array(const QJsonArray& arr);
-    void display_error(const QString& error);
-    void set_loading(bool loading);
+    QJsonObject catalog_;
+    QHash<QString, QJsonObject> entries_;
+    QString current_;
+    /// What the user typed per calculation (kept across switching, and in the screen state).
+    QHash<QString, QJsonObject> inputs_;
+    QString pending_select_;
+    bool catalog_loading_ = false;
+    bool running_ = false;
+    int run_seq_ = 0;
 
-    // Endpoint example bodies (auto-filled on selection)
-    static const QHash<QString, QString>& endpoint_examples();
-
-    // Modules
-    QList<QuantModule> modules_;
-    int active_module_ = 0;
-    QString active_panel_;
-    bool loading_ = false;
-
-    // Sidebar
-    QTreeWidget* module_tree_ = nullptr;
-
-    // Center
-    QLabel* center_title_ = nullptr;
-    QComboBox* endpoint_combo_ = nullptr;
-    QLineEdit* param_input1_ = nullptr;
-    QLineEdit* param_input2_ = nullptr;
-    QLineEdit* param_input3_ = nullptr;
-    QLineEdit* param_input4_ = nullptr;
-    QPushButton* exec_btn_ = nullptr;
-
-    // Right (results)
-    QTextEdit* result_view_ = nullptr;
-    QTableWidget* result_table_ = nullptr;
-    QStackedWidget* result_stack_ = nullptr;
-    QLabel* result_status_ = nullptr;
-
-    // Status
-    QLabel* status_module_ = nullptr;
-    QLabel* status_panel_ = nullptr;
-    QLabel* status_endpoint_ = nullptr;
+    QTreeWidget* tree_ = nullptr;
+    QLabel* badge_ = nullptr;
+    QLabel* title_ = nullptr;
+    QLabel* summary_ = nullptr;
+    QWidget* form_host_ = nullptr;
+    QFormLayout* form_ = nullptr;
+    QHash<QString, QWidget*> fields_;
+    QPushButton* run_btn_ = nullptr;
+    QPushButton* reset_btn_ = nullptr;
+    QWidget* result_host_ = nullptr;
+    QVBoxLayout* result_layout_ = nullptr;
+    QLabel* status_ = nullptr;
 };
 
 } // namespace finterm::screens

@@ -1,4 +1,4 @@
-# finterm lock: requirements-numpy2.txt sha256=6ee61fc204a62a43025fb69c2bc0d6dcff7a49e1e6fb2c9f1d44c35b3710afe0 platform=linux-x64
+# finterm lock: requirements-numpy2.txt sha256=59f3d7ff9805ce2e08760e0b79517d176c78b54560c1ded5556df9056dab3cec platform=linux-x64
 aenum==3.1.17
     # via gs-quant
 agno==3.2.1
@@ -1482,6 +1482,8 @@ qdldl==0.1.9.post1
     # via cvxpy
 quandl==3.7.0
     # via finquant-enhanced
+quantlib==1.44.1
+    # via -r requirements-numpy2.txt
 quantstats==0.0.86
     # via -r requirements-numpy2.txt
 questionary==2.1.1
