@@ -197,6 +197,12 @@ const QVector<AlgoTemplate>& AlgoTradingService::library() {
             s.stop_loss = o.value("stopLossPct").toDouble();
             s.take_profit = o.value("takeProfitPct").toDouble();
             s.trailing_stop = o.value("trailingStopPct").toDouble();
+            const QJsonObject learn = o.value("learn").toObject();
+            t.learn_order = learn.value("order").toInt();
+            t.learn_idea = learn.value("idea").toString();
+            t.learn_wins = learn.value("wins").toString();
+            t.learn_loses = learn.value("loses").toString();
+            t.learn_watch = learn.value("watch").toString();
             out.append(t);
         }
         return out;

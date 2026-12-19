@@ -568,6 +568,107 @@ def rule_signals(bars: Any, rules: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarr
     return ent, ex
 
 
+# ── words and a trace: what each condition read on every bar (Strategy Replay) ────────────────
+
+_PRICE = {'CLOSE': 'Close', 'OPEN': 'Open', 'HIGH': 'High', 'LOW': 'Low', 'VOLUME': 'Volume'}
+_FIELD_WORDS = {'signal_line': 'signal', 'histogram': 'histogram', 'line': 'line', 'plus_di': '+DI',
+                'minus_di': '-DI', 'pct_b': '%B', 'tenkan_sen': 'tenkan', 'kijun_sen': 'kijun',
+                'senkou_a': 'span A', 'senkou_b': 'span B'}
+
+
+def _g(v: Any) -> str:
+    try:
+        return f'{float(v):g}'
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def operand_label(ind: Any, params: Any, field: Any) -> str:
+    """'SMA(50)', 'MACD(12, 26, 9) signal', 'Close': an indicator as the builder shows it."""
+    iid = str(ind or '').strip().upper()
+    if iid in _PRICE:
+        return _PRICE[iid]
+    spec = INDICATORS.get(iid)
+    given = params if isinstance(params, dict) else {}
+    nums = ', '.join(_g(given.get(n, d)) for n, d in (spec[1] if spec else []))
+    text = f'{iid}({nums})' if nums else iid
+    fld = str(field or 'value')
+    if fld != 'value':
+        text += ' ' + _FIELD_WORDS.get(fld, fld)
+    return text
+
+
+def describe(cond: Dict[str, Any]) -> str:
+    """One condition in words: 'SMA(50) crosses above SMA(200)', 'RSI(14) below 30'."""
+    a = operand_label(cond.get('indicator'), cond.get('params'), cond.get('field'))
+    op = str(cond.get('operator') or '>').strip()
+    if op in ('rising', 'falling'):
+        return f'{a} {op} for {_g(cond.get("lookback", 5))} bars'
+    if op == 'between':
+        return f'{a} between {_g(cond.get("value"))} and {_g(cond.get("value2"))}'
+    if str(cond.get('compareMode') or 'value') == 'indicator':
+        b = operand_label(cond.get('compareIndicator'), cond.get('compareParams'), cond.get('compareField'))
+    else:
+        b = _g(cond.get('value'))
+    words = {'>': 'above', '<': 'below', '>=': 'at or above', '<=': 'at or below', '==': 'equal to',
+             'crosses_above': 'crosses above', 'crosses_below': 'crosses below'}
+    if op in words:
+        return f'{a} {words[op]} {b}'
+    k = _g(cond.get('lookback', 5))
+    return f'{a} crossed {"above" if op == "crossed_above_within" else "below"} {b} in the last {k} bars'
+
+
+_PRICE_SCALE_IDS = ('CLOSE', 'OPEN', 'HIGH', 'LOW', 'VWAP', 'SMA', 'EMA', 'WMA', 'DEMA', 'TEMA', 'ICHIMOKU',
+                    'KELTNER', 'DONCHIAN')
+
+
+def price_scale(ind: Any, field: Any) -> bool:
+    """True for a reading in the price's own units (drawn over the price), False for an oscillator,
+    a volume or a ratio (drawn in a pane of its own)."""
+    iid = str(ind or '').strip().upper()
+    fld = str(field or 'value')
+    if iid in _PRICE_SCALE_IDS:
+        return True
+    if iid == 'BOLLINGER':
+        return fld in ('upper', 'middle', 'lower')
+    return iid == 'SUPERTREND' and fld == 'value'
+
+
+def _operand(cache: _Cache, ind: Any, params: Any, field: Any) -> Dict[str, Any]:
+    return {'label': operand_label(ind, params, field), 'indicator': str(ind or '').strip().upper(),
+            'price': price_scale(ind, field), 'values': cache.series(ind, params, field)}
+
+
+def trace(bars: Any, rules: Dict[str, Any]) -> Dict[str, Any]:
+    """Every condition of a rule set on every bar, as rule_signals reads it:
+    {'conditions': [{'side': 'entry'|'exit', 'text', 'a': operand, 'b': operand | None,
+    'levels': [numbers] | None, 'met': bool array}], 'entryLogic', 'exitLogic', 'entry', 'exit'}.
+    An operand is {'label', 'indicator', 'price' (drawn over the price), 'values'}. 'entry' / 'exit'
+    are rule_signals' own arrays."""
+    ent, ex = rule_signals(bars, rules)
+    cache = _Cache(_Bars(bars))
+    out: List[Dict[str, Any]] = []
+    logic = {}
+    for side in ('entry', 'exit'):
+        conds, inline = _conditions(rules.get(side))
+        logic[side] = _logic(rules.get(side + 'Logic') or inline, 'AND')
+        for c in conds:
+            op = str(c.get('operator') or '>').strip()
+            a = _operand(cache, c.get('indicator'), c.get('params'), c.get('field'))
+            b, levels = None, None
+            if op in ('rising', 'falling'):
+                pass
+            elif op == 'between':
+                levels = sorted([_number(c, 'value'), _number(c, 'value2')])
+            elif str(c.get('compareMode') or 'value') == 'indicator':
+                b = _operand(cache, c.get('compareIndicator'), c.get('compareParams'), c.get('compareField'))
+            else:
+                levels = [_number(c, 'value')]
+            out.append({'side': side, 'text': describe(c), 'a': a, 'b': b, 'levels': levels,
+                        'met': condition_series(c, cache)})
+    return {'conditions': out, 'entryLogic': logic['entry'], 'exitLogic': logic['exit'], 'entry': ent, 'exit': ex}
+
+
 def evaluate_last(bars: Any, items: Any, logic: Any = None) -> Tuple[bool, List[Dict[str, Any]]]:
     """The conditions on the last bar: (met, one detail per condition with the values it read)."""
     cache = _Cache(_Bars(bars))
@@ -643,7 +744,8 @@ def warmup(rules: Dict[str, Any]) -> int:
 
 
 __all__: Sequence[str] = ('INDICATORS', 'OPERATORS', 'RulesError', 'catalogue', 'rule_signals',
-                          'evaluate_last', 'validate', 'warmup', 'condition_series', 'group_series')
+                          'evaluate_last', 'validate', 'warmup', 'condition_series', 'group_series', 'trace',
+                          'describe', 'operand_label', 'price_scale')
 
 
 # ── tunable numbers: a rule set's parameters for optimisation / walk-forward ──────────────────
