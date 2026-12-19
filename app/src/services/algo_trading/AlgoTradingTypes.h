@@ -169,7 +169,7 @@ inline QVector<AlgoRuleKnob> algo_rule_knobs(const QJsonObject& rules) {
     static const QStringList level_ops = {">", "<", ">=", "<=", "==", "crosses_above", "crosses_below",
                                           "crossed_above_within", "crossed_below_within", "between"};
     static const QStringList lookback_ops = {"crossed_above_within", "crossed_below_within", "rising", "falling"};
-    for (const QString side : {QStringLiteral("entry"), QStringLiteral("exit")}) {
+    for (const QString& side : {QStringLiteral("entry"), QStringLiteral("exit")}) {
         int i = 0;
         for (const QJsonValue& cv : rules.value(side).toArray()) {
             if (!cv.isObject())
@@ -196,7 +196,7 @@ inline QVector<AlgoRuleKnob> algo_rule_knobs(const QJsonObject& rules) {
             }
             if (!level_ops.contains(op))
                 continue;
-            for (const QString key : {QStringLiteral("value"), QStringLiteral("value2")}) {
+            for (const QString& key : {QStringLiteral("value"), QStringLiteral("value2")}) {
                 if (key == QLatin1String("value2") && op != QLatin1String("between"))
                     break;
                 const QJsonValue v = c.value(key);

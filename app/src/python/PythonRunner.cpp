@@ -333,7 +333,7 @@ void PythonRunner::run(const QString& script, const QStringList& args, Callback 
     }
 
     // Queue the request and start if under concurrency limit
-    queue_.enqueue({script, args, std::move(cb), std::move(on_line), timeout_ms});
+    queue_.enqueue({script, args, std::move(cb), std::move(on_line), timeout_ms, {}});
     start_next();
 }
 
@@ -346,7 +346,7 @@ void PythonRunner::run_interactive(const QString& script, const QStringList& arg
         cb({false, {}, "Script not found: " + scripts_dir_ + "/" + script, -1});
         return;
     }
-    interactive_queue_.enqueue({script, args, std::move(cb), {}, timeout_ms});
+    interactive_queue_.enqueue({script, args, std::move(cb), {}, timeout_ms, {}});
     start_next();
 }
 
@@ -360,7 +360,7 @@ void PythonRunner::run_job(const QString& script, const QStringList& args, Callb
         cb({false, {}, "Script not found: " + scripts_dir_ + "/" + script, -1});
         return;
     }
-    job_queue_.enqueue({script, args, std::move(cb), std::move(on_line), timeout_ms});
+    job_queue_.enqueue({script, args, std::move(cb), std::move(on_line), timeout_ms, {}});
     start_next();
 }
 
@@ -418,7 +418,7 @@ void PythonRunner::queue_code(const QString& code, Callback cb, QQueue<QueuedReq
     }
 
     // Queue as a special request — use the temp file path directly
-    queue.enqueue({"__code__:" + temp_path, {}, std::move(cb), {}, timeout_ms});
+    queue.enqueue({"__code__:" + temp_path, {}, std::move(cb), {}, timeout_ms, {}});
     start_next();
 }
 

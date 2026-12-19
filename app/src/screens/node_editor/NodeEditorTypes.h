@@ -75,7 +75,7 @@ struct NodeTypeDef {
 
     /// Non-empty: the node is retired — not offered in the palette, still shown in a saved workflow,
     /// and running it fails with this reason (so nothing after it runs on a node that never worked).
-    QString retired;
+    QString retired = {};
 };
 
 // ── Node instance (placed on canvas) ───────────────────────────────────

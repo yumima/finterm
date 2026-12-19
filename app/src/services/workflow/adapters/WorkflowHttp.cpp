@@ -13,11 +13,7 @@
 
 namespace finterm::workflow {
 
-namespace {
-
-// No answer is not proof the request went nowhere: a timeout can strike after the server took it.
-// So a GET may always be asked again; any other method only when the request never left.
-bool may_retry(const QString& method, QNetworkReply::NetworkError err) {
+bool http_may_retry(const QString& method, QNetworkReply::NetworkError err) {
     if (method == QLatin1String("GET"))
         return true;
     switch (err) {
@@ -31,8 +27,6 @@ bool may_retry(const QString& method, QNetworkReply::NetworkError err) {
         return false;
     }
 }
-
-} // namespace
 
 void send_http(const QString& method_in, const QString& url, const QJsonObject& headers, const QJsonValue& body,
                int timeout_ms, int retries, std::function<void(bool, QJsonValue, QString)> cb) {
@@ -70,7 +64,7 @@ void send_http(const QString& method_in, const QString& url, const QJsonObject& 
                          const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
                          const QByteArray bytes = reply->readAll();
                          if (status == 0) { // no answer
-                             if (retries > 0 && may_retry(method, reply->error())) {
+                             if (retries > 0 && http_may_retry(method, reply->error())) {
                                  send_http(method, url, headers, body, timeout_ms, retries - 1, std::move(cb));
                                  return;
                              }
