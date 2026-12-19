@@ -115,7 +115,9 @@ class _Run:
         self.ppy = E.periods_per_year_by_symbol(self.data.frames, self.data.symbols)
         self.per_year = float(self.ppy.get(self.data.symbols[0], 252.0))
         self.entries, self.exits = self.book.signals(self.spec.strategy, self.spec.params, self.spec.custom_code)
-        self.dates = [d.strftime('%Y-%m-%d') for d in self.panel.dates]
+        # as replay_block: an intraday bar keeps its time, or a day's bars would share one x
+        self.dates = [d.strftime('%Y-%m-%d %H:%M') if (d.hour or d.minute) else d.strftime('%Y-%m-%d')
+                      for d in self.panel.dates]
 
     def simulate(self, entries=None, exits=None, spec=None):
         spec = spec or self.spec
@@ -255,8 +257,10 @@ def _lab_lookahead(run: _Run) -> Dict[str, Any]:
 def random_signals(n: int, lengths: List[int], first: int, rng) -> Optional[Tuple[np.ndarray, np.ndarray]]:
     """Entry / exit signals (n, 1) of one random strategy: the given holding lengths in random
     order, entered on random bars from `first` on, at least one bar apart; each entry is decided
-    the bar before it fills (next_open) and each exit `length` bars after its entry. None when the
-    trades do not fit."""
+    the bar before it fills (next_open) and each exit `length` bars after its entry. A trade that
+    ended on its entry bar (a stop) is held one bar: a signal cannot open and close on one bar.
+    None when the trades do not fit."""
+    lengths = [max(1, int(x)) for x in lengths]
     k = len(lengths)
     free = (n - first) - sum(lengths) - k
     if k == 0 or free < 0:
@@ -276,9 +280,11 @@ def random_signals(n: int, lengths: List[int], first: int, rng) -> Optional[Tupl
 
 
 def _random_returns(run: _Run, res, seed: int = 7) -> np.ndarray:
-    """Total returns of RANDOM_RUNS strategies holding exactly as long, as often, as `res`, after
-    the rules' warm-up (a trade still open at the end is held to the end)."""
+    """Total returns of RANDOM_RUNS strategies holding as long, as often, as `res` (random_signals),
+    after the rules' warm-up; a trade still open at the end is held to the end. They run with the
+    same costs and sizing but no stops: a stop would cut their holding times short of `res`'s."""
     n = run.panel.n
+    spec = dataclasses.replace(run.spec, stop_loss=0.0, take_profit=0.0, trailing_stop=0.0)
     lengths = [(x if x is not None else n) - e for e, x in _holdings(res)]
     first = max(1, int(ST.default_warmup(run.spec.strategy, run.spec.params)) + 1)
     rng = np.random.default_rng(seed)
@@ -287,7 +293,7 @@ def _random_returns(run: _Run, res, seed: int = 7) -> np.ndarray:
         sig = random_signals(n, lengths, first, rng)
         if sig is None:
             return np.array([])
-        out.append(float(run.simulate(*sig).equity[-1] / run.spec.initial_capital - 1.0))
+        out.append(float(run.simulate(*sig, spec=spec).equity[-1] / run.spec.initial_capital - 1.0))
     return np.array(out)
 
 
@@ -431,6 +437,14 @@ def _lab_factor(req: Dict[str, Any], store=None, today=None) -> Dict[str, Any]:
     }
 
 
+def other_markets(req: Dict[str, Any], symbol: str) -> List[str]:
+    """The checklist's other markets: the request's otherSymbols (up to 6, the tested symbol left
+    out), or OTHER_SYMBOLS when it gives none."""
+    asked = req.get('otherSymbols')
+    pool = [str(x).strip().upper() for x in asked if str(x).strip()] if isinstance(asked, list) else []
+    return [s for s in (pool or list(OTHER_SYMBOLS)) if s != symbol][:6]
+
+
 def _lab_checklist(run: _Run, req: Dict[str, Any]) -> Dict[str, Any]:
     res = run.simulate()
     st = _stats(res.equity, run.per_year)
@@ -443,9 +457,7 @@ def _lab_checklist(run: _Run, req: Dict[str, Any]) -> Dict[str, Any]:
     split = int(run.panel.n * SPLIT)
     early = _stats(res.equity, run.per_year, 0, split)
     late = _stats(res.equity, run.per_year, split - 1)
-    asked = req.get('otherSymbols')
-    pool = [str(x).strip().upper() for x in asked if str(x).strip()] if isinstance(asked, list) else OTHER_SYMBOLS
-    others = [s for s in pool if s != run.data.symbols[0]][:6]
+    others = other_markets(req, run.data.symbols[0])
     candles = req.get('brokerCandles') if isinstance(req.get('brokerCandles'), dict) else {}
     wins, tried, notes = 0, 0, []
     for sym in others:

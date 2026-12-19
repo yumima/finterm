@@ -1566,14 +1566,14 @@ if(Python3_Interpreter_FOUND)
         NAME strategy_replay
         COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_strategy_replay.py
     )
-    set_tests_properties(strategy_replay PROPERTIES TIMEOUT 300)
+    set_tests_properties(strategy_replay PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     # ALGO › LEARN labs: each answer follows from its numbers, the honest run is the backtest,
     # random strategies hold the real one's lengths (seeded), hold-out and checklist count right
     add_test(
         NAME algo_labs
         COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_labs.py
     )
-    set_tests_properties(algo_labs PROPERTIES TIMEOUT 300)
+    set_tests_properties(algo_labs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     # The ALGO rule engine (base/rules.py): every indicator against `ta` or a textbook loop on
     # frozen SPY bars, no warm-up fill, no look-ahead, the operators, and the builder's table.
     add_test(

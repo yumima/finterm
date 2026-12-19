@@ -12,7 +12,12 @@ import json
 import os
 import sys
 
-import numpy as np
+try:
+    import numpy as np
+    import pandas  # noqa: F401
+except ImportError as e:  # the CI's plain Python: no engine to test
+    print(f'SKIP: {e}')
+    sys.exit(77)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = os.path.normpath(os.path.join(HERE, '..', '..', 'scripts'))
