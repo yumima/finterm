@@ -8,9 +8,11 @@ simulator as run_backtest - that answers one question a learner first predicts:
   lookahead  what does one bar of peeking at the future do to a rule?
   random     does the strategy beat random strategies with the same trades and holding times?
   holdout    does the best moving-average pair on 70% of the history stay best on the other 30%?
+  factor     does 12-month momentum rank 30 large stocks by their next month (ALGO › FACTORS' analysis)?
   checklist  six checks before trusting a strategy (no prediction).
 
-    lab_catalog()            the labs: id, title, goal, question, choices (the screen is built from it)
+    lab_catalog()            the labs: id, title, goal, question, choices, inputs (the request fields the lab
+                             reads: strategy, symbol, years, costs, others); the screen is built from it
     run_lab(req)             req = a run_backtest request (one symbol, strategy "rules") + 'lab'
                              -> {'success', 'data': {lab, values, answer, answerText, explain,
                                  chart?, table?, checklist?}}
@@ -38,13 +40,13 @@ OTHER_SYMBOLS = ('SPY', 'QQQ', 'IWM', 'DIA', 'EFA')
 
 def lab_catalog() -> List[Dict[str, Any]]:
     return [
-        {'id': 'costs', 'title': 'What trading costs take', 'strategy': 'connors-rsi2',
+        {'id': 'costs', 'title': 'What trading costs take', 'strategy': 'connors-rsi2', 'inputs': ['strategy', 'symbol', 'years', 'costs'],
          'goal': 'Every fill pays: a commission, and slippage — buying a little above the price, selling a little '
                  'below it. A strategy that trades often pays often.',
          'question': "Of the strategy's profit before costs, how much do the costs take?",
          'choices': [{'id': 'small', 'text': 'Under 10%'}, {'id': 'medium', 'text': '10% to 50%'},
                      {'id': 'large', 'text': 'More than half, or all of it'}]},
-        {'id': 'lookahead', 'title': 'Seeing tomorrow', 'strategy': 'macd-cross',
+        {'id': 'lookahead', 'title': 'Seeing tomorrow', 'strategy': 'macd-cross', 'inputs': ['strategy', 'symbol', 'years', 'costs'],
          'goal': 'A backtest has to decide each bar with what was known at its close. A common bug trades at the '
                  'open of the bar whose close made the signal — the order goes in before the information existed. '
                  'Here the same rule is run honestly and with that one-bar peek.',
@@ -53,21 +55,31 @@ def lab_catalog() -> List[Dict[str, Any]]:
                      {'id': 'same', 'text': 'About the same (within 2 points)'},
                      {'id': 'better', 'text': 'Somewhat better (2 to 10 points more)'},
                      {'id': 'far', 'text': 'Far better (over 10 points more)'}]},
-        {'id': 'random', 'title': 'Luck or skill?', 'strategy': 'bb-bounce',
+        {'id': 'random', 'title': 'Luck or skill?', 'strategy': 'bb-bounce', 'inputs': ['strategy', 'symbol', 'years', 'costs'],
          'goal': f'{RANDOM_RUNS} random strategies make a baseline: the same number of trades held for the same '
                  'lengths of time, entered on random days. Rules that cannot beat most of them add nothing a coin '
                  'could not.',
          'question': f'Among the {RANDOM_RUNS} random strategies, the real one ranks:',
          'choices': [{'id': 'top', 'text': 'In the top 5%'}, {'id': 'above', 'text': 'Above the middle, not top 5%'},
                      {'id': 'below', 'text': 'Below the middle'}]},
-        {'id': 'holdout', 'title': 'Tuned on the past', 'strategy': None,
+        {'id': 'holdout', 'title': 'Tuned on the past', 'strategy': None, 'inputs': ['symbol', 'years', 'costs'],
          'goal': 'Try every pair of moving averages (fast 5 to 50, slow 20 to 200) on the first 70% of the history '
                  'and keep the best, as an optimiser would. Then score every pair on the last 30%, which the choice '
                  'never saw.',
          'question': 'On the unseen 30%, the in-sample winner ranks:',
          'choices': [{'id': 'top', 'text': 'In the top quarter'}, {'id': 'middle', 'text': 'In the middle half'},
                      {'id': 'bottom', 'text': 'In the bottom quarter'}]},
+        {'id': 'factor', 'title': 'Does momentum rank stocks?', 'strategy': None, 'inputs': ['years'],
+         'goal': 'A factor ranks stocks instead of timing one. Every month the 30 stocks are ranked by their '
+                 'return over the past 12 months and cut into five groups; does the top group earn more than the '
+                 'bottom one the next month? The IC is the rank correlation of the ranking with the next month\'s '
+                 'returns; its t-statistic says whether it is more than noise. Build your own in ALGO › FACTORS.',
+         'question': 'Over these years, 12-month momentum on these 30 stocks:',
+         'choices': [{'id': 'works', 'text': 'Ranks them (IC t-statistic 2 or more)'},
+                     {'id': 'noise', 'text': 'Is noise (t between -2 and 2)'},
+                     {'id': 'reversed', 'text': 'Ranks them backwards (t -2 or less)'}]},
         {'id': 'checklist', 'title': 'Before you trust it', 'strategy': None,
+         'inputs': ['strategy', 'symbol', 'years', 'costs', 'others'],
          'goal': 'Six checks a strategy should pass before paper trading: profit after costs, enough trades, better '
                  'than holding on risk, better than random, still working in the later years, and on other '
                  'markets (the symbols you list; five index funds by default).',
@@ -352,6 +364,73 @@ def _lab_holdout(run: _Run) -> Dict[str, Any]:
     }
 
 
+FACTOR_UNIVERSE = ('AAPL', 'AMGN', 'AMZN', 'AXP', 'BA', 'CAT', 'CRM', 'CSCO', 'CVX', 'DIS', 'GS', 'HD', 'HON',
+                   'IBM', 'JNJ', 'JPM', 'KO', 'MCD', 'MMM', 'MRK', 'MSFT', 'NKE', 'NVDA', 'PG', 'SHW', 'TRV',
+                   'UNH', 'V', 'VZ', 'WMT')
+
+
+def _request_years(req: Dict[str, Any]) -> float:
+    from datetime import date
+    try:
+        a = date.fromisoformat(str(req.get('startDate'))[:10])
+        b = date.fromisoformat(str(req.get('endDate'))[:10])
+    except ValueError:
+        raise E.EngineInputError('Give a start and an end date.') from None
+    return max(1.0, min(25.0, (b - a).days / 365.25))
+
+
+def _f(x: Any) -> float:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return math.nan
+
+
+def _lab_factor(req: Dict[str, Any], store=None, today=None) -> Dict[str, Any]:
+    import os
+    import sys
+    algo = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'algo_trading'))
+    if algo not in sys.path:
+        sys.path.insert(0, algo)
+    import factor_research as F
+    syms = req.get('factorSymbols') if isinstance(req.get('factorSymbols'), list) else list(FACTOR_UNIVERSE)
+    try:
+        out = F.run({'factor': {'indicator': 'ROC', 'params': {'period': 252}, 'field': 'value'},
+                     'direction': 'high', 'symbols': syms, 'years': _request_years(req), 'horizon': 21,
+                     'quantiles': 5}, store, today)
+    except F.FactorError as e:
+        raise E.EngineInputError(str(e)) from None
+    t = _f(out.get('icT'))
+    answer = 'noise' if not math.isfinite(t) or abs(t) < 2 else ('works' if t > 0 else 'reversed')
+    qs = out.get('quantiles') or []
+    top = _f(qs[-1]['annual']) if qs else math.nan
+    bottom = _f(qs[0]['annual']) if qs else math.nan
+    spread = out.get('spread') or []
+    period = f"{spread[0]['date']} to {spread[-1]['date']}" if spread else ''
+    return {
+        'values': [_v('Stocks ranked', out.get('names'), 0), _v('Months', out.get('periods'), 0),
+                   _v('IC, average', _f(out.get('icMean')), 3), _v('IC t-statistic', t, 2),
+                   _p('Top group a year', top), _p('Bottom group a year', bottom),
+                   _p('All stocks a year', _f((out.get('universe') or {}).get('annual'))),
+                   _p('Top group turnover a month', _f(out.get('turnover')), 0)],
+        'answer': answer,
+        'explain': ('Here the ranking carries information. ' if answer == 'works' else
+                    'Here the ranking is backwards: last year\'s losers did better. ' if answer == 'reversed' else
+                    'Here the ranking is not distinguishable from noise. ') +
+                   f'{len(syms)} stocks is a small sample: each group is a handful of names ({", ".join(syms)}). ' +
+                   ' '.join(out.get('notes') or []),
+        'chart': {'title': 'Top group minus bottom group, compounded', 'x': 'date', 'yLabel': 'Return', 'yUnit': '%',
+                  'series': [_series('Top minus bottom', [p['date'] for p in spread],
+                                     [p['cumulative'] * 100 for p in spread])],
+                  'hlines': [{'y': 0.0, 'label': ''}]},
+        'table': {'title': 'Each group a year, lowest momentum first', 'columns': ['Group', 'Per month', 'A year'],
+                  'rows': [[q['quantile'], f"{q['perPeriod'] * 100:+.2f}%", f"{q['annual'] * 100:+.1f}%"]
+                           for q in qs]},
+        'symbol': f'{out.get("names")} stocks',
+        'period': period,
+    }
+
+
 def _lab_checklist(run: _Run, req: Dict[str, Any]) -> Dict[str, Any]:
     res = run.simulate()
     st = _stats(res.equity, run.per_year)
@@ -416,6 +495,12 @@ def run_lab(req: Dict[str, Any]) -> Dict[str, Any]:
     known = {c['id'] for c in lab_catalog()}
     if lab not in known:
         raise E.EngineInputError(f'Unknown lab {lab!r} (one of {", ".join(sorted(known))}).')
+    if lab == 'factor':
+        out = _lab_factor(req)
+        cat = next(c for c in lab_catalog() if c['id'] == lab)
+        out['lab'] = lab
+        out['answerText'] = next((c['text'] for c in cat['choices'] if c['id'] == out['answer']), None)
+        return {'success': True, 'data': out}
     run = _Run(req)
     if lab == 'costs':
         out = _lab_costs(run)

@@ -156,24 +156,33 @@ void LabView::build_ui() {
     strategy_->setToolTip(tr("The lessons, then your own strategies from MY STRATEGIES"));
     sr->addWidget(strategy_);
     inputs->addWidget(strategy_row_);
-    inputs->addWidget(caption(tr("SYMBOL"), this));
-    symbol_ = new QLineEdit(QStringLiteral("SPY"), this);
+    // One box per input (caption + field), so a lab shows only the inputs it reads.
+    auto boxed = [this, inputs](const QString& name, QWidget* field) {
+        auto* box = new QWidget(this);
+        auto* h = new QHBoxLayout(box);
+        h->setContentsMargins(0, 0, 0, 0);
+        h->setSpacing(8);
+        h->addWidget(caption(name, box));
+        field->setParent(box);
+        h->addWidget(field);
+        inputs->addWidget(box);
+        return box;
+    };
+    symbol_ = new QLineEdit(QStringLiteral("SPY"));
     symbol_->setFixedWidth(110);
     symbol_->setToolTip(tr("Any symbol with daily prices (SPY, AAPL, BTC-USD…)"));
-    inputs->addWidget(symbol_);
-    inputs->addWidget(caption(tr("YEARS"), this));
-    years_ = new QSpinBox(this);
+    symbol_box_ = boxed(tr("SYMBOL"), symbol_);
+    years_ = new QSpinBox;
     years_->setRange(2, 25);
     years_->setValue(5);
     years_->setToolTip(tr("Years of history up to today"));
-    inputs->addWidget(years_);
-    inputs->addWidget(caption(tr("COSTS"), this));
-    costs_ = new QComboBox(this);
+    years_box_ = boxed(tr("YEARS"), years_);
+    costs_ = new QComboBox;
     costs_->addItem(tr("Retail broker"), QStringLiteral("us_equity_retail"));
     costs_->addItem(tr("Per-share broker"), QStringLiteral("us_equity_ibkr_fixed"));
     costs_->addItem(tr("None"), QStringLiteral("none"));
     costs_->setToolTip(tr("What each fill pays"));
-    inputs->addWidget(costs_);
+    costs_box_ = boxed(tr("COSTS"), costs_);
     check_btn_ = new QPushButton(tr("CHECK"), this);
     check_btn_->setStyleSheet(algo_style::primary_button(ui::colors::AMBER()));
     check_btn_->setCursor(Qt::PointingHandCursor);
@@ -267,7 +276,7 @@ void LabView::fill_strategies() {
 }
 
 const AlgoStrategy* LabView::chosen_strategy() const {
-    if (strategy_row_->isHidden()) // the lab ignores the rules (hold-out builds its own): any lesson carries the run
+    if (strategy_row_->isHidden()) // the lab reads no rules (hold-out builds its own): any lesson carries the run
         return lessons_.isEmpty() ? nullptr : &lessons_.first().strategy;
     const QString key = strategy_->currentData().toString();
     if (key.startsWith(QLatin1String("lesson:"))) {
@@ -306,16 +315,20 @@ void LabView::set_lab(const QJsonObject& lab) {
     }
     choices_host_->setVisible(!choices_->buttons().isEmpty());
 
-    // The hold-out lab picks its own moving-average pairs; every other lab runs a strategy, the catalogue's first.
-    const bool has_strategy = !lab.value(QStringLiteral("strategy")).isNull() ||
-                              lab.value(QStringLiteral("id")).toString() == QLatin1String("checklist");
-    strategy_row_->setVisible(has_strategy);
-    if (has_strategy) {
-        const int at = strategy_->findData(QStringLiteral("lesson:%1").arg(lab.value(QStringLiteral("strategy")).toString()));
+    QStringList inputs;
+    for (const QJsonValue& iv : lab.value(QStringLiteral("inputs")).toArray())
+        inputs << iv.toString();
+    strategy_row_->setVisible(inputs.contains(QLatin1String("strategy")));
+    symbol_box_->setVisible(inputs.contains(QLatin1String("symbol")));
+    years_box_->setVisible(inputs.contains(QLatin1String("years")));
+    costs_box_->setVisible(inputs.contains(QLatin1String("costs")));
+    others_row_->setVisible(inputs.contains(QLatin1String("others")));
+    if (!strategy_row_->isHidden()) {
+        const int at =
+            strategy_->findData(QStringLiteral("lesson:%1").arg(lab.value(QStringLiteral("strategy")).toString()));
         if (at >= 0)
             strategy_->setCurrentIndex(at);
     }
-    others_row_->setVisible(lab.value(QStringLiteral("id")).toString() == QLatin1String("checklist"));
     check_btn_->setText(choices_->buttons().isEmpty() ? tr("RUN CHECKS") : tr("CHECK"));
     clear_result();
     update_check_button();
@@ -358,7 +371,8 @@ void LabView::run_check() {
     if (lab_.isEmpty() || run_id_ != 0)
         return;
     const AlgoStrategy* s = chosen_strategy();
-    const QString symbol = symbol_->text().trimmed().toUpper();
+    // A lab that does not read the symbol (the factor lab ranks its own stocks) still sends a valid request.
+    const QString symbol = symbol_box_->isHidden() ? QStringLiteral("SPY") : symbol_->text().trimmed().toUpper();
     if (!s || symbol.isEmpty()) {
         set_status(s ? tr("Type a symbol first.") : tr("No strategy to run."), QStringLiteral("neg"));
         return;
@@ -370,7 +384,7 @@ void LabView::run_check() {
     QJsonObject req = bt::build_backtest_request(learn_setup(*s, symbol, years_->value(), costs_->currentData().toString()));
     const QString id = lab_.value(QStringLiteral("id")).toString();
     req.insert(QStringLiteral("lab"), id);
-    if (id == QLatin1String("checklist")) {
+    if (!others_row_->isHidden()) {
         QJsonArray others;
         for (const QString& o : others_->text().split(QRegularExpression(QStringLiteral("[\\s,;]+")), Qt::SkipEmptyParts))
             others.append(o.toUpper());
@@ -380,7 +394,8 @@ void LabView::run_check() {
     clear_result();
     run_id_ = bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("lab"), req);
     check_btn_->setEnabled(false);
-    set_status(tr("Running the experiment on %1…").arg(symbol), QStringLiteral("dim"));
+    set_status(symbol_box_->isHidden() ? tr("Running the experiment…") : tr("Running the experiment on %1…").arg(symbol),
+               QStringLiteral("dim"));
 }
 
 void LabView::on_finished(quint64 run_id, const bt::BtOutcome& outcome) {

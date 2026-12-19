@@ -237,7 +237,7 @@ QWidget* DocsScreen::page_welcome() {
                                      "■  Surface analytics for derivatives, fixed income, credit, risk\n"
                                      "■  Report builder with drag-and-drop components\n"
                                      "■  Backtesting on four engines, with optimisation, walk-forward and Monte Carlo\n"
-                                     "■  Rule strategies built in ALGO, a scanner for them",
+                                     "■  Rule strategies built in ALGO, replayed bar by bar, with labs to learn from",
                                      ui::colors::POSITIVE));
 
     vl->addWidget(make_section_panel("■", "WHO IS THIS FOR?",
@@ -611,11 +611,21 @@ QWidget* DocsScreen::page_paper_trading() {
 
 QWidget* DocsScreen::page_algo_trading() {
     return make_page(
-        "ALGO", "Build rule strategies, keep them, scan for them",
+        "ALGO", "Learn, build, keep and scan rule strategies",
         {
             {"OVERVIEW", "ALGO builds a strategy from rules — buy when these conditions hold, sell when those do — "
                          "and tests it in BACKTEST. The rules are read by one evaluator everywhere: a backtest on "
-                         "any engine, and the scanner. ALGO places no orders."},
+                         "any engine, the replay, the labs and the scanner. ALGO places no orders."},
+            {"LEARN", "■  Eight strategies, each with the idea, its rules in words, when it wins, when it loses and "
+                      "what to watch\n"
+                      "■  RUN DEMO backtests one on a symbol and opens the replay: step or play bar by bar — the "
+                      "chart shows only what the strategy could know; beside it every rule with its values, the "
+                      "decision at the close, the fill at the next open with its slippage and commission, and the "
+                      "position, cash and equity\n"
+                      "■  CHANGE IT opens the strategy in the builder; FULL BACKTEST runs it in BACKTEST\n"
+                      "■  Labs: predict, then run — what costs take, a look-ahead bug, luck against skill (300 "
+                      "random strategies), tuning against unseen years, a momentum factor, and a six-check list for your own "
+                      "strategy"},
             {"KEY FEATURES", "■  BUILDER — entry and exit conditions (28 indicators with their parameters; compare "
                              "with a number or another indicator; above / below, crosses, crossed within N bars, "
                              "rising / falling for N bars), all-of or any-of logic, stop-loss, take-profit and "
@@ -624,17 +634,17 @@ QWidget* DocsScreen::page_algo_trading() {
                              "(period, capital, costs and engine are set there)\n"
                              "■  MY STRATEGIES — saved strategies: open to edit, backtest, delete\n"
                              "■  SCANNER — which symbols meet a set of rules on their latest bar, with each "
-                             "condition's reading"},
+                             "condition's reading\n"
+                             "■  FACTORS — does an indicator rank stocks by their next returns?"},
             {"HOW A RULE IS READ", "■  On a bar once it has closed; BACKTEST fills at the next bar's open by default\n"
                                    "■  An indicator has no value until it has enough bars; a rule on it is false "
                                    "until then (nothing is filled in)\n"
                                    "■  Crosses: the bar before was on the other side — it fires once; above holds "
                                    "every bar"},
-            {"SKILL LEVELS", "BEGINNER: Start from the example (close crosses its 50-day average), read HOW IT "
-                             "TRADES, press BACKTEST\n"
+            {"SKILL LEVELS", "BEGINNER: In LEARN, run the golden cross and step through its first trade\n"
                              "INTERMEDIATE: Add a second condition, try any-of logic, add a trailing stop\n"
                              "ADVANCED: Compare indicator against indicator, scan a watchlist with the same rules\n"
-                             "PRO: Test the strategy out of sample in BACKTEST's WALK-FWD and MONTE CARLO"},
+                             "PRO: Pass LEARN's checklist, then WALK-FWD and MONTE CARLO in BACKTEST"},
         });
 }
 
