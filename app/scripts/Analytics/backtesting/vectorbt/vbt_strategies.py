@@ -292,7 +292,7 @@ def _buy_and_hold(ta: TA, p) -> Signals:
 def _rules(x, p):
     """The ALGO builder's rule set (params.rules): base/rules.py, the same evaluator the scanner and
     a deployed strategy read."""
-    return RULES.rule_signals(x, p.get('rules'))
+    return RULES.rule_signals(x, RULES.resolve(p))
 
 
 BUILDERS: Dict[str, Callable[[TA, Dict[str, Any]], Signals]] = {
@@ -363,7 +363,7 @@ def default_warmup(strategy_id: str, params: Dict[str, Any]) -> int:
     walk-forward warm-up)."""
     p = params or {}
     if strategy_id == 'rules':
-        return RULES.warmup(p.get('rules'))
+        return RULES.warmup(RULES.resolve(p))
     look = [int(round(float(v))) for k, v in p.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
             and any(w in k.lower() for w in ('period', 'lookback', 'window'))]
     base = max(look) if look else 0

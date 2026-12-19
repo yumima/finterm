@@ -343,6 +343,9 @@ check(set(cpp) == set(eng), f"indicator ids differ: C++ only {sorted(set(cpp) - 
                             f"engine only {sorted(set(eng) - set(cpp))}")
 for k in set(cpp) & set(eng):
     check(cpp[k] == eng[k], f"{k}: C++ {cpp[k]} != engine {eng[k]}")
+# algo_param_is_whole (C++) calls a parameter fractional by name: exactly the float defaults here
+frac = {p for _, ps, _, _ in R.INDICATORS.values() for p, d in ps if isinstance(d, float)}
+check(frac == {"multiplier", "std_dev"}, f"fractional parameters {sorted(frac)}: update algo_param_is_whole")
 
 if FAILS:
     print("FAIL:\n  " + "\n  ".join(FAILS))

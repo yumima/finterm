@@ -1038,7 +1038,25 @@ const Strategy* BtSetupPanel::strategy() const {
 
 QVector<StrategyParam> BtSetupPanel::params_schema() const {
     const Strategy* s = strategy();
-    return s ? s->params : QVector<StrategyParam>{};
+    if (!s)
+        return {};
+    if (s->id != QLatin1String(kRulesStrategyId))
+        return s->params;
+    // An ALGO rule set: its own numbers (periods, levels, lookbacks) as flat "rule.…" parameters,
+    // which the engines apply to the rules (rules.py resolve).
+    QVector<StrategyParam> out;
+    for (const services::algo::AlgoRuleKnob& k : services::algo::algo_rule_knobs(rules_)) {
+        StrategyParam p;
+        p.name = k.id;
+        p.label = k.label;
+        p.type = k.whole ? QStringLiteral("int") : QStringLiteral("float");
+        p.default_val = k.value;
+        p.min_val = k.min;
+        p.max_val = k.max;
+        p.step = k.step;
+        out.append(p);
+    }
+    return out;
 }
 
 void BtSetupPanel::update_strategy_header() {

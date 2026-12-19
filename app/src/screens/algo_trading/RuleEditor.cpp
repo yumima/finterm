@@ -41,12 +41,6 @@ class NumberSpin : public QDoubleSpinBox {
     }
 };
 
-/// Whole-number parameters (periods) vs multipliers.
-bool param_is_whole(const IndicatorParam& p) {
-    return p.default_value == std::floor(p.default_value) && p.name != QLatin1String("multiplier") &&
-           p.name != QLatin1String("std_dev");
-}
-
 const QString kCategoryOrder[] = {QStringLiteral("stock"), QStringLiteral("ma"), QStringLiteral("momentum"),
                                   QStringLiteral("trend"), QStringLiteral("volatility"), QStringLiteral("volume")};
 
@@ -90,7 +84,7 @@ void RuleSeriesEditor::rebuild_params(const QJsonObject& values) {
         return;
     for (const IndicatorParam& p : def->params) {
         auto* sp = new NumberSpin(params_box_);
-        const bool whole = param_is_whole(p);
+        const bool whole = algo_param_is_whole(p);
         sp->setDecimals(whole ? 0 : 2);
         sp->setRange(whole ? 1 : 0.1, whole ? 1000 : 20);
         sp->setSingleStep(whole ? 1 : 0.1);

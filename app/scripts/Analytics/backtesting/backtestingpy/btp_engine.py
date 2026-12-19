@@ -757,8 +757,11 @@ def _param_ranges(req: Dict[str, Any], spec: Spec) -> Dict[str, Any]:
                                    f' of the custom strategy {cls.__name__} (backtesting.py optimises class-level '
                                    f'parameters).')
         return ranges
-    cat = ST.catalog_entry(spec.strategy)
-    known = {p['id']: p for p in (cat or {}).get('parameters', [])}
+    if spec.strategy == 'rules':                # the rule set's own numbers (base/rules.py knobs)
+        known = {k['id']: k for k in ST.RULES.knobs(spec.params.get('rules'))}
+    else:
+        cat = ST.catalog_entry(spec.strategy)
+        known = {p['id']: p for p in (cat or {}).get('parameters', [])}
     if not known:
         raise EngineInputError(f'Strategy {spec.strategy} has no parameters to optimise.')
     unknown = [k for k in ranges if k not in known]

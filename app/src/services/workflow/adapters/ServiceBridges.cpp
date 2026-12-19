@@ -1127,8 +1127,9 @@ void wire_all_bridges(NodeRegistry& registry) {
     wire_agent_bridges(registry);
     wire_utility_bridges(registry);
 
-    // Wire any remaining nullptr executors with pass-through
+    // Wire any remaining nullptr executors with a loud failure
     int wired_count = 0;
+    QStringList missing;
     for (const auto& def : registry.all()) {
         if (!def.execute) {
             auto* mutable_def = const_cast<NodeTypeDef*>(registry.find(def.type_id));
@@ -1141,11 +1142,15 @@ void wire_all_bridges(NodeRegistry& registry) {
                     cb(false, {}, QString("Node '%1' is not implemented").arg(type_id));
                 };
                 wired_count++;
+                missing << def.type_id;
             }
         }
     }
 
-    LOG_INFO("ServiceBridges", QString("All bridges wired (%1 not-implemented fallbacks)").arg(wired_count));
+    missing.sort();
+    LOG_INFO("ServiceBridges", QString("All bridges wired (%1 not-implemented fallbacks: %2)")
+                                   .arg(wired_count)
+                                   .arg(missing.join(QStringLiteral(", "))));
 }
 
 } // namespace finterm::workflow

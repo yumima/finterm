@@ -6,6 +6,9 @@
 #include <QStringList>
 #include <QVector>
 
+#include <algorithm>
+#include <cmath>
+
 namespace finterm::services::algo {
 
 // ── Strategy ────────────────────────────────────────────────────────────────
@@ -104,6 +107,92 @@ inline const IndicatorDef* algo_indicator(const QString& id) {
         if (d.id == id)
             return &d;
     return nullptr;
+}
+
+/// Whole-number parameters (periods) vs multipliers: rules.py's float defaults are exactly the
+/// multiplier / std_dev parameters (the ctest algo_rules checks it).
+inline bool algo_param_is_whole(const IndicatorParam& p) {
+    return p.default_value == std::floor(p.default_value) && p.name != QLatin1String("multiplier") &&
+           p.name != QLatin1String("std_dev");
+}
+
+/// A number of a rule set that OPTIMISE / WALK-FWD can vary: rules.py knobs(), the same ids
+/// ("rule.entry.0.period", "rule.exit.1.cmp.period", "rule.entry.0.value"), bounds and order —
+/// the ctest algo_rule_knobs compares the two on every library strategy.
+struct AlgoRuleKnob {
+    QString id;
+    QString label;
+    bool whole = true;
+    double value = 0;
+    double min = 0;
+    double max = 0;
+    double step = 1;
+};
+
+inline QVector<AlgoRuleKnob> algo_rule_knobs(const QJsonObject& rules) {
+    QVector<AlgoRuleKnob> out;
+    auto param_knobs = [&out](const QString& kid, const QString& label, const QString& ind, const QJsonValue& pv) {
+        const IndicatorDef* def = algo_indicator(ind);
+        if (!def || !pv.isObject())
+            return;
+        const QJsonObject params = pv.toObject();
+        for (const IndicatorParam& p : def->params) {
+            const QJsonValue v = params.value(p.name);
+            if (!v.isDouble())
+                continue;
+            const double x = v.toDouble();
+            const bool whole = algo_param_is_whole(p);
+            out.append({kid + QLatin1Char('.') + p.name, label + QLatin1Char(' ') + QString(p.name).replace('_', ' '),
+                        whole, whole ? std::trunc(x) : x, whole ? 1.0 : 0.01,
+                        whole ? std::max(500.0, 4 * x) : std::max(10.0, 4 * x), whole ? 1.0 : 0.1});
+        }
+    };
+    static const QStringList level_ops = {">", "<", ">=", "<=", "==", "crosses_above", "crosses_below",
+                                          "crossed_above_within", "crossed_below_within", "between"};
+    static const QStringList lookback_ops = {"crossed_above_within", "crossed_below_within", "rising", "falling"};
+    for (const QString side : {QStringLiteral("entry"), QStringLiteral("exit")}) {
+        int i = 0;
+        for (const QJsonValue& cv : rules.value(side).toArray()) {
+            if (!cv.isObject())
+                continue;
+            const QJsonObject c = cv.toObject();
+            const QString kid = QStringLiteral("rule.%1.%2").arg(side).arg(i);
+            const QString who =
+                QStringLiteral("%1 %2:").arg(side == QLatin1String("entry") ? QStringLiteral("Buy") : QStringLiteral("Sell")).arg(i + 1);
+            ++i;
+            const QString ind = c.value("indicator").toString().toUpper();
+            param_knobs(kid, who + QLatin1Char(' ') + ind, ind, c.value("params"));
+            QString op = c.value("operator").toString().trimmed();
+            if (op.isEmpty())
+                op = QStringLiteral(">");
+            if (lookback_ops.contains(op) && c.value("lookback").isDouble())
+                out.append({kid + QStringLiteral(".lookback"), who + QStringLiteral(" lookback"), true,
+                            std::trunc(c.value("lookback").toDouble()), 2, 250, 1});
+            if (op == QLatin1String("rising") || op == QLatin1String("falling"))
+                continue;
+            if (c.value("compareMode").toString() == QLatin1String("indicator")) {
+                const QString cmp = c.value("compareIndicator").toString().toUpper();
+                param_knobs(kid + QStringLiteral(".cmp"), who + QStringLiteral(" vs ") + cmp, cmp, c.value("compareParams"));
+                continue;
+            }
+            if (!level_ops.contains(op))
+                continue;
+            for (const QString key : {QStringLiteral("value"), QStringLiteral("value2")}) {
+                if (key == QLatin1String("value2") && op != QLatin1String("between"))
+                    break;
+                const QJsonValue v = c.value(key);
+                if (!v.isDouble())
+                    continue;
+                const double x = v.toDouble();
+                const double span = std::max(std::fabs(x), 1.0);
+                out.append({kid + QLatin1Char('.') + key,
+                            who + QLatin1Char(' ') + ind +
+                                (key == QLatin1String("value") ? QStringLiteral(" level") : QStringLiteral(" upper level")),
+                            false, x, x - 10 * span, x + 10 * span, 0.01});
+            }
+        }
+    }
+    return out;
 }
 
 /// The rule operators the builder offers (rules.py OPERATORS also reads == and between).

@@ -564,7 +564,7 @@ def _atr_trailing_stop(ta, p):
 def _rules(ta, p):
     """The ALGO builder's rule set (params.rules): base/rules.py, the same evaluator the scanner and
     a deployed strategy read."""
-    return _sig(*RULES.rule_signals(ta, p.get('rules')))
+    return _sig(*RULES.rule_signals(ta, RULES.resolve(p)))
 
 
 BUILDERS: Dict[str, Callable[[TA, Dict[str, Any]], Signals]] = {
@@ -622,7 +622,7 @@ def default_warmup(strategy_id: str, params: Dict[str, Any]) -> int:
     """Bars the strategy's indicators need before its first possible signal."""
     p = params or {}
     if strategy_id == 'rules':
-        return RULES.warmup(p.get('rules'))
+        return RULES.warmup(RULES.resolve(p))
     look = [int(round(float(v))) for k, v in p.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
             and any(w in k.lower() for w in ('period', 'lookback', 'window')) and float(v) >= 1]
     base = max(look) if look else 0

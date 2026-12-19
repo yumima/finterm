@@ -1550,6 +1550,17 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_factor_research.py
     )
     set_tests_properties(algo_factor_research PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+    # OPTIMISE on an ALGO rule set: the screen's list of the rules' numbers is the engine's
+    add_executable(algo_rule_knobs_dump services/algo_trading/algo_rule_knobs_dump.cpp)
+    target_include_directories(algo_rule_knobs_dump PRIVATE ../src)
+    target_link_libraries(algo_rule_knobs_dump PRIVATE Qt6::Core)
+    set_target_properties(algo_rule_knobs_dump PROPERTIES UNITY_BUILD OFF)
+    add_test(
+        NAME algo_rule_knobs
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_rule_knobs.py
+                $<TARGET_FILE:algo_rule_knobs_dump> ${CMAKE_CURRENT_SOURCE_DIR}/../resources/algo/strategy_library.json
+    )
+    set_tests_properties(algo_rule_knobs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
     # Quant Lab momentum backtest: signal known at yesterday's close (no look-ahead), costs on turnover
     add_test(
         NAME quantlab_backtest

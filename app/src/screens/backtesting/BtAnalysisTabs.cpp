@@ -11,6 +11,7 @@
 #include "ui/widgets/Requirements.h"
 
 #include <QComboBox>
+#include <QCryptographicHash>
 #include <QCoreApplication>
 #include <QDoubleSpinBox>
 #include <QGridLayout>
@@ -115,7 +116,15 @@ BtRangeEditor::BtRangeEditor(QWidget* parent) : QWidget(parent) {
 }
 
 void BtRangeEditor::set_params(const QString& engine, const QString& strategy_id, const QVector<StrategyParam>& params) {
-    const QString key = engine + QLatin1Char('/') + strategy_id;
+    QString key = engine + QLatin1Char('/') + strategy_id;
+    if (strategy_id == QLatin1String(kRulesStrategyId)) {
+        // A rule set's parameters are its own numbers: another rule set is another list (and its
+        // remembered ranges), the same one keeps both.
+        QByteArray sig;
+        for (const StrategyParam& p : params)
+            sig += p.name.toUtf8() + '=' + QByteArray::number(p.default_val, 'g', 12) + ';';
+        key += QLatin1Char('/') + QString::fromLatin1(QCryptographicHash::hash(sig, QCryptographicHash::Sha1).toHex().left(12));
+    }
     if (key == key_)
         return;
     key_ = key;
@@ -598,7 +607,7 @@ ui::EmptyState::Spec BtOptimizeTab::preview_spec(const BtSetup& s) const {
     const QJsonObject r = ranges_ ? ranges_->ranges() : QJsonObject();
     for (auto it = r.constBegin(); it != r.constEnd() && details.size() < 6; ++it) {
         const QJsonObject o = it.value().toObject();
-        details.append({it.key(), tr("%1 … %2 step %3")
+        details.append({bt_param_display(it.key()), tr("%1 … %2 step %3")
                                       .arg(o.value(QStringLiteral("min")).toDouble())
                                       .arg(o.value(QStringLiteral("max")).toDouble())
                                       .arg(o.value(QStringLiteral("step")).toDouble())});
