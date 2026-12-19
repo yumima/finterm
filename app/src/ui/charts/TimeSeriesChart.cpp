@@ -195,6 +195,7 @@ void TimeSeriesChart::clear() {
     d->next_palette_slot = 0;
     if (d->view_mode == ViewChange::Manual)
         d->view_mode = ViewChange::Auto;
+    d->domain_lo = d->domain_hi = ts_detail::kNaN; // a domain belongs to the data it was set for
     d->cross_x = ts_detail::kNaN;
     d->hover_marker = -1;
     invalidate();
@@ -397,6 +398,10 @@ bool TimeSeriesChart::data_extent(double& lo, double& hi) const {
         lo = std::min(lo, a);
         hi = std::max(hi, b);
     }
+    if (std::isfinite(d->domain_lo) && std::isfinite(d->domain_hi)) {
+        lo = std::min(lo, d->domain_lo);
+        hi = std::max(hi, d->domain_hi);
+    }
     if (!(lo <= hi))
         return false;
     if (hi - lo <= 0.0) {
@@ -505,6 +510,20 @@ void TimeSeriesChart::set_x_range(double from, double to) {
     if (to == from)
         return;
     apply_view(ViewChange::Manual, from, to, {});
+}
+
+void TimeSeriesChart::set_x_domain(double lo, double hi) {
+    const bool on = std::isfinite(lo) && std::isfinite(hi);
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    double of, ot;
+    resolve_view(of, ot);
+    d->domain_lo = on ? std::min(lo, hi) : nan;
+    d->domain_hi = on ? std::max(lo, hi) : nan;
+    invalidate();
+    double nf, nt;
+    resolve_view(nf, nt);
+    if (nf != of || nt != ot)
+        emit range_changed(nf, nt);
 }
 
 void TimeSeriesChart::reset_x_range() {

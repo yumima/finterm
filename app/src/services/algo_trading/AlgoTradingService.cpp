@@ -98,19 +98,10 @@ void AlgoTradingService::run_python(const QString& script, const QStringList& ar
 
 // ── Saved strategies ──────────────────────────────────────────────────────────
 
+static QJsonObject strategy_json(const AlgoStrategy& strategy);
+
 void AlgoTradingService::save_strategy(const AlgoStrategy& strategy) {
-    QJsonObject obj;
-    obj["id"] = strategy.id.isEmpty() ? QUuid::createUuid().toString(QUuid::WithoutBraces) : strategy.id;
-    obj["name"] = strategy.name;
-    obj["description"] = strategy.description;
-    obj["timeframe"] = strategy.timeframe;
-    obj["entry_conditions"] = strategy.entry_conditions;
-    obj["exit_conditions"] = strategy.exit_conditions;
-    obj["entry_logic"] = strategy.entry_logic;
-    obj["exit_logic"] = strategy.exit_logic;
-    obj["stop_loss"] = strategy.stop_loss;
-    obj["take_profit"] = strategy.take_profit;
-    obj["trailing_stop"] = strategy.trailing_stop;
+    const QJsonObject obj = strategy_json(strategy);
     const QString json = QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact));
     run_python("algo_trading/strategy_store.py", {"save", json, "--db", algo_db_path()}, "save_strategy",
                [this](const QJsonObject& reply) {
@@ -146,6 +137,64 @@ static QVector<AlgoStrategy> parse_strategies(const QJsonArray& arr) {
 void AlgoTradingService::list_strategies() {
     run_python("algo_trading/strategy_store.py", {"list", "--db", algo_db_path()}, "list_strategies",
                [this](const QJsonObject& reply) { emit strategies_loaded(parse_strategies(reply["strategies"].toArray())); });
+}
+
+static QJsonObject strategy_json(const AlgoStrategy& strategy) {
+    QJsonObject obj;
+    obj["id"] = strategy.id.isEmpty() ? QUuid::createUuid().toString(QUuid::WithoutBraces) : strategy.id;
+    obj["name"] = strategy.name;
+    obj["description"] = strategy.description;
+    obj["timeframe"] = strategy.timeframe;
+    obj["entry_conditions"] = strategy.entry_conditions;
+    obj["exit_conditions"] = strategy.exit_conditions;
+    obj["entry_logic"] = strategy.entry_logic;
+    obj["exit_logic"] = strategy.exit_logic;
+    obj["stop_loss"] = strategy.stop_loss;
+    obj["take_profit"] = strategy.take_profit;
+    obj["trailing_stop"] = strategy.trailing_stop;
+    return obj;
+}
+
+void AlgoTradingService::start_paper(const AlgoStrategy& strategy, const QString& symbol, const QString& cost_preset,
+                                     double capital) {
+    const QJsonObject p{{"strategy", strategy_json(strategy)},
+                        {"symbol", symbol.trimmed().toUpper()},
+                        {"costPreset", cost_preset},
+                        {"capital", capital},
+                        {"started", QDate::currentDate().toString(Qt::ISODate)}};
+    run_python("algo_trading/strategy_store.py",
+               {"paper_start", QString::fromUtf8(QJsonDocument(p).toJson(QJsonDocument::Compact)), "--db", algo_db_path()},
+               "start_paper", [this](const QJsonObject& reply) {
+                   emit paper_started(reply.value("id").toString());
+                   list_paper();
+               });
+}
+
+void AlgoTradingService::list_paper() {
+    run_python("algo_trading/strategy_store.py", {"paper_list", "--db", algo_db_path()}, "list_paper",
+               [this](const QJsonObject& reply) {
+                   QVector<AlgoPaperTrade> out;
+                   for (const QJsonValue& v : reply.value("paper").toArray()) {
+                       const QJsonObject o = v.toObject();
+                       AlgoPaperTrade t;
+                       t.id = o.value("id").toString();
+                       const QVector<AlgoStrategy> one = parse_strategies(QJsonArray{o.value("strategy")});
+                       if (!one.isEmpty())
+                           t.strategy = one.first();
+                       t.symbol = o.value("symbol").toString();
+                       t.cost_preset = o.value("costPreset").toString();
+                       t.capital = o.value("capital").toDouble(100000);
+                       t.started = QDate::fromString(o.value("started").toString(), Qt::ISODate);
+                       t.problem = o.value("problem").toString();
+                       out.append(t);
+                   }
+                   emit paper_loaded(out);
+               });
+}
+
+void AlgoTradingService::stop_paper(const QString& id) {
+    run_python("algo_trading/strategy_store.py", {"paper_stop", id, "--db", algo_db_path()}, "stop_paper",
+               [this](const QJsonObject&) { list_paper(); });
 }
 
 void AlgoTradingService::delete_strategy(const QString& id) {

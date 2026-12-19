@@ -611,7 +611,7 @@ QWidget* DocsScreen::page_paper_trading() {
 
 QWidget* DocsScreen::page_algo_trading() {
     return make_page(
-        "ALGO", "Learn, build, keep and scan rule strategies",
+        "ALGO", "Learn, build, keep, scan and paper trade rule strategies",
         {
             {"OVERVIEW", "ALGO builds a strategy from rules — buy when these conditions hold, sell when those do — "
                          "and tests it in BACKTEST. The rules are read by one evaluator everywhere: a backtest on "
@@ -622,7 +622,8 @@ QWidget* DocsScreen::page_algo_trading() {
                       "chart shows only what the strategy could know; beside it every rule with its values, the "
                       "decision at the close, the fill at the next open with its slippage and commission, and the "
                       "position, cash and equity\n"
-                      "■  CHANGE IT opens the strategy in the builder; FULL BACKTEST runs it in BACKTEST\n"
+                      "■  CHANGE IT opens the strategy in the builder; FULL BACKTEST runs it in BACKTEST; PAPER "
+                      "TRADE follows it from today\n"
                       "■  Labs: predict, then run — what costs take, a look-ahead bug, luck against skill (300 "
                       "random strategies), tuning against unseen years, a momentum factor, and a six-check list for your own "
                       "strategy"},
@@ -632,13 +633,21 @@ QWidget* DocsScreen::page_algo_trading() {
                              "trailing stop; a plain-language reading of how it trades\n"
                              "■  BACKTEST — opens the strategy in the BACKTEST tab on a symbol and runs it there "
                              "(period, capital, costs and engine are set there)\n"
-                             "■  MY STRATEGIES — saved strategies: open to edit, backtest, delete\n"
+                             "■  MY STRATEGIES — saved strategies: open to edit, backtest, paper trade, delete\n"
                              "■  SCANNER — which symbols meet a set of rules on their latest bar, with each "
                              "condition's reading\n"
                              "■  FACTORS — does an indicator rank stocks by their next returns?"},
+            {"PAPER", "■  A frozen copy of a strategy on one symbol from the day it started: editing or deleting "
+                      "the saved strategy does not change it\n"
+                      "■  Each time it is shown it is recomputed with the BACKTEST engine to the last close: the "
+                      "return against buy and hold, the trades, what it holds now and what the rules ask for at the "
+                      "next open; select one for its replay\n"
+                      "■  Daily strategies only; no order goes to a broker; STOP removes it"},
             {"HOW A RULE IS READ", "■  On a bar once it has closed; BACKTEST fills at the next bar's open by default\n"
                                    "■  An indicator has no value until it has enough bars; a rule on it is false "
-                                   "until then (nothing is filled in)\n"
+                                   "until then (nothing is filled in). LEARN and PAPER load the bars before the "
+                                   "start, so the rules can act from the first day; BACKTEST's period includes "
+                                   "the warm-up\n"
                                    "■  Crosses: the bar before was on the other side — it fires once; above holds "
                                    "every bar"},
             {"SKILL LEVELS", "BEGINNER: In LEARN, run the golden cross and step through its first trade\n"

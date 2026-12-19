@@ -204,6 +204,11 @@ void ReplayView::build_ui() {
     clear();
 }
 
+void ReplayView::go_to_last() {
+    if (n_ > 0)
+        go_to(n_ - 1);
+}
+
 void ReplayView::clear() {
     set_playing(false);
     n_ = 0;
@@ -345,6 +350,8 @@ void ReplayView::add_drawn(const QString& name, const QVector<double>& values, i
 
 void ReplayView::build_chart() {
     chart_->set_title(symbol_);
+    if (!xs_.isEmpty()) // the whole run's dates: the window keeps its width from bar 0 on
+        chart_->set_x_domain(xs_.first(), xs_.last());
     chart_->set_export_name(QStringLiteral("replay-%1").arg(symbol_));
     add_drawn(QStringLiteral("Close"), close_, 0, false, 0);
     close_series_ = drawn_.last().handle;
@@ -508,8 +515,8 @@ void ReplayView::render_chart() {
     if (std::isfinite(held_from) && xs_[cur_] > held_from)
         chart_->add_band(held_from, xs_[cur_], TimeSeriesChart::ColorRole::Positive);
     const int window = window_->currentData().toInt();
-    if (window > 0)
-        chart_->set_x_range(xs_[std::max(0, cur_ - window)], xs_[cur_]);
+    if (window > 0 && n_ > 1) // the window's full width from the first bar on (bar 0 alone has no width)
+        chart_->set_x_range(xs_[std::max(0, cur_ - window)], xs_[std::min(n_ - 1, std::max(cur_, window))]);
     else
         chart_->reset_x_range();
     chart_->set_linked_crosshair(xs_[cur_]);

@@ -19,6 +19,11 @@ class AlgoTradingService : public QObject {
     void list_strategies();
     void delete_strategy(const QString& id);
 
+    /// Paper trading: a frozen copy of `strategy` on `symbol` from today (paper_started, then paper_loaded).
+    void start_paper(const AlgoStrategy& strategy, const QString& symbol, const QString& cost_preset, double capital);
+    void list_paper();
+    void stop_paper(const QString& id);
+
     /// The symbols whose latest `timeframe` bar meets `conditions` (joined by `logic`).
     /// Factor research (factor_research.py run): reply in factor_result, failure as error_occurred("factor").
     void run_factor(const QJsonObject& params);
@@ -35,10 +40,12 @@ class AlgoTradingService : public QObject {
   signals:
     void strategy_saved(QString id);
     void strategy_deleted(QString id);
+    void paper_started(QString id);
+    void paper_loaded(QVector<finterm::services::algo::AlgoPaperTrade> trades);
     void strategies_loaded(QVector<finterm::services::algo::AlgoStrategy> strategies);
     void scan_result(QJsonObject data);
     void factor_result(QJsonObject data);
-    /// context: save_strategy | list_strategies | delete_strategy | scan
+    /// context: save_strategy | list_strategies | delete_strategy | start_paper | list_paper | stop_paper | scan
     void error_occurred(QString context, QString message);
 
   private:

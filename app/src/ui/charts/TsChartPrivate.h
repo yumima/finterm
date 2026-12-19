@@ -182,6 +182,8 @@ struct TimeSeriesChart::Impl {
     // View
     ViewChange view_mode = ViewChange::Auto;
     double view_from = 0.0;
+    double domain_lo = std::numeric_limits<double>::quiet_NaN(); ///< set_x_domain; NaN = the data alone
+    double domain_hi = std::numeric_limits<double>::quiet_NaN();
     double view_to = 0.0;
     QString active_preset;
     QStringList presets;

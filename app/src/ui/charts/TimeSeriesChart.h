@@ -185,6 +185,9 @@ class TimeSeriesChart : public QWidget {
     void set_x_range(double from, double to);
     /// Back to the full data range (follows new data). Emits range_changed.
     void reset_x_range();
+    /// The x span the axis may show even where no series has drawn yet (a replay drawing bar by bar sets the
+    /// whole run): the data extent is widened to it. NaN for either bound clears it.
+    void set_x_domain(double lo, double hi);
     /// The visible range as currently resolved.
     double x_from() const;
     double x_to() const;

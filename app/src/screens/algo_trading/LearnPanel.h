@@ -37,6 +37,8 @@ class LearnPanel : public QWidget {
   signals:
     /// "Change it": the lesson's strategy, to open in the builder as a new one.
     void open_in_builder(const finterm::services::algo::AlgoStrategy& s);
+    /// A paper trade was asked for: show ALGO › PAPER.
+    void open_paper();
 
   private:
     void build_ui();
@@ -71,6 +73,7 @@ class LearnPanel : public QWidget {
     QPushButton* run_btn_ = nullptr;
     QPushButton* builder_btn_ = nullptr;
     QPushButton* backtest_btn_ = nullptr;
+    QPushButton* paper_btn_ = nullptr;
     QLabel* status_ = nullptr;
     QLabel* summary_ = nullptr;
     ReplayView* replay_ = nullptr;

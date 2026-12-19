@@ -217,6 +217,23 @@ void LearnPanel::build_ui() {
             set_status(problem, QStringLiteral("neg"));
     });
     inputs->addWidget(backtest_btn_);
+    paper_btn_ = new QPushButton(tr("PAPER TRADE"), content);
+    paper_btn_->setStyleSheet(algo_style::ghost_button());
+    paper_btn_->setCursor(Qt::PointingHandCursor);
+    paper_btn_->setToolTip(tr("Follow it from today on this symbol with these costs (ALGO › PAPER); no broker"));
+    connect(paper_btn_, &QPushButton::clicked, this, [this]() {
+        if (current_ < 0)
+            return;
+        const QString symbol = symbol_->text().trimmed().toUpper();
+        if (symbol.isEmpty()) {
+            set_status(tr("Type a symbol first."), QStringLiteral("neg"));
+            return;
+        }
+        AlgoTradingService::instance().start_paper(lessons_[current_].strategy, symbol,
+                                                   costs_->currentData().toString(), 100000.0);
+        emit open_paper();
+    });
+    inputs->addWidget(paper_btn_);
     inputs->addStretch(1);
     v->addLayout(inputs);
 

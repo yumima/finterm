@@ -1,0 +1,416 @@
+// src/screens/algo_trading/PaperPanel.cpp
+#include "screens/algo_trading/PaperPanel.h"
+
+#include "screens/algo_trading/AlgoStyle.h"
+#include "screens/algo_trading/LabView.h"
+#include "screens/algo_trading/ReplayView.h"
+#include "services/algo_trading/AlgoTradingService.h"
+#include "services/backtesting/BacktestRequest.h"
+#include "services/backtesting/BacktestRunProtocol.h"
+#include "services/backtesting/BacktestingService.h"
+#include "ui/theme/Theme.h"
+
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QJsonArray>
+#include <QLabel>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QTableWidget>
+#include <QVBoxLayout>
+
+#include <cmath>
+
+namespace finterm::screens {
+
+using namespace finterm::services::algo;
+namespace bt = finterm::services::backtest;
+
+namespace {
+
+constexpr int kStaleSecs = 600; // shown again after this long: recompute
+
+enum Col { kStrategy, kSymbol, kSince, kReturn, kHold, kTrades, kHolding, kNext, kCols };
+
+QString signed_pct(double v) {
+    return std::isfinite(v) ? QStringLiteral("%1%2%").arg(v >= 0 ? "+" : "").arg(v * 100.0, 0, 'f', 1)
+                            : QStringLiteral("—");
+}
+
+double number(const QJsonObject& o, const char* key) {
+    const QJsonValue v = o.value(QLatin1String(key));
+    return v.isDouble() ? v.toDouble() : std::numeric_limits<double>::quiet_NaN();
+}
+
+double last_number(const QJsonArray& a) {
+    for (qsizetype i = a.size() - 1; i >= 0; --i)
+        if (a.at(i).isDouble())
+            return a.at(i).toDouble();
+    return std::numeric_limits<double>::quiet_NaN();
+}
+
+/// The last bar's date of a replay block.
+QString dates_last(const QJsonObject& replay) {
+    const QJsonArray d = replay.value(QStringLiteral("dates")).toArray();
+    return d.isEmpty() ? QString() : d.last().toString();
+}
+
+/// The first weekday on or after `d`.
+QDate weekday_from(QDate d) {
+    while (d.dayOfWeek() > 5)
+        d = d.addDays(1);
+    return d;
+}
+
+} // namespace
+
+PaperPanel::PaperPanel(QWidget* parent) : QWidget(parent) {
+    build_ui();
+    auto& svc = AlgoTradingService::instance();
+    connect(&svc, &AlgoTradingService::paper_loaded, this, &PaperPanel::on_loaded);
+    connect(&svc, &AlgoTradingService::paper_started, this,
+            [this](const QString&) { set_status(tr("Started. It reads its first close today or on the next "
+                                                   "session."), QStringLiteral("dim")); });
+    connect(&svc, &AlgoTradingService::error_occurred, this, [this](const QString& context, const QString& msg) {
+        if (context == QLatin1String("list_paper"))
+            set_status(tr("Could not read the paper trades: %1").arg(msg), QStringLiteral("neg"));
+        else if (context == QLatin1String("start_paper"))
+            set_status(tr("Not started: %1").arg(msg), QStringLiteral("neg"));
+        else if (context == QLatin1String("stop_paper"))
+            set_status(tr("Not stopped: %1").arg(msg), QStringLiteral("neg"));
+    });
+    connect(&bt::BacktestingService::instance(), &bt::BacktestingService::run_finished, this, &PaperPanel::on_finished);
+}
+
+PaperPanel::~PaperPanel() {
+    if (run_id_ != 0)
+        bt::BacktestingService::instance().cancel(run_id_);
+}
+
+void PaperPanel::build_ui() {
+    setStyleSheet(algo_style::inputs());
+    auto* outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    auto* scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setStyleSheet(algo_style::scroll_area());
+    auto* content = new QWidget;
+    auto* v = new QVBoxLayout(content);
+    v->setContentsMargins(16, 12, 16, 12);
+    v->setSpacing(8);
+
+    auto* bar = new QHBoxLayout;
+    auto* title = new QLabel(tr("PAPER TRADING"), content);
+    title->setStyleSheet(algo_style::section());
+    bar->addWidget(title);
+    bar->addStretch(1);
+    refresh_btn_ = new QPushButton(tr("REFRESH"), content);
+    refresh_btn_->setToolTip(tr("Recompute every paper trade to the last close"));
+    stop_btn_ = new QPushButton(tr("STOP"), content);
+    stop_btn_->setToolTip(tr("Stop paper trading the selected one (its record is removed)"));
+    for (QPushButton* b : {refresh_btn_, stop_btn_}) {
+        b->setStyleSheet(algo_style::ghost_button());
+        b->setCursor(Qt::PointingHandCursor);
+        bar->addWidget(b);
+    }
+    connect(refresh_btn_, &QPushButton::clicked, this, &PaperPanel::refresh);
+    connect(stop_btn_, &QPushButton::clicked, this, &PaperPanel::stop_selected);
+    v->addLayout(bar);
+
+    auto* how = new QLabel(tr("A paper trade follows a frozen copy of a strategy on one symbol from the day it "
+                              "started: the rules read each close and the order fills at the next open, with the "
+                              "costs chosen — the BACKTEST engine, recomputed from prices whenever it is shown. "
+                              "No order goes to a broker. Start one from MY STRATEGIES or LEARN."),
+                           content);
+    how->setWordWrap(true);
+    how->setStyleSheet(algo_style::text(QStringLiteral("dim")));
+    v->addWidget(how);
+
+    table_ = new QTableWidget(0, kCols, content);
+    table_->setHorizontalHeaderLabels({tr("Strategy"), tr("Symbol"), tr("Since"), tr("Return"), tr("Buy and hold"),
+                                       tr("Trades"), tr("Holding"), tr("At the next open")});
+    table_->setStyleSheet(algo_style::table());
+    table_->verticalHeader()->setVisible(false);
+    table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table_->setSelectionMode(QAbstractItemView::SingleSelection);
+    table_->setWordWrap(false);
+    table_->verticalHeader()->setDefaultSectionSize(table_->fontMetrics().height() + 10);
+    table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    table_->setMinimumHeight(140);
+    table_->setMaximumHeight(260);
+    connect(table_, &QTableWidget::itemSelectionChanged, this, &PaperPanel::show_selected);
+    v->addWidget(table_);
+
+    status_ = new QLabel(content);
+    status_->setWordWrap(true);
+    v->addWidget(status_);
+    summary_ = new QLabel(content);
+    summary_->setWordWrap(true);
+    summary_->setTextFormat(Qt::RichText);
+    summary_->setStyleSheet(algo_style::text());
+    v->addWidget(summary_);
+    replay_ = new ReplayView(content);
+    replay_->setMinimumHeight(520);
+    v->addWidget(replay_, 1);
+    v->addStretch(0); // with the replay hidden, the rest stays at the top
+    scroll->setWidget(content);
+    outer->addWidget(scroll);
+    set_status(QString(), QStringLiteral("dim"));
+}
+
+void PaperPanel::showEvent(QShowEvent* e) {
+    QWidget::showEvent(e);
+    if (!loaded_once_ || !refreshed_at_.isValid() || refreshed_at_.secsTo(QDateTime::currentDateTime()) > kStaleSecs) {
+        loaded_once_ = true;
+        AlgoTradingService::instance().list_paper();
+    }
+}
+
+void PaperPanel::refresh() {
+    AlgoTradingService::instance().list_paper();
+}
+
+void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
+    if (run_id_ != 0) {
+        bt::BacktestingService::instance().cancel(run_id_);
+        run_id_ = 0;
+    }
+    const QString keep = selected_row() >= 0 ? trades_.value(selected_row()).id : QString();
+    trades_ = trades;
+    results_.clear();
+    queue_.clear();
+    {
+        QSignalBlocker block(table_);
+        table_->setRowCount(int(trades_.size()));
+        for (int r = 0; r < trades_.size(); ++r) {
+            render_row(r);
+            queue_.append(r);
+        }
+    }
+    refreshed_at_ = QDateTime::currentDateTime();
+    if (trades_.isEmpty()) {
+        set_status(tr("Nothing is being paper traded. Pick a strategy in MY STRATEGIES or LEARN and press PAPER TRADE."),
+                   QStringLiteral("dim"));
+        replay_->clear();
+        replay_->hide();
+        summary_->clear();
+        return;
+    }
+    int select = 0;
+    for (int r = 0; r < trades_.size(); ++r)
+        if (trades_[r].id == keep)
+            select = r;
+    table_->selectRow(select);
+    run_next();
+}
+
+void PaperPanel::run_next() {
+    const QDate last = paper_last_closed_session(QDateTime::currentDateTime());
+    while (!queue_.isEmpty()) {
+        const int r = queue_.takeFirst();
+        if (r < 0 || r >= trades_.size())
+            continue;
+        const AlgoPaperTrade& t = trades_[r];
+        Result res;
+        if (!t.problem.isEmpty()) {
+            res.message = tr("Cannot be read: %1").arg(t.problem);
+        } else if (t.started > last) {
+            res.waiting = true;
+            res.message = tr("Waiting for its first close: %1").arg(weekday_from(t.started).toString(Qt::ISODate));
+        } else {
+            bt::BtSetup setup = learn_setup(t.strategy, t.symbol, 1, t.cost_preset);
+            // On its first day the period is one bar, which no backtest runs; the decision at that close
+            // depends only on prices (the rules are warmed), so a short run ending that day gives it.
+            running_first_day_ = t.started >= last;
+            setup.start = running_first_day_ ? last.addDays(-14) : t.started;
+            setup.end = last;
+            setup.capital = t.capital;
+            running_id_ = t.id;
+            run_id_ = bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("replay"),
+                                                                 bt::build_backtest_request(setup));
+            set_status(tr("Computing %1 on %2 to the close of %3…").arg(t.strategy.name, t.symbol, last.toString(Qt::ISODate)),
+                       QStringLiteral("dim"));
+            return;
+        }
+        results_.insert(t.id, res);
+        render_row(r);
+        if (r == selected_row())
+            show_selected();
+    }
+    set_status(tr("To the close of %1. Recomputed whenever this tab is shown (after 10 minutes) or on REFRESH.")
+                   .arg(last.toString(Qt::ISODate)),
+               QStringLiteral("dim"));
+}
+
+void PaperPanel::on_finished(quint64 run_id, const bt::BtOutcome& outcome) {
+    if (run_id == 0 || run_id != run_id_)
+        return;
+    run_id_ = 0;
+    Result res;
+    res.first_day = running_first_day_;
+    if (outcome.ok())
+        res.data = outcome.data;
+    else
+        res.message = outcome.message.isEmpty() ? tr("The run failed.") : outcome.message;
+    results_.insert(running_id_, res);
+    for (int r = 0; r < trades_.size(); ++r)
+        if (trades_[r].id == running_id_) {
+            render_row(r);
+            if (r == selected_row())
+                show_selected();
+        }
+    run_next();
+}
+
+void PaperPanel::render_row(int r) {
+    const AlgoPaperTrade& t = trades_[r];
+    auto set = [&](int c, const QString& text, const QString& color = QString(), bool right = false) {
+        auto* item = new QTableWidgetItem(text);
+        if (!color.isEmpty())
+            item->setForeground(QColor(color));
+        if (right)
+            item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        table_->setItem(r, c, item);
+    };
+    set(kStrategy, t.strategy.name.isEmpty() ? tr("(unreadable)") : t.strategy.name);
+    set(kSymbol, t.symbol);
+    set(kSince, t.started.toString(Qt::ISODate));
+    const auto it = results_.constFind(t.id);
+    if (it == results_.constEnd()) {
+        for (int c = kReturn; c < kCols; ++c)
+            set(c, QStringLiteral("…"), ui::colors::TEXT_TERTIARY());
+        return;
+    }
+    if (it->data.isEmpty()) {
+        for (int c = kReturn; c < kNext; ++c)
+            set(c, QStringLiteral("—"), ui::colors::TEXT_TERTIARY());
+        set(kNext, it->message, it->waiting ? ui::colors::TEXT_SECONDARY() : ui::colors::NEGATIVE());
+        table_->item(r, kNext)->setToolTip(it->message);
+        return;
+    }
+    const QJsonObject& d = it->data;
+    if (it->first_day) {
+        // the decision at the last close, as if flat (it starts flat)
+        QJsonObject rp = d.value(QStringLiteral("replay")).toObject();
+        const auto last_only = [&rp](const QString& key) {
+            const QJsonArray a = rp.value(key).toArray();
+            rp.insert(key, a.isEmpty() ? QJsonArray{} : QJsonArray{a.last()});
+        };
+        last_only(QStringLiteral("entry"));
+        last_only(QStringLiteral("exit"));
+        rp.insert(QStringLiteral("position"), QJsonArray{0.0});
+        for (int c = kReturn; c < kNext; ++c)
+            set(c, QStringLiteral("—"), ui::colors::TEXT_TERTIARY());
+        set(kTrades, QStringLiteral("0"), QString(), true);
+        const bool buy = paper_next_action(rp) == PaperNext::Buy;
+        set(kNext, buy ? tr("BUY at the next open") : tr("Wait for the buy rules"), buy ? ui::colors::AMBER() : QString());
+        table_->item(r, kNext)->setToolTip(tr("What the rules say at the close of %1, its first day.").arg(dates_last(rp)));
+        return;
+    }
+    const double ret = number(d.value(QStringLiteral("performance")).toObject(), "totalReturn");
+    const double hold = number(d.value(QStringLiteral("extendedStats")).toObject(), "buyAndHoldReturn");
+    const auto sign_color = [](double v) {
+        return !std::isfinite(v) || v == 0 ? QString() : (v > 0 ? ui::colors::POSITIVE() : ui::colors::NEGATIVE());
+    };
+    set(kReturn, signed_pct(ret), sign_color(ret), true);
+    set(kHold, signed_pct(hold), sign_color(hold), true);
+    set(kTrades, QString::number(d.value(QStringLiteral("tradeStats")).toObject().value(QStringLiteral("closedTrades")).toInt()),
+        QString(), true);
+    const QJsonObject rp = d.value(QStringLiteral("replay")).toObject();
+    const double pos = last_number(rp.value(QStringLiteral("position")).toArray());
+    QString holding = QStringLiteral("—");
+    if (std::isfinite(pos) && pos > 0) {
+        const QJsonArray fills = rp.value(QStringLiteral("fills")).toArray();
+        const QJsonArray dates = rp.value(QStringLiteral("dates")).toArray();
+        QString since;
+        for (const QJsonValue& f : fills)
+            if (f.toObject().value(QStringLiteral("side")).toString() == QLatin1String("buy"))
+                since = dates.at(f.toObject().value(QStringLiteral("bar")).toInt()).toString();
+        holding = since.isEmpty() ? tr("%1 shares").arg(pos, 0, 'f', 2) : tr("%1 shares since %2").arg(pos, 0, 'f', 2).arg(since);
+    }
+    set(kHolding, holding);
+    const PaperNext n = paper_next_action(rp);
+    const QString next = n == PaperNext::Buy    ? tr("BUY at the next open")
+                         : n == PaperNext::Sell ? tr("SELL at the next open")
+                         : n == PaperNext::Hold ? tr("Hold")
+                         : n == PaperNext::Wait ? tr("Wait for the buy rules")
+                                                : QStringLiteral("—");
+    set(kNext, next, n == PaperNext::Buy || n == PaperNext::Sell ? ui::colors::AMBER() : QString());
+    table_->item(r, kNext)->setToolTip(tr("What the rules say at the close of %1. Stops act during the day and are not "
+                                          "known in advance.")
+                                           .arg(dates_last(rp)));
+}
+
+void PaperPanel::show_selected() {
+    const int r = selected_row();
+    if (r < 0 || r >= trades_.size()) {
+        replay_->clear();
+        replay_->hide();
+        summary_->clear();
+        return;
+    }
+    const AlgoPaperTrade& t = trades_[r];
+    const auto it = results_.constFind(t.id);
+    if (it == results_.constEnd() || it->data.isEmpty()) {
+        replay_->clear();
+        replay_->hide();
+        summary_->setText(it == results_.constEnd() ? tr("Computing…") : it->message.toHtmlEscaped());
+        return;
+    }
+    const QJsonObject& d = it->data;
+    if (it->first_day) {
+        replay_->clear();
+        replay_->hide();
+        summary_->setText(tr("<b>%1</b> on %2: its first close is %3's. Nothing has filled yet: an order fills at the "
+                             "next open, and the replay starts with the next session.")
+                              .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
+                                   t.started.toString(Qt::ISODate)));
+        return;
+    }
+    const QJsonObject perf = d.value(QStringLiteral("performance")).toObject();
+    const QJsonObject costs = d.value(QStringLiteral("costs")).toObject();
+    QStringList parts;
+    parts << tr("<b>%1</b> on %2 since %3").arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
+                                                 t.started.toString(Qt::ISODate));
+    parts << tr("return %1").arg(signed_pct(number(perf, "totalReturn")));
+    parts << tr("buy and hold %1").arg(signed_pct(number(d.value(QStringLiteral("extendedStats")).toObject(), "buyAndHoldReturn")));
+    const double dd = number(perf, "maxDrawdown");
+    if (std::isfinite(dd))
+        parts << tr("worst fall −%1%").arg(std::fabs(dd) * 100, 0, 'f', 1);
+    const double cost = number(costs, "totalCosts");
+    if (std::isfinite(cost))
+        parts << tr("costs %1").arg(cost, 0, 'f', 0);
+    summary_->setText(parts.join(QStringLiteral(" · ")));
+    replay_->set_replay(d.value(QStringLiteral("replay")).toObject());
+    replay_->go_to_last();
+    replay_->show();
+}
+
+void PaperPanel::stop_selected() {
+    const int r = selected_row();
+    if (r < 0 || r >= trades_.size())
+        return;
+    const AlgoPaperTrade& t = trades_[r];
+    const auto answer = QMessageBox::question(
+        this, tr("Stop paper trading"),
+        tr("Stop paper trading %1 on %2 (since %3)? Its record is removed; the saved strategy stays.")
+            .arg(t.strategy.name, t.symbol, t.started.toString(Qt::ISODate)));
+    if (answer == QMessageBox::Yes)
+        AlgoTradingService::instance().stop_paper(t.id);
+}
+
+int PaperPanel::selected_row() const {
+    const auto rows = table_->selectionModel() ? table_->selectionModel()->selectedRows() : QModelIndexList{};
+    return rows.isEmpty() ? -1 : rows.first().row();
+}
+
+void PaperPanel::set_status(const QString& text, const QString& tone) {
+    status_->setText(text);
+    status_->setStyleSheet(algo_style::text(tone));
+    status_->setVisible(!text.isEmpty());
+}
+
+} // namespace finterm::screens

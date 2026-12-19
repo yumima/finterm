@@ -1403,6 +1403,8 @@ set(SCREEN_SOURCES
     src/screens/algo_trading/FactorPanel.cpp
     src/screens/algo_trading/LabView.cpp
     src/screens/algo_trading/LearnPanel.cpp
+    src/screens/algo_trading/PaperPanel.cpp
+    src/screens/algo_trading/PaperRules.cpp
     src/screens/algo_trading/ReplayView.cpp
 
     # Data Mapping
@@ -1625,6 +1627,8 @@ set_source_files_properties(
     src/screens/algo_trading/FactorPanel.cpp
     src/screens/algo_trading/LabView.cpp
     src/screens/algo_trading/LearnPanel.cpp
+    src/screens/algo_trading/PaperPanel.cpp
+    src/screens/algo_trading/PaperRules.cpp
     src/screens/algo_trading/ReplayView.cpp
     src/screens/algo_trading/StrategyBuilderPanel.cpp
     src/screens/algo_trading/StrategyListPanel.cpp

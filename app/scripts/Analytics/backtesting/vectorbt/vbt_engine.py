@@ -884,6 +884,9 @@ def run_backtest(req: Dict[str, Any], replay: bool = False) -> Dict[str, Any]:
     spec = parse_request(req)
     bench = str(req.get('benchmarkSymbol') or req.get('benchmark') or '').strip() or None
     data, panel, book, lead = load_run(spec, req, bench)
+    if panel.n < 2:  # no return, no fill (an order fills at the next bar), no metric
+        when = f' ({str(panel.dates[0])[:10]})' if panel.n else ''
+        raise EngineDataError(f'The period has {panel.n} bar(s){when}: a backtest needs at least 2.')
     cancel.check()
     k = len(data.symbols)
     prog = Progress('run', total=k + 1, message=f'Simulating {spec.strategy} on {k} symbol(s)')

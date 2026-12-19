@@ -1574,6 +1574,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_labs.py
     )
     set_tests_properties(algo_labs PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+    add_test(
+        NAME algo_paper_store
+        COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_paper_store.py
+    )
     # The ALGO rule engine (base/rules.py): every indicator against `ta` or a textbook loop on
     # frozen SPY bars, no warm-up fill, no look-ahead, the operators, and the builder's table.
     add_test(
@@ -2043,6 +2047,21 @@ target_link_libraries(tst_bt_report PRIVATE Qt6::Gui Qt6::Widgets Qt6::PrintSupp
 set_tests_properties(tst_bt_report PROPERTIES ENVIRONMENT
     "FINTERM_BT_TEST_DATA=${CMAKE_CURRENT_SOURCE_DIR}/../scripts/Analytics/backtesting/tests/data;QT_QPA_PLATFORM=offscreen")
 finterm_bt_test(tst_chart_ranges screens/backtesting/tst_chart_ranges.cpp)
+# TimeSeriesChart::set_x_domain (a replay's window from its first bar)
+finterm_bt_test(tst_ts_chart_domain ui/tst_ts_chart_domain.cpp
+    ../src/ui/charts/TimeSeriesChart.cpp
+    ../src/ui/charts/TsChartPaint.cpp
+    ../src/ui/charts/ChartAxisTicks.cpp
+    ../src/ui/charts/ChartKit.cpp
+    ../src/ui/charts/ChartExport.cpp
+    ../src/ui/theme/Theme.cpp
+    ../src/ui/theme/ThemeManager.cpp
+    ../src/ui/theme/ThemePalettes.cpp
+    ../src/core/logging/Logger.cpp)
+target_link_libraries(tst_ts_chart_domain PRIVATE Qt6::Gui Qt6::Widgets)
+# ALGO › PAPER: the last final close (New York time) and the next-open action
+finterm_bt_test(tst_paper_rules screens/algo_trading/tst_paper_rules.cpp
+    ../src/screens/algo_trading/PaperRules.cpp)
 finterm_bt_test(tst_ts_chart_panes screens/backtesting/tst_ts_chart_panes.cpp)
 finterm_bt_test(tst_flow_layout screens/backtesting/tst_flow_layout.cpp)
 finterm_bt_test(tst_sensitivity_grid screens/backtesting/tst_sensitivity_grid.cpp)
