@@ -5,6 +5,7 @@
 #include "services/algo_trading/AlgoTradingTypes.h"
 
 #include <QVector>
+#include <QJsonArray>
 #include <QWidget>
 
 class QComboBox;
@@ -13,6 +14,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QSpinBox;
+class QStackedWidget;
 
 namespace finterm::services::backtest {
 struct BtOutcome;
@@ -23,6 +25,7 @@ class InputMemory;
 
 namespace finterm::screens {
 
+class LabView;
 class ReplayView;
 
 class LearnPanel : public QWidget {
@@ -38,6 +41,8 @@ class LearnPanel : public QWidget {
   private:
     void build_ui();
     void show_lesson(int row);
+    void show_lab(int row);
+    void load_labs();
     void run_demo();
     void on_finished(quint64 run_id, const services::backtest::BtOutcome& outcome);
     void set_status(const QString& text, const QString& tone);
@@ -46,8 +51,13 @@ class LearnPanel : public QWidget {
     QVector<services::algo::AlgoTemplate> lessons_;
     int current_ = -1;
     quint64 run_id_ = 0;
+    quint64 catalog_run_ = 0;
+    QJsonArray labs_;
 
     QListWidget* list_ = nullptr;
+    QListWidget* labs_list_ = nullptr;
+    QStackedWidget* pages_ = nullptr;
+    LabView* lab_view_ = nullptr;
     QLabel* title_ = nullptr;
     QLabel* meta_ = nullptr;
     QLabel* idea_ = nullptr;

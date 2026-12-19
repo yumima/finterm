@@ -1398,6 +1398,7 @@ set(SCREEN_SOURCES
     src/screens/algo_trading/ScannerPanel.cpp
     src/screens/algo_trading/RuleEditor.cpp
     src/screens/algo_trading/FactorPanel.cpp
+    src/screens/algo_trading/LabView.cpp
     src/screens/algo_trading/LearnPanel.cpp
     src/screens/algo_trading/ReplayView.cpp
 
@@ -1619,6 +1620,7 @@ set_source_files_properties(
     src/screens/algo_trading/ScannerPanel.cpp
     src/screens/algo_trading/RuleEditor.cpp
     src/screens/algo_trading/FactorPanel.cpp
+    src/screens/algo_trading/LabView.cpp
     src/screens/algo_trading/LearnPanel.cpp
     src/screens/algo_trading/ReplayView.cpp
     src/screens/algo_trading/StrategyBuilderPanel.cpp
