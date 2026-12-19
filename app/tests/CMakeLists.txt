@@ -1946,12 +1946,15 @@ add_executable(test_workflow_executor
     ../src/services/workflow/WorkflowExecutor.cpp
     ../src/services/workflow/ExecutionHooks.cpp
     ../src/services/workflow/ConfirmationService.cpp
+    ../src/services/workflow/ExpressionEngine.cpp
     ../src/services/workflow/AuditLogger.h
     ../src/core/logging/Logger.cpp)
 target_include_directories(test_workflow_executor PRIVATE ../src)
 target_link_libraries(test_workflow_executor PRIVATE Qt6::Core Qt6::Widgets Qt6::Sql Qt6::Test)
 set_target_properties(test_workflow_executor PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME workflow_executor COMMAND test_workflow_executor)
+# A QtTest slot ending in "_data" is a data table, never a test: none may lack its test.
+add_test(NAME qtest_data_names COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_qtest_data_names.py)
 # The live-order question is a real dialog: headless.
 set_tests_properties(workflow_executor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 

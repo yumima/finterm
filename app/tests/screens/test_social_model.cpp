@@ -157,7 +157,7 @@ class TestSocialModel : public QObject {
         QVERIFY(!preflight(good_brief(), &c, "x", at + QLatin1Char('a')).all_ok());
     }
 
-    void nothing_passes_without_data() {
+    void nothing_passes_on_empty_input() {
         const auto c = x_channel();
         QVERIFY(!preflight(Brief{}, &c, "x", kUrl).all_ok());
         QVERIFY(!preflight(good_brief(), nullptr, "x", kUrl).all_ok());
