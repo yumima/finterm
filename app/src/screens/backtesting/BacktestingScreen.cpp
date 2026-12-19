@@ -6,6 +6,7 @@
 //   BtAnalysisTabs.h      OPTIMISE · WALK-FWD · MONTE CARLO (settings strips + panes around BtAnalysisViews.h)
 //   BtSetupPanel.h        the input strip, the SETUP panel and the strategy picker
 //   BtRunController.h     queue / progress / cancel / parse + save off the GUI thread
+#include "screens/backtesting/BtReport.h"
 #include "screens/backtesting/BacktestingScreen.h"
 
 #include "core/logging/Logger.h"
@@ -31,6 +32,8 @@
 #include "ui/widgets/ScreenStatusBar.h"
 #include "ui/widgets/StatTile.h"
 
+#include <QUrl>
+#include <QDesktopServices>
 #include <QApplication>
 #include <QClipboard>
 #include <QCoreApplication>
@@ -337,6 +340,9 @@ void BacktestingScreen::build_command_bar() {
             a->setEnabled(enabled);
             connect(a, &QAction::triggered, this, [this, kind]() { export_kind(kind); });
         };
+        add(tr("Report (web page)"), QStringLiteral("report_html"), has);
+        add(tr("Report (PDF)"), QStringLiteral("report_pdf"), has);
+        export_menu_->addSeparator();
         add(tr("Trades CSV"), QStringLiteral("trades"), has);
         add(tr("Equity CSV (with benchmark, drawdown, exposure)"), QStringLiteral("equity"), has);
         add(tr("Metrics CSV"), QStringLiteral("metrics"), has);
@@ -348,7 +354,7 @@ void BacktestingScreen::build_command_bar() {
         add(tr("Monte Carlo CSV"), QStringLiteral("monte_carlo"), monte_carlo_tab_ && monte_carlo_tab_->current());
     });
     bar_->add_menu_action(QStringLiteral("export"), tr("EXPORT"), export_menu_, QStringLiteral("Ctrl+E"),
-                          tr("CSV / JSON with plain numbers and the ISO currency code"), 35);
+                          tr("A report to keep or send (web page / PDF); CSV / JSON with plain numbers"), 35);
     bar_->add_toggle(QStringLiteral("setup"), tr("SETUP"), true, QStringLiteral("Ctrl+\\"),
                      tr("Show / hide the SETUP panel"), 30);
     bar_->add_action(QStringLiteral("run"), tr("RUN BACKTEST"), QStringLiteral("Ctrl+↵"),
@@ -1557,6 +1563,24 @@ void BacktestingScreen::export_kind(const QString& kind) {
     BtExportMeta meta = bt_export_meta(r);
     const QString tag = (r.symbols().value(0) + QLatin1Char('_') + r.provenance.strategy_type).replace(QLatin1Char('^'), QString()) +
                         (r.synthetic ? QStringLiteral("_SYNTHETIC") : QString());
+    if (kind == QLatin1String("report_html") || kind == QLatin1String("report_pdf")) {
+        const bool pdf = kind == QLatin1String("report_pdf");
+        const QString path = QFileDialog::getSaveFileName(
+            this, tr("Export"), tag + (pdf ? QStringLiteral("_report.pdf") : QStringLiteral("_report.html")),
+            pdf ? tr("PDF (*.pdf)") : tr("Web page (*.html)"));
+        if (path.isEmpty())
+            return;
+        const bool ok = pdf ? bt_write_report_pdf(r, path) > 0 : bt_write_report_html(r, path);
+        if (!ok) {
+            LOG_WARN("Backtesting", logf("Report could not be written", {{"path", path}}));
+            QMessageBox::warning(this, tr("Export"), tr("The report could not be written to %1").arg(path));
+            return;
+        }
+        notify(tr("Exported to %1").arg(QDir::toNativeSeparators(path)));
+        if (!pdf) // as the ER report: the page opens in the browser, the PDF is left where it was saved
+            QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+        return;
+    }
     if (kind == QLatin1String("trades"))
         write_file(tag + QStringLiteral("_trades.csv"), csv, bt_trades_csv(r, meta).toUtf8());
     else if (kind == QLatin1String("equity"))

@@ -108,148 +108,6 @@ QString ov_trade_tip(const BtTrade& t, bool entry, const QString& ccy) {
     return lines.join(QLatin1Char('\n'));
 }
 
-/// One snapshot row from a metric: "—" with the reason when the engine did not supply it.
-BtKv ov_metric(const BtRun& r, const QString& key, const char* path, Unit unit, bool signed_tone) {
-    const QString p = QString::fromLatin1(path);
-    const double v = r.metric(p);
-    BtKv kv{key, format_value(v, unit, r.currency), Tone::None, QString()};
-    if (!std::isfinite(v))
-        kv.tip = r.why_blank(p);
-    else if (signed_tone)
-        kv.tone = sign_tone(v);
-    return kv;
-}
-
-QVector<BtKv> ov_returns_rows(const BtRun& r) {
-    QVector<BtKv> rows;
-    rows << ov_metric(r, BtOverviewView::tr("Total return"), "performance.totalReturn", Unit::SignedFraction, true);
-    rows << ov_metric(r, BtOverviewView::tr("CAGR"), "performance.cagr", Unit::SignedFraction, true);
-    const double fin = r.final_equity();
-    rows << BtKv{BtOverviewView::tr("Final equity"), money(fin, r.currency), Tone::None,
-                 BtOverviewView::tr("Started with %1").arg(money(r.initial_capital(), r.currency))};
-    int best_y = 0, worst_y = 0;
-    double best = kBtNaN, worst = kBtNaN;
-    for (const auto& y : r.yearly) {
-        if (!std::isfinite(y.strategy))
-            continue;
-        if (!std::isfinite(best) || y.strategy > best) {
-            best = y.strategy;
-            best_y = y.year;
-        }
-        if (!std::isfinite(worst) || y.strategy < worst) {
-            worst = y.strategy;
-            worst_y = y.year;
-        }
-    }
-    const QString none = BtOverviewView::tr("No calendar-year returns in this run");
-    rows << BtKv{BtOverviewView::tr("Best year"),
-                 std::isfinite(best) ? BtOverviewView::tr("%1 (%2)").arg(pct(best, 1, true)).arg(best_y) : dash(),
-                 sign_tone(best), std::isfinite(best) ? QString() : none};
-    rows << BtKv{BtOverviewView::tr("Worst year"),
-                 std::isfinite(worst) ? BtOverviewView::tr("%1 (%2)").arg(pct(worst, 1, true)).arg(worst_y) : dash(),
-                 sign_tone(worst), std::isfinite(worst) ? QString() : none};
-    double pos = r.metric(QStringLiteral("periodStats.positiveMonths"));
-    if (!std::isfinite(pos)) {
-        int n = 0, up = 0;
-        for (const auto& m : r.monthly)
-            for (double v : m.months)
-                if (std::isfinite(v)) {
-                    ++n;
-                    up += v > 0 ? 1 : 0;
-                }
-        pos = n > 0 ? static_cast<double>(up) / n : kBtNaN;
-    }
-    rows << BtKv{BtOverviewView::tr("Positive months"), pct(pos, 0), Tone::None,
-                 std::isfinite(pos) ? QString() : BtOverviewView::tr("No monthly returns in this run")};
-    return rows;
-}
-
-QVector<BtKv> ov_risk_rows(const BtRun& r) {
-    QVector<BtKv> rows;
-    const double mdd = r.metric(QStringLiteral("performance.maxDrawdown"));
-    QString mdd_text = pct(std::isfinite(mdd) ? -std::fabs(mdd) : kBtNaN, 2, true);
-    if (std::isfinite(mdd) && !r.drawdowns.isEmpty() && !r.drawdowns.first().trough_date.isEmpty())
-        mdd_text = BtOverviewView::tr("%1 · %2").arg(mdd_text, date_text(r.drawdowns.first().trough_date));
-    rows << BtKv{BtOverviewView::tr("Max drawdown"), mdd_text,
-                 std::isfinite(mdd) && std::fabs(mdd) >= 0.10 ? Tone::Warn : Tone::None,
-                 std::isfinite(mdd) ? BtOverviewView::tr("Deepest fall from a peak (trough date)")
-                                    : r.why_blank(QStringLiteral("performance.maxDrawdown"))};
-    double longest = r.metric(QStringLiteral("performance.maxDrawdownDuration"));
-    if (!std::isfinite(longest) || longest < 0) {
-        longest = kBtNaN;
-        for (const BtDrawdown& d : r.drawdowns)
-            if (d.duration_bars >= 0 && (!std::isfinite(longest) || d.duration_bars > longest))
-                longest = d.duration_bars;
-    }
-    rows << BtKv{BtOverviewView::tr("Longest drawdown"), bars(longest), Tone::None, QString()};
-    rows << ov_metric(r, BtOverviewView::tr("Volatility"), "performance.volatility", Unit::Fraction, false);
-    BtKv sharpe = ov_metric(r, BtOverviewView::tr("Sharpe"), "performance.sharpeRatio", Unit::Ratio, false);
-    const double sv = r.metric(QStringLiteral("performance.sharpeRatio"));
-    sharpe.tone = std::isfinite(sv) && sv < 0 ? Tone::Warn : Tone::None;
-    rows << sharpe;
-    rows << ov_metric(r, BtOverviewView::tr("Sortino"), "performance.sortinoRatio", Unit::Ratio, false);
-    rows << ov_metric(r, BtOverviewView::tr("VaR 95 (1 bar)"), "advancedMetrics.var95", Unit::SignedFraction, false);
-    rows << ov_metric(r, BtOverviewView::tr("CVaR 95 (1 bar)"), "advancedMetrics.cvar95", Unit::SignedFraction, false);
-    return rows;
-}
-
-QVector<BtKv> ov_trade_rows(const BtRun& r) {
-    QVector<BtKv> rows;
-    QString closed = count(r.closed_trades());
-    if (r.open_trades > 0)
-        closed = BtOverviewView::tr("%1 + %2 open").arg(closed, count(r.open_trades));
-    rows << BtKv{BtOverviewView::tr("Closed trades"), closed, Tone::None, QString()};
-    rows << ov_metric(r, BtOverviewView::tr("Win rate"), "tradeStats.winRate", Unit::Fraction, false);
-    if (r.metric(QStringLiteral("tradeStats.profitFactorInfinite")) > 0.5) {
-        rows << BtKv{BtOverviewView::tr("Profit factor"), QStringLiteral("∞"), Tone::None,
-                     r.why_blank(QStringLiteral("tradeStats.profitFactor"))};
-    } else {
-        BtKv pf = ov_metric(r, BtOverviewView::tr("Profit factor"), "tradeStats.profitFactor", Unit::Ratio, false);
-        const double v = r.metric(QStringLiteral("tradeStats.profitFactor"));
-        pf.tone = std::isfinite(v) && v < 1.0 ? Tone::Warn : Tone::None;
-        rows << pf;
-    }
-    rows << ov_metric(r, BtOverviewView::tr("Expectancy"), "tradeStats.expectancy", Unit::SignedMoney, true);
-    rows << ov_metric(r, BtOverviewView::tr("Avg hold"), "tradeStats.avgHoldingBars", Unit::Bars, false);
-    rows << ov_metric(r, BtOverviewView::tr("Payoff ratio"), "tradeStats.payoffRatio", Unit::Ratio, false);
-    return rows;
-}
-
-QVector<BtKv> ov_bench_rows(const BtRun& r) {
-    QVector<BtKv> rows;
-    const QString sym = r.benchmark_symbol.isEmpty() ? BtOverviewView::tr("Benchmark") : r.benchmark_symbol.toUpper();
-    rows << ov_metric(r, BtOverviewView::tr("%1 return").arg(sym), "benchmark.totalReturn", Unit::SignedFraction, true);
-    const double tr_s = r.metric(QStringLiteral("performance.totalReturn"));
-    const double tr_b = r.metric(QStringLiteral("benchmark.totalReturn"));
-    const double ex = (std::isfinite(tr_s) && std::isfinite(tr_b)) ? tr_s - tr_b : kBtNaN;
-    rows << BtKv{BtOverviewView::tr("Excess return"), pp(ex), sign_tone(ex),
-                 std::isfinite(ex) ? BtOverviewView::tr("Total return minus the benchmark's, percentage points")
-                                   : r.why_blank(QStringLiteral("benchmark.totalReturn"))};
-    rows << ov_metric(r, BtOverviewView::tr("Alpha"), "performance.alpha", Unit::SignedFraction, true);
-    rows << ov_metric(r, BtOverviewView::tr("Beta"), "performance.beta", Unit::Ratio, false);
-    rows << ov_metric(r, BtOverviewView::tr("Information ratio"), "performance.informationRatio", Unit::Ratio, false);
-    rows << ov_metric(r, BtOverviewView::tr("Correlation"), "advancedMetrics.benchmarkCorrelation", Unit::Ratio, false);
-    return rows;
-}
-
-QVector<BtKv> ov_exposure_rows(const BtRun& r) {
-    QVector<BtKv> rows;
-    rows << ov_metric(r, BtOverviewView::tr("Time in market"), "exposure.timeInMarket", Unit::Fraction, false);
-    rows << ov_metric(r, BtOverviewView::tr("Avg gross exposure"), "exposure.avgGrossExposure", Unit::Fraction, false);
-    const QString ccy = r.currency;
-    rows << BtKv{BtOverviewView::tr("Total costs"), money(r.costs.total_costs, ccy), Tone::None,
-                 std::isfinite(r.costs.total_costs) ? QString() : r.why_blank(QStringLiteral("costs.totalCosts"))};
-    rows << BtKv{BtOverviewView::tr("Cost drag / yr"), pct(r.costs.cost_drag, 2), Tone::None,
-                 std::isfinite(r.costs.cost_drag) ? BtOverviewView::tr("Annual return lost to costs")
-                                                  : r.why_blank(QStringLiteral("costs.costDrag"))};
-    const double to = r.costs.annual_turnover;
-    rows << BtKv{BtOverviewView::tr("Annual turnover"),
-                 std::isfinite(to) ? BtOverviewView::tr("%1×").arg(ratio(to, 1)) : dash(), Tone::None,
-                 std::isfinite(to) ? BtOverviewView::tr("Traded notional per year, in multiples of equity")
-                                   : r.why_blank(QStringLiteral("costs.annualTurnover"))};
-    return rows;
-}
-
 QVariant ov_dd_cell(const BtDrawdown& d, int col, int role) {
     switch (role) {
         case Qt::DisplayRole:
@@ -870,16 +728,13 @@ void BtOverviewView::render_snapshot() {
             p.header->set_badge(QString());
         return;
     }
-    snap_kv_[0]->set_rows(ov_returns_rows(*r));
-    snap_kv_[1]->set_rows(ov_risk_rows(*r));
-    snap_kv_[2]->set_rows(ov_trade_rows(*r));
-    snap_kv_[3]->set_rows(ov_bench_rows(*r));
-    snap_kv_[4]->set_rows(ov_exposure_rows(*r));
+    const QVector<BtKvSection> sections = bt_overview_sections(*r);
+    for (int i = 0; i < sections.size() && i < snap_kv_.size(); ++i)
+        snap_kv_[i]->set_rows(sections[i].rows);
     const double yrs = r->years();
     snap_panels_[0].header->set_badge(std::isfinite(yrs) ? tr("%1 y").arg(num(yrs, 1)) : QString());
     snap_panels_[2].header->set_badge(count(static_cast<double>(r->trades.size())));
-    snap_panels_[3].header->set_title(r->benchmark_symbol.isEmpty() ? tr("VS BENCHMARK")
-                                                                    : tr("VS %1").arg(r->benchmark_symbol.toUpper()));
+    snap_panels_[3].header->set_title(sections[3].title);
     snap_panels_[3].header->set_badge(r->has_benchmark() ? QString() : tr("none"));
 }
 

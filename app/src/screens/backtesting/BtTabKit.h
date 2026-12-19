@@ -27,6 +27,7 @@
 // resizeColumnsToContents, series thinned to <= 5,000 points for display (to_points()).
 #pragma once
 
+#include "screens/backtesting/BtFormat.h"
 #include "services/backtesting/BacktestResultModel.h"
 #include "ui/widgets/StatTile.h"
 
@@ -59,47 +60,12 @@ using services::backtest::BtRun;
 using services::backtest::BtRunPtr;
 using services::backtest::kBtNaN;
 
-// ── Text ────────────────────────────────────────────────────────────────────
-/// "—" (the shared missing-value placeholder).
-QString dash();
-/// 0.1234 -> "12.34%" ("+12.34%" when signed_); NaN -> "—".
-QString pct(double fraction, int decimals = 2, bool signed_ = false);
-/// A difference of two fractions in percentage points: 0.031 -> "+3.1 pp".
-QString pp(double fraction_diff, int decimals = 1);
-/// A plain ratio (Sharpe, beta, profit factor): "1.23"; NaN -> "—".
-QString ratio(double v, int decimals = 2);
-/// A grouped number: "1,234.57".
-QString num(double v, int decimals = 2);
-/// Money in `ccy` (ISO code; empty = no unit): "$1,234.50"; signed_ -> "+$1,234.50".
-QString money(double v, const QString& ccy, bool signed_ = false);
-/// Compact money: "$1.23M".
-QString money_compact(double v, const QString& ccy, bool signed_ = false);
-/// An instrument price with the instrument's precision.
-QString price(double v, const QString& ccy);
-/// A share / unit quantity ("148.59", "1,200").
-QString quantity(double v);
-/// An integer count, grouped; NaN / negative sentinel -> "—".
-QString count(double v);
-/// "21 bars".
-QString bars(double v);
-/// "signal" -> "Signal", "stop_loss" -> "Stop-loss", "open" -> "Open" ...
-QString exit_reason_text(const QString& id);
-/// "2023-04-14" (dates are shown as ISO in the dense tables; empty -> "—").
-QString date_text(const QString& iso);
-
-// ── Tones ───────────────────────────────────────────────────────────────────
-enum class Tone { None, Pos, Neg, Warn, Dim, Accent, Ok, Danger };
-/// The value of the dynamic property "tone" ("" for None).
-const char* tone_key(Tone tone);
-/// Pos for > 0, Neg for < 0, None otherwise (P&L / return direction only).
-Tone sign_tone(double v);
 /// Set the "tone" property and re-polish only when it changed.
 void set_tone(QWidget* w, Tone tone);
 /// The theme colour of a tone (for item-model ForegroundRole and painting), read now.
 QColor tone_color(Tone tone);
 
 // ── KPI tiles ───────────────────────────────────────────────────────────────
-enum class Unit { Fraction, SignedFraction, PctPoints, Ratio, Money, SignedMoney, Count, Bars, Plain };
 enum class Rule {
     None,     ///< neutral
     Sign,     ///< Positive / Negative by sign (returns, P&L)
@@ -107,7 +73,6 @@ enum class Rule {
     BelowOne, ///< < 1 Warning (profit factor)
     Negative, ///< < 0 Warning (Sharpe-like)
 };
-QString format_value(double v, Unit unit, const QString& ccy);
 ui::StatTile::Tone tile_tone(double v, Rule rule);
 /// Fill a tile: finite v -> its text and tone, State::Normal; NaN -> "—", State::Error with `why_blank`.
 void set_tile(ui::StatTile* tile, double v, Unit unit, Rule rule, const QString& ccy, const QString& why_blank = {});
@@ -135,14 +100,6 @@ QPushButton* make_tool_button(const QString& text, const QString& tooltip, QWidg
 QWidget* make_segmented(const QStringList& labels, int checked, std::function<void(int)> on_change, QWidget* parent);
 /// Check segment `index` of a make_segmented() container without calling on_change.
 void set_segment(QWidget* segmented, int index);
-
-/// One row of a key / value grid.
-struct BtKv {
-    QString key;
-    QString value;
-    Tone tone = Tone::None;
-    QString tip{}; ///< tooltip of the value (e.g. why it is "—")
-};
 
 /// Key / value rows in `columns` column pairs (#btKvKey / #btKvValue labels, reused across
 /// set_rows calls). Not a Q_OBJECT.

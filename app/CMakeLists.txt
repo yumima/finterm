@@ -1380,7 +1380,10 @@ set(SCREEN_SOURCES
     src/screens/backtesting/BtExposureView.cpp
     src/screens/backtesting/BtMonteCarloView.cpp
     src/screens/backtesting/BtOptimizeView.cpp
+    src/screens/backtesting/BtFormat.cpp
+    src/screens/backtesting/BtOverviewRows.cpp
     src/screens/backtesting/BtOverviewView.cpp
+    src/screens/backtesting/BtReport.cpp
     src/screens/backtesting/BtPerformanceView.cpp
     src/screens/backtesting/BtResearchTab.cpp
     src/screens/backtesting/BtRiskView.cpp
@@ -1665,7 +1668,10 @@ set_source_files_properties(
     src/screens/backtesting/BtExposureView.cpp
     src/screens/backtesting/BtMonteCarloView.cpp
     src/screens/backtesting/BtOptimizeView.cpp
+    src/screens/backtesting/BtFormat.cpp
+    src/screens/backtesting/BtOverviewRows.cpp
     src/screens/backtesting/BtOverviewView.cpp
+    src/screens/backtesting/BtReport.cpp
     src/screens/backtesting/BtPerformanceView.cpp
     src/screens/backtesting/BtResearchTab.cpp
     src/screens/backtesting/BtRiskView.cpp
