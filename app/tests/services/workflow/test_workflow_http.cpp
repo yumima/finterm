@@ -69,16 +69,17 @@ class TestWorkflowHttp : public QObject {
         QCOMPARE(requests, 3);
     }
 
-    void post_refused_connection_is_retried() {
-        // A port nobody listens on: the request never left, so a retry repeats nothing.
-        QTcpServer probe;
-        probe.listen(QHostAddress::LocalHost);
-        const int port = probe.serverPort();
-        probe.close();
-        const Result r = send("POST", QStringLiteral("http://127.0.0.1:%1/order").arg(port), 2);
-        QVERIFY(r.done);
-        QVERIFY(!r.ok);
-        QVERIFY2(r.error.contains("refused", Qt::CaseInsensitive), qPrintable(r.error));
+    void retry_rule() {
+        // A POST timed out: the server may have it. Refused / not found / TLS: it never left.
+        // (Checked here, not over a socket: how long a refusal takes differs by system.)
+        using E = QNetworkReply::NetworkError;
+        QVERIFY(finterm::workflow::http_may_retry("GET", E::OperationCanceledError));
+        QVERIFY(!finterm::workflow::http_may_retry("POST", E::OperationCanceledError));
+        QVERIFY(!finterm::workflow::http_may_retry("PUT", E::RemoteHostClosedError));
+        QVERIFY(!finterm::workflow::http_may_retry("DELETE", E::TimeoutError));
+        QVERIFY(finterm::workflow::http_may_retry("POST", E::ConnectionRefusedError));
+        QVERIFY(finterm::workflow::http_may_retry("PATCH", E::HostNotFoundError));
+        QVERIFY(finterm::workflow::http_may_retry("POST", E::SslHandshakeFailedError));
     }
 };
 

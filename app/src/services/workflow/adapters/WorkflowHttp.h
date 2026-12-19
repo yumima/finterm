@@ -4,11 +4,17 @@
 
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QNetworkReply>
 #include <QString>
 
 #include <functional>
 
 namespace finterm::workflow {
+
+/// Whether a request that got no answer may be sent again: a GET always; any other method only
+/// when the request never left (refused, host not found, TLS handshake) — a timeout can strike
+/// after the server took it.
+bool http_may_retry(const QString& method, QNetworkReply::NetworkError err);
 
 /// Sends one request; up to `retries` more tries when no answer came — for a GET always, for any
 /// other method only when the request never left (refused, host not found, TLS handshake). cb(ok, {url, method, status_code, data}, error).

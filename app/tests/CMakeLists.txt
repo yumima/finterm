@@ -1578,6 +1578,7 @@ if(Python3_Interpreter_FOUND)
         NAME algo_paper_store
         COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_algo_paper_store.py
     )
+    set_tests_properties(algo_paper_store PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     # The ALGO rule engine (base/rules.py): every indicator against `ta` or a textbook loop on
     # frozen SPY bars, no warm-up fill, no look-ahead, the operators, and the builder's table.
     add_test(
