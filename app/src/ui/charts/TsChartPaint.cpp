@@ -279,7 +279,8 @@ void TimeSeriesChart::compute_layout() {
                     const bool lo_zero = lo == 0.0;
                     const bool hi_zero = hi == 0.0;
                     const double span = hi - lo;
-                    if (span <= 0.0) {
+                    // flat, or flat but for float error (100000 vs 100000.0000000001): ticks would be 1e-10 apart
+                    if (span <= std::max(std::abs(lo), std::abs(hi)) * 1e-9) {
                         const double pad = std::abs(hi) > 0.0 ? std::abs(hi) * 0.02 : 1.0;
                         lo -= pad;
                         hi += pad;

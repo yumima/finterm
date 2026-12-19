@@ -5,6 +5,7 @@
 #include "core/session/ScreenStateManager.h"
 #include "screens/algo_trading/FactorPanel.h"
 #include "screens/algo_trading/LearnPanel.h"
+#include "screens/algo_trading/PaperPanel.h"
 #include "screens/algo_trading/ScannerPanel.h"
 #include "screens/algo_trading/StrategyBuilderPanel.h"
 #include "screens/algo_trading/StrategyListPanel.h"
@@ -19,7 +20,7 @@ namespace finterm::screens {
 
 namespace {
 // One accent per tab, in tab order: BUILDER, MY STRATEGIES, SCANNER, FACTORS.
-const QStringList kTabColors = {"#FF6B35", "#00E5FF", "#FFC400", "#7CFC9A", "#B388FF"};
+const QStringList kTabColors = {"#FF6B35", "#00E5FF", "#FFC400", "#7CFC9A", "#B388FF", "#FF80AB"};
 } // namespace
 
 using namespace finterm::services::algo;
@@ -51,12 +52,14 @@ void AlgoTradingScreen::build_ui() {
     scanner_ = new ScannerPanel(this);
     auto* factors = new FactorPanel(this);
     auto* learn = new LearnPanel(this);
+    auto* paper = new PaperPanel(this);
 
     content_stack_->addWidget(builder_);
     content_stack_->addWidget(strategies_);
     content_stack_->addWidget(scanner_);
     content_stack_->addWidget(factors);
     content_stack_->addWidget(learn);
+    content_stack_->addWidget(paper); // last: saved tab indexes keep their meaning
     root->addWidget(content_stack_, 1);
     connect(builder_, &StrategyBuilderPanel::changed, this,
             [this]() { ScreenStateManager::instance().notify_changed(this); });
@@ -64,6 +67,8 @@ void AlgoTradingScreen::build_ui() {
         builder_->load_strategy(s);
         on_tab_changed(0);
     });
+    connect(learn, &LearnPanel::open_paper, this, [this]() { on_tab_changed(5); });
+    connect(strategies_, &StrategyListPanel::open_paper, this, [this]() { on_tab_changed(5); });
     connect(strategies_, &StrategyListPanel::open_requested, this, [this](const AlgoStrategy& s) {
         builder_->load_strategy(s);
         on_tab_changed(0);
@@ -88,7 +93,7 @@ QWidget* AlgoTradingScreen::build_top_bar() {
                              .arg(ui::colors::TEXT_PRIMARY()));
     hl->addWidget(title);
 
-    auto* subtitle = new QLabel(tr("rules · scanner · factors · learn · tested in BACKTEST"), bar);
+    auto* subtitle = new QLabel(tr("rules · scanner · factors · learn · paper · tested in BACKTEST"), bar);
     subtitle->setStyleSheet(
         QString("color:%1; font-size:12px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     hl->addWidget(subtitle);
@@ -99,7 +104,8 @@ QWidget* AlgoTradingScreen::build_top_bar() {
     hl->addWidget(div);
 
     // Tab buttons
-    const QStringList tabs = {tr("BUILDER"), tr("MY STRATEGIES"), tr("SCANNER"), tr("FACTORS"), tr("LEARN")};
+    const QStringList tabs = {tr("BUILDER"), tr("MY STRATEGIES"), tr("SCANNER"), tr("FACTORS"), tr("LEARN"),
+                               tr("PAPER")};
     const QStringList colors = kTabColors;
 
     for (int i = 0; i < tabs.size(); ++i) {

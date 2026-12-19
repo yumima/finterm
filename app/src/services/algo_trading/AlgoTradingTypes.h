@@ -1,5 +1,6 @@
 // src/services/algo_trading/AlgoTradingTypes.h
 #pragma once
+#include <QDate>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
@@ -28,6 +29,18 @@ struct AlgoStrategy {
     bool is_active = true;
     QString created_at;
     QString updated_at;
+};
+
+/// A paper trade (ALGO › PAPER): a frozen copy of a strategy on one symbol from a start date. Its results are
+/// recomputed from prices whenever they are shown, with the BACKTEST engine.
+struct AlgoPaperTrade {
+    QString id;
+    AlgoStrategy strategy;   ///< the copy taken when it started; editing the saved strategy does not change it
+    QString symbol;
+    QString cost_preset;
+    double capital = 100000;
+    QDate started;           ///< the first close the rules read is this day's (or the next session's)
+    QString problem;         ///< non-empty: the stored copy cannot be read
 };
 
 /// A starting point from the strategy library (resources/algo/strategy_library.json).

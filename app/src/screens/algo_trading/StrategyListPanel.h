@@ -19,6 +19,8 @@ class StrategyListPanel : public QWidget {
 
   signals:
     void open_requested(const finterm::services::algo::AlgoStrategy& strategy);
+    /// A paper trade was asked for: show ALGO › PAPER.
+    void open_paper();
 
   private:
     void build_ui();
@@ -32,6 +34,7 @@ class StrategyListPanel : public QWidget {
     QTableWidget* table_ = nullptr;
     QPushButton* open_btn_ = nullptr;
     QPushButton* backtest_btn_ = nullptr;
+    QPushButton* paper_btn_ = nullptr;
     QPushButton* delete_btn_ = nullptr;
     QLabel* status_ = nullptr;
     QVector<services::algo::AlgoStrategy> strategies_;

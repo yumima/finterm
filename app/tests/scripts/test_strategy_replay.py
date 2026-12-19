@@ -197,6 +197,15 @@ two = dict(json.loads(json.dumps(REQ)), symbols=['TEST', 'TEST2'])
 two['brokerCandles'] = {'TEST': rows, 'TEST2': rows}
 out = VP.dispatch('replay', two)
 check(not out.get('success') and 'one symbol' in json.dumps(out), f'two symbols not refused: {str(out)[:200]}')
+# a period of one bar (a warmed run whose period holds one bar: a paper trade's first day) is refused
+# with a sentence — it has no return, no fill, no metric — not a crash
+warm_one = dict(json.loads(json.dumps(REQ)), startDate='2019-01-02', warmupHistory=True)
+warm_one['brokerCandles'] = {'TEST': [r for r in rows if r['t'] <= 1546387200]}  # through 2019-01-02
+for what, req1 in (('one warmed bar', warm_one),):
+    for cmd in ('replay', 'run_backtest'):
+        out = VP.dispatch(cmd, json.loads(json.dumps(req1)))
+        check(out.get('success') is False and out.get('errorCode') == 'DATA' and 'at least 2' in str(out.get('error')),
+              f'{what} ({cmd}) not refused with a sentence: {str(out)[:240]}')
 cat = dict(json.loads(json.dumps(REQ)), strategy={'type': 'sma_crossover', 'params': {}})
 out = VP.dispatch('replay', cat)
 check(not out.get('success') and 'rule set' in json.dumps(out), f'catalogue strategy not refused: {str(out)[:200]}')

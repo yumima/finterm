@@ -32,6 +32,8 @@ class ReplayView : public QWidget {
     /// Load a run (`data.replay` of the replay command) and show its first bar.
     void set_replay(const QJsonObject& replay);
     void clear();
+    /// Show the last bar (the present, for a paper trade).
+    void go_to_last();
     bool has_data() const { return n_ > 0; }
 
   protected:
