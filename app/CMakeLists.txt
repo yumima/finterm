@@ -1002,6 +1002,7 @@ set(SERVICE_SOURCES
     src/services/workflow/AuditLogger.cpp
     src/services/workflow/ConfirmationService.cpp
     src/services/workflow/adapters/ServiceBridges.cpp
+    src/services/workflow/adapters/WorkflowHttp.cpp
     src/services/polymarket/PolymarketService.cpp
     src/services/polymarket/PolymarketWebSocket.cpp
 
