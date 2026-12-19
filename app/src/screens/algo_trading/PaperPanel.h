@@ -12,6 +12,7 @@
 
 #include <QDate>
 #include <QHash>
+#include <QSet>
 #include <QJsonObject>
 #include <QVector>
 #include <QWidget>
@@ -56,12 +57,14 @@ class PaperPanel : public QWidget {
     void show_selected();
     void stop_selected();
     void set_status(const QString& text, const QString& tone);
+    void set_error(const QString& text);
     int selected_row() const;
 
     QVector<services::algo::AlgoPaperTrade> trades_;
     QHash<QString, Result> results_;   ///< by paper trade id
     QVector<int> queue_;               ///< rows still to compute
     QString running_id_;
+    QSet<QString> one_bar_;            ///< ids whose period the engine found to hold one bar: run as a first day
     bool running_first_day_ = false;
     quint64 run_id_ = 0;
     QDateTime refreshed_at_;
@@ -71,6 +74,7 @@ class PaperPanel : public QWidget {
     QPushButton* refresh_btn_ = nullptr;
     QPushButton* stop_btn_ = nullptr;
     QLabel* status_ = nullptr;
+    QLabel* error_ = nullptr; ///< a refused start / stop: stays until the next one, the list's progress cannot hide it
     QLabel* summary_ = nullptr;
     ReplayView* replay_ = nullptr;
 };

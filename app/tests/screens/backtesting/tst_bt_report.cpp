@@ -140,6 +140,20 @@ class TestBtReport : public QObject {
         QVERIFY(p.open(QIODevice::ReadOnly));
         QVERIFY(p.read(5) == "%PDF-");
         QVERIFY(bt_write_report_pdf(run_, dir.filePath(QStringLiteral("no/such/dir/r.pdf"))) == 0);
+        // an older report that cannot be overwritten is not success, though the file is not empty
+        const QString locked = dir.filePath(QStringLiteral("locked.pdf"));
+        {
+            QFile f(locked);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("old report");
+        }
+        QFile::setPermissions(locked, QFileDevice::ReadOwner);
+        if (!QFileInfo(locked).isWritable()) { // (root ignores the permission)
+            QCOMPARE(bt_write_report_pdf(run_, locked), 0);
+            QFile f(locked);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QCOMPARE(f.readAll(), QByteArray("old report"));
+        }
         // To look at the result: FINTERM_BT_REPORT_OUT=<folder> keeps a copy of both.
         if (const QString keep = qEnvironmentVariable("FINTERM_BT_REPORT_OUT"); !keep.isEmpty()) {
             bt_write_report_html(run_, keep + QStringLiteral("/report.html"));

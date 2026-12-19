@@ -15,6 +15,7 @@
 #include <QPointer>
 #include <QSqlDatabase>
 #include <QSqlQuery>
+#include <QTimeZone>
 #include <QUuid>
 
 namespace finterm::services::algo {
@@ -161,7 +162,11 @@ void AlgoTradingService::start_paper(const AlgoStrategy& strategy, const QString
                         {"symbol", symbol.trimmed().toUpper()},
                         {"costPreset", cost_preset},
                         {"capital", capital},
-                        {"started", QDate::currentDate().toString(Qt::ISODate)}};
+                        // New York's date: the paper trade's first close is that day's (or the next session's)
+                        {"started", QDateTime::currentDateTime()
+                                        .toTimeZone(QTimeZone("America/New_York"))
+                                        .date()
+                                        .toString(Qt::ISODate)}};
     run_python("algo_trading/strategy_store.py",
                {"paper_start", QString::fromUtf8(QJsonDocument(p).toJson(QJsonDocument::Compact)), "--db", algo_db_path()},
                "start_paper", [this](const QJsonObject& reply) {

@@ -192,6 +192,42 @@ if w.get('success') and cold.get('success'):
     check(plain.get('success') and [p['equity'] for p in plain['data']['equity']] == [p['equity'] for p in wd['equity']],
           'run_backtest and replay differ under warmupHistory')
 
+# warmupHistory with too little history before the start (a symbol listed shortly before): the bars
+# that still wait are reported, not 0
+short_req = dict(json.loads(json.dumps(REQ)), startDate='2019-01-02', warmupHistory=True)
+i0 = next(i for i, x in enumerate(rows) if x['t'] >= 1546387200)
+short_req['brokerCandles'] = {'TEST': rows[i0 - 10:]}  # 10 bars before the start
+sw = VP.dispatch('replay', short_req)
+check(sw.get('success'), f'short-history warm run failed: {str(sw)[:200]}')
+if sw.get('success'):
+    import vbt_strategies as ST
+    lead = int(ST.default_warmup('rules', short_req['strategy']['params']))
+    check(lead > 10 and sw['data'].get('warmupBars') == lead - 10,
+          f'warmupBars {sw["data"].get("warmupBars")} with 10 of {lead} bars before the start')
+    check(any('Only 10 bar(s)' in n for n in sw['data']['assumptions'].get('notes', [])), 'no short-history note')
+
+# refreshPrices (paper trading) reaches the price store; a plain run does not ask for it
+import base.price_store as PS  # noqa: E402
+seen = []
+real_get_bars = PS.get_bars
+
+
+def spy_get_bars(*a, **kw):
+    seen.append(kw.get('refresh'))
+    raise ValueError('stop here')
+
+
+PS.get_bars = spy_get_bars
+try:
+    for flag in (True, None):
+        q = {k: v for k, v in json.loads(json.dumps(REQ)).items() if k != 'brokerCandles'}
+        if flag:
+            q['refreshPrices'] = True
+        VP.dispatch('replay', q)
+finally:
+    PS.get_bars = real_get_bars
+check(seen == [True, False], f'refresh passed to the price store: {seen}')
+
 # Refusals.
 two = dict(json.loads(json.dumps(REQ)), symbols=['TEST', 'TEST2'])
 two['brokerCandles'] = {'TEST': rows, 'TEST2': rows}
@@ -204,7 +240,8 @@ warm_one['brokerCandles'] = {'TEST': [r for r in rows if r['t'] <= 1546387200]} 
 for what, req1 in (('one warmed bar', warm_one),):
     for cmd in ('replay', 'run_backtest'):
         out = VP.dispatch(cmd, json.loads(json.dumps(req1)))
-        check(out.get('success') is False and out.get('errorCode') == 'DATA' and 'at least 2' in str(out.get('error')),
+        check(out.get('success') is False and out.get('errorCode') == 'DATA' and 'at least 2' in str(out.get('error'))
+              and out.get('periodBars') == 1,
               f'{what} ({cmd}) not refused with a sentence: {str(out)[:240]}')
 cat = dict(json.loads(json.dumps(REQ)), strategy={'type': 'sma_crossover', 'params': {}})
 out = VP.dispatch('replay', cat)
