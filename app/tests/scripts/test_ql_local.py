@@ -162,6 +162,41 @@ r = run("scheduling/add-business-days", calendar="United States (NYSE)", date="2
 check(value(r, "Result") == "2026-12-29", f"T+2 from 2026-12-24 over Christmas: {value(r, 'Result')}")
 
 # The CLI: catalog lists every endpoint; a bad endpoint and bad JSON are input errors, not crashes
+# ── Any day: weekends, holidays and a new year (every default still runs) ────
+import datetime as _dt  # noqa: E402
+from ql_local import common  # noqa: E402
+for day in (_dt.date(2026, 12, 19), _dt.date(2026, 12, 25), _dt.date(2027, 1, 1), _dt.date(2027, 7, 4)):
+    common.PINNED_TODAY = day
+    for eid, entry in ENDPOINTS.items():
+        r = cli.run(eid, defaults(entry))
+        check(r.get("success"), f"{eid} fails on {day} ({day:%a}): {r.get('error')}")
+common.PINNED_TODAY = None
+
+# ── Bonds: prices per 100 whatever the face; a zero-coupon's cash flows ──────
+B = {"settlement_date": "2026-12-18"}
+y100 = value(run("instruments/bond/yield", **B), "Yield")
+y1000 = value(run("instruments/bond/yield", face=1000, **B), "Yield")
+close(y1000, y100, 1e-9, "yield from a price per 100 does not depend on the face")
+d100 = value(run("instruments/bond/price", face=1000, **B), "Dirty price (per 100)")
+cf = run("instruments/bond/cashflows", face=1000, **B)
+close(value(cf, "Dirty price (per 100)"), d100, 1e-6, "cash flows per 100 = the price per 100 (face 1000)")
+close(value(cf, "Present value"), d100 * 10, 1e-4, "cash flows in money = 10 x per 100 (face 1000)")
+z = run("instruments/bond/cashflows", coupon_rate=0.0, **B)
+check(value(z, "Payments left") == 1, "a zero-coupon bond has one payment left")
+close(value(z, "Dirty price (per 100)"), value(run("instruments/bond/price", coupon_rate=0.0, **B), "Dirty price"),
+      1e-6, "zero-coupon cash flows = its price")
+
+# ── IRR over many periods (a bracket near -100% underflows) ─────────────────
+loan = [-10000.0] + [100.0] * 120
+r = run("solver/irr", cashflows=", ".join(f"{c:g}" for c in loan))
+irr_m = value(r, "IRR") / 100
+close(sum(c / (1 + irr_m) ** t for t, c in enumerate(loan)), 0.0, 1e-3, "121-period IRR solves NPV = 0")
+
+# ── A click stays quick: Asian paths x observations is capped ────────────────
+r = cli.run("pricing/asian", dict(defaults(ENDPOINTS["pricing/asian"]), average="arithmetic", paths=1_000_000,
+                                  fixings=100))
+check(not r.get("success") and r.get("error_kind") == "input", f"a 1e8 Asian is not refused: {r.get('error')}")
+
 out = subprocess.run([sys.executable, os.path.join(SCRIPTS, "ql_local", "cli.py"), "catalog"],
                      capture_output=True, text=True, timeout=120)
 cat = json.loads(out.stdout)
