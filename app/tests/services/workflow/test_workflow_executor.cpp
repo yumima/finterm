@@ -121,6 +121,44 @@ WorkflowDef live_order_workflow() {
     return wf;
 }
 
+// A parameter reads the data that arrives: "{{$input.qty}}" keeps the number's type, a text
+// placeholder fills in, and a field the data lacks fails the node before it acts.
+void check_params_read_what_arrives() {
+    static QJsonObject seen;
+    reg("signal", [](auto&, auto&, Callback cb) {
+        cb(true, QJsonObject{{"symbol", "MSFT"}, {"qty", 7}, {"px", 412.5}}, {});
+    });
+    reg("order_spy", [](auto& p, auto&, Callback cb) {
+        seen = p;
+        g_ran << QStringLiteral("order");
+        cb(true, QJsonObject{}, {});
+    });
+    WorkflowDef wf;
+    wf.id = "params";
+    NodeDef order = node("order", "order_spy");
+    order.name = "Order";
+    order.parameters = QJsonObject{{"symbol", "{{$input.symbol}}"},
+                                   {"quantity", "={{ $input.qty }}"},
+                                   {"note", "buy {{$input.qty}} {{$input.symbol}} at {{$input.px}}"},
+                                   {"template", "Hello {{name}}"}};
+    wf.nodes = {node("sig", "signal"), order};
+    wf.edges = {edge("sig", "output_main", "order")};
+    auto res = run(wf);
+    QVERIFY2(res.success, qPrintable(res.error));
+    QCOMPARE(seen.value("symbol").toString(), QStringLiteral("MSFT"));
+    QVERIFY(seen.value("quantity").isDouble());
+    QCOMPARE(seen.value("quantity").toDouble(), 7.0);
+    QCOMPARE(seen.value("note").toString(), QStringLiteral("buy 7 MSFT at 412.5"));
+    QCOMPARE(seen.value("template").toString(), QStringLiteral("Hello {{name}}")); // the node's own syntax
+
+    order.parameters = QJsonObject{{"quantity", "{{$input.quantity}}"}};
+    wf.nodes = {node("sig", "signal"), order};
+    res = run(wf);
+    QVERIFY(!res.success);
+    QVERIFY2(!g_ran.contains("order"), "the order ran without its quantity");
+    QVERIFY2(res.error.contains("quantity") && res.error.contains("it has:"), qPrintable(res.error));
+}
+
 } // namespace
 
 class TestWorkflowExecutor : public QObject {
@@ -267,6 +305,8 @@ class TestWorkflowExecutor : public QObject {
         QVERIFY2(!g_ran.contains("size"), qPrintable("ran: " + g_ran.join(",")));
         QVERIFY(g_ran.contains("rejected"));
     }
+
+    void params_read_what_arrives() { check_params_read_what_arrives(); }
 };
 
 QTEST_MAIN(TestWorkflowExecutor)
