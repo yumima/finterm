@@ -799,7 +799,7 @@ def cost_sensitivity_rows(spec: Spec, panel, book, ppy, base_equity, req) -> Opt
                             base_equity=base_equity)
 
 
-def run_backtest(req: Dict[str, Any]) -> Dict[str, Any]:
+def run_backtest(req: Dict[str, Any], replay: bool = False) -> Dict[str, Any]:
     """The run_backtest command: {'success': True, 'data': contract v2} (raises EngineInputError /
     EngineDataError with a plain sentence)."""
     from base.progress import CancelToken, Progress
@@ -879,9 +879,81 @@ def run_backtest(req: Dict[str, Any]) -> Dict[str, Any]:
     data_v2['riskMetrics'] = {'downsideDeviation': data_v2['performance'].get('downsideDeviation'),
                               'volatility': data_v2['performance'].get('volatility'),
                               'maxDrawdown': data_v2['performance'].get('maxDrawdown')}
+    if replay:
+        data_v2['replay'] = replay_block(spec, data, panel, book, res)
     data_v2['provenance']['engineMs'] = int((time.perf_counter() - t0) * 1000)
     data_v2['provenance']['simulatorBackend'] = res.backend
     return {'success': True, 'data': data_v2}
+
+
+def _jlist(a) -> List[Any]:
+    """An array as JSON: NaN / inf -> null, 10 significant digits (equity keeps its cents)."""
+    out = []
+    for v in np.asarray(a, dtype=float):
+        out.append(float(f'{v:.10g}') if np.isfinite(v) else None)
+    return out
+
+
+def replay_block(spec: Spec, data: Data, panel, book, res) -> Dict[str, Any]:
+    """The run bar by bar (Strategy Replay): prices, every condition's two sides and its result,
+    the entry / exit decisions, the fills (with the bar whose close decided them), and position,
+    cash and equity after each bar. Same panel, signals and simulation as the result it rides on."""
+    import pandas as pd
+    sym = data.symbols[0]
+    rows = book.rows[sym]
+    n = panel.n
+
+    def on_panel(arr, fill=np.nan):
+        out = np.full(n, fill, dtype=float)
+        ok = rows >= 0
+        out[rows[ok]] = np.asarray(arr, dtype=float)[ok]
+        return out
+
+    tr = ST.RULES.trace(book.tas[sym], ST.RULES.resolve(spec.params))
+    entry_book, exit_book = book.signals(spec.strategy, spec.params, spec.custom_code)
+    def operand(o):
+        return None if o is None else {'label': o['label'], 'indicator': o['indicator'], 'price': o['price'],
+                                       'values': _jlist(on_panel(o['values']))}
+
+    conds = []
+    for c in tr['conditions']:
+        conds.append({'side': c['side'], 'text': c['text'], 'a': operand(c['a']), 'b': operand(c['b']),
+                      'levels': c['levels'],
+                      'met': [int(v) for v in on_panel(c['met'], 0.0)]})
+    fa = res.fill_arrays
+    from base.execution import REASONS
+    fills = []
+    for i in range(len(fa['bar'])):
+        q = float(fa['qty'][i])
+        r = int(fa['reason'][i])
+        fills.append({'bar': int(fa['bar'][i]), 'side': 'buy' if q > 0 else 'sell', 'quantity': abs(q),
+                      'price': float(fa['price'][i]), 'refPrice': float(fa['ref_price'][i]),
+                      'commission': float(fa['commission'][i]),
+                      'reason': REASONS[r] if 0 <= r < len(REASONS) else 'signal'})
+    idx = pd.DatetimeIndex(panel.dates)
+    return {
+        'symbol': sym,
+        'fill': spec.fill,
+        'dates': [d.strftime('%Y-%m-%d %H:%M') if (d.hour or d.minute) else d.strftime('%Y-%m-%d') for d in idx],
+        'open': _jlist(panel.open[:, 0]), 'high': _jlist(panel.high[:, 0]), 'low': _jlist(panel.low[:, 0]),
+        'close': _jlist(panel.close[:, 0]),
+        'conditions': conds, 'entryLogic': tr['entryLogic'], 'exitLogic': tr['exitLogic'],
+        'entry': [int(v) for v in entry_book[:, 0]],
+        'exit': [int(v) for v in exit_book[:, 0]],
+        'fills': fills,
+        'position': _jlist(res.positions[:, 0]), 'cash': _jlist(res.cash), 'equity': _jlist(res.equity),
+    }
+
+
+def replay(req: Dict[str, Any]) -> Dict[str, Any]:
+    """The replay command: run_backtest of one symbol under an ALGO rule set, with the bar-by-bar
+    trace (replay_block) in data['replay']."""
+    spec = parse_request(req)
+    if spec.strategy != 'rules':
+        raise EngineInputError('Replay steps through an ALGO rule set: choose a strategy from ALGO.')
+    if len(spec.symbols) != 1:
+        raise EngineInputError('Replay follows one symbol: give exactly one.')
+    return run_backtest(req, replay=True)
 
 
 # ════════════════════════════════════════════════════════════════════════════

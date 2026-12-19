@@ -35,6 +35,12 @@ struct AlgoTemplate {
     QString id;
     QString category;
     AlgoStrategy strategy; ///< no id: opening one starts a new, unsaved strategy
+    /// The LEARN gallery's plain-words lesson (0 = not in the gallery; else its place).
+    int learn_order = 0;
+    QString learn_idea;  ///< why it might work
+    QString learn_wins;  ///< when it makes money
+    QString learn_loses; ///< when it loses
+    QString learn_watch; ///< what to look for in the replay
 };
 
 // ── Indicator categories ────────────────────────────────────────────────────

@@ -6,6 +6,8 @@ WHAT RUNS (every result says it in `engine` / `engineImplementation` / assumptio
                  simulation on base.simulator (one portfolio with shared cash; numba kernel when it
                  pays off, else the identical Python kernel), result from
                  base.result_normalizer.build_backtest_result.
+  replay         run_backtest of one symbol under an ALGO rule set, plus every bar's conditions,
+                 decisions, fills, position and equity (vbt_engine.replay_block).
   optimize       base.robustness.run_optimization over vbt_evaluate.evaluate (same simulator, costs,
                  fills and sizing as run_backtest; seeded sampling, deflated Sharpe, PBO).
   walk_forward   base.robustness.run_walk_forward (re-optimised on every training window).
@@ -30,7 +32,7 @@ for _p in (str(_BACKTESTING_DIR), str(_SCRIPT_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-COMMANDS = ('run_backtest', 'optimize', 'walk_forward', 'monte_carlo', 'get_strategies', 'get_indicators',
+COMMANDS = ('run_backtest', 'replay', 'optimize', 'walk_forward', 'monte_carlo', 'get_strategies', 'get_indicators',
             'get_command_options', 'get_capabilities', 'get_historical_data', 'calculate_indicator',
             'indicator_signals', 'indicator_param_sweep', 'generate_signals', 'generate_labels', 'labels_to_signals',
             'generate_splits', 'analyze_returns', 'test_import', 'test_connection', 'initialize')
@@ -178,7 +180,7 @@ def dispatch(command: str, args: dict) -> dict:
               'test_connection': lambda a: {'success': True, 'message': f'{_identity_text()} is available'},
               'initialize': lambda a: {'success': True, 'message': f'{_identity_text()} ready'}}
     table = {
-        'run_backtest': E.run_backtest, 'optimize': E.optimize, 'walk_forward': E.walk_forward,
+        'run_backtest': E.run_backtest, 'replay': E.replay, 'optimize': E.optimize, 'walk_forward': E.walk_forward,
         'monte_carlo': _monte_carlo, 'get_strategies': get_strategies, 'get_indicators': get_indicators,
         'get_command_options': get_command_options, 'get_capabilities': get_capabilities,
         'get_historical_data': get_historical_data, 'calculate_indicator': RS.calculate_indicator,

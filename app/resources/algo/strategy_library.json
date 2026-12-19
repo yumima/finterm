@@ -43,7 +43,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 1,
+    "idea": "Prices that have been rising tend to keep rising for a while. The 200-day average is the long trend, the 50-day the recent one. When the recent climbs over the long, the trend has turned up: own it until it turns back.",
+    "wins": "Long, steady trends (2019, 2020-21 in US stocks): one entry rides months of gains.",
+    "loses": "Choppy, sideways years: the averages cross back and forth and each round trip loses a little. It is always late: in after the rise has started, out after the fall has started.",
+    "watch": "How far the price has already moved before the cross fires, and how few trades a year it makes."
+   }
   },
   {
    "id": "above-200d",
@@ -429,7 +436,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 2,
+    "idea": "A new 20-day high means buyers are winning. Buy the breakout, and get out on a new 10-day low. This is the Turtle traders' rule from the 1980s.",
+    "wins": "Markets that break out and keep going: a few big winners pay for many small losses.",
+    "loses": "Ranges: the price pokes over the high, fails, and the exit sells near the bottom of the range.",
+    "watch": "Most trades are small losers; count how much of the total comes from the two or three best."
+   }
   },
   {
    "id": "aroon",
@@ -509,7 +523,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 3,
+    "idea": "Time-series momentum: hold while the price is above where it was a year ago, step aside while it is below. Studied across 58 markets and a century of data (Moskowitz, Ooi, Pedersen 2012).",
+    "wins": "Long bear markets: it is out for most of 2008 or 2022 and misses the worst.",
+    "loses": "V-shaped recoveries (2020): it sells near the low and buys back months later, higher.",
+    "watch": "The first year shows no trades: the rule needs 252 bars of history before it can decide."
+   }
   },
   {
    "id": "roc-zero",
@@ -633,7 +654,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 4,
+    "idea": "MACD is the gap between a fast and a slow average; its signal line is a smoothed copy. Crossing over the signal says momentum is picking up.",
+    "wins": "Swings of a few weeks that run in one direction.",
+    "loses": "Quiet markets: it crosses many times a month and costs add up. Fast signals mean many trades.",
+    "watch": "Turn on costs in the demo and see how much of the return the commission and slippage take."
+   }
   },
   {
    "id": "macd-zero",
@@ -890,7 +918,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 5,
+    "idea": "In a stock that is in an uptrend (above its 200-day average), a sharp two-day drop is often bought back within days. Buy the dip, sell on the first close over the 5-day average.",
+    "wins": "Steady bull markets with brief pullbacks: many short trades, most of them winners.",
+    "loses": "When a dip keeps going: there is no stop, so one trade can give back many wins.",
+    "watch": "The win rate is high and the average trade small: check the worst trade against the average."
+   }
   },
   {
    "id": "bb-bounce",
@@ -932,7 +967,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 6,
+    "idea": "Bollinger bands sit two standard deviations from the 20-day average. A close under the lower band is unusually low: bet on a return to the average.",
+    "wins": "Range-bound markets that swing around a flat average.",
+    "loses": "Real sell-offs: the price walks down the lower band and the rule keeps owning it.",
+    "watch": "Compare its trades in a range year with a falling year; the same rule behaves very differently."
+   }
   },
   {
    "id": "bb-rsi",
@@ -1034,7 +1076,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 7,
+    "idea": "Combine the two ideas: only buy dips (RSI under 40) when the trend is up (50-day EMA over 200-day). The trend filter keeps it out of falling markets.",
+    "wins": "Rising markets with regular pullbacks.",
+    "loses": "When the trend turns: the filter is slow, so the first dips of a new downtrend still get bought.",
+    "watch": "Step to a bar where RSI is under 40 but no trade happens: the trend condition is the one that is false."
+   }
   },
   {
    "id": "bb-breakout",
@@ -1076,7 +1125,14 @@
    ],
    "stopLossPct": 0,
    "takeProfitPct": 0,
-   "trailingStopPct": 0
+   "trailingStopPct": 0,
+   "learn": {
+    "order": 8,
+    "idea": "The opposite bet from the bounce: a close over the upper band is strength, so follow it until the price falls back under the average.",
+    "wins": "Strong moves out of a quiet period.",
+    "loses": "False breakouts that reverse the next day.",
+    "watch": "Run it and the Bollinger bounce on the same symbol: opposite rules on the same band, and usually opposite results."
+   }
   },
   {
    "id": "keltner-breakout",

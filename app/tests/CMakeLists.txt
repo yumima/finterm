@@ -1560,6 +1560,13 @@ if(Python3_Interpreter_FOUND)
                 ${CMAKE_CURRENT_BINARY_DIR}/pytest-lib
     )
     set_tests_properties(backtesting_engines PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+    # Strategy Replay: the bar-by-bar trace is the run (equity, trades), conditions follow their values,
+    # fills at the next open with costs, position and equity add up
+    add_test(
+        NAME strategy_replay
+        COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_strategy_replay.py
+    )
+    set_tests_properties(strategy_replay PROPERTIES TIMEOUT 300)
     # The ALGO rule engine (base/rules.py): every indicator against `ta` or a textbook loop on
     # frozen SPY bars, no warm-up fill, no look-ahead, the operators, and the builder's table.
     add_test(
