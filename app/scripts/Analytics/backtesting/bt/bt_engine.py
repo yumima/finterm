@@ -837,8 +837,11 @@ def _param_ranges(req: Dict[str, Any], spec: Spec) -> Dict[str, Any]:
     ranges = req.get('paramRanges') or req.get('parameters')
     if not isinstance(ranges, dict) or not ranges:
         raise EngineInputError('No parameter ranges supplied (paramRanges with min / max / step per parameter).')
-    cat = ST.catalog_entry(spec.strategy)
-    known = {p['id']: p for p in (cat or {}).get('parameters', [])}
+    if spec.strategy == 'rules':                # the rule set's own numbers (base/rules.py knobs)
+        known = {k['id']: k for k in ST.RULES.knobs(spec.params.get('rules'))}
+    else:
+        cat = ST.catalog_entry(spec.strategy)
+        known = {p['id']: p for p in (cat or {}).get('parameters', [])}
     if not known:
         raise EngineInputError(f'Strategy {spec.strategy} has no parameters to optimise.')
     unknown = [x for x in ranges if x not in known]

@@ -13,6 +13,7 @@ Status: audits of Backtest, Algo, Nodes+QuantLib, upstream Fincept and pro-tool 
 
 ## Phase 2 — Validation tools professionals expect (Q2)
 - Walk-forward (rolling/anchored, stitched OOS), parameter sweep heatmap, Monte Carlo of trades, Deflated Sharpe + trial count, random-entry baseline — from upstream robustness/monte_carlo.
+- DONE: OPTIMISE / WALK-FWD on an ALGO rule set — its numbers (periods, levels, lookbacks) are flat "rule.…" parameters the engines apply (rules.py knobs/resolve); C++ twin checked by ctest algo_rule_knobs (151 knobs, 32 strategies). Golden cross on SPY: PBO 79 %, deflated Sharpe 37 %, walk-forward OOS Sharpe −0.20 vs IS 0.61.
 - DONE: ALGO › FACTORS — rank IC per non-overlapping period with t, group returns, top − bottom compounded, top-group turnover, survivorship note; factor = a scale-free indicator reading, universe ~100 large caps (PriceStore). ctest reconciles the IC with factor_rating's. 12-month momentum on large caps 2016–2026: t 0.37.
 - DONE: strategy library — 32 examples (upstream's AlgoStrategyLibrary adapted: daily bars, no arbitrary stops, Donchian without the offset upstream needed, duplicate MACD dropped; plus Faber 10-month, 12-month TSMOM, Connors RSI(2)) as START FROM in the builder, the idea leading HOW IT TRADES; algo_rules checks each is valid, trades on SPY and differs from the others. Found on the way: every hourly/minute backtest failed (T-bill alignment), fixed.
 

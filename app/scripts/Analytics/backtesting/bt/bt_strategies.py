@@ -361,7 +361,7 @@ def _momentum(b: Bars, p) -> Signals:
 def _rules(x, p):
     """The ALGO builder's rule set (params.rules): base/rules.py, the same evaluator the scanner and
     a deployed strategy read."""
-    return RULES.rule_signals(x, p.get('rules'))
+    return RULES.rule_signals(x, RULES.resolve(p))
 
 
 BUILDERS: Dict[str, Callable[[Bars, Dict[str, Any]], Signals]] = {
@@ -498,7 +498,7 @@ def default_warmup(sid: str, params: Dict[str, Any]) -> int:
         except ValueError:
             return 0
     if sid == 'rules':
-        return RULES.warmup(p.get('rules'))
+        return RULES.warmup(RULES.resolve(p))
     if sid == 'macd':
         return _i(p, 'slowPeriod', 26) + _i(p, 'signalPeriod', 9)
     if sid == 'adx_trend':

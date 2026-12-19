@@ -29,6 +29,7 @@
 #include "ui/widgets/SensitivityTable.h"
 #include "ui/widgets/StatTile.h"
 
+#include <QRegularExpression>
 #include <QBoxLayout>
 #include <QColor>
 #include <QComboBox>
@@ -258,6 +259,21 @@ QString bt_analysis_json_text(const QJsonValue& v) {
     return dash();
 }
 
+QString bt_param_display(const QString& name) {
+    static const QRegularExpression re(QStringLiteral("^rule\\.(entry|exit)\\.(\\d+)\\.(cmp\\.)?(\\w+)$"));
+    const QRegularExpressionMatch m = re.match(name);
+    if (!m.hasMatch())
+        return name;
+    const QString key = m.captured(4);
+    const QString what = key == QLatin1String("value")    ? BtOptimizeView::tr("level")
+                         : key == QLatin1String("value2") ? BtOptimizeView::tr("upper level")
+                                                          : QString(key).replace(QLatin1Char('_'), QLatin1Char(' '));
+    return QStringLiteral("%1 %2%3 %4")
+        .arg(m.captured(1) == QLatin1String("entry") ? BtOptimizeView::tr("Buy") : BtOptimizeView::tr("Sell"))
+        .arg(m.captured(2).toInt() + 1)
+        .arg(m.captured(3).isEmpty() ? QString() : QStringLiteral(" ") + BtOptimizeView::tr("vs"), what);
+}
+
 QString bt_analysis_params_text(const QJsonObject& params, const QStringList& order, bool names) {
     QStringList keys;
     for (const QString& k : order)
@@ -269,7 +285,7 @@ QString bt_analysis_params_text(const QJsonObject& params, const QStringList& or
     QStringList parts;
     for (const QString& k : keys) {
         const QString val = bt_analysis_json_text(params.value(k));
-        parts << (names ? QStringLiteral("%1 %2").arg(k, val) : val);
+        parts << (names ? QStringLiteral("%1 %2").arg(bt_param_display(k), val) : val);
     }
     if (parts.isEmpty())
         return dash();
@@ -949,8 +965,8 @@ void BtOptimizeView::load_axes() {
     x_combo_->clear();
     y_combo_->clear();
     for (const QString& p : axis_params_) {
-        x_combo_->addItem(p, p);
-        y_combo_->addItem(p, p);
+        x_combo_->addItem(bt_param_display(p), p);
+        y_combo_->addItem(bt_param_display(p), p);
     }
     int xi = std::max(0, static_cast<int>(axis_params_.indexOf(prev_x)));
     int yi = static_cast<int>(axis_params_.indexOf(prev_y));
@@ -1032,7 +1048,7 @@ void BtOptimizeView::render_kpis() {
             if (!r.best_params.contains(k))
                 continue;
             vals << bt_analysis_json_text(r.best_params.value(k));
-            names << k;
+            names << bt_param_display(k);
         }
         if (vals.isEmpty())
             opt_blank_tile(t_set_, tr("No best parameter set was reported"));
@@ -1169,13 +1185,13 @@ void BtOptimizeView::render_surface() {
         surface_panel_.header->set_badge(tr("%1 values").arg(cats.size()));
         surface_note_->setText(tr("%1 by %2: each bar is the best value over the other parameters. Click a bar to "
                                   "select its set in TOP SETS.")
-                                   .arg(m.label, xp));
+                                   .arg(m.label, bt_param_display(xp)));
         return;
     }
 
     surface_table_->clear();
     surface_table_->set_axes(
-        yp, surface_.y_values, xp, surface_.x_values, [](double v) { return bt_analysis_param_text(v); },
+        bt_param_display(yp), surface_.y_values, bt_param_display(xp), surface_.x_values, [](double v) { return bt_analysis_param_text(v); },
         [](double v) { return bt_analysis_param_text(v); });
     ui::SensitivityMetric sm;
     sm.name = m.label;
@@ -1196,7 +1212,7 @@ void BtOptimizeView::render_surface() {
     const int cells = static_cast<int>(surface_.x_values.size() * surface_.y_values.size());
     surface_panel_.header->set_badge(tr("%1 × %2").arg(surface_.y_values.size()).arg(surface_.x_values.size()));
     QString note = tr("Rows %1, columns %2 · %3 of %4 cells evaluated · colour centred on the median.")
-                       .arg(yp, xp, count(filled), count(cells));
+                       .arg(bt_param_display(yp), bt_param_display(xp), count(filled), count(cells));
     if (axis_params_.size() > 2 || r.param_names.size() > 2)
         note += QLatin1Char(' ') + tr("Each cell is the best %1 over the other parameters.").arg(m.label);
     note += QLatin1Char(' ') + tr("Outlined: the best set. Click a cell to select its set in TOP SETS.");
@@ -1211,7 +1227,7 @@ void BtOptimizeView::render_top_sets(int pinned_index) {
     QStringList headers;
     headers << tr("#");
     for (const QString& name : table_params_)
-        headers << name.toUpper();
+        headers << bt_param_display(name).toUpper();
     headers << tr("%1 (OBJ.)").arg(obj.label) << tr("RETURN") << tr("SHARPE") << tr("MAX DD") << tr("TRADES");
 
     auto make_row = [&](int k, bool pinned) {
@@ -1256,7 +1272,7 @@ void BtOptimizeView::render_top_sets(int pinned_index) {
     QVector<int> chars;
     chars << 5;
     for (const QString& name : table_params_)
-        chars << std::clamp(static_cast<int>(name.size()) + 2, 7, 16);
+        chars << std::clamp(static_cast<int>(bt_param_display(name).size()) + 2, 7, 16);
     chars << 15 << 10 << 8 << 9 << 8;
     set_column_chars(top_view_, chars);
     top_panel_.header->set_badge(tr("top %1 of %2").arg(count(n), count(static_cast<double>(r.rows.size()))));
@@ -1462,7 +1478,7 @@ void BtOptimizeView::render_stability() {
     for (const QString& k : order) {
         if (!r.spread.contains(k))
             continue;
-        cats << k;
+        cats << bt_param_display(k);
         vals << r.spread.value(k);
     }
     spread_chart_->set_data(cats, vals, tr("Objective spread"));

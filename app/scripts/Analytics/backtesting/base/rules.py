@@ -34,6 +34,7 @@ fields; a ctest compares the two.
 
 from __future__ import annotations
 
+import copy
 from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 import numpy as np
@@ -643,3 +644,100 @@ def warmup(rules: Dict[str, Any]) -> int:
 
 __all__: Sequence[str] = ('INDICATORS', 'OPERATORS', 'RulesError', 'catalogue', 'rule_signals',
                           'evaluate_last', 'validate', 'warmup', 'condition_series', 'group_series')
+
+
+# ── tunable numbers: a rule set's parameters for optimisation / walk-forward ──────────────────
+
+KNOB_PREFIX = 'rule.'
+_SIDE_NAME = {'entry': 'Buy', 'exit': 'Sell'}
+_LEVEL_OPS = ('>', '<', '>=', '<=', '==', 'crosses_above', 'crosses_below', 'crossed_above_within',
+              'crossed_below_within')
+_LOOKBACK_OPS = ('crossed_above_within', 'crossed_below_within', 'rising', 'falling')
+
+
+def _param_knobs(kid: str, label: str, ind: Any, params: Any) -> List[Dict[str, Any]]:
+    spec = INDICATORS.get(str(ind or '').upper())
+    if not spec or not isinstance(params, dict):
+        return []
+    out = []
+    for name, dflt in spec[1]:
+        if name not in params:
+            continue
+        try:
+            v = float(params[name])
+        except (TypeError, ValueError):
+            continue
+        is_int = not isinstance(dflt, float)
+        out.append({'id': f'{kid}.{name}', 'label': f'{label} {name.replace("_", " ")}',
+                    'type': 'int' if is_int else 'float', 'default': int(v) if is_int else v,
+                    'min': 1 if is_int else 0.01, 'max': max(500, 4 * v) if is_int else max(10.0, 4 * v),
+                    'step': 1 if is_int else 0.1})
+    return out
+
+
+def knobs(rules: Any) -> List[Dict[str, Any]]:
+    """Every number in a rule set that a search can vary, as flat parameters: an indicator's
+    parameters ("rule.entry.0.period"), the indicator it is compared with ("rule.entry.0.cmp.period"),
+    the level ("rule.entry.0.value", "value2" for between) and the lookback. Index = the condition's
+    position among the side's conditions. `resolve` applies such parameters to the rule set."""
+    out: List[Dict[str, Any]] = []
+    for side in ('entry', 'exit'):
+        try:
+            conds = _conditions((rules or {}).get(side) if isinstance(rules, dict) else None)[0]
+        except RulesError:
+            continue
+        for i, c in enumerate(conds):
+            kid, who = f'{KNOB_PREFIX}{side}.{i}', f'{_SIDE_NAME[side]} {i + 1}:'
+            ind = str(c.get('indicator') or '').upper()
+            out += _param_knobs(kid, f'{who} {ind}', ind, c.get('params'))
+            op = str(c.get('operator') or '>').strip()
+            if op in _LOOKBACK_OPS and c.get('lookback') is not None:
+                out.append({'id': f'{kid}.lookback', 'label': f'{who} lookback', 'type': 'int',
+                            'default': int(float(c['lookback'])), 'min': 2, 'max': 250, 'step': 1})
+            if op in ('rising', 'falling'):
+                continue
+            if str(c.get('compareMode') or 'value') == 'indicator':
+                cmp = str(c.get('compareIndicator') or '').upper()
+                out += _param_knobs(f'{kid}.cmp', f'{who} vs {cmp}', cmp, c.get('compareParams'))
+                continue
+            for key, what in (('value', 'level'), ('value2', 'upper level')):
+                if key == 'value2' and op != 'between':
+                    break
+                if key == 'value' and op not in _LEVEL_OPS + ('between',):
+                    break
+                try:
+                    v = float(c.get(key))
+                except (TypeError, ValueError):
+                    continue
+                if not np.isfinite(v):
+                    continue
+                span = max(abs(v), 1.0)
+                out.append({'id': f'{kid}.{key}', 'label': f'{who} {ind} {what}', 'type': 'float', 'default': v,
+                            'min': v - 10 * span, 'max': v + 10 * span, 'step': 0.01})
+    return out
+
+
+def resolve(params: Any) -> Any:
+    """params['rules'] with the flat "rule.…" parameters of a search applied (a copy; the original is
+    returned when there are none). An id that names no number of the rule set is a RulesError."""
+    rules = (params or {}).get('rules') if isinstance(params, dict) else None
+    over = {k: v for k, v in (params or {}).items() if isinstance(k, str) and k.startswith(KNOB_PREFIX)} \
+        if isinstance(params, dict) else {}
+    if not over:
+        return rules
+    known = {k['id']: k for k in knobs(rules)}
+    out = copy.deepcopy(rules)
+    for key, v in over.items():
+        if key not in known:
+            raise RulesError(f'{key} is not a number of this rule set.')
+        side, idx, *rest = key[len(KNOB_PREFIX):].split('.')
+        cond = _conditions(out.get(side))[0][int(idx)]
+        if known[key]['type'] == 'int':
+            v = int(round(float(v)))
+        if rest[0] == 'cmp':
+            cond['compareParams'] = dict(cond.get('compareParams') or {}, **{rest[1]: v})
+        elif rest[0] in ('value', 'value2', 'lookback'):
+            cond[rest[0]] = v
+        else:
+            cond['params'] = dict(cond.get('params') or {}, **{rest[0]: v})
+    return out

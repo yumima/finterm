@@ -97,7 +97,7 @@ BtWfParamRow wf_param_row(const QString& name, const QVector<double>& values, do
         if (std::isfinite(v))
             f.append(v);
     if (f.isEmpty()) {
-        row.reading = BtWalkForwardView::tr("%1 was not reported per window.").arg(name);
+        row.reading = BtWalkForwardView::tr("%1 was not reported per window.").arg(bt_param_display(name));
         return row;
     }
     row.lo = *std::min_element(f.cbegin(), f.cend());
@@ -116,7 +116,7 @@ BtWfParamRow wf_param_row(const QString& name, const QVector<double>& values, do
     const QString hi = bt_analysis_param_text(row.hi);
     if (row.hi - row.lo <= 1e-12 * std::max(1.0, std::fabs(row.hi))) {
         row.verdict = 0;
-        row.reading = BtWalkForwardView::tr("%1 stayed at %2 in every window — stable.").arg(name, lo);
+        row.reading = BtWalkForwardView::tr("%1 stayed at %2 in every window — stable.").arg(bt_param_display(name), lo);
         return row;
     }
     if (row.lo > 0) {
@@ -127,9 +127,9 @@ BtWfParamRow wf_param_row(const QString& name, const QVector<double>& values, do
         row.verdict = !std::isfinite(cv) ? 2 : (cv <= 0.25 ? 0 : (cv <= 0.5 ? 1 : 2));
     }
     if (row.verdict == 0) {
-        row.reading = BtWalkForwardView::tr("%1 moved between %2 and %3 — stable.").arg(name, lo, hi);
+        row.reading = BtWalkForwardView::tr("%1 moved between %2 and %3 — stable.").arg(bt_param_display(name), lo, hi);
     } else if (row.verdict == 1) {
-        row.reading = BtWalkForwardView::tr("%1 varied between %2 and %3 — moderately stable.").arg(name, lo, hi);
+        row.reading = BtWalkForwardView::tr("%1 varied between %2 and %3 — moderately stable.").arg(bt_param_display(name), lo, hi);
     } else {
         // The largest move between consecutive reported windows.
         double best = -1;
@@ -147,7 +147,7 @@ BtWfParamRow wf_param_row(const QString& name, const QVector<double>& values, do
             prev = v;
         }
         row.reading = BtWalkForwardView::tr("%1 jumped %2 → %3 — unstable.")
-                          .arg(name, bt_analysis_param_text(from), bt_analysis_param_text(to));
+                          .arg(bt_param_display(name), bt_analysis_param_text(from), bt_analysis_param_text(to));
     }
     return row;
 }
@@ -373,7 +373,7 @@ void BtWalkForwardView::build_ui() {
         if (role == Qt::DisplayRole) {
             switch (col) {
                 case 0:
-                    return r.name;
+                    return bt_param_display(r.name);
                 case 1:
                     return wf_values_text(r.values);
                 case 2:
@@ -391,7 +391,7 @@ void BtWalkForwardView::build_ui() {
         if (role == WfParamModel::SortRole) {
             switch (col) {
                 case 0:
-                    return r.name;
+                    return bt_param_display(r.name);
                 case 1:
                     return wf_values_text(r.values);
                 case 2:
@@ -776,8 +776,8 @@ void BtWalkForwardView::render_param_chart() {
     QStringList cats;
     for (int i = 0; i < row->values.size(); ++i)
         cats << wf_window_label(i < result_->windows.size() ? result_->windows.at(i).window : i + 1);
-    param_title_->setText(tr("%1 BY WINDOW").arg(row->name.toUpper()));
-    param_chart_->set_data(cats, row->values, row->name);
+    param_title_->setText(tr("%1 BY WINDOW").arg(bt_param_display(row->name).toUpper()));
+    param_chart_->set_data(cats, row->values, bt_param_display(row->name));
     param_chart_->set_show_values(cats.size() <= 16);
 }
 

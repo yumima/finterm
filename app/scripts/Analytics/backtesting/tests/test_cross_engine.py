@@ -101,6 +101,41 @@ def test_a_bad_rule_is_an_input_error(data_dir, engine):
     assert 'RSI has no field' in str(r.envelope.get('error')), r.envelope
 
 
+@pytest.mark.parametrize('engine', ['vectorbt', 'backtestingpy', 'bt'])
+def test_optimising_a_rule_set_varies_its_numbers(data_dir, engine):
+    """OPTIMISE on an ALGO rule set: the search's "rule.…" parameters reach the rules. Each combination
+    scores what a plain backtest of the rule set with those numbers written in scores; the result
+    names its numbers; and a name that is no number of the rule set is refused."""
+    env = {'FINTERM_PRICE_CACHE_OFFLINE': '1', 'FINTERM_BT_PROGRESS': '0'}
+    req = dict(_request('rules', RULE_SMA_CROSS, 'next_open'), optimizeObjective='total_return', maxWorkers=1,
+               paramRanges={'rule.entry.0.period': {'min': 10, 'max': 30, 'step': 10},
+                            'rule.entry.0.cmp.period': {'min': 50, 'max': 100, 'step': 50}})
+    r = run(engine, 'optimize', req, env=env, data_dir=data_dir)
+    assert r.envelope and r.envelope.get('success'), (engine, r.envelope, r.stderr[-800:])
+    rows = {(x['parameters']['rule.entry.0.period'], x['parameters']['rule.entry.0.cmp.period']):
+            x['performance'] for x in r.data['allResults']}
+    assert len(rows) == 6, rows.keys()
+    import copy
+    for (fast, slow) in [(10, 100), (30, 50)]:
+        written = copy.deepcopy(RULE_SMA_CROSS)
+        written['rules']['entry'][0]['params']['period'] = fast
+        written['rules']['entry'][0]['compareParams']['period'] = slow
+        d = run(engine, 'run_backtest', _request('rules', written, 'next_open'), env=env, data_dir=data_dir).data
+        direct = d['statistics']['finalCapital'] / 100000 - 1
+        got = rows[(fast, slow)].get('totalReturn')
+        assert got is not None and abs(got - direct) < 1e-6, (engine, fast, slow, got, direct)
+    assert len({round(p.get('totalReturn') or 0, 9) for p in rows.values()}) > 1, 'the numbers changed nothing'
+    wf = run(engine, 'walk_forward', dict(req, wfSplits=3), env=env, data_dir=data_dir)
+    assert wf.envelope and wf.envelope.get('success'), (engine, wf.envelope, wf.stderr[-800:])
+    assert wf.data['warmupBars'] >= 100, wf.data['warmupBars']      # the slowest combination: SMA(100)
+    assert all('rule.entry.0.period' in (w.get('bestParams') or {}) for w in wf.data['windows']), \
+        wf.data['windows'][:1]
+    bad = dict(req, paramRanges={'rule.entry.3.period': {'min': 10, 'max': 20, 'step': 10}})
+    r = run(engine, 'optimize', bad, env=env, data_dir=data_dir)
+    assert r.envelope and not r.envelope.get('success'), (engine, r.envelope)
+    assert 'rule.entry.3.period' in str(r.envelope.get('error')), r.envelope
+
+
 @pytest.fixture(scope='module')
 def intraday_dir(spy, irx, tmp_path_factory):
     """Hourly SPY bars (7 a session, open to close) and the daily ^IRX series, dated to end two

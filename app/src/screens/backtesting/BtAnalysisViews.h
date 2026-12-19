@@ -412,5 +412,8 @@ QString bt_analysis_param_text(double v);
 QString bt_analysis_json_text(const QJsonValue& v);
 /// "fastPeriod 10 · slowPeriod 100" (`order` first, then the remaining keys; `names` = with names).
 QString bt_analysis_params_text(const QJsonObject& params, const QStringList& order = {}, bool names = true);
+/// A parameter's name as shown: an ALGO rule set's "rule.entry.0.cmp.period" reads "Buy 1 vs period";
+/// any other name is shown as the engine gives it.
+QString bt_param_display(const QString& name);
 
 } // namespace finterm::screens::bt
