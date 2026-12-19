@@ -2011,6 +2011,15 @@ add_test(NAME qtest_data_names COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOU
 # The live-order question is a real dialog: headless.
 set_tests_properties(workflow_executor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# ── API Call node: a retry never repeats a request the server may have received
+add_executable(test_workflow_http
+    services/workflow/test_workflow_http.cpp
+    ../src/services/workflow/adapters/WorkflowHttp.cpp)
+target_include_directories(test_workflow_http PRIVATE ../src)
+target_link_libraries(test_workflow_http PRIVATE Qt6::Core Qt6::Network Qt6::Test)
+set_target_properties(test_workflow_http PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME workflow_http COMMAND test_workflow_http)
+
 # ── Backtesting tab (from FinceptTerminal, AGPL-3.0) ─────────────────────────
 # QtCore-only rules of the screen: the provider protocol (progress lines; a killed,
 # cancelled or envelope-less process is never an empty success), the request the
