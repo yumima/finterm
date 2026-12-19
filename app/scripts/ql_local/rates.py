@@ -20,7 +20,8 @@ _BOND = [
     P("frequency", "Coupon frequency", "choice", "Semiannual", choices=list(FREQUENCIES)),
     P("day_count", "Day count", "choice", "ACT/ACT (ICMA, bonds)",
       choices=["ACT/ACT (ICMA, bonds)", "30/360 (Bond basis)", "ACT/360", "ACT/365F"]),
-    P("face", "Face value", "number", 100.0),
+    P("face", "Face value", "number", 100.0,
+      "Money amounts (cash flows, value, DV01) are for this face; prices are per 100 of face, as quoted"),
 ]
 _CURVE = [P("curve_times", "Curve maturities (years)", "numbers", "0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30"),
           P("curve_rates", "Zero rates", "numbers", "0.043, 0.042, 0.040, 0.038, 0.0375, 0.038, 0.039, 0.041, 0.045, 0.046",
@@ -46,10 +47,13 @@ def _bond(p):
 
 
 def _analytics(bond, y, dc, freq, settle, face):
+    # QuantLib quotes cleanPrice / dirtyPrice per 100 of face whatever the face (and bondYield reads
+    # a price the same way); money amounts come from the cash flows, in units of the face.
     rate = ql.InterestRate(y, dc, ql.Compounded, freq)
     clean = bond.cleanPrice(y, dc, ql.Compounded, freq, settle)
     dirty = bond.dirtyPrice(y, dc, ql.Compounded, freq, settle)
-    return [val("Clean price", clean, 4), val("Dirty price", dirty, 4), val("Accrued interest", dirty - clean, 4),
+    return [val("Clean price (per 100)", clean, 4), val("Dirty price (per 100)", dirty, 4),
+            val("Accrued interest (per 100)", dirty - clean, 4), val(f"Value of {face:g} face", dirty * face / 100, 2),
             pct("Yield to maturity", y, 4),
             val("Macaulay duration (years)", ql.BondFunctions.duration(bond, rate, ql.Duration.Macaulay, settle), 4),
             val("Modified duration", ql.BondFunctions.duration(bond, rate, ql.Duration.Modified, settle), 4),
@@ -59,7 +63,7 @@ def _analytics(bond, y, dc, freq, settle, face):
 
 def _price_yield_chart(bond, y, dc, freq, settle):
     ys = [max(0.0001, y - 0.04 + 0.08 * i / 40) for i in range(41)]
-    return chart("Price against yield", "Yield", "Clean price",
+    return chart("Price against yield", "Yield", "Clean price (per 100)",
                  [("Clean price", [v * 100 for v in ys], [bond.cleanPrice(v, dc, ql.Compounded, freq, settle)
                                                            for v in ys])])
 
@@ -79,7 +83,7 @@ def bond_price(p):
 
 @endpoint("instruments/bond/yield", "Bonds & Rates", "Bond yield from price",
           "The yield to maturity that a clean price implies, with the same analytics.",
-          _BOND + [P("clean_price", "Clean price", "number", 97.5, "Per the face value above")])
+          _BOND + [P("clean_price", "Clean price (per 100)", "number", 97.5, "Per 100 of face, as quoted")])
 def bond_yield(p):
     bond, settle, dc, freq, face = _bond(p)
     price = pos(p, "clean_price", "Clean price")
@@ -98,20 +102,24 @@ def bond_cashflows(p):
     # Each flow's present value as the bond's own yield maths sees it: NPV of the leg up to and
     # including it, less the leg before it (a coupon's time is counted in coupon periods, which a
     # flow discounted on its own would lose under ACT/ACT ICMA).
+    # A zero coupon (rate 0) stays in the leg - it carries the coupon period the later flows are
+    # timed by - but is not a payment, so it gets no row.
     flows = [cf for cf in bond.cashflows() if cf.date() > settle]
     rows, total, prev = [], 0.0, 0.0
     for i, cf in enumerate(flows):
         cum = ql.CashFlows.npv(ql.Leg(flows[:i + 1]), rate, False, settle)
         pv, prev = cum - prev, cum
         total += pv
-        rows.append([iso(cf.date()), round(cf.amount(), 6), round(pv / cf.amount(), 6), round(pv, 6)])
-    return {"values": [val("Payments left", len(rows)), val("Present value (dirty price)", total, 4)],
+        if cf.amount() != 0:
+            rows.append([iso(cf.date()), round(cf.amount(), 6), round(pv / cf.amount(), 6), round(pv, 6)])
+    return {"values": [val("Payments left", len(rows)), val("Present value", total, 2),
+                       val("Dirty price (per 100)", total * 100 / face, 4)],
             "table": table("Cash flows", ["Date", "Amount", "Discount factor", "Present value"], rows)}
 
 
 @endpoint("instruments/bond/z-spread", "Bonds & Rates", "Bond z-spread",
           "The constant spread over a zero curve that discounts the bond's cash flows to its price.",
-          _BOND + [P("clean_price", "Clean price", "number", 97.5)] + _CURVE)
+          _BOND + [P("clean_price", "Clean price (per 100)", "number", 97.5, "Per 100 of face, as quoted")] + _CURVE)
 def bond_z_spread(p):
     bond, settle, dc, freq, face = _bond(p)
     price = pos(p, "clean_price", "Clean price")
@@ -151,7 +159,10 @@ def zero_coupon(p):
            P("fixed_frequency", "Fixed leg frequency", "choice", "Semiannual", choices=list(FREQUENCIES)),
            P("float_frequency", "Floating leg frequency", "choice", "Quarterly", choices=list(FREQUENCIES))] + _CURVE)
 def irs(p):
-    today = set_today()
+    cal = ql.UnitedStates(ql.UnitedStates.SOFR)
+    # On a weekend or holiday the first floating rate would fix on a day already past, which only a
+    # stored history of fixings could answer: value as of the last business day instead.
+    today = set_today(calendar=cal)
     n, k = pos(p, "notional", "Notional"), num(p, "fixed_rate", "Fixed rate")
     years = integer(p, "tenor_years", "Tenor", lo=1, hi=50)
     payer = choice(p, "side", ["pay fixed", "receive fixed"], "You") == "pay fixed"
@@ -160,7 +171,6 @@ def irs(p):
     fflt = frequency(p, "float_frequency", "Quarterly")
 
     def build(handle):
-        cal = ql.UnitedStates(ql.UnitedStates.SOFR)
         index = ql.IborIndex("Floating", ql.Period(fflt), 2, ql.USDCurrency(), cal, ql.ModifiedFollowing, False,
                              ql.Actual360(), handle)
         start = cal.advance(today, 2, ql.Days)
@@ -310,13 +320,23 @@ def irr(p):
         times = list(range(len(cfs)))
 
     def npv(r):
-        return sum(c / (1 + r) ** t for c, t in zip(cfs, times))
+        """NaN where a discount factor overflows (a rate near -100% over many periods)."""
+        try:
+            v = math.fsum(c * math.exp(-t * math.log1p(r)) for c, t in zip(cfs, times))
+        except OverflowError:
+            return math.nan
+        return v if math.isfinite(v) else math.nan
 
-    lo, hi = -0.9999, 1.0
+    hi = 1.0
     while npv(hi) > 0 and hi < 1e6:
         hi *= 2
-    if npv(lo) * npv(hi) > 0:
-        raise InputError("No rate between -100% and very large solves NPV = 0 for these cash flows")
+    # From -50% toward -100% only as far as a sign change needs (and the numbers stay finite).
+    lo = -0.5
+    while not npv(lo) * npv(hi) <= 0:
+        nxt = -1.0 + (1.0 + lo) / 10.0
+        if math.isnan(npv(lo)) or math.isnan(npv(nxt)) or 1.0 + nxt < 1e-9:
+            raise InputError("No rate between -100% and very large solves NPV = 0 for these cash flows")
+        lo = nxt
     r = brentq(npv, lo, hi, xtol=1e-12)
     rate = num(p, "rate", "Discount rate", default=0.08, lo=-0.99)
     xs = [max(-0.5, r - 0.3) + i * 0.6 / 40 for i in range(41)]

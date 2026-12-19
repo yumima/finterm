@@ -760,6 +760,14 @@ void AIQuantLabService::rolling_execute_retrain(const QJsonObject& params) {
                 return;
             // A retrain updates the schedule's last_run / last_status.
             finterm::CacheManager::instance().remove_prefix(aiq_cache_prefix("rolling_retraining"));
+            // A run its view gave up on (left the tab, superseded) was killed by this side: not a
+            // failure. One that had already reported its end keeps that answer.
+            if (tag.cancel && tag.cancel->load()) {
+                LOG_DEBUG("AIQuantLab", "[rolling_retraining/retrain] Cancelled");
+                if (!state->terminal)
+                    self->emit_failed(tag, "rolling_retraining", QStringLiteral("Cancelled"));
+                return;
+            }
             if (!state->saw_event) {
                 // Nothing came through on_line: replay the buffered output once, in case the
                 // runner delivered it only with the finished callback.

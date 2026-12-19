@@ -4,7 +4,7 @@ from __future__ import annotations
 import QuantLib as ql
 
 from .common import (CALENDAR_NAMES, FREQUENCIES, InputError, calendar, calendars, choice, date,
-                     day_counts, integer, iso, set_today, table, val)
+                     day_counts, integer, iso, set_today, table, today, val)
 from .registry import P, endpoint
 
 _CAL = P("calendar", "Calendar", "choice", "United States (NYSE)", choices=CALENDAR_NAMES)
@@ -36,10 +36,11 @@ def add_business_days(p):
 
 @endpoint("scheduling/business-days-between", "Calendars", "Business days between",
           "Counts the business days from one date to another.",
-          [_CAL, P("start", "From", "date", ""), P("end", "To", "date", "2026-12-31"),
+          [_CAL, P("start", "From", "date", "", "Blank = today"), P("end", "To", "date", "", "Blank = a year after From"),
            P("include_end", "Count the last day", "choice", "yes", choices=["yes", "no"])])
 def business_days_between(p):
-    cal, a, b = calendar(p), date(p, "start", "From"), date(p, "end", "To")
+    cal, a = calendar(p), date(p, "start", "From")
+    b = date(p, "end", "To") if str(p.get("end") or "").strip() else a + ql.Period(1, ql.Years)
     if b < a:
         raise InputError("'To' is before 'From'")
     last = choice(p, "include_end", ["yes", "no"], "Count the last day") == "yes"
@@ -49,10 +50,10 @@ def business_days_between(p):
 
 @endpoint("scheduling/holidays", "Calendars", "Holidays in a year",
           "Every weekday holiday of a calendar in one year.",
-          [_CAL, P("year", "Year", "int", 2026)])
+          [_CAL, P("year", "Year", "int", "", "Blank = this year")])
 def holidays(p):
     cal = calendar(p)
-    y = integer(p, "year", "Year", lo=1901, hi=2199)
+    y = integer(p, "year", "Year", default=today().year, lo=1901, hi=2199)
     days = cal.holidayList(ql.Date(1, 1, y), ql.Date(31, 12, y), False)
     return {"values": [val("Holidays", len(days))],
             "table": table(f"{choice(p, 'calendar', CALENDAR_NAMES, 'Calendar')} {y}", ["Date", "Weekday"],
@@ -103,8 +104,9 @@ def schedule(p):
 @endpoint("scheduling/calendars", "Calendars", "Available calendars",
           "The market calendars this workbench knows, and whether today is a business day on each.", [])
 def list_calendars(p):
-    today = ql.Date.todaysDate()
-    return {"values": [val("Calendars", len(CALENDAR_NAMES)), val("Today", iso(today))],
+    t = today()
+    now = ql.Date(t.day, t.month, t.year)
+    return {"values": [val("Calendars", len(CALENDAR_NAMES)), val("Today", iso(now))],
             "table": table("Calendars", ["Calendar", "Today is a business day", "Next business day"],
-                           [[n, "yes" if c.isBusinessDay(today) else "no", iso(c.adjust(today + 1, ql.Following))]
+                           [[n, "yes" if c.isBusinessDay(now) else "no", iso(c.adjust(now + 1, ql.Following))]
                             for n, c in calendars().items()])}

@@ -106,12 +106,20 @@ def texts(p: dict, name: str, label: str | None = None, *, default: list | None 
     return [str(s).strip() for s in items if str(s).strip()]
 
 
+# Today's date, the one source every calculation reads it from (a test pins it).
+PINNED_TODAY: _dt.date | None = None
+
+
+def today() -> _dt.date:
+    return PINNED_TODAY or _dt.date.today()
+
+
 def date(p: dict, name: str, label: str | None = None, *, default: _dt.date | None = None) -> ql.Date:
     """A YYYY-MM-DD parameter; blank = `default` (today when that is None too)."""
     label = label or name
     raw = p.get(name)
     if raw is None or (isinstance(raw, str) and not raw.strip()):
-        d = default or _dt.date.today()
+        d = default or today()
     else:
         try:
             d = _dt.date.fromisoformat(str(raw).strip()[:10])
@@ -124,9 +132,14 @@ def iso(d: ql.Date) -> str:
     return f"{d.year():04d}-{d.month():02d}-{d.dayOfMonth():02d}"
 
 
-def set_today(d: ql.Date | None = None) -> ql.Date:
-    """QuantLib's evaluation date: every curve and instrument below is valued as of it."""
-    d = d or ql.Date.todaysDate()
+def set_today(d: ql.Date | None = None, calendar: ql.Calendar | None = None) -> ql.Date:
+    """QuantLib's evaluation date: every curve and instrument below is valued as of it. With a
+    calendar, a weekend or holiday rolls back to its last business day (the last close)."""
+    if d is None:
+        t = today()
+        d = ql.Date(t.day, t.month, t.year)
+    if calendar is not None:
+        d = calendar.adjust(d, ql.Preceding)
     ql.Settings.instance().evaluationDate = d
     return d
 

@@ -278,6 +278,11 @@ def asian(p):
         values = [val("Price (geometric)", o.NPV(), 4)]
     else:
         paths = integer(p, "paths", "Monte Carlo paths", lo=1000, hi=1_000_000)
+        # The time goes with paths x observations (1e8 is about 4 s here); a click has 30 s and holds
+        # the quick lane every screen's clicks share.
+        if paths * n > 20_000_000:
+            raise InputError(f"{paths:,} paths x {n} observations is too slow for one click: keep the product "
+                             f"under 20 million (about a second)")
         o = ql.DiscreteAveragingAsianOption(ql.Average.Arithmetic, fixings, payoff, ex)
         o.setPricingEngine(ql.MCDiscreteArithmeticAPEngine(proc, "pseudorandom", requiredSamples=paths,
                                                             seed=42, controlVariate=True))
