@@ -196,6 +196,8 @@ QJsonObject build_backtest_request(const BtSetup& setup) {
     if (!setup.weights.isEmpty() && setup.weights.size() == symbols.size())
         args[QStringLiteral("weights")] = setup.weights;
     args[QStringLiteral("allowSyntheticData")] = setup.allow_synthetic;
+    if (setup.warmup_history)
+        args[QStringLiteral("warmupHistory")] = true;
 
     args[QStringLiteral("initialCapital")] = setup.capital;
     double commission = setup.commission_pct / 100.0;
@@ -286,6 +288,7 @@ BtSetup setup_from_request(const QJsonObject& r, const QString& engine) {
     s.interval = r.value(QStringLiteral("interval")).toString(QStringLiteral("1d"));
     s.weights = r.value(QStringLiteral("weights")).toArray();
     s.allow_synthetic = false; // never carried over: an explicit, per-session choice
+    s.warmup_history = false; // LEARN and paper trading ask for it; BACKTEST has no control that would show it
     s.capital = r.value(QStringLiteral("initialCapital")).toDouble(s.capital);
     const QJsonObject cm = r.value(QStringLiteral("costModel")).toObject();
     s.commission_pct = r.value(QStringLiteral("commission")).toDouble(s.commission_pct / 100.0) * 100.0;

@@ -52,6 +52,7 @@ class TestBacktestRequest : public QObject {
         QCOMPARE(r.value(QStringLiteral("riskFreeRate")).toDouble(), 0.04);
         QCOMPARE(r.value(QStringLiteral("benchmarkSymbol")).toString(), QStringLiteral("SPY"));
         QCOMPARE(r.value(QStringLiteral("allowSyntheticData")).toBool(true), false);
+        QVERIFY(!r.contains(QStringLiteral("warmupHistory"))); // only when asked for
         const QJsonObject cm = r.value(QStringLiteral("costModel")).toObject();
         QCOMPARE(cm.value(QStringLiteral("preset")).toString(), QStringLiteral("us_equity_retail"));
         // Engines not yet on the shared cost model get the preset's fractions.
@@ -191,6 +192,8 @@ class TestBacktestRequest : public QObject {
         s.slippage_pct = 0.03;
         s.stop_loss_pct = 4;
         s.allow_synthetic = true;
+        s.warmup_history = true;
+        QCOMPARE(build_backtest_request(s).value(QStringLiteral("warmupHistory")).toBool(), true);
         const BtSetup back = setup_from_request(build_backtest_request(s), QStringLiteral("vectorbt"));
         QCOMPARE(back.symbols, s.symbols);
         QCOMPARE(back.start, s.start);
@@ -202,6 +205,7 @@ class TestBacktestRequest : public QObject {
         QCOMPARE(back.strategy_id, s.strategy_id);
         QCOMPARE(back.strategy_params, s.strategy_params);
         QVERIFY(!back.allow_synthetic); // never carried over
+        QVERIFY(!back.warmup_history);  // nor this: BACKTEST has no control for it
         const BtSetup preset = setup_from_request(build_backtest_request(sample_setup()), QStringLiteral("bt"));
         QCOMPARE(preset.cost_preset, QStringLiteral("us_equity_retail"));
         QCOMPARE(preset.engine, QStringLiteral("bt"));

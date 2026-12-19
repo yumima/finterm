@@ -166,6 +166,32 @@ check(R.describe({'indicator': 'MACD', 'field': 'histogram', 'operator': '>', 'v
 check(R.describe({'indicator': 'CLOSE', 'operator': 'rising', 'lookback': 3}) == 'Close rising for 3 bars',
       'describe: rising')
 
+# warmupHistory: the indicators are warmed on bars before the start; the run covers the period only,
+# and its signals are the full-history run's from the start on.
+late = dict(json.loads(json.dumps(REQ)), startDate='2019-01-02', warmupHistory=True)
+w = VP.dispatch('replay', late)
+# without it: broker candles are the host's window, so the cold run gets only the bars from the start on
+cold_req = dict(json.loads(json.dumps(REQ)), startDate='2019-01-02')
+cold_req['brokerCandles'] = {'TEST': [x for x in rows if x['t'] >= 1546387200]}  # 2019-01-02 00:00 UTC
+cold = VP.dispatch('replay', cold_req)
+check(w.get('success') and cold.get('success'), f'warm-up runs failed: {str(w)[:200]} {str(cold)[:200]}')
+if w.get('success') and cold.get('success'):
+    wr, cr, fr = w['data']['replay'], cold['data']['replay'], r
+    check(wr['dates'][0] == '2019-01-02' and wr['dates'] == cr['dates'], f'warm period: {wr["dates"][:2]} {cr["dates"][:2]}')
+    k0 = fr['dates'].index('2019-01-02')
+    check(wr['entry'] == fr['entry'][k0:] and wr['exit'] == fr['exit'][k0:], 'warm signals differ from the full run')
+    ema30 = next(c['b'] for c in wr['conditions'] if c['b'] and c['b']['label'] == 'EMA(30)')
+    cold30 = next(c['b'] for c in cr['conditions'] if c['b'] and c['b']['label'] == 'EMA(30)')
+    check(ema30['values'][0] is not None and cold30['values'][0] is None, 'EMA(30) not warm at the first bar')
+    check(abs(wr['equity'][0] - 100000) < 1e-6 and all(f['bar'] >= 1 for f in wr['fills']), 'warm run starts flat')
+    wd = w['data']
+    check(wd['equity'][0]['date'][:10] == '2019-01-02', f'result starts {wd["equity"][0]["date"]}')
+    check(any('warmed on' in n for n in wd['assumptions'].get('notes', [])), 'no warm-up note')
+    check(wd.get('warmupBars') == 0, f'warmupBars {wd.get("warmupBars")}')
+    plain = VP.dispatch('run_backtest', dict(json.loads(json.dumps(REQ)), startDate='2019-01-02', warmupHistory=True))
+    check(plain.get('success') and [p['equity'] for p in plain['data']['equity']] == [p['equity'] for p in wd['equity']],
+          'run_backtest and replay differ under warmupHistory')
+
 # Refusals.
 two = dict(json.loads(json.dumps(REQ)), symbols=['TEST', 'TEST2'])
 two['brokerCandles'] = {'TEST': rows, 'TEST2': rows}

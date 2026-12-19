@@ -128,6 +128,11 @@ want = 'same' if abs(diff) <= 2 else ('worse' if diff < 0 else ('better' if diff
 check(d['answer'] == want, f'lookahead: answer {d["answer"]} for {diff} points')
 check(abs(val(d, 'With a one-bar peek') - val(d, 'Honest: return a year')) > 1e-9, 'lookahead: the peek changed nothing')
 
+# warmupHistory reaches the labs (one loader): the period starts at the start date, warmed
+d = lab('costs', startDate='2016-01-04', warmupHistory=True)
+xs = d.get('chart', {}).get('series', [{}])[0].get('x', [])
+check(xs[:1] == ['2016-01-04'], f'warm lab starts {xs[:1]}')
+
 # ── random ───────────────────────────────────────────────────────────────────
 rng = np.random.default_rng(1)
 lengths = [5, 17, 3, 40, 9]
