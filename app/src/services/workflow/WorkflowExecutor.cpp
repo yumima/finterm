@@ -1,5 +1,7 @@
 #include "services/workflow/WorkflowExecutor.h"
 
+#include "services/workflow/ExpressionEngine.h"
+
 #include "core/logging/Logger.h"
 #include "services/workflow/AuditLogger.h"
 #include "services/workflow/ConfirmationService.h"
@@ -404,13 +406,27 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
         }
     }
 
+    // Parameters read the data that arrives: "{{$input.price}}" is filled from the first input (if / else
+    // evaluates its own condition). A placeholder the data lacks fails the node, before it acts.
+    QJsonObject params = nd.parameters;
+    if (nd.type != QLatin1String("control.if_else")) {
+        QString perr;
+        params = ExpressionEngine::resolve_params(nd.parameters, inputs.isEmpty() ? QJsonValue() : inputs.first(), &perr);
+        if (!perr.isEmpty()) {
+            pending_count_++;
+            QMetaObject::invokeMethod(
+                this, [this, node_id, perr]() { on_node_done(node_id, false, {}, perr, 0); }, Qt::QueuedConnection);
+            return;
+        }
+    }
+
     pending_count_++;
     qint64 node_start = QDateTime::currentMSecsSinceEpoch();
 
     // Execute asynchronously with QPointer guard (P8)
     QPointer<WorkflowExecutor> self = this;
     type_def->execute(
-        nd.parameters, inputs, [self, node_id, node_start](bool success, QJsonValue output, QString error) {
+        params, inputs, [self, node_id, node_start](bool success, QJsonValue output, QString error) {
             if (!self)
                 return;
             QMetaObject::invokeMethod(
