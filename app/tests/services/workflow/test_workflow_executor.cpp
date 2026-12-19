@@ -6,6 +6,7 @@
 
 #include "services/workflow/AuditLogger.h"
 #include "services/workflow/ConfirmationService.h"
+#include "services/workflow/ExpressionEngine.h"
 #include "services/workflow/NodeRegistry.h"
 #include "services/workflow/WorkflowExecutor.h"
 
@@ -157,6 +158,61 @@ void check_params_read_what_arrives() {
     QVERIFY(!res.success);
     QVERIFY2(!g_ran.contains("order"), "the order ran without its quantity");
     QVERIFY2(res.error.contains("quantity") && res.error.contains("it has:"), qPrintable(res.error));
+    // A number parameter filled with text: "7" becomes 7, "seven" fails before the node runs.
+    NodeTypeDef typed;
+    typed.type_id = "typed_order";
+    typed.parameters = {ParamDef{"quantity", "Quantity", "number", 1, {}, "", true}};
+    typed.execute = [](auto& p, auto&, Callback cb) {
+        seen = p;
+        g_ran << QStringLiteral("order");
+        cb(true, QJsonObject{}, {});
+    };
+    NodeRegistry::instance().register_type(typed);
+    reg("text_signal", [](auto&, auto&, Callback cb) { cb(true, QJsonObject{{"qty", "7"}, {"bad", "seven"}}, {}); });
+    NodeDef t = node("order", "typed_order");
+    t.parameters = QJsonObject{{"quantity", "{{$input.qty}}"}};
+    wf.nodes = {node("sig", "text_signal"), t};
+    res = run(wf);
+    QVERIFY2(res.success, qPrintable(res.error));
+    QVERIFY(seen.value("quantity").isDouble());
+    QCOMPARE(seen.value("quantity").toDouble(), 7.0);
+    t.parameters = QJsonObject{{"quantity", "{{$input.bad}}"}};
+    wf.nodes = {node("sig", "text_signal"), t};
+    res = run(wf);
+    QVERIFY(!res.success);
+    QVERIFY2(!g_ran.contains("order"), "the order ran with a quantity that is not a number");
+    QVERIFY2(res.error.contains("Quantity") && res.error.contains("seven"), qPrintable(res.error));
+}
+
+// If / Else: a field the data lacks is an error, never 0 (the "RSI < 30 buys on no RSI" trap); an
+// empty condition on a record is an error, not True.
+void check_if_else_conditions() {
+    bool r = false;
+    const QJsonObject bar{{"rsi", 25.0}, {"close", "101.5"}, {"ok", true}};
+    QVERIFY(ExpressionEngine::evaluate_condition("$input.rsi < 30", bar, &r).isEmpty() && r);
+    QVERIFY(ExpressionEngine::evaluate_condition("={{$input.rsi >= 30}}", bar, &r).isEmpty() && !r);
+    QVERIFY(ExpressionEngine::evaluate_condition("{{ rsi < 30 }}", bar, &r).isEmpty() && r);
+    QVERIFY(ExpressionEngine::evaluate_condition("$input.close > 100", bar, &r).isEmpty() && r); // text number
+    QVERIFY(ExpressionEngine::evaluate_condition("$input.ok", bar, &r).isEmpty() && r);
+    r = true;
+    const QString e = ExpressionEngine::evaluate_condition("$input.RSI < 30", bar, &r);
+    QVERIFY2(e.contains("RSI") && e.contains("it has:"), qPrintable(e));
+    QVERIFY(!ExpressionEngine::evaluate_condition("$input.rsi < thirty", bar, &r).isEmpty());
+    QVERIFY(!ExpressionEngine::evaluate_condition("$input.missing", bar, &r).isEmpty());
+    QVERIFY(!ExpressionEngine::evaluate_condition("", bar, &r).isEmpty());
+    QVERIFY(ExpressionEngine::evaluate_condition("", QJsonValue(0.0), &r).isEmpty() && !r);
+
+    // Rows (Historical Data, Technical Indicators): the latest bar is $input.last, or -1.
+    const QJsonArray rows{QJsonObject{{"rsi", 55.0}}, QJsonObject{{"rsi", 28.0}}};
+    QVERIFY(ExpressionEngine::evaluate_condition("$input.last.rsi < 30", rows, &r).isEmpty() && r);
+    QVERIFY(ExpressionEngine::evaluate_condition("$input.-2.rsi < 30", rows, &r).isEmpty() && !r);
+    QVERIFY(ExpressionEngine::evaluate_condition("$input.0.rsi > 50", rows, &r).isEmpty() && r);
+    const QString past = ExpressionEngine::evaluate_condition("$input.5.rsi < 30", rows, &r);
+    QVERIFY2(past.contains("2 rows"), qPrintable(past));
+    QString err;
+    const QJsonObject p = ExpressionEngine::resolve_params(QJsonObject{{"q", "{{$input.last.rsi}}"}}, rows, &err);
+    QVERIFY2(err.isEmpty(), qPrintable(err));
+    QCOMPARE(p.value("q").toDouble(), 28.0);
 }
 
 } // namespace
@@ -307,6 +363,7 @@ class TestWorkflowExecutor : public QObject {
     }
 
     void params_read_what_arrives() { check_params_read_what_arrives(); }
+    void if_else_never_reads_a_missing_field_as_zero() { check_if_else_conditions(); }
 };
 
 QTEST_MAIN(TestWorkflowExecutor)

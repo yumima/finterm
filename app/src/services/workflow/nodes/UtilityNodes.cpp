@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QMessageAuthenticationCode>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QTimer>
@@ -607,10 +608,12 @@ void register_utility_nodes(NodeRegistry& registry) {
                 QJsonValue data = inputs.isEmpty() ? QJsonValue{} : inputs[0];
 
                 // Get text to operate on
-                QString text = data.isString() ? data.toString()
-                               : data.isObject()
-                                   ? QString::fromUtf8(QJsonDocument(data.toObject()).toJson(QJsonDocument::Compact))
-                                   : QString::number(data.toDouble());
+                QString text = data.isString()   ? data.toString()
+                               : data.isObject() ? QString::fromUtf8(QJsonDocument(data.toObject()).toJson(QJsonDocument::Compact))
+                               : data.isArray()  ? QString::fromUtf8(QJsonDocument(data.toArray()).toJson(QJsonDocument::Compact))
+                               : data.isDouble() ? QString::number(data.toDouble(), 'g', 17)
+                               : data.isBool()   ? QString::fromLatin1(data.toBool() ? "true" : "false")
+                                                 : QString();
 
                 if (op == "base64_encode") {
                     QString encoded = QString::fromLatin1(text.toUtf8().toBase64());
@@ -623,12 +626,14 @@ void register_utility_nodes(NodeRegistry& registry) {
                         QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Md5).toHex());
                     cb(true, QJsonObject{{"result", hash}, {"operation", op}}, {});
                 } else if (op == "hmac_sha256") {
-                    // Qt doesn't have built-in HMAC — return sha256 of key+text as fallback
-                    QString key = params.value("key").toString();
-                    QString combined = key + text;
-                    QString hash = QString::fromLatin1(
-                        QCryptographicHash::hash(combined.toUtf8(), QCryptographicHash::Sha256).toHex());
-                    cb(true, QJsonObject{{"result", hash}, {"operation", op}, {"note", "simplified_hmac"}}, {});
+                    const QString key = params.value("key").toString();
+                    if (key.isEmpty()) {
+                        cb(false, {}, "HMAC needs a Key");
+                        return;
+                    }
+                    const QString mac = QString::fromLatin1(
+                        QMessageAuthenticationCode::hash(text.toUtf8(), key.toUtf8(), QCryptographicHash::Sha256).toHex());
+                    cb(true, QJsonObject{{"result", mac}, {"operation", op}}, {});
                 } else {
                     // sha256 default
                     QString hash = QString::fromLatin1(
@@ -643,7 +648,7 @@ void register_utility_nodes(NodeRegistry& registry) {
         .type_id = "utility.database",
         .display_name = "Database",
         .category = "Utilities",
-        .description = "Execute SQL queries against a database",
+        .description = "Read a SQLite file with a SQL query (read-only)",
         .icon_text = "#",
         .accent_color = "#808080",
         .version = 1,
@@ -651,9 +656,8 @@ void register_utility_nodes(NodeRegistry& registry) {
         .outputs = {{"output_main", "Main", PortDirection::Output, ConnectionType::Main}},
         .parameters =
             {
-                {"operation", "Operation", "select", "select", {"select", "insert", "update", "delete", "raw"}, ""},
-                {"query", "Query", "code", "", {}, "SQL query"},
-                {"database", "Database", "select", "local", {"local", "custom"}, ""},
+                {"file", "SQLite File", "string", "", {}, "Path to a .db / .sqlite file (opened read-only)", true},
+                {"query", "Query", "code", "", {}, "SELECT … (the file is read-only: writes fail)", true},
             },
         .execute = nullptr,
     });

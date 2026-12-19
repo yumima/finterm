@@ -179,8 +179,10 @@ void NodeEditorToolbar::build_ui() {
     connect(templates_btn, &QPushButton::clicked, this, &NodeEditorToolbar::templates_clicked);
 
     // ── Deploy ─────────────────────────────────────────────────────
-    auto* deploy_btn = new QPushButton("DEPLOY");
+    auto* deploy_btn = new QPushButton("SAVE && RUN");
     deploy_btn->setStyleSheet(btn_style());
+    deploy_btn->setToolTip("Name and save the workflow, then run it once. Workflows run when you start them: "
+                           "nothing runs on a schedule.");
     layout->addWidget(deploy_btn);
     connect(deploy_btn, &QPushButton::clicked, this, &NodeEditorToolbar::deploy_clicked);
 

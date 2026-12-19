@@ -1149,24 +1149,32 @@ QWidget* DocsScreen::page_report_builder() {
 }
 
 QWidget* DocsScreen::page_node_editor() {
-    return make_page("NODE EDITOR", "Visual workflow automation with drag-and-drop nodes",
+    return make_page("NODE EDITOR", "Connect nodes into a workflow and run it",
                      {
-                         {"OVERVIEW", "The Node Editor provides a visual programming environment for building "
-                                      "data processing and trading workflows by connecting nodes."},
-                         {"KEY FEATURES", "■  Drag-and-drop node placement\n"
-                                          "■  Data source nodes — Market data, news, economic indicators\n"
-                                          "■  Processing nodes — Filters, transformations, calculations\n"
-                                          "■  Action nodes — Alerts, trades, report generation\n"
-                                          "■  Workflow persistence and sharing\n"
-                                          "■  Real-time execution monitoring"},
-                         {"REAL-WORLD USAGE", "■  Alert systems: Price crosses MA → send notification\n"
-                                              "■  Data pipelines: Fetch → filter → analyze → report\n"
-                                              "■  Trading automation: Signal → validation → order → monitor\n"
-                                              "■  Research workflows: Data collection → processing → visualization"},
-                         {"SKILL LEVELS", "BEGINNER: Connect a data source to a simple alert node\n"
-                                          "INTERMEDIATE: Multi-step workflows with conditional branching\n"
-                                          "ADVANCED: Complex trading workflows with risk checks\n"
-                                          "PRO: Production automation pipelines, multi-feed aggregation"},
+                         {"OVERVIEW", "Each node takes the data that arrives on its left port, does one thing "
+                                      "(fetch a quote, compute indicators, check a limit, place an order) and passes "
+                                      "the result to the nodes it connects to. EXECUTE runs the workflow once, from "
+                                      "its triggers; every node's output shows in EXECUTION RESULTS."},
+                         {"START HERE", "TEMPLATES has 9 workflows that run as they come — orders go to the paper "
+                                        "account. RSI Mean Reversion shows the whole pattern: history → indicators "
+                                        "→ a condition → an order built from the data → a size check → the order."},
+                         {"USING THE DATA THAT ARRIVES",
+                          "Any parameter can read a value from the input: {{$input.price}}, or a nested "
+                          "one, {{$input.quote.price}}. Rows (Historical Data, Technical Indicators) are "
+                          "numbered from 0; $input.last (or -1) is the latest bar. A value that is not "
+                          "there stops the node with an error that lists what did arrive — it never "
+                          "becomes 0 or a default. A number field takes a number or {{$input.field}}."},
+                         {"CONDITIONS", "If / Else takes \"path op number\": $input.last.rsi < 30, "
+                                        "$input.price >= 200 (ops: < <= > >= == !=). A missing or non-number "
+                                        "field is an error, not false."},
+                         {"SAVE & RUN", "Saves the workflow and runs it once. Nothing runs on a schedule: "
+                                        "workflows run while you watch, so an order dialog is never left unattended."},
+                         {"RETIRED NODES", "Nodes that never worked are retired: they are gone from the palette, a "
+                                           "saved workflow that uses one fails at that node, and one whose node type "
+                                           "is unknown does not run at all. Backtests live in BACKTEST, factor tests "
+                                           "in ALGO › FACTORS."},
+                         {"NOTIFICATIONS", "Email, Slack, Discord, Telegram, SMS and Webhook nodes send to the "
+                                           "account set in Settings › Notifications."},
                      });
 }
 

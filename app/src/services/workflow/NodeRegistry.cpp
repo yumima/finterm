@@ -17,6 +17,8 @@
 
 #include <QRegularExpression>
 
+#include <cmath>
+
 namespace finterm::workflow {
 
 NodeRegistry& NodeRegistry::instance() {
@@ -48,7 +50,7 @@ QVector<NodeTypeDef> NodeRegistry::all() const {
 QVector<NodeTypeDef> NodeRegistry::by_category(const QString& category) const {
     QVector<NodeTypeDef> result;
     for (auto it = registry_.constBegin(); it != registry_.constEnd(); ++it) {
-        if (it->category == category)
+        if (it->category == category && it->retired.isEmpty()) // retired: not offered for new workflows
             result.append(it.value());
     }
     return result;
@@ -180,72 +182,12 @@ void NodeRegistry::register_builtin_nodes() {
             [](const QJsonObject& params, const QVector<QJsonValue>& inputs,
                std::function<void(bool, QJsonValue, QString)> cb) {
                 auto data = inputs.isEmpty() ? QJsonValue{} : inputs[0];
-                QString cond_str = params.value("condition").toString().trimmed();
-
                 bool result = false;
-
-                if (cond_str.isEmpty()) {
-                    // No condition — evaluate truthiness of input
-                    if (data.isBool())
-                        result = data.toBool();
-                    else if (data.isDouble())
-                        result = data.toDouble() != 0.0;
-                    else if (data.isString())
-                        result = !data.toString().isEmpty();
-                    else if (data.isObject() || data.isArray())
-                        result = true;
-                } else {
-                    // Strip ={{ }} wrapper if present
-                    QString expr = cond_str;
-                    if (expr.startsWith("={{") && expr.endsWith("}}"))
-                        expr = expr.mid(3, expr.length() - 5).trimmed();
-
-                    // Build context from input data
-                    QJsonObject context;
-                    if (data.isObject())
-                        context = data.toObject();
-                    else
-                        context["value"] = data;
-
-                    // Parse simple comparisons: field op value
-                    // Supported: >, <, >=, <=, ==, !=
-                    static QRegularExpression cmp_re(R"(^\s*(\$?[\w.]+)\s*(>=|<=|!=|==|>|<)\s*(.+)\s*$)");
-                    auto match = cmp_re.match(expr);
-
-                    if (match.hasMatch()) {
-                        QString lhs_path = match.captured(1).trimmed();
-                        QString op = match.captured(2);
-                        QString rhs_str = match.captured(3).trimmed();
-
-                        // Resolve LHS from context
-                        QJsonValue lhs_val = ExpressionEngine::evaluate(QJsonValue("={{" + lhs_path + "}}"), context);
-                        double lhs = lhs_val.toDouble(0);
-                        double rhs = rhs_str.toDouble();
-
-                        if (op == ">")
-                            result = lhs > rhs;
-                        else if (op == "<")
-                            result = lhs < rhs;
-                        else if (op == ">=")
-                            result = lhs >= rhs;
-                        else if (op == "<=")
-                            result = lhs <= rhs;
-                        else if (op == "==")
-                            result = lhs == rhs;
-                        else if (op == "!=")
-                            result = lhs != rhs;
-                    } else {
-                        // Single value expression — resolve and check truthiness
-                        QJsonValue val = ExpressionEngine::evaluate(QJsonValue("={{" + expr + "}}"), context);
-                        if (val.isBool())
-                            result = val.toBool();
-                        else if (val.isDouble())
-                            result = val.toDouble() != 0.0;
-                        else if (val.isString())
-                            result = !val.toString().isEmpty() && val.toString() != "false";
-                        else
-                            result = !val.isNull() && !val.isUndefined();
-                    }
+                const QString err =
+                    ExpressionEngine::evaluate_condition(params.value("condition").toString(), data, &result);
+                if (!err.isEmpty()) {
+                    cb(false, {}, err);
+                    return;
                 }
 
                 // Annotate the output with the branch taken

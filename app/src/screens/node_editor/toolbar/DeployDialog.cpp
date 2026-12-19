@@ -17,7 +17,7 @@ static QString deploy_input_style() {
 }
 
 DeployDialog::DeployDialog(const QString& current_name, QWidget* parent) : QDialog(parent) {
-    setWindowTitle("Deploy Workflow");
+    setWindowTitle("Save & Run Workflow");
     setFixedSize(420, 320);
     setStyleSheet(QString("QDialog { background: %1; }").arg(ui::colors::BG_SURFACE()));
     build_ui(current_name);
@@ -36,7 +36,7 @@ void DeployDialog::build_ui(const QString& current_name) {
     root->setSpacing(12);
 
     // ── Title ──────────────────────────────────────────────────────
-    auto* title = new QLabel("DEPLOY WORKFLOW");
+    auto* title = new QLabel("SAVE & RUN WORKFLOW");
     title->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 14px;"
                                  "font-weight: bold; letter-spacing: 0.5px;")
                              .arg(ui::colors::AMBER()));
@@ -107,7 +107,7 @@ void DeployDialog::build_ui(const QString& current_name) {
     });
     btn_row->addWidget(draft_btn);
 
-    auto* deploy_btn = new QPushButton("DEPLOY");
+    auto* deploy_btn = new QPushButton("SAVE && RUN");
     deploy_btn->setFixedHeight(28);
     deploy_btn->setStyleSheet(
         QString("QPushButton {"

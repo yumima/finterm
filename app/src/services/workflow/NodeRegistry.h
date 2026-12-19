@@ -17,6 +17,7 @@ class NodeRegistry {
     void register_type(NodeTypeDef def);
     const NodeTypeDef* find(const QString& type_id) const;
     QVector<NodeTypeDef> all() const;
+    /// The category's node types a user can add (retired ones excluded).
     QVector<NodeTypeDef> by_category(const QString& category) const;
     QStringList categories() const;
 
