@@ -124,6 +124,8 @@ struct RSSFeed {
 class NewsService : public QObject, public finterm::datahub::Producer {
     Q_OBJECT
   public:
+    /// One feed's items (RSS 2.0 / Atom); also read by the workflow RSS node.
+    static QVector<NewsArticle> parse_rss_xml(const QByteArray& xml, const RSSFeed& feed);
     using ArticlesCallback = std::function<void(bool ok, QVector<NewsArticle>)>;
     using AnalysisCallback = std::function<void(bool ok, NewsAnalysis)>;
     using SummaryCallback = std::function<void(bool ok, QString summary)>;
@@ -221,7 +223,6 @@ class NewsService : public QObject, public finterm::datahub::Producer {
     NewsService();
 
     static QVector<RSSFeed> default_feeds();
-    static QVector<NewsArticle> parse_rss_xml(const QByteArray& xml, const RSSFeed& feed);
     static void enrich_article(NewsArticle& article);
     static QString strip_html(const QString& html);
 

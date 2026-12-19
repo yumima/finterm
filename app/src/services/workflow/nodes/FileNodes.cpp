@@ -54,7 +54,7 @@ void register_file_nodes(NodeRegistry& registry) {
         .outputs = {{"output_main", "File", PortDirection::Output, ConnectionType::Main}},
         .parameters =
             {
-                {"format", "Format", "select", "json", {"json", "csv", "xlsx", "xml", "pdf"}, ""},
+                {"format", "Format", "select", "json", {"json", "csv"}, ""},
                 {"path", "Output Path", "string", "", {}, "", true},
             },
         .execute = nullptr,

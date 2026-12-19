@@ -164,7 +164,7 @@ void register_integration_nodes(NodeRegistry& registry) {
                 {"headers", "Headers", "json", QJsonObject{}, {}, "Custom headers"},
                 {"body", "Body", "json", QJsonObject{}, {}, "Request body"},
                 {"timeout_sec", "Timeout (sec)", "number", 30, {}, ""},
-                {"retry_count", "Retries", "number", 0, {}, "Auto-retry on failure"},
+                {"retry_count", "Retries", "number", 0, {}, "Retries when the server does not answer (never after an answer)"},
             },
         .execute = nullptr,
     });

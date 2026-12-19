@@ -108,6 +108,7 @@ void NodeScene::remove_edge(const QString& edge_id) {
 }
 
 void NodeScene::clear_all() {
+    missing_types_.clear();
     QStringList node_ids = nodes_.keys();
     for (const auto& id : node_ids)
         remove_node(id);
@@ -141,10 +142,13 @@ void NodeScene::deserialize(const WorkflowDef& workflow) {
     auto& registry = NodeRegistry::instance();
     for (const auto& nd : workflow.nodes) {
         const auto* type_def = registry.find(nd.type);
-        if (type_def)
+        if (type_def) {
             add_node(nd, *type_def);
-        else
+        } else {
             LOG_WARN("NodeEditor", QString("Unknown node type: %1").arg(nd.type));
+            if (!missing_types_.contains(nd.type))
+                missing_types_ << nd.type;
+        }
     }
 
     for (const auto& ed : workflow.edges)

@@ -91,7 +91,6 @@ void register_market_data_nodes(NodeRegistry& registry) {
         .parameters =
             {
                 {"symbol", "Symbol", "string", "AAPL", {}, "Ticker symbol", true},
-                {"source", "Source", "select", "yahoo", {"yahoo", "alpha_vantage", "polygon", "databento"}, ""},
             },
         .execute =
             [](const QJsonObject& params, const QVector<QJsonValue>&,

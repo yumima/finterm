@@ -135,16 +135,38 @@ void register_control_flow_nodes(NodeRegistry& registry) {
         .outputs = {{"output_main", "Main", PortDirection::Output, ConnectionType::Main}},
         .parameters =
             {
+                // append: a list of the inputs · merge_by_key: one record with every input's fields (a later
+                // branch wins a shared field) · keep_first: the first input that arrived
                 {"mode", "Mode", "select", "append", {"append", "merge_by_key", "keep_first"}, ""},
             },
         .execute =
-            [](const QJsonObject&, const QVector<QJsonValue>& inputs,
+            [](const QJsonObject& params, const QVector<QJsonValue>& inputs,
                std::function<void(bool, QJsonValue, QString)> cb) {
-                // Combine all inputs into an array
-                QJsonArray merged;
-                for (const auto& input : inputs)
-                    merged.append(input);
-                cb(true, merged, {});
+                const QString mode = params.value("mode").toString("append");
+                if (inputs.isEmpty()) {
+                    cb(false, {}, "Merge: nothing arrived");
+                    return;
+                }
+                if (mode == QLatin1String("keep_first")) {
+                    cb(true, inputs.first(), {});
+                } else if (mode == QLatin1String("merge_by_key")) {
+                    QJsonObject merged;
+                    for (const auto& input : inputs) {
+                        if (!input.isObject()) {
+                            cb(false, {}, "Merge by key needs records (objects) on every input");
+                            return;
+                        }
+                        const QJsonObject o = input.toObject();
+                        for (auto it = o.constBegin(); it != o.constEnd(); ++it)
+                            merged.insert(it.key(), it.value());
+                    }
+                    cb(true, merged, {});
+                } else {
+                    QJsonArray merged;
+                    for (const auto& input : inputs)
+                        merged.append(input);
+                    cb(true, merged, {});
+                }
             },
     });
 

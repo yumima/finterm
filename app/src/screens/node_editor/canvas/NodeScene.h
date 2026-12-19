@@ -33,6 +33,9 @@ class NodeScene : public QGraphicsScene {
 
     /// Clear all items.
     void clear_all();
+    /// Node types of the loaded workflow that this build does not know: the nodes are not on the
+    /// canvas, so the workflow must not run (what followed them would start with no input).
+    QStringList missing_types() const { return missing_types_; }
 
     /// Serialize current scene to a WorkflowDef.
     WorkflowDef serialize() const;
@@ -79,6 +82,7 @@ class NodeScene : public QGraphicsScene {
     bool has_animated_edges() const { return animated_edge_count_ > 0; }
 
   private:
+    QStringList missing_types_;
     void adjust_edges_for_node(const QString& node_id);
     void tick_edge_animations();
 

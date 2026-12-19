@@ -1,10 +1,12 @@
 #include "services/workflow/adapters/ServiceBridges.h"
 
+#include "core/config/AppPaths.h"
 #include "core/logging/Logger.h"
 #include "mcp/McpService.h"
 #include "network/http/HttpClient.h"
 #include "python/PythonRunner.h"
 #include "services/markets/MarketDataService.h"
+#include "services/news/NewsService.h"
 #include "services/workflow/AuditLogger.h"
 #include "services/workflow/ConfirmationService.h"
 #include "services/workflow/NodeRegistry.h"
@@ -21,14 +23,20 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QTimeZone>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QtConcurrent/QtConcurrent>
 
+#include <algorithm>
+#include <atomic>
 #include <optional>
 
 using finterm::python::extract_json;
@@ -553,53 +561,132 @@ void wire_agent_bridges(NodeRegistry& /*registry*/) {
 
 // ── Wire All ───────────────────────────────────────────────────────────
 
+// ── HTTP for the HTTP Request / API Call nodes ─────────────────────────
+//
+// Their own request path: the method the node names (HttpClient has no PATCH and no headers on
+// POST / PUT / DELETE), the node's headers, the status code, and a non-2xx answer as a failure.
+// Only http(s): QNetworkAccessManager would also read file:// URLs.
+
+namespace {
+
+QJsonObject json_param(const QJsonValue& v) {
+    if (v.isObject())
+        return v.toObject();
+    if (v.isString())
+        return QJsonDocument::fromJson(v.toString().toUtf8()).object();
+    return {};
+}
+
+void send_http(const QString& method_in, const QString& url, const QJsonObject& headers, const QJsonValue& body,
+               int timeout_ms, int retries, std::function<void(bool, QJsonValue, QString)> cb) {
+    const QString method = method_in.trimmed().toUpper();
+    const QUrl qurl(url.trimmed());
+    if (!qurl.isValid() || (qurl.scheme() != QLatin1String("http") && qurl.scheme() != QLatin1String("https"))) {
+        cb(false, {}, QStringLiteral("URL must start with http:// or https:// (got %1)").arg(url));
+        return;
+    }
+    static const QStringList methods = {"GET", "POST", "PUT", "PATCH", "DELETE"};
+    if (!methods.contains(method)) {
+        cb(false, {}, QStringLiteral("Unknown method %1").arg(method_in));
+        return;
+    }
+    static QNetworkAccessManager* nam = new QNetworkAccessManager(QCoreApplication::instance());
+    QNetworkRequest req(qurl);
+    req.setTransferTimeout(std::clamp(timeout_ms, 1000, 300000));
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("finterm/") + QCoreApplication::applicationVersion());
+    QByteArray payload;
+    const bool has_body = method != QLatin1String("GET") && method != QLatin1String("DELETE") && !body.isNull() &&
+                          !body.isUndefined();
+    if (has_body) {
+        payload = body.isString() ? body.toString().toUtf8()
+                                  : (body.isArray() ? QJsonDocument(body.toArray()) : QJsonDocument(body.toObject()))
+                                        .toJson(QJsonDocument::Compact);
+        req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    }
+    for (auto it = headers.constBegin(); it != headers.constEnd(); ++it)
+        req.setRawHeader(it.key().toUtf8(), it.value().toVariant().toString().toUtf8());
+    QNetworkReply* reply = has_body ? nam->sendCustomRequest(req, method.toUtf8(), payload)
+                                    : nam->sendCustomRequest(req, method.toUtf8());
+    QObject::connect(reply, &QNetworkReply::finished, reply,
+                     [reply, method, url, headers, body, timeout_ms, retries, cb = std::move(cb)]() mutable {
+                         reply->deleteLater();
+                         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                         const QByteArray bytes = reply->readAll();
+                         if (status == 0) { // no answer at all: the only case a retry cannot repeat an effect
+                             if (retries > 0) {
+                                 send_http(method, url, headers, body, timeout_ms, retries - 1, std::move(cb));
+                                 return;
+                             }
+                             cb(false, {}, QStringLiteral("%1 %2: %3").arg(method, url, reply->errorString()));
+                             return;
+                         }
+                         QJsonParseError pe{};
+                         const QJsonDocument doc = QJsonDocument::fromJson(bytes, &pe);
+                         const QJsonValue data = pe.error != QJsonParseError::NoError
+                                                     ? QJsonValue(QString::fromUtf8(bytes.left(1 << 20)))
+                                                     : (doc.isArray() ? QJsonValue(doc.array()) : QJsonValue(doc.object()));
+                         if (status < 200 || status >= 300) {
+                             cb(false, {},
+                                QStringLiteral("%1 %2 answered HTTP %3: %4")
+                                    .arg(method, url)
+                                    .arg(status)
+                                    .arg(QString::fromUtf8(bytes.left(300)).simplified()));
+                             return;
+                         }
+                         cb(true,
+                            QJsonObject{{"url", url}, {"method", method}, {"status_code", status}, {"data", data}}, {});
+                     });
+}
+
+void fetch_bytes(const QString& url, std::function<void(bool, QByteArray, QString)> cb) {
+    const QUrl qurl(url.trimmed());
+    if (!qurl.isValid() || (qurl.scheme() != QLatin1String("http") && qurl.scheme() != QLatin1String("https"))) {
+        cb(false, {}, QStringLiteral("URL must start with http:// or https:// (got %1)").arg(url));
+        return;
+    }
+    static QNetworkAccessManager* nam = new QNetworkAccessManager(QCoreApplication::instance());
+    QNetworkRequest req(qurl);
+    req.setTransferTimeout(30000);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("finterm/") + QCoreApplication::applicationVersion());
+    QNetworkReply* reply = nam->get(req);
+    QObject::connect(reply, &QNetworkReply::finished, reply, [reply, url, cb = std::move(cb)]() {
+        reply->deleteLater();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status < 200 || status >= 300) {
+            cb(false, {},
+               status ? QStringLiteral("%1 answered HTTP %2").arg(url).arg(status)
+                      : QStringLiteral("%1: %2").arg(url, reply->errorString()));
+            return;
+        }
+        cb(true, reply->readAll(), {});
+    });
+}
+
+QJsonValue request_body(const QJsonObject& params, const QVector<QJsonValue>& inputs) {
+    const QJsonValue b = params.value("body");
+    const QJsonObject o = json_param(b);
+    if (!o.isEmpty())
+        return o;
+    if (b.isString() && !b.toString().trimmed().isEmpty() && !b.toString().trimmed().startsWith(QLatin1Char('{')))
+        return b; // plain text
+    return inputs.isEmpty() ? QJsonValue() : inputs[0];
+}
+
+} // namespace
+
 static void wire_utility_bridges(NodeRegistry& registry) {
     // ── HTTP Request — via HttpClient ──────────────────────────────
     auto* http_def = const_cast<NodeTypeDef*>(registry.find("utility.http_request"));
     if (http_def && !http_def->execute) {
         http_def->execute = [](const QJsonObject& params, const QVector<QJsonValue>& inputs,
                                std::function<void(bool, QJsonValue, QString)> cb) {
-            QString url = params.value("url").toString();
-            QString method = params.value("method").toString("GET");
+            const QString url = params.value("url").toString();
             if (url.isEmpty()) {
                 cb(false, {}, "URL is required");
                 return;
             }
-
-            auto& http = HttpClient::instance();
-            if (method == "POST") {
-                QJsonObject body = params.value("body").toObject();
-                if (body.isEmpty() && !inputs.isEmpty() && inputs[0].isObject())
-                    body = inputs[0].toObject();
-                http.post(url, body, [cb, url](Result<QJsonDocument> result) {
-                    if (result.is_err()) {
-                        cb(false, {}, QString::fromStdString(result.error()));
-                        return;
-                    }
-                    QJsonObject out;
-                    out["url"] = url;
-                    // HttpClient doesn't expose the status code (and passes non-2xx
-                    // JSON bodies through as ok), so no status_code is reported.
-                    out["data"] = result.value().isObject() ? QJsonValue(result.value().object())
-                                                            : QJsonValue(result.value().array());
-                    cb(true, out, {});
-                });
-            } else {
-                http.get(url, [cb, url](Result<QJsonDocument> result) {
-                    if (result.is_err()) {
-                        cb(false, {}, QString::fromStdString(result.error()));
-                        return;
-                    }
-                    QJsonObject out;
-                    out["url"] = url;
-                    // HttpClient doesn't expose the status code (and passes non-2xx
-                    // JSON bodies through as ok), so no status_code is reported.
-                    out["data"] = result.value().isObject() ? QJsonValue(result.value().object())
-                                                            : QJsonValue(result.value().array());
-                    cb(true, out, {});
-                });
-            }
-            LOG_DEBUG("UtilityBridge", QString("HTTP %1 %2").arg(method, url));
+            send_http(params.value("method").toString("GET"), url, json_param(params.value("headers")),
+                      request_body(params, inputs), 30000, 0, std::move(cb));
         };
     }
 
@@ -735,6 +822,11 @@ static void wire_utility_bridges(NodeRegistry& registry) {
             }
             if (inputs.isEmpty()) {
                 cb(false, {}, "No input data to convert");
+                return;
+            }
+            if (format != QLatin1String("json") && format != QLatin1String("csv")) {
+                // xlsx / xml / pdf were offered and written as JSON under that name
+                cb(false, {}, QStringLiteral("Convert writes json or csv, not %1").arg(format));
                 return;
             }
 
@@ -908,108 +1000,107 @@ static void wire_utility_bridges(NodeRegistry& registry) {
     if (rss_def && !rss_def->execute) {
         rss_def->execute = [](const QJsonObject& params, const QVector<QJsonValue>&,
                               std::function<void(bool, QJsonValue, QString)> cb) {
-            QString url = params.value("url").toString();
+            const QString url = params.value("url").toString();
             if (url.isEmpty()) {
                 cb(false, {}, "RSS URL is required");
                 return;
             }
-
-            HttpClient::instance().get(url, [cb, url](Result<QJsonDocument> result) {
-                // RSS is XML, not JSON — HttpClient may fail to parse.
-                // Pass through what we get as a text result for downstream XML parsing.
-                QJsonObject out;
-                out["url"] = url;
-                if (result.is_ok()) {
-                    out["data"] = result.value().isObject() ? QJsonValue(result.value().object())
-                                                            : QJsonValue(result.value().array());
-                } else {
-                    out["error"] = QString::fromStdString(result.error());
-                    out["note"] = "RSS feeds are XML; connect to an XML parse node for structured data";
+            const int limit = std::max(1, static_cast<int>(params.value("limit").toDouble(20)));
+            fetch_bytes(url, [cb, url, limit](bool ok, const QByteArray& xml, const QString& err) {
+                if (!ok) {
+                    cb(false, {}, err);
+                    return;
                 }
-                cb(true, out, {});
+                services::RSSFeed feed;
+                feed.id = feed.name = feed.source = QUrl(url).host();
+                feed.url = url;
+                const QVector<services::NewsArticle> items = services::NewsService::parse_rss_xml(xml, feed);
+                if (items.isEmpty()) {
+                    cb(false, {}, QStringLiteral("%1 has no RSS or Atom items").arg(url));
+                    return;
+                }
+                QJsonArray out;
+                for (const services::NewsArticle& a : items) {
+                    if (out.size() >= limit)
+                        break;
+                    out.append(QJsonObject{
+                        {"title", a.headline},
+                        {"link", a.link},
+                        {"summary", a.summary},
+                        // EVENT-STAMP: a story's publication instant, not a trading session
+                        {"published", a.sort_ts > 0 ? QDateTime::fromSecsSinceEpoch(a.sort_ts, QTimeZone::UTC)
+                                                          .toString(Qt::ISODate)
+                                                    : QString()}});
+                }
+                cb(true, QJsonObject{{"url", url}, {"count", out.size()}, {"items", out}}, {});
             });
         };
     }
 
-    // ── Crypto/Hash — QCryptographicHash ──────────────────────────
-    auto* crypto_def = const_cast<NodeTypeDef*>(registry.find("utility.crypto"));
-    if (crypto_def && !crypto_def->execute) {
-        crypto_def->execute = [](const QJsonObject& params, const QVector<QJsonValue>& inputs,
-                                 std::function<void(bool, QJsonValue, QString)> cb) {
-            QString op = params.value("operation").toString("sha256");
-            QString input_str;
-            if (!inputs.isEmpty()) {
-                if (inputs[0].isString())
-                    input_str = inputs[0].toString();
-                else
-                    input_str =
-                        QString::fromUtf8(QJsonDocument(inputs[0].isObject() ? QJsonDocument(inputs[0].toObject())
-                                                                             : QJsonDocument(inputs[0].toArray()))
-                                              .toJson(QJsonDocument::Compact));
-            }
-
-            QCryptographicHash::Algorithm algo = QCryptographicHash::Sha256;
-            if (op == "md5")
-                algo = QCryptographicHash::Md5;
-            else if (op == "sha1")
-                algo = QCryptographicHash::Sha1;
-            else if (op == "sha512")
-                algo = QCryptographicHash::Sha512;
-
-            QByteArray hash = QCryptographicHash::hash(input_str.toUtf8(), algo);
-
-            QJsonObject out;
-            out["algorithm"] = op;
-            out["hash"] = QString::fromLatin1(hash.toHex());
-            out["input_length"] = input_str.length();
-            cb(true, out, {});
-        };
-    }
-
-    // ── Database — SQLite via Qt SQL ──────────────────────────────
+    // ── Database — a SQLite file the user names, read-only ─────────────
+    // (It used QSqlDatabase::database(), a default connection the app never opens, so it always
+    // failed; the app's own databases stay out of reach.)
     auto* db_def = const_cast<NodeTypeDef*>(registry.find("utility.database"));
     if (db_def && !db_def->execute) {
         db_def->execute = [](const QJsonObject& params, const QVector<QJsonValue>&,
                              std::function<void(bool, QJsonValue, QString)> cb) {
-            QString op = params.value("operation").toString("query");
-            QString query = params.value("query").toString();
+            const QString query = params.value("query").toString().trimmed();
+            const QString file = params.value("file").toString().trimmed();
             if (query.isEmpty()) {
                 cb(false, {}, "SQL query is required");
                 return;
             }
-
-            QSqlDatabase db = QSqlDatabase::database();
-            if (!db.isOpen()) {
-                cb(false, {}, "No database connection available");
+            const QFileInfo fi(file);
+            if (file.isEmpty() || !fi.isFile()) {
+                cb(false, {}, file.isEmpty() ? QStringLiteral("Choose a SQLite file") : QStringLiteral("No file %1").arg(file));
                 return;
             }
-
-            QSqlQuery q(db);
-            if (!q.exec(query)) {
-                cb(false, {}, "SQL error: " + q.lastError().text());
+            const QString path = fi.canonicalFilePath();
+            const QString own = QFileInfo(AppPaths::root()).canonicalFilePath();
+            if (!own.isEmpty() && (path == own || path.startsWith(own + QLatin1Char('/')))) {
+                cb(false, {}, "The app's own databases are not readable from a workflow");
                 return;
             }
-
+            static std::atomic<int> seq{0};
+            const QString conn = QStringLiteral("wf_db_%1").arg(++seq);
             QJsonArray rows;
-            QSqlRecord rec = q.record();
-            while (q.next()) {
-                QJsonObject row;
-                for (int i = 0; i < rec.count(); ++i) {
-                    QVariant val = q.value(i);
-                    if (val.typeId() == QMetaType::Double || val.typeId() == QMetaType::Int ||
-                        val.typeId() == QMetaType::LongLong)
-                        row[rec.fieldName(i)] = val.toDouble();
-                    else
-                        row[rec.fieldName(i)] = val.toString();
+            QString error;
+            {
+                QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), conn);
+                db.setDatabaseName(path);
+                db.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
+                if (!db.open()) {
+                    error = QStringLiteral("Cannot open %1: %2").arg(path, db.lastError().text());
+                } else {
+                    QSqlQuery q(db);
+                    if (!q.exec(query)) {
+                        error = QStringLiteral("SQL error: ") + q.lastError().text();
+                    } else {
+                        const QSqlRecord rec = q.record();
+                        while (q.next() && rows.size() < 100000) {
+                            QJsonObject row;
+                            for (int c = 0; c < rec.count(); ++c) {
+                                const QVariant v = q.value(c);
+                                const int t = v.typeId();
+                                row[rec.fieldName(c)] = v.isNull() ? QJsonValue()
+                                                        : (t == QMetaType::Double || t == QMetaType::Int ||
+                                                           t == QMetaType::LongLong)
+                                                            ? QJsonValue(v.toDouble())
+                                                            : QJsonValue(v.toString());
+                            }
+                            rows.append(row);
+                        }
+                    }
+                    q.finish();
                 }
-                rows.append(row);
+                db.close();
             }
-
-            QJsonObject out;
-            out["query"] = query;
-            out["row_count"] = rows.size();
-            out["rows"] = rows;
-            cb(true, out, {});
+            QSqlDatabase::removeDatabase(conn);
+            if (!error.isEmpty()) {
+                cb(false, {}, error);
+                return;
+            }
+            cb(true, QJsonObject{{"file", path}, {"query", query}, {"row_count", rows.size()}, {"rows", rows}}, {});
         };
     }
 
@@ -1018,42 +1109,27 @@ static void wire_utility_bridges(NodeRegistry& registry) {
     if (api_def && !api_def->execute) {
         api_def->execute = [](const QJsonObject& params, const QVector<QJsonValue>& inputs,
                               std::function<void(bool, QJsonValue, QString)> cb) {
-            QString url = params.value("url").toString();
-            QString method = params.value("method").toString("GET");
+            const QString url = params.value("url").toString();
             if (url.isEmpty()) {
                 cb(false, {}, "URL is required");
                 return;
             }
-
-            auto& http = HttpClient::instance();
-            auto handler = [cb, url, method](Result<QJsonDocument> result) {
-                if (result.is_err()) {
-                    cb(false, {}, QString::fromStdString(result.error()));
-                    return;
-                }
-                QJsonObject out;
-                out["url"] = url;
-                out["method"] = method;
-                out["data"] = result.value().isObject() ? QJsonValue(result.value().object())
-                                                        : QJsonValue(result.value().array());
-                cb(true, out, {});
-            };
-
-            if (method == "POST") {
-                QJsonObject body = params.value("body").toObject();
-                if (body.isEmpty() && !inputs.isEmpty() && inputs[0].isObject())
-                    body = inputs[0].toObject();
-                http.post(url, body, handler);
-            } else if (method == "PUT" || method == "PATCH") {
-                QJsonObject body = params.value("body").toObject();
-                if (body.isEmpty() && !inputs.isEmpty() && inputs[0].isObject())
-                    body = inputs[0].toObject();
-                http.put(url, body, handler);
-            } else if (method == "DELETE") {
-                http.del(url, handler);
-            } else {
-                http.get(url, handler);
+            QJsonObject headers = json_param(params.value("headers"));
+            const QString auth = params.value("auth_type").toString("none");
+            const QString value = params.value("auth_value").toString();
+            if (auth != QLatin1String("none") && value.isEmpty()) {
+                cb(false, {}, QStringLiteral("Auth type %1 needs an Auth Value").arg(auth));
+                return;
             }
+            if (auth == QLatin1String("bearer") || auth == QLatin1String("oauth2"))
+                headers.insert("Authorization", QStringLiteral("Bearer ") + value);
+            else if (auth == QLatin1String("api_key"))
+                headers.insert("X-API-Key", value);
+            else if (auth == QLatin1String("basic"))
+                headers.insert("Authorization", QStringLiteral("Basic ") + QString::fromLatin1(value.toUtf8().toBase64()));
+            send_http(params.value("method").toString("GET"), url, headers, request_body(params, inputs),
+                      static_cast<int>(params.value("timeout_sec").toDouble(30) * 1000),
+                      std::clamp(static_cast<int>(params.value("retry_count").toDouble(0)), 0, 5), std::move(cb));
         };
     }
 
@@ -1068,10 +1144,6 @@ static void wire_mcp_bridges(NodeRegistry& registry) {
     def->execute = [](const QJsonObject& params, const QVector<QJsonValue>& inputs,
                       std::function<void(bool, QJsonValue, QString)> cb) {
         QString tool = params.value("tool").toString().trimmed();
-        if (tool.isEmpty()) {
-            cb(false, {}, "MCP Tool: 'tool' parameter is required");
-            return;
-        }
 
         // If input is from a Tool Picker node it carries { "tool": "...", "args": {...} }
         // — use those values when the param isn't explicitly set.
@@ -1148,6 +1220,48 @@ void wire_all_bridges(NodeRegistry& registry) {
     }
 
     missing.sort();
+    // Retired: nodes that never did what they said (a trigger with no event source, a loop that
+    // passed the data through once, an order type with no execution path). Kept registered so a
+    // saved workflow still shows them and stops there with the reason; hidden from the palette.
+    const QString use_manual = QStringLiteral("Use Manual Trigger, Price Alert or News Event.");
+    const QList<QPair<QString, QString>> retired = {
+        {"trigger.schedule", "Schedules are not run: a workflow runs when you press RUN. Use Manual Trigger."},
+        {"trigger.webhook", "No webhook server is wired, so it never fires. " + use_manual},
+        {"trigger.cron_market", "No market-hours schedule is wired, so it never fires. " + use_manual},
+        {"trigger.portfolio_drift", "No portfolio watch is wired, so it never fires. " + use_manual},
+        {"trigger.market_event", "No market-event source is wired, so it never fires. " + use_manual},
+        {"control.loop", "It passed the data through once instead of looping."},
+        {"control.error_handler", "A failure stops the run before it is reached: use Continue on Fail on the node."},
+        {"control.execute_workflow", "Running another workflow from a node is not built."},
+        {"transform.reshape", "Not built."},
+        {"transform.resample", "It passed the data through unchanged."},
+        {"format.xml", "It passed the data through unchanged."},
+        {"utility.cache_node", "With a key it returned an earlier run's data in place of what arrived."},
+        {"file.pdf_generate", "Not built: use EXPORT in the screens."},
+        {"file.image_chart", "Not built: use EXPORT in the screens."},
+        {"trading.get_holdings", "Use Get Positions."},
+        {"trading.close_position", "No order path is built for it: use Place Order (opposite side)."},
+        {"trading.bracket_order", "No order path is built for it: use Place Order and the safety nodes."},
+        {"trading.trailing_stop", "No order path is built for it: use Place Order and the safety nodes."},
+        {"trading.scale_in", "No order path is built for it: use Place Order."},
+        {"analytics.backtest", "Backtests run in BACKTEST (ALGO strategies too, with optimise and walk-forward)."},
+        {"analytics.correlation_matrix", "Not built."},
+        {"analytics.factor_model", "Not built here: ALGO › FACTORS measures a factor."},
+        {"analytics.pairs_trading", "Not built."},
+        {"market.screener", "Not built here: use the SCREENER tab."},
+    };
+    for (const auto& [id, reason] : retired) {
+        auto* def = const_cast<NodeTypeDef*>(registry.find(id));
+        if (!def)
+            continue;
+        def->retired = reason;
+        def->description = QStringLiteral("Retired: ") + reason;
+        def->execute = [name = def->display_name, reason](const QJsonObject&, const QVector<QJsonValue>&,
+                                                          std::function<void(bool, QJsonValue, QString)> cb) {
+            cb(false, {}, QStringLiteral("%1 is retired: %2").arg(name, reason));
+        };
+    }
+
     LOG_INFO("ServiceBridges", QString("All bridges wired (%1 not-implemented fallbacks: %2)")
                                    .arg(wired_count)
                                    .arg(missing.join(QStringLiteral(", "))));

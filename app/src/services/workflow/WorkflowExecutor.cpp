@@ -412,6 +412,19 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
     if (nd.type != QLatin1String("control.if_else")) {
         QString perr;
         params = ExpressionEngine::resolve_params(nd.parameters, inputs.isEmpty() ? QJsonValue() : inputs.first(), &perr);
+        // A number parameter filled from the data must be a number (a "7" from a text field
+        // becomes 7; anything else fails here, not as the node's default inside it).
+        for (const ParamDef& pd : type_def->parameters) {
+            if (!perr.isEmpty() || pd.type != QLatin1String("number") || !params.value(pd.key).isString())
+                continue;
+            bool ok = false;
+            const QString text = params.value(pd.key).toString().trimmed();
+            const double d = text.toDouble(&ok);
+            if (ok)
+                params.insert(pd.key, d);
+            else
+                perr = QStringLiteral("Parameter '%1' must be a number, not \"%2\"").arg(pd.label, text.left(80));
+        }
         if (!perr.isEmpty()) {
             pending_count_++;
             QMetaObject::invokeMethod(

@@ -26,7 +26,7 @@ static auto make_execute(const QString& provider_id) {
 void register_notification_nodes(NodeRegistry& registry) {
     auto make_notif = [&](const QString& id, const QString& name, const QString& desc, QVector<ParamDef> extra_params) {
         QVector<ParamDef> params = {
-            {"message", "Message", "string", "", {}, "Notification message", true},
+            {"message", "Message", "string", "", {}, "Text; {{$input.field}} puts in a value that arrived", true},
             {"title", "Title", "string", "", {}, "Notification title"},
         };
         params.append(extra_params);
@@ -63,22 +63,15 @@ void register_notification_nodes(NodeRegistry& registry) {
         });
     };
 
-    make_notif("notify.email", "Email", "Send an email notification",
-               {{"to", "To", "string", "", {}, "Override To address (optional)"}});
-
-    make_notif("notify.slack", "Slack", "Send a Slack message",
-               {{"channel", "Channel", "string", "#alerts", {}, "Override channel (optional)"}});
-
-    make_notif("notify.discord", "Discord", "Send a Discord message", {});
-
-    make_notif("notify.telegram", "Telegram", "Send a Telegram message", {});
-
-    make_notif("notify.sms", "SMS", "Send an SMS notification",
-               {{"phone", "Phone", "string", "", {}, "Override To number (optional)"}});
-
-    make_notif("notify.webhook", "Webhook", "Send data to a webhook URL",
-               {{"url", "URL", "string", "", {}, "Override webhook URL (optional)"},
-                {"method", "Method", "select", "POST", {"POST", "PUT", "PATCH"}, ""}});
+    // Each sends to the account set up in Settings › Notifications (the service has no per-message
+    // address): the To / Channel / Phone / URL overrides these nodes once showed were never read.
+    const QString where = QStringLiteral(" (to the one set in Settings › Notifications)");
+    make_notif("notify.email", "Email", "Send an email" + where, {});
+    make_notif("notify.slack", "Slack", "Send a Slack message" + where, {});
+    make_notif("notify.discord", "Discord", "Send a Discord message" + where, {});
+    make_notif("notify.telegram", "Telegram", "Send a Telegram message" + where, {});
+    make_notif("notify.sms", "SMS", "Send an SMS" + where, {});
+    make_notif("notify.webhook", "Webhook", "Post to the webhook" + where, {});
 }
 
 } // namespace finterm::workflow

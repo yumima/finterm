@@ -19,6 +19,7 @@
 #include <QApplication>
 #include <QFileDialog>
 #include <QFrame>
+#include <QDir>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -592,6 +593,17 @@ void NodeEditorScreen::on_execute() {
     }
 
     wf.name = toolbar_->workflow_name();
+    if (!scene_->missing_types().isEmpty()) {
+        WorkflowExecutionResult refused;
+        refused.workflow_id = wf.id;
+        refused.success = false;
+        refused.error = tr("Not run: this workflow has node types this version does not have (%1). "
+                           "They are not on the canvas, so what followed them would start with no input.")
+                            .arg(scene_->missing_types().join(QStringLiteral(", ")));
+        results_panel_->set_started(wf.id);
+        results_panel_->set_finished(refused);
+        return;
+    }
 
     // Reset all node states to idle before execution
     for (auto* item : scene_->node_items())
@@ -601,28 +613,18 @@ void NodeEditorScreen::on_execute() {
 }
 
 void NodeEditorScreen::on_show_templates() {
+    // Every template runs as it comes (orders go to the paper account). They were 15; 9 used node
+    // types that do not exist, settings their nodes never read, or retired nodes.
     QStringList templates = {
-        // Beginner
         "1. Hello World — Trigger → Set Variable → Display",
-        "2. Stock Quote Lookup — Fetch quote for multiple tickers",
-        // Market Analysis
-        "3. Multi-Indicator Scanner — RSI + MACD + Bollinger on a stock",
-        "4. Sector Correlation — Compare correlations across sector ETFs",
-        "5. Economic Dashboard — Fetch GDP, CPI, unemployment data",
-        // Trading
-        "6. Price Alert Trading — Auto-trade when price crosses threshold",
-        "7. Mean Reversion Strategy — Buy oversold / sell overbought with risk checks",
-        "8. Portfolio Rebalancer — Check drift → optimize → place orders",
-        // Risk & Safety
-        "9. Daily Risk Monitor — Positions → VaR → loss limit → alert",
-        "10. Pre-Trade Compliance — Full validation before order execution",
-        // Data & AI
-        "11. News Sentiment Pipeline — Fetch news → NLP → filter → alert",
-        "12. AI Research Agent — Multi-agent analysis with mediator",
-        // Operations
-        "13. Scheduled Report — Daily P&L report to email",
-        "14. Data Export Pipeline — Fetch → transform → CSV export",
-        "15. Webhook Automation — External trigger → process → notify",
+        "2. Quote Lookup — three quotes side by side",
+        "3. Indicator Snapshot — a year of AAPL with every Technicals indicator",
+        "4. Economic Dashboard — GDP, CPI and unemployment from FRED",
+        "5. Price Alert Trade — buy AAPL above $200 while NYSE is open (paper)",
+        "6. RSI Mean Reversion — buy TSLA when RSI(14) < 30, size-checked (paper)",
+        "7. Pre-Trade Checks — an order passes hours and size limits first (paper)",
+        "8. News Headlines — the latest AAPL stories",
+        "9. Export Prices — a year of SPY to a CSV file in your home folder",
     };
 
     bool ok = false;
@@ -684,15 +686,15 @@ void NodeEditorScreen::on_show_templates() {
         make_edge(n2.id, "output_main", n3.id, "input_0");
         toolbar_->set_workflow_name("Hello World");
     } else if (idx == 1) {
-        // ── 2. Stock Quote Lookup ──────────────────────────────────
-        auto n1 = make_node("trigger.manual", "Start", 100, 200);
+        // ── 2. Quote Lookup ────────────────────────────────────────
+        auto n1 = make_node("trigger.manual", "Start", 100, 250);
         auto n2 = make_node("market.get_quote", "AAPL Quote", 400, 100);
         set_param(n2, "symbol", "AAPL");
         auto n3 = make_node("market.get_quote", "MSFT Quote", 400, 250);
         set_param(n3, "symbol", "MSFT");
         auto n4 = make_node("market.get_quote", "GOOGL Quote", 400, 400);
         set_param(n4, "symbol", "GOOGL");
-        auto n5 = make_node("control.merge", "Merge Quotes", 700, 250);
+        auto n5 = make_node("control.merge", "List Quotes", 700, 250);
         auto n6 = make_node("output.results_display", "All Quotes", 1000, 250);
         make_edge(n1.id, "output_main", n2.id, "input_0");
         make_edge(n1.id, "output_main", n3.id, "input_0");
@@ -701,67 +703,29 @@ void NodeEditorScreen::on_show_templates() {
         make_edge(n3.id, "output_main", n5.id, "input_1");
         make_edge(n4.id, "output_main", n5.id, "input_2");
         make_edge(n5.id, "output_main", n6.id, "input_0");
-        toolbar_->set_workflow_name("Stock Quote Lookup");
+        toolbar_->set_workflow_name("Quote Lookup");
     } else if (idx == 2) {
-        // ── 3. Multi-Indicator Scanner ─────────────────────────────
-        auto n1 = make_node("trigger.manual", "Start", 100, 250);
-        auto n2 = make_node("market.get_historical", "Get AAPL History", 400, 250);
+        // ── 3. Indicator Snapshot ──────────────────────────────────
+        auto n1 = make_node("trigger.manual", "Start", 100, 200);
+        auto n2 = make_node("market.get_historical", "AAPL, 1 year", 400, 200);
         set_param(n2, "symbol", "AAPL");
-        set_param(n2, "period", "6mo");
-        auto n3 = make_node("analytics.technical_indicators", "RSI (14)", 750, 100);
-        set_param(n3, "indicator", "RSI");
-        set_param(n3, "period", 14);
-        auto n4 = make_node("analytics.technical_indicators", "MACD", 750, 250);
-        set_param(n4, "indicator", "MACD");
-        auto n5 = make_node("analytics.technical_indicators", "Bollinger", 750, 400);
-        set_param(n5, "indicator", "BBANDS");
-        set_param(n5, "period", 20);
-        auto n6 = make_node("control.merge", "Combine Signals", 1050, 250);
-        auto n7 = make_node("output.results_display", "Indicator Report", 1350, 250);
+        set_param(n2, "period", "1y");
+        auto n3 = make_node("analytics.technical_indicators", "Indicators", 700, 200);
+        auto n4 = make_node("output.results_display", "Bars + Indicators", 1000, 200);
         make_edge(n1.id, "output_main", n2.id, "input_0");
         make_edge(n2.id, "output_main", n3.id, "input_0");
-        make_edge(n2.id, "output_main", n4.id, "input_0");
-        make_edge(n2.id, "output_main", n5.id, "input_0");
-        make_edge(n3.id, "output_main", n6.id, "input_0");
-        make_edge(n4.id, "output_main", n6.id, "input_1");
-        make_edge(n5.id, "output_main", n6.id, "input_2");
-        make_edge(n6.id, "output_main", n7.id, "input_0");
-        toolbar_->set_workflow_name("Multi-Indicator Scanner");
+        make_edge(n3.id, "output_main", n4.id, "input_0");
+        toolbar_->set_workflow_name("Indicator Snapshot");
     } else if (idx == 3) {
-        // ── 4. Sector Correlation ──────────────────────────────────
-        auto n1 = make_node("trigger.manual", "Start", 100, 200);
-        auto n2 = make_node("market.get_historical", "SPY", 400, 100);
-        set_param(n2, "symbol", "SPY");
-        set_param(n2, "period", "1y");
-        auto n3 = make_node("market.get_historical", "XLK (Tech)", 400, 250);
-        set_param(n3, "symbol", "XLK");
-        set_param(n3, "period", "1y");
-        auto n4 = make_node("market.get_historical", "XLF (Finance)", 400, 400);
-        set_param(n4, "symbol", "XLF");
-        set_param(n4, "period", "1y");
-        auto n5 = make_node("control.merge", "Merge", 700, 250);
-        auto n6 = make_node("analytics.correlation_matrix", "Correlation", 1000, 250);
-        set_param(n6, "method", "pearson");
-        auto n7 = make_node("output.results_display", "Correlation Matrix", 1300, 250);
-        make_edge(n1.id, "output_main", n2.id, "input_0");
-        make_edge(n1.id, "output_main", n3.id, "input_0");
-        make_edge(n1.id, "output_main", n4.id, "input_0");
-        make_edge(n2.id, "output_main", n5.id, "input_0");
-        make_edge(n3.id, "output_main", n5.id, "input_1");
-        make_edge(n4.id, "output_main", n5.id, "input_2");
-        make_edge(n5.id, "output_main", n6.id, "input_0");
-        make_edge(n6.id, "output_main", n7.id, "input_0");
-        toolbar_->set_workflow_name("Sector Correlation Analysis");
-    } else if (idx == 4) {
-        // ── 5. Economic Dashboard ──────────────────────────────────
+        // ── 4. Economic Dashboard ──────────────────────────────────
         auto n1 = make_node("trigger.manual", "Start", 100, 250);
-        auto n2 = make_node("market.get_economics", "GDP", 400, 100);
-        set_param(n2, "indicator", "GDP");
+        auto n2 = make_node("market.get_economics", "Real GDP", 400, 100);
+        set_param(n2, "preset", "GDPC1");
         auto n3 = make_node("market.get_economics", "CPI", 400, 250);
-        set_param(n3, "indicator", "CPI");
+        set_param(n3, "preset", "CPIAUCSL");
         auto n4 = make_node("market.get_economics", "Unemployment", 400, 400);
-        set_param(n4, "indicator", "UNEMPLOYMENT");
-        auto n5 = make_node("control.merge", "Merge Indicators", 700, 250);
+        set_param(n4, "preset", "UNRATE");
+        auto n5 = make_node("control.merge", "List Series", 700, 250);
         auto n6 = make_node("output.results_display", "Econ Dashboard", 1000, 250);
         make_edge(n1.id, "output_main", n2.id, "input_0");
         make_edge(n1.id, "output_main", n3.id, "input_0");
@@ -771,19 +735,17 @@ void NodeEditorScreen::on_show_templates() {
         make_edge(n4.id, "output_main", n5.id, "input_2");
         make_edge(n5.id, "output_main", n6.id, "input_0");
         toolbar_->set_workflow_name("Economic Dashboard");
-    } else if (idx == 5) {
-        // ── 6. Price Alert Trading ─────────────────────────────────
+    } else if (idx == 4) {
+        // ── 5. Price Alert Trade ───────────────────────────────────
+        // The alert fetches a real quote and fires only when AAPL is above $200; the order then
+        // waits on NYSE's own trading hours.
         auto n1 = make_node("trigger.price_alert", "AAPL > $200", 100, 200);
         set_param(n1, "symbol", "AAPL");
         set_param(n1, "condition", "above");
         set_param(n1, "price", 200.0);
-        // The alert fetches a real quote and only fires when AAPL > $200; the
-        // order is then gated on real exchange-local trading hours. (A
-        // risk_check here would always fail closed: nothing upstream supplies
-        // portfolio_value / volatility.)
-        auto n2 = make_node("safety.trading_hours", "Market Open?", 400, 200);
+        auto n2 = make_node("safety.trading_hours", "NYSE Open?", 400, 200);
         set_param(n2, "exchange", "NYSE");
-        auto n3 = make_node("trading.place_order", "Buy AAPL", 700, 100);
+        auto n3 = make_node("trading.place_order", "Buy 10 AAPL", 700, 100);
         set_param(n3, "symbol", "AAPL");
         set_param(n3, "side", "buy");
         set_param(n3, "quantity", 10);
@@ -794,237 +756,110 @@ void NodeEditorScreen::on_show_templates() {
         make_edge(n2.id, "output_open", n3.id, "input_0");
         make_edge(n2.id, "output_closed", n5.id, "input_0");
         make_edge(n3.id, "output_main", n4.id, "input_0");
-        toolbar_->set_workflow_name("Price Alert Auto-Trade");
-    } else if (idx == 6) {
-        // ── 7. Mean Reversion Strategy ─────────────────────────────
+        toolbar_->set_workflow_name("Price Alert Trade");
+    } else if (idx == 5) {
+        // ── 6. RSI Mean Reversion ──────────────────────────────────
+        // History → indicators → is the latest RSI under 30? → build the order (price from the last
+        // close, 5 shares) → size limits → paper order. Every value flows in with {{$input…}}.
         auto n1 = make_node("trigger.manual", "Start", 100, 250);
-        auto n2 = make_node("market.get_historical", "Get TSLA 3mo", 400, 250);
+        auto n2 = make_node("market.get_historical", "TSLA, 6 months", 350, 250);
         set_param(n2, "symbol", "TSLA");
-        set_param(n2, "period", "3mo");
-        auto n3 = make_node("analytics.technical_indicators", "RSI (14)", 700, 250);
-        set_param(n3, "indicator", "RSI");
-        set_param(n3, "period", 14);
-        auto n4 = make_node("control.if_else", "RSI < 30?", 1000, 250);
-        auto n5 = make_node("safety.position_size_limit", "Size Check", 1300, 100);
-        auto n6 = make_node("trading.place_order", "Buy TSLA", 1600, 100);
-        set_param(n6, "symbol", "TSLA");
-        set_param(n6, "side", "buy");
-        set_param(n6, "quantity", 5);
-        set_param(n6, "broker", "paper");
-        auto n7 = make_node("core.set", "Skip: Not Oversold", 1300, 400);
-        set_param(n7, "key", "action");
-        set_param(n7, "value", "no_trade");
-        auto n8 = make_node("output.results_display", "Trade Result", 1900, 100);
-        auto n9 = make_node("output.results_display", "Skip Result", 1600, 400);
+        set_param(n2, "period", "6mo");
+        auto n3 = make_node("analytics.technical_indicators", "Indicators", 600, 250);
+        auto n4 = make_node("control.if_else", "RSI < 30?", 850, 250);
+        set_param(n4, "condition", "$input.last.rsi < 30");
+        auto n5 = make_node("core.set", "Price = last close", 1100, 100);
+        set_param(n5, "key", "price");
+        set_param(n5, "value", "{{$input.value.last.close}}");
+        auto n6 = make_node("core.set", "Quantity = 5", 1350, 100);
+        set_param(n6, "key", "quantity");
+        set_param(n6, "value", 5);
+        auto n7 = make_node("safety.position_size_limit", "Size Limits", 1600, 100);
+        set_param(n7, "max_shares", 50);
+        set_param(n7, "max_value", 10000);
+        auto n8 = make_node("trading.place_order", "Buy TSLA", 1850, 100);
+        set_param(n8, "symbol", "TSLA");
+        set_param(n8, "side", "buy");
+        set_param(n8, "quantity", "{{$input.quantity}}");
+        set_param(n8, "broker", "paper");
+        auto n9 = make_node("output.results_display", "Order", 2100, 100);
+        auto n10 = make_node("output.results_display", "Not Oversold", 1100, 400);
+        auto n11 = make_node("output.results_display", "Too Big", 1850, 300);
         make_edge(n1.id, "output_main", n2.id, "input_0");
         make_edge(n2.id, "output_main", n3.id, "input_0");
         make_edge(n3.id, "output_main", n4.id, "input_0");
         make_edge(n4.id, "output_true", n5.id, "input_0");
-        make_edge(n4.id, "output_false", n7.id, "input_0");
-        make_edge(n5.id, "output_pass", n6.id, "input_0");
-        make_edge(n6.id, "output_main", n8.id, "input_0");
-        make_edge(n7.id, "output_main", n9.id, "input_0");
-        toolbar_->set_workflow_name("Mean Reversion Strategy");
-    } else if (idx == 7) {
-        // ── 8. Portfolio Rebalancer ─────────────────────────────────
-        auto n1 = make_node("trigger.manual", "Start", 100, 200);
-        auto n2 = make_node("trading.get_holdings", "Current Holdings", 400, 200);
-        auto n3 = make_node("analytics.portfolio_optimization", "Optimize", 700, 200);
-        set_param(n3, "method", "mean_variance");
-        auto n4 = make_node("analytics.risk_analysis", "Risk Check", 1000, 200);
-        set_param(n4, "method", "parametric_var");
-        auto n5 = make_node("safety.loss_limit", "Loss Limit", 1300, 200);
-        auto n6 = make_node("trading.place_order", "Rebalance Order", 1600, 100);
-        set_param(n6, "broker", "paper");
-        auto n7 = make_node("notify.email", "Limit Breached", 1600, 350);
-        auto n8 = make_node("output.results_display", "Order Confirmation", 1900, 100);
-        auto n9 = make_node("output.results_display", "Alert", 1900, 350);
-        make_edge(n1.id, "output_main", n2.id, "input_0");
-        make_edge(n2.id, "output_main", n3.id, "input_0");
-        make_edge(n3.id, "output_main", n4.id, "input_0");
-        make_edge(n4.id, "output_main", n5.id, "input_0");
-        make_edge(n5.id, "output_pass", n6.id, "input_0");
-        make_edge(n5.id, "output_fail", n7.id, "input_0");
-        make_edge(n6.id, "output_main", n8.id, "input_0");
-        make_edge(n7.id, "output_main", n9.id, "input_0");
-        toolbar_->set_workflow_name("Portfolio Rebalancer");
-    } else if (idx == 8) {
-        // ── 9. Daily Risk Monitor ───────────────────────────────────
-        auto n1 = make_node("trigger.schedule", "Daily 9:30 AM", 100, 200);
-        set_param(n1, "cron", "30 9 * * 1-5");
-        auto n2 = make_node("trading.get_positions", "Open Positions", 400, 200);
-        auto n3 = make_node("analytics.risk_analysis", "VaR Analysis", 700, 200);
-        set_param(n3, "method", "historical_var");
-        set_param(n3, "confidence", 0.99);
-        auto n4 = make_node("safety.loss_limit", "Check Daily Limit", 1000, 200);
-        auto n5 = make_node("notify.slack", "All Clear", 1300, 100);
-        set_param(n5, "channel", "#risk-alerts");
-        auto n6 = make_node("notify.discord", "RISK ALERT!", 1300, 350);
-        auto n7 = make_node("output.results_display", "Risk Report", 1600, 200);
-        make_edge(n1.id, "output_main", n2.id, "input_0");
-        make_edge(n2.id, "output_main", n3.id, "input_0");
-        make_edge(n3.id, "output_main", n4.id, "input_0");
-        make_edge(n4.id, "output_pass", n5.id, "input_0");
-        make_edge(n4.id, "output_fail", n6.id, "input_0");
-        make_edge(n5.id, "output_main", n7.id, "input_0");
-        toolbar_->set_workflow_name("Daily Risk Monitor");
-    } else if (idx == 9) {
-        // ── 10. Pre-Trade Compliance ────────────────────────────────
-        auto n1 = make_node("trigger.manual", "New Order", 100, 250);
-        auto n2 = make_node("safety.trading_hours", "Market Open?", 400, 250);
-        set_param(n2, "exchange", "NYSE");
-        auto n3 = make_node("safety.risk_check", "Position Limits", 700, 150);
-        auto n4 = make_node("safety.position_size_limit", "Size Limits", 1000, 150);
-        auto n5 = make_node("safety.loss_limit", "PnL Limits", 1300, 150);
-        auto n6 = make_node("trading.place_order", "Execute Order", 1600, 150);
-        set_param(n6, "broker", "paper");
-        auto n7 = make_node("core.set", "Market Closed", 700, 400);
-        set_param(n7, "key", "reason");
-        set_param(n7, "value", "Market is closed");
-        auto n8 = make_node("output.results_display", "Execution Result", 1900, 150);
-        auto n9 = make_node("output.results_display", "Rejected", 1000, 400);
-        make_edge(n1.id, "output_main", n2.id, "input_0");
-        make_edge(n2.id, "output_open", n3.id, "input_0");
-        make_edge(n2.id, "output_closed", n7.id, "input_0");
-        make_edge(n3.id, "output_pass", n4.id, "input_0");
-        make_edge(n4.id, "output_pass", n5.id, "input_0");
-        make_edge(n5.id, "output_pass", n6.id, "input_0");
-        make_edge(n6.id, "output_main", n8.id, "input_0");
-        make_edge(n7.id, "output_main", n9.id, "input_0");
-        toolbar_->set_workflow_name("Pre-Trade Compliance");
-    } else if (idx == 10) {
-        // ── 11. News Sentiment Pipeline ─────────────────────────────
-        auto n1 = make_node("trigger.news_event", "Tech News", 100, 200);
-        set_param(n1, "keywords", "AAPL,earnings,revenue,guidance");
-        auto n2 = make_node("market.get_news", "Fetch News", 400, 200);
-        set_param(n2, "symbol", "AAPL");
-        set_param(n2, "limit", 20);
-        auto n3 = make_node("transform.filter", "Filter Relevant", 700, 200);
-        set_param(n3, "field", "relevance");
-        set_param(n3, "operator", "greater_than");
-        set_param(n3, "value", "0.7");
-        auto n4 = make_node("agent.single", "Sentiment Agent", 1000, 200);
-        set_param(n4, "agent_type", "economic");
-        set_param(n4, "prompt",
-                  "Analyze sentiment of these news articles. Label each bullish, bearish or neutral — no scores.");
-        auto n5 = make_node("control.if_else", "Bullish?", 1300, 200);
-        auto n6 = make_node("notify.telegram", "Buy Signal", 1600, 100);
-        auto n7 = make_node("core.set", "Hold", 1600, 350);
-        set_param(n7, "key", "action");
-        set_param(n7, "value", "hold_position");
-        auto n8 = make_node("output.results_display", "Signal", 1900, 100);
-        auto n9 = make_node("output.results_display", "No Action", 1900, 350);
-        make_edge(n1.id, "output_main", n2.id, "input_0");
-        make_edge(n2.id, "output_main", n3.id, "input_0");
-        make_edge(n3.id, "output_main", n4.id, "input_0");
-        make_edge(n4.id, "output_main", n5.id, "input_0");
-        make_edge(n5.id, "output_true", n6.id, "input_0");
-        make_edge(n5.id, "output_false", n7.id, "input_0");
-        make_edge(n6.id, "output_main", n8.id, "input_0");
-        make_edge(n7.id, "output_main", n9.id, "input_0");
-        toolbar_->set_workflow_name("News Sentiment Pipeline");
-    } else if (idx == 11) {
-        // ── 12. AI Research Agent ───────────────────────────────────
-        auto n1 = make_node("trigger.manual", "Start Research", 100, 250);
-        auto n2 = make_node("market.get_quote", "Current Price", 400, 100);
-        set_param(n2, "symbol", "NVDA");
-        auto n3 = make_node("market.get_fundamentals", "Fundamentals", 400, 300);
-        set_param(n3, "symbol", "NVDA");
-        set_param(n3, "type", "overview");
-        auto n4 = make_node("market.get_news", "Recent News", 400, 500);
-        set_param(n4, "symbol", "NVDA");
-        auto n5 = make_node("control.merge", "Combine Data", 700, 250);
-        auto n6 = make_node("agent.single", "Bull Case Agent", 1000, 100);
-        set_param(n6, "agent_type", "investor");
-        set_param(n6, "prompt", "Make the bull case for this stock based on the data.");
-        auto n7 = make_node("agent.single", "Bear Case Agent", 1000, 400);
-        set_param(n7, "agent_type", "hedge_fund");
-        set_param(n7, "prompt", "Make the bear case for this stock. Identify risks.");
-        auto n8 = make_node("agent.mediator", "Synthesize", 1300, 250);
-        set_param(n8, "mode", "debate");
-        set_param(n8, "mediator_prompt", "Synthesize bull and bear cases into a balanced investment thesis.");
-        auto n9 = make_node("output.results_display", "Research Report", 1600, 250);
-        make_edge(n1.id, "output_main", n2.id, "input_0");
-        make_edge(n1.id, "output_main", n3.id, "input_0");
-        make_edge(n1.id, "output_main", n4.id, "input_0");
-        make_edge(n2.id, "output_main", n5.id, "input_0");
-        make_edge(n3.id, "output_main", n5.id, "input_1");
-        make_edge(n4.id, "output_main", n5.id, "input_2");
+        make_edge(n4.id, "output_false", n10.id, "input_0");
         make_edge(n5.id, "output_main", n6.id, "input_0");
-        make_edge(n5.id, "output_main", n7.id, "input_0");
-        make_edge(n6.id, "output_main", n8.id, "input_0");
-        make_edge(n7.id, "output_main", n8.id, "input_1");
+        make_edge(n6.id, "output_main", n7.id, "input_0");
+        make_edge(n7.id, "output_pass", n8.id, "input_0");
+        make_edge(n7.id, "output_fail", n11.id, "input_0");
         make_edge(n8.id, "output_main", n9.id, "input_0");
-        toolbar_->set_workflow_name("AI Research Agent");
-    } else if (idx == 12) {
-        // ── 13. Scheduled Report ────────────────────────────────────
-        auto n1 = make_node("trigger.schedule", "Daily 5 PM", 100, 200);
-        set_param(n1, "cron", "0 17 * * 1-5");
-        auto n2 = make_node("trading.get_positions", "Positions", 400, 100);
-        auto n3 = make_node("trading.get_balance", "Balance", 400, 300);
-        auto n4 = make_node("control.merge", "Merge", 700, 200);
-        auto n5 = make_node("analytics.performance_metrics", "Daily P&L", 1000, 200);
-        set_param(n5, "benchmark", "SPY");
-        auto n6 = make_node("notify.email", "Send Report", 1300, 200);
-        set_param(n6, "subject", "Daily Portfolio Report");
-        auto n7 = make_node("output.results_display", "Report", 1600, 200);
-        make_edge(n1.id, "output_main", n2.id, "input_0");
-        make_edge(n1.id, "output_main", n3.id, "input_0");
-        make_edge(n2.id, "output_main", n4.id, "input_0");
-        make_edge(n3.id, "output_main", n4.id, "input_1");
-        make_edge(n4.id, "output_main", n5.id, "input_0");
-        make_edge(n5.id, "output_main", n6.id, "input_0");
-        make_edge(n6.id, "output_main", n7.id, "input_0");
-        toolbar_->set_workflow_name("Scheduled Daily Report");
-    } else if (idx == 13) {
-        // ── 14. Data Export Pipeline ────────────────────────────────
-        auto n1 = make_node("trigger.manual", "Start", 100, 200);
-        auto n2 = make_node("utility.http_request", "Fetch API Data", 400, 200);
-        set_param(n2, "url", "https://api.example.com/data");
-        set_param(n2, "method", "GET");
-        auto n3 = make_node("transform.filter", "Filter Valid", 700, 200);
-        set_param(n3, "field", "status");
-        set_param(n3, "operator", "equals");
-        set_param(n3, "value", "active");
-        auto n4 = make_node("transform.sort", "Sort by Date", 1000, 200);
-        set_param(n4, "field", "date");
-        set_param(n4, "direction", "desc");
-        auto n5 = make_node("transform.deduplicate", "Remove Dupes", 1300, 200);
-        set_param(n5, "field", "id");
-        auto n6 = make_node("file.spreadsheet", "Export CSV", 1600, 200);
-        set_param(n6, "operation", "write");
-        set_param(n6, "format", "csv");
-        set_param(n6, "path", "output/export.csv");
-        auto n7 = make_node("output.results_display", "Export Done", 1900, 200);
+        toolbar_->set_workflow_name("RSI Mean Reversion");
+    } else if (idx == 6) {
+        // ── 7. Pre-Trade Checks ────────────────────────────────────
+        // The order (symbol, quantity) and a live quote (price) merge into one record, which must
+        // pass NYSE hours and the size limits before it is placed.
+        auto n1 = make_node("trigger.manual", "New Order", 100, 250);
+        auto n2 = make_node("core.set", "Symbol = AAPL", 350, 250);
+        set_param(n2, "key", "symbol");
+        set_param(n2, "value", "AAPL");
+        auto n3 = make_node("core.set", "Quantity = 10", 600, 250);
+        set_param(n3, "key", "quantity");
+        set_param(n3, "value", 10);
+        auto n4 = make_node("market.get_quote", "Quote", 850, 400);
+        set_param(n4, "symbol", "{{$input.symbol}}");
+        auto n5 = make_node("control.merge", "Order + Quote", 1100, 250);
+        set_param(n5, "mode", "merge_by_key");
+        auto n6 = make_node("safety.trading_hours", "NYSE Open?", 1350, 250);
+        set_param(n6, "exchange", "NYSE");
+        auto n7 = make_node("safety.position_size_limit", "Size Limits", 1600, 150);
+        set_param(n7, "max_shares", 100);
+        set_param(n7, "max_value", 5000);
+        auto n8 = make_node("trading.place_order", "Place Order", 1850, 150);
+        set_param(n8, "symbol", "{{$input.symbol}}");
+        set_param(n8, "side", "buy");
+        set_param(n8, "quantity", "{{$input.quantity}}");
+        set_param(n8, "broker", "paper");
+        auto n9 = make_node("output.results_display", "Placed", 2100, 150);
+        auto n10 = make_node("output.results_display", "Rejected: size", 1850, 350);
+        auto n11 = make_node("output.results_display", "Rejected: closed", 1600, 400);
         make_edge(n1.id, "output_main", n2.id, "input_0");
         make_edge(n2.id, "output_main", n3.id, "input_0");
         make_edge(n3.id, "output_main", n4.id, "input_0");
-        make_edge(n4.id, "output_main", n5.id, "input_0");
+        make_edge(n3.id, "output_main", n5.id, "input_0");
+        make_edge(n4.id, "output_main", n5.id, "input_1");
         make_edge(n5.id, "output_main", n6.id, "input_0");
-        make_edge(n6.id, "output_main", n7.id, "input_0");
-        toolbar_->set_workflow_name("Data Export Pipeline");
-    } else if (idx == 14) {
-        // ── 15. Webhook Automation ──────────────────────────────────
-        auto n1 = make_node("trigger.webhook", "Incoming Webhook", 100, 200);
-        set_param(n1, "path", "/trading-signal");
-        set_param(n1, "method", "POST");
-        auto n2 = make_node("format.json", "Parse Payload", 400, 200);
-        set_param(n2, "operation", "parse");
-        auto n3 = make_node("control.if_else", "Valid Signal?", 700, 200);
-        auto n4 = make_node("safety.risk_check", "Risk Check", 1000, 100);
-        auto n5 = make_node("trading.place_order", "Execute Trade", 1300, 100);
-        set_param(n5, "broker", "paper");
-        auto n6 = make_node("notify.discord", "Invalid Signal", 1000, 350);
-        auto n7 = make_node("output.results_display", "Trade Executed", 1600, 100);
-        auto n8 = make_node("output.results_display", "Rejected", 1300, 350);
+        make_edge(n6.id, "output_open", n7.id, "input_0");
+        make_edge(n6.id, "output_closed", n11.id, "input_0");
+        make_edge(n7.id, "output_pass", n8.id, "input_0");
+        make_edge(n7.id, "output_fail", n10.id, "input_0");
+        make_edge(n8.id, "output_main", n9.id, "input_0");
+        toolbar_->set_workflow_name("Pre-Trade Checks");
+    } else if (idx == 7) {
+        // ── 8. News Headlines ──────────────────────────────────────
+        auto n1 = make_node("trigger.manual", "Start", 100, 200);
+        auto n2 = make_node("market.get_news", "AAPL News", 400, 200);
+        set_param(n2, "symbol", "AAPL");
+        set_param(n2, "limit", 10);
+        auto n3 = make_node("output.results_display", "Headlines", 700, 200);
         make_edge(n1.id, "output_main", n2.id, "input_0");
         make_edge(n2.id, "output_main", n3.id, "input_0");
-        make_edge(n3.id, "output_true", n4.id, "input_0");
-        make_edge(n3.id, "output_false", n6.id, "input_0");
-        make_edge(n4.id, "output_pass", n5.id, "input_0");
-        make_edge(n5.id, "output_main", n7.id, "input_0");
-        make_edge(n6.id, "output_main", n8.id, "input_0");
-        toolbar_->set_workflow_name("Webhook Automation");
+        toolbar_->set_workflow_name("News Headlines");
+    } else if (idx == 8) {
+        // ── 9. Export Prices ───────────────────────────────────────
+        auto n1 = make_node("trigger.manual", "Start", 100, 200);
+        auto n2 = make_node("market.get_historical", "SPY, 1 year", 400, 200);
+        set_param(n2, "symbol", "SPY");
+        set_param(n2, "period", "1y");
+        auto n3 = make_node("file.convert", "Write CSV", 700, 200);
+        set_param(n3, "format", "csv");
+        set_param(n3, "path", QDir(QDir::homePath()).filePath("finterm-spy-1y.csv"));
+        auto n4 = make_node("output.results_display", "File Written", 1000, 200);
+        make_edge(n1.id, "output_main", n2.id, "input_0");
+        make_edge(n2.id, "output_main", n3.id, "input_0");
+        make_edge(n3.id, "output_main", n4.id, "input_0");
+        toolbar_->set_workflow_name("Export Prices");
     }
 
     current_workflow_id_.clear();

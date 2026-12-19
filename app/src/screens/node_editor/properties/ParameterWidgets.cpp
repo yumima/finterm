@@ -12,6 +12,7 @@
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QStandardItemModel>
 
 namespace finterm::workflow {
@@ -53,19 +54,34 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
         QObject::connect(edit, &QLineEdit::textChanged, container,
                          [key, on_change](const QString& text) { on_change(key, QJsonValue(text)); });
     } else if (param.type == "number") {
-        auto* spin = new QDoubleSpinBox;
-        spin->setDecimals(4);
-        spin->setRange(-1e12, 1e12);
-        spin->setValue(current_value.toDouble(param.default_value.toDouble()));
-        spin->setStyleSheet(QString("QDoubleSpinBox { %1 }"
-                                    "QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {"
-                                    "  background: %2; border: 1px solid %2; width: 14px;"
-                                    "}")
-                                .arg(input_style(), ui::colors::BORDER_MED()));
-        layout->addWidget(spin);
-
-        QObject::connect(spin, &QDoubleSpinBox::valueChanged, container,
-                         [key, on_change](double v) { on_change(key, QJsonValue(v)); });
+        // A number, or a value that arrives: {{$input.quantity}}. Anything else is not stored (marked
+        // red), so a typo never becomes a node's default.
+        auto* edit = new QLineEdit;
+        const QJsonValue v = current_value.isUndefined() || current_value.isNull() ? param.default_value : current_value;
+        edit->setText(v.isDouble() ? QString::number(v.toDouble(), 'g', 12) : v.toString());
+        edit->setPlaceholderText(param.placeholder.isEmpty() ? QStringLiteral("number or {{$input.field}}")
+                                                             : param.placeholder);
+        edit->setToolTip(QStringLiteral("A number, or {{$input.field}} to use a value that arrives"));
+        const QString ok_style = QString("QLineEdit { %1 } QLineEdit:focus { border: 1px solid %2; }")
+                                     .arg(input_style(), ui::colors::AMBER());
+        const QString bad_style =
+            QString("QLineEdit { %1 border: 1px solid %2; }").arg(input_style(), ui::colors::NEGATIVE());
+        edit->setStyleSheet(ok_style);
+        layout->addWidget(edit);
+        QObject::connect(edit, &QLineEdit::textChanged, container, [key, on_change, edit, ok_style, bad_style](const QString& t) {
+            static const QRegularExpression expr(QStringLiteral(R"(^=?\{\{\s*\$input(\.-?\w+)*\s*\}\}$)"));
+            bool num = false;
+            const double d = t.trimmed().toDouble(&num);
+            if (num) {
+                edit->setStyleSheet(ok_style);
+                on_change(key, QJsonValue(d));
+            } else if (expr.match(t.trimmed()).hasMatch()) {
+                edit->setStyleSheet(ok_style);
+                on_change(key, QJsonValue(t.trimmed()));
+            } else {
+                edit->setStyleSheet(bad_style);
+            }
+        });
     } else if (param.type == "boolean") {
         auto* check = new QCheckBox(param.label);
         check->setChecked(current_value.toBool(param.default_value.toBool()));
