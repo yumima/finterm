@@ -917,7 +917,8 @@ def replay_block(spec: Spec, data: Data, panel, book, res) -> Dict[str, Any]:
 
     conds = []
     for c in tr['conditions']:
-        conds.append({'side': c['side'], 'text': c['text'], 'a': operand(c['a']), 'b': operand(c['b']),
+        conds.append({'side': c['side'], 'text': c['text'], 'operator': c['operator'], 'lookback': c['lookback'],
+                      'a': operand(c['a']), 'b': operand(c['b']),
                       'levels': c['levels'],
                       'met': [int(v) for v in on_panel(c['met'], 0.0)]})
     fa = res.fill_arrays
