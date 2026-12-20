@@ -437,7 +437,10 @@ def _end_build(pid, force=False):
 
 
 def _git(*args, check=True, cwd=None):
-    r = subprocess.run(["git", "-C", str(cwd or worktree()), *args], capture_output=True, text=True)
+    # The site repository's pre-commit hook runs finterm's guard; tell it
+    # which checkout that is, wherever the two repositories sit.
+    env = {**os.environ, "FINTERM_REPO": str(repo_root())}
+    r = subprocess.run(["git", "-C", str(cwd or worktree()), *args], capture_output=True, text=True, env=env)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {args[0]}: {(r.stderr or r.stdout).strip()[-300:]}")
     return r.stdout.strip()
@@ -840,13 +843,21 @@ def repo_root():
     return Path(top.stdout.strip())
 
 
+def _is_site(p):
+    return (p / ".git").exists() and (p / SITE_FOLDER / "_config.yml").exists()
+
+
 def site_repo():
     """The owner's checkout of the site repository, which the pages are
-    published to: FINTERM_SITE_REPO, else a "site" folder beside finterm's
-    checkout (~/fin/site beside ~/fin/finterm)."""
+    published to: FINTERM_SITE_REPO, else ~/site, else a "site" folder
+    beside finterm's checkout."""
     env = os.environ.get("FINTERM_SITE_REPO")
-    p = Path(env).expanduser() if env else repo_root().parent / "site"
-    if not (p / ".git").exists() or not (p / SITE_FOLDER / "_config.yml").exists():
+    if env:
+        p = Path(env).expanduser()
+    else:
+        p = next((c for c in (Path.home() / "site", repo_root().parent / "site") if _is_site(c)),
+                 Path.home() / "site")
+    if not _is_site(p):
         raise RuntimeError(f"publishing needs the site repository checked out at {p} "
                            f"(with {SITE_FOLDER}/_config.yml), or its path in FINTERM_SITE_REPO")
     return p
@@ -918,7 +929,7 @@ def build_weekly(if_unedited=False, again=False):
                                 str(scratch / "site"), "--allow-incomplete", "--draft",
                                 "--topics", ",".join(st["topics"]), "--detail", st["detail"],
                                 "--progress", str(progress_path(did)), "--symbols", str(symbols_path())],
-                               stdin=subprocess.DEVNULL, timeout=BUILD_TIMEOUT_S)
+                               stdin=subprocess.DEVNULL, timeout=BUILD_TIMEOUT_S, env=_fred_env())
             if r.returncode != 0:
                 raise RuntimeError(f"the brief failed (exit {r.returncode}) — see the log")
             posts = sorted((scratch / "site/_posts").glob("*.md"))
@@ -1274,11 +1285,29 @@ def schedule(did, at, accept_incomplete=False):
     return get(did)
 
 
+def _fred_env():
+    """This process's environment with the owner's FRED key from the keyring.
+    FRED's keyless graph download is refused by its CDN for most series
+    (Akamai 403, since Dec 2026); the keyed API answers. No key: keyless."""
+    env = dict(os.environ)
+    if not env.get("FRED_API_KEY"):
+        try:
+            import social_post as sp
+
+            env.update(sp.credentials(["FRED_API_KEY"]))
+        except Exception as e:  # noqa: BLE001 — no keyring: keyless, as before
+            print(f"FRED key not read: {type(e).__name__}")
+    return env
+
+
 def _index_closes():
     """The S&P 500's closes since the record began (FRED), for its outcomes."""
     import fred_data
 
-    r = fred_data.get_series_keyless("SP500", (date.today() - timedelta(days=3650)).isoformat())
+    # fred_data reads the key at import: set it here, whenever that was.
+    fred_data.FRED_API_KEY = fred_data.FRED_API_KEY or _fred_env().get("FRED_API_KEY", "")
+
+    r = fred_data.get_plain_series("SP500", (date.today() - timedelta(days=3650)).isoformat())
     if r.get("error"):
         raise RuntimeError(r["error"])
     return [(date.fromisoformat(o["date"]), float(o["value"])) for o in r.get("observations") or []]
