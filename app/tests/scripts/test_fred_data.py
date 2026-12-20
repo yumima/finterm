@@ -137,6 +137,32 @@ def test_transform_still_needs_the_key():
     assert calls == [] and out.get("error_code") == "MISSING_API_KEY", out
 
 
+
+def test_plain_series_keyed_when_the_key_answers():
+    out, calls = _keyed(lambda p: _Resp("", body=API_OBS) if "observation_start" in p else _Resp("", body={}),
+                        lambda: f.get_plain_series("CPIAUCSL", "2024-09-01"))
+    assert all("fredgraph" not in u for u, _ in calls) and out.get("source") == "fred_api", out
+
+
+def test_plain_series_falls_back_to_keyless_when_the_key_is_refused():
+    # A revoked key must not lose what the public download still serves.
+    out, calls = _keyed(lambda p: _Resp(GOOD) if "id" in p else _Resp("", status=403, body={}),
+                        lambda: f.get_plain_series("CPIAUCSL", "2024-09-01"))
+    assert calls[-1][0] == f.FRED_CSV and not out.get("error"), out
+    assert out["observations"][-1] == {"date": "2026-10-01", "value": 337.476}, out
+
+
+def test_plain_series_without_a_key_is_keyless():
+    out, calls = _with_get(lambda p: _Resp(GOOD), lambda: f.get_plain_series("CPIAUCSL", "2024-09-01"))
+    assert [u for u, _ in calls] == [f.FRED_CSV] and not out.get("error"), out
+
+
+def test_an_http_error_never_carries_the_key():
+    def boom(p):
+        raise f.requests.exceptions.HTTPError(f"500 Server Error for url: {f.FRED_API_BASE}/x?api_key={f.FRED_API_KEY}")
+    out, _ = _keyed(boom, lambda: f.make_fred_request("series/observations", {"series_id": "SP500"}))
+    assert "test-key" not in out["error"] and "***" in out["error"], out
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

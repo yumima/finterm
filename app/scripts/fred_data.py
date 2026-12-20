@@ -65,11 +65,16 @@ def make_fred_request(endpoint: str, params: Dict[str, Any]) -> Dict:
         response.raise_for_status()
         return response.json()
     except requests.exceptions.HTTPError as e:
-        return {"error": str(e), "error_code": "HTTP_ERROR"}
+        return {"error": _no_key(str(e)), "error_code": "HTTP_ERROR"}
     except requests.exceptions.Timeout:
         return {"error": "FRED request timed out.", "error_code": "TIMEOUT"}
     except requests.exceptions.RequestException as e:
-        return {"error": str(e), "error_code": "REQUEST_FAILED"}
+        return {"error": _no_key(str(e)), "error_code": "REQUEST_FAILED"}
+
+
+def _no_key(text: str) -> str:
+    """An error's text without the API key (requests quotes the whole URL)."""
+    return text.replace(FRED_API_KEY, "***") if FRED_API_KEY else text
 
 
 FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
@@ -102,6 +107,19 @@ def parse_fred_csv(text: str) -> List[Dict]:
             continue
         out.append({"date": day, "value": value})
     return out
+
+
+def get_plain_series(series_id: str, start_date: Optional[str] = None,
+                     end_date: Optional[str] = None) -> Dict:
+    """A series as published (no frequency or transform): keyed when
+    FRED_API_KEY is set, the public download when there is no key or the
+    keyed request fails — the CDN refuses most keyless downloads, the API
+    can refuse a bad key, so each covers the other."""
+    if FRED_API_KEY:
+        r = get_series(series_id, start_date, end_date)
+        if not r.get("error"):
+            return r
+    return get_series_keyless(series_id, start_date, end_date)
 
 
 def get_series_keyless(series_id: str, start_date: Optional[str] = None,

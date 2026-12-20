@@ -557,11 +557,13 @@ def spark(values, n=12):
 
 def fetch_macro_series(today, get=None):
     """{series id: [(date, value)]}, oldest first, two and a half years back.
-    A series that could not be read is absent — never an empty history."""
+    A series that could not be read is absent — never an empty history.
+    Keyed when FRED_API_KEY is set (FRED's CDN refuses most keyless
+    downloads), keyless without a key or when the keyed request fails."""
     if get is None:
         import fred_data
 
-        get = fred_data.get_series_keyless
+        get = fred_data.get_plain_series
     start = (today - timedelta(days=930)).isoformat()
     out = {}
     for sid in (*MARKET_SERIES, *ECONOMY_SERIES, *REGIME_SERIES):

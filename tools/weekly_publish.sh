@@ -16,7 +16,7 @@
 #                                     chosen platforms once live
 #
 # Drafts and publishing: app/scripts/brief_drafts.py (a private worktree of
-# the site repository, ~/fin/site or FINTERM_SITE_REPO; your own checkout is
+# the site repository, ~/site or FINTERM_SITE_REPO; your own checkout is
 # untouched). Safe to rerun: one issue per week, and nothing is ever posted
 # twice.
 set -euo pipefail
