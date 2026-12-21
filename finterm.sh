@@ -367,6 +367,17 @@ EOF
 
 # ── Subcommand: build ────────────────────────────────────────────────────────
 
+# CMake records absolute paths in a build folder and refuses it (and the binary
+# there loses its libraries) once the checkout has been moved: start it afresh.
+drop_moved_build() {
+    local dir="$1" was
+    [[ -f "$dir/CMakeCache.txt" ]] || return 0
+    was="$(sed -n 's/^CMAKE_CACHEFILE_DIR:INTERNAL=//p' "$dir/CMakeCache.txt")"
+    [[ -z "$was" || "$was" -ef "$dir" ]] && return 0
+    echo "==> This checkout was moved (built in $was): building afresh"
+    rm -rf "$dir"
+}
+
 cmd_build() {
     local clean=0
     local tests=0
@@ -391,6 +402,7 @@ EOF
 
     cd "$APP_DIR"
 
+    drop_moved_build "$BUILD_DIR"
     # Configure if needed (no CMakeCache.txt yet, or --clean was passed,
     # or the user asked to toggle tests on).
     if [[ ! -f "$BUILD_DIR/CMakeCache.txt" ]] || [[ "$clean" == 1 ]] || [[ "$tests" == 1 ]]; then
@@ -900,6 +912,7 @@ cmd_setup() {
     # Homebrew). For distro Qt on the default search path, QT_PREFIX is empty
     # and find_package(Qt6) discovers it on its own.
     [ -n "$QT_PREFIX" ] && EXTRA_ARGS="$EXTRA_ARGS -DCMAKE_PREFIX_PATH=$QT_PREFIX"
+    drop_moved_build "$APP_DIR/build/$PRESET"
     cmake --preset "$PRESET" $EXTRA_ARGS \
         || fail "CMake configure failed. See error above."
     ok

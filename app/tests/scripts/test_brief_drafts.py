@@ -733,6 +733,39 @@ def test_theme_briefs_are_not_weekly_issues():
     assert bd.load(r["id"])["main"].startswith("site/_themes/"), bd.load(r["id"])["main"]
 
 
+def test_the_site_checkout_may_be_anywhere_and_may_move():
+    """The site repository is found beside finterm's checkout, and moving both
+    leaves the publishing worktree working (its link is an absolute path)."""
+    root = Path(tempfile.mkdtemp(prefix="briefs-moved-"))
+    keep = (bd.repo_root, bd.worktree, os.environ.pop("FINTERM_SITE_REPO", None))
+    try:
+        old = root / "old"
+        old.mkdir()
+        git("init", "-q", "--bare", "-b", "main", str(root / "origin.git"), cwd=root)
+        git("init", "-q", "-b", "main", str(old / "finterm"), cwd=root)
+        git("clone", "-q", str(root / "origin.git"), str(old / "site"), cwd=root)
+        (old / "site/finterm").mkdir()
+        (old / "site/finterm/_config.yml").write_text("title: t\n")
+        git("checkout", "-q", "-B", "main", cwd=old / "site")
+        git("add", ".", cwd=old / "site")
+        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "site", cwd=old / "site")
+        git("push", "-q", "origin", "main", cwd=old / "site")
+        bd.worktree = lambda: root / "wt"
+        bd.repo_root = lambda: old / "finterm"
+        assert bd.site_repo() == old / "site"
+        bd._ensure_worktree()
+        old.rename(root / "new")
+        bd.repo_root = lambda: root / "new/finterm"
+        assert bd.site_repo() == root / "new/site"
+        bd._ensure_worktree()
+        assert bd._git("status", "--porcelain") == ""
+    finally:
+        bd.repo_root, bd.worktree = keep[:2]
+        if keep[2] is not None:
+            os.environ["FINTERM_SITE_REPO"] = keep[2]
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def test_tickers_parsed():
     assert bd.parse_tickers("nvda, $AMD;  brk.b  nvda") == ["NVDA", "AMD", "BRK.B"]
     assert bd.slugify("AI chips: who makes it?") == "ai-chips-who-makes-it"
