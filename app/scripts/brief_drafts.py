@@ -865,14 +865,14 @@ def _is_site(p):
 
 def site_repo():
     """The owner's checkout of the site repository, which the pages are
-    published to: FINTERM_SITE_REPO, else ~/site, else a "site" folder
-    beside finterm's checkout."""
+    published to: FINTERM_SITE_REPO, else the "site" folder beside finterm's
+    checkout (its main one, when this runs from a linked worktree)."""
     env = os.environ.get("FINTERM_SITE_REPO")
     if env:
         p = Path(env).expanduser()
     else:
-        p = next((c for c in (Path.home() / "site", repo_root().parent / "site") if _is_site(c)),
-                 Path.home() / "site")
+        common = _git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=repo_root())
+        p = Path(common).parent.parent / "site"
     if not _is_site(p):
         raise RuntimeError(f"publishing needs the site repository checked out at {p} "
                            f"(with {SITE_FOLDER}/_config.yml), or its path in FINTERM_SITE_REPO")
@@ -891,6 +891,14 @@ def personal_data_guard(wt):
 def _ensure_worktree():
     wt = worktree()
     if (wt / ".git").exists():
+        if _git("rev-parse", "--git-dir", check=False):
+            return
+        # Its link to the site checkout is an absolute path: that checkout was
+        # moved. git writes the link again from there.
+        _git("worktree", "repair", check=False, cwd=site_repo())
+        if not _git("rev-parse", "--git-dir", check=False):
+            raise RuntimeError(f"the publishing worktree {wt} belongs to no site checkout; "
+                               "move it away and it is made again")
         return
     repo = str(site_repo())
     _git("fetch", "--quiet", "origin", "main", cwd=repo)

@@ -160,6 +160,7 @@ function Cmd-Setup {
 
     # 4. Configure.
     Write-Host "[4/5] Configuring (preset: $BuildPreset)..."
+    Remove-MovedBuild
     Push-Location $AppDir
     try {
         & cmake --preset $BuildPreset -DCMAKE_PREFIX_PATH="$QtPrefix"
@@ -208,8 +209,24 @@ function Cmd-Start {
     Write-Host "Launched finterm."
 }
 
+# CMake records absolute paths in a build folder and refuses it once the checkout
+# has been moved: start it afresh.
+function Remove-MovedBuild {
+    $cache = Join-Path $BuildDir 'CMakeCache.txt'
+    if (-not (Test-Path -LiteralPath $cache)) { return }
+    $m = Select-String -LiteralPath $cache -Pattern '^CMAKE_CACHEFILE_DIR:INTERNAL=(.+)$' | Select-Object -First 1
+    if (-not $m) { return }
+    $was = $m.Matches[0].Groups[1].Value.Trim()
+    # Still a folder there: the same one by another name (a subst drive, a
+    # junction), or a copy's original. CMake itself tells those apart.
+    if (Test-Path -LiteralPath $was) { return }
+    Write-Host "This checkout was moved (built in $was): building afresh"
+    Remove-Item -LiteralPath $BuildDir -Recurse -Force
+}
+
 # ── Command: build ─────────────────────────────────────────────────────────────
 function Cmd-Build {
+    Remove-MovedBuild
     if (-not (Test-Path $Bin) -and -not (Test-Path (Join-Path $BuildDir 'CMakeCache.txt'))) {
         Fail "Not configured yet. Run:  .\finterm.ps1 setup"
     }
