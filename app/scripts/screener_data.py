@@ -55,7 +55,7 @@ import pandas as pd
 from finterm_paths import cache_dir
 
 CACHE_VERSION = 1
-PRICE_PERIOD = "2y"   # 252 + 21 bars for 12-1, 200 + 21 for a rising 200-day
+PRICE_PERIOD = "3y"   # 252 + 21 bars for 12-1; three years so a spin-off stays in sight (SPIN_DAYS)
 CHUNK = 100
 TV_URL = "https://scanner.tradingview.com/america/scan"
 BENCHMARK = "SPY"
@@ -104,6 +104,7 @@ TV_COLUMNS = {
     "buyback_yield": ("buyback_yield", 0.01),
     "average_volume_30d_calc": ("avg_volume_30d", None),
     "earnings_release_next_date": ("next_earnings", None),
+    "fiscal_period_end_fy": ("fy_end", None),  # unix: the last day of the newest reported fiscal year
     # today's bar, for intraday refreshes without a Yahoo request per name.
     # TradingView marks it "delayed_streaming_900": 15 minutes behind.
     "open": ("q_open", None),
@@ -339,7 +340,8 @@ def parse_universe(rows):
 # DD 2.39); a real split is a simple fraction.
 
 SPIN_MIN = 1.11    # the parent's price adjusted by at least this: 10% or more of the value left
-SPIN_DAYS = 430    # four full quarters after it, and the weeks until the last of them is reported
+SPIN_YEAR = 360    # days of the newest fiscal year that must lie after it: a whole one, a 52-week year included
+SPIN_DAYS = 820    # when the fiscal year's end is unknown: the longest wait, two years and the annual report
 # What still describes one company afterwards: the price side and the newest balance sheet.
 SPIN_KEEP = {"tv_name", "name", "sector", "industry", "exchange", "symbol", "mcap", "ev", "total_assets", "total_debt",
              "total_equity", "working_capital", "pb", "avg_volume_30d", "next_earnings", "q_open", "q_high", "q_low",
@@ -361,8 +363,13 @@ def is_spin_ratio(r):
     return r < 1 or r >= SPIN_MIN
 
 
-def spun_off(frames, now=None):
-    """{symbol: ISO date} of the names whose last SPIN_DAYS hold a spin-off."""
+def spun_off(frames, now=None, fund=None):
+    """{symbol: ISO date} of the names whose accounts are still, in part, those
+    of the company before a spin-off: until a fiscal year that began after it
+    is reported. The last fiscal year is the slowest figure the screens read
+    (F-score, yearly EPS growth); the trailing twelve months are clean by then.
+    A fixed number of days brought a calendar-year company spun in October back
+    two months before its first whole year."""
     day = pd.Timestamp((now or datetime.now(timezone.utc)).astimezone(_et()).date())
     out = {}
     for s, f in frames.items():
@@ -371,7 +378,10 @@ def spun_off(frames, now=None):
         x = f["Stock Splits"].fillna(0)
         for t in x.index[x != 0]:
             d = pd.Timestamp(t.date())
-            if 0 <= (day - d).days <= SPIN_DAYS and is_spin_ratio(float(x[t])):
+            if d > day or not is_spin_ratio(float(x[t])):
+                continue
+            end = ((fund or {}).get(s) or {}).get("fy_end")
+            if (pd.Timestamp(end, unit="s") - d).days < SPIN_YEAR if end else (day - d).days <= SPIN_DAYS:
                 out[s] = d.strftime("%Y-%m-%d")
     return out
 
@@ -1618,7 +1628,7 @@ def compute(fund, frames, extras=None, now=None, stale=(), spun=None):
     `spun` = spun_off() of the frames as downloaded, when live bars have since
     replaced today's row (and with it a spin-off dated today).
     """
-    spun = {s: d for s, d in (spun_off(frames, now) if spun is None else spun).items() if s in fund}
+    spun = {s: d for s, d in (spun_off(frames, now, fund) if spun is None else spun).items() if s in fund}
     if spun:
         fund = {s: ({k: v if k in SPIN_KEEP else None for k, v in r.items()} if s in spun else r)
                 for s, r in fund.items()}
@@ -2172,7 +2182,7 @@ def scan(min_mcap=2e9, force=False):
             quotes.update(fetch_quotes(["AMEX:SPY"]))
         except Exception as e:  # the market line falls back to SPY's last close
             print(f"SPY quote failed: {e}", file=sys.stderr)
-    spun = spun_off(frames, now)
+    spun = spun_off(frames, now, fund)
     frames, live = apply_live_bars(frames, quotes, now)
     log_progress(1, 1, "Computing screens")
     extras = {}
