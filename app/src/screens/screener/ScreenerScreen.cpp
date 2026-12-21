@@ -849,6 +849,11 @@ void ScreenerScreen::apply_result(const screener::ScanResult& r, bool provisiona
                     .arg(r.price_gaps.size())
                     .arg(r.price_gaps.mid(0, 5).join(QStringLiteral(", ")) +
                          (r.price_gaps.size() > 5 ? QStringLiteral(", …") : QString()));
+    if (!r.spun_off.isEmpty())
+        bits << QStringLiteral("%1 left out of the screens that read earnings: recent spin-off (%2)")
+                    .arg(r.spun_off.size())
+                    .arg(r.spun_off.mid(0, 5).join(QStringLiteral(", ")) +
+                         (r.spun_off.size() > 5 ? QStringLiteral(", …") : QString()));
     bits << QStringLiteral("%1 stocks (%2 priced)").arg(r.universe_n).arg(r.priced);
     if (provisional && running_)
         bits << QStringLiteral("refreshing…");

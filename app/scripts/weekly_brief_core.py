@@ -202,9 +202,9 @@ def _limit(network, url):
     return limit, len(url) if url_cost is None else url_cost
 
 
-def post_lines(topics, series, rows, flows, max_cashtags, today, screens=True):
-    """What moved, a line per section the issue holds, most general first. No
-    screen names: beside a ticker alone, a post has no room for the record."""
+def post_lines(topics, series, rows, flows, max_cashtags, today, screens=True, prev=None):
+    """What moved, a line per section the issue holds, most general first.
+    Funds only when their quarter is new. No screen names: beside a ticker alone, a post has no room for the record."""
     lines = []
     r = market_regime(series, today) if "summary" in topics and series else None
     if r:
@@ -231,13 +231,14 @@ def post_lines(topics, series, rows, flows, max_cashtags, today, screens=True):
         top = [f"{tag(r['symbol'])} {money(r['value'])}" for r in rows if r.get("symbol")][:3]
         if top:
             lines.append(f"Insiders bought: {', '.join(top)}")
-    if "funds" in topics and flows and not flows.get("error"):
+    if "funds" in topics and flows and not flows.get("error") and not funds_unchanged(flows, prev):
         for key, word in (("added", "Funds added, net"), ("trimmed", "Funds trimmed, net")):
             names = [tag(r["ticker"]) for r in (flows.get(key) or [])[:3]]
             if names:
                 lines.append(f"{word}: {', '.join(names)}")
     if "screens" in topics and screens:
-        lines.append("Plus each strategy screen's first names and record")
+        lines.append("Plus what is new on each strategy screen, and its record" if (prev or {}).get("screens")
+                     else "Plus each strategy screen's first names and record")
     return lines
 
 
@@ -251,7 +252,7 @@ def fit_lines(head, lines, tail, limit, url, url_cost, weigh=len):
 
 
 def social_posts(rows, today, url, topics=("summary", "macro", "insider", "funds", "screens"), series=None, flows=None,
-                 screens=True):
+                 screens=True, prev=None):
     """This issue's announcement per network, built from its own figures and
     only from the sections it holds."""
     head = f"What's moving, week to {_fmt(today, '%b %-d')}"
@@ -260,7 +261,7 @@ def social_posts(rows, today, url, topics=("summary", "macro", "insider", "funds
                               ("mastodon", "\n\nFixed rules, not personal advice. #investing #stocks #opensource", len)):
         # X refuses a post with more than one cashtag (HTTP 403); the others take any.
         lines = post_lines(topics, series or {}, rows, flows, MAX_CASHTAGS.get(net, 99), today,
-                           screens)
+                           screens, prev)
         out[net] = fit_lines(head, lines, url + extra, _limit(net, url)[0], url, _limit(net, url)[1], weigh)
     return out
 
@@ -871,13 +872,91 @@ def insider_part(rows, notes, max_rows=5):
     return out + [""]
 
 
-def funds_part(flows, max_rows=5):
-    """Institutions' net changes by stock, newest 13F filings (SEC)."""
+# What each issue's screens and fund table held, by issue, so the next one can
+# say what changed: {issue key: {"asof", "screens": {id: first names}, "quarter"}}.
+LISTS_KEPT = 12       # issues
+SCREEN_FIRST = 25     # names of a screen compared: a decile's far edge only churns
+
+
+def issue_lists(doc, flows):
+    """This issue's entry of that record."""
+    out = {}
+    if (doc or {}).get("strategies"):
+        out.update(asof=doc.get("asof"), screens={st["id"]: [s for s in st.get("symbols") or [] if s][:SCREEN_FIRST]
+                                                  for st in doc["strategies"] if st.get("id") not in PICK_SKIP})
+    if flows and not flows.get("error") and (flows.get("added") or flows.get("trimmed")):
+        out["quarter"] = flows["quarter"]
+    return out
+
+
+def previous_lists(record, key):
+    """What the issues before @key last held: the screens of the newest that
+    ran them, the quarter of the newest that had one. A rerun of the same
+    issue compares with the issue before, never with itself."""
+    out = {}
+    for k in sorted(k for k in record if k < key):
+        e = record[k]
+        if e.get("screens"):
+            out.update(asof=e.get("asof"), screens=e["screens"])
+        if e.get("quarter"):
+            out["quarter"] = e["quarter"]
+    return out
+
+
+def lists_path():
+    import finterm_paths
+
+    return finterm_paths.data_root() / "social" / "brief_lists.json"
+
+
+def read_lists():
+    """The record of what each issue's screens and fund table held (issue_lists)."""
+    import json
+
+    try:
+        got = json.loads(lists_path().read_text(encoding="utf-8"))
+        return {k: v for k, v in got.items() if isinstance(v, dict)} if isinstance(got, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def keep_lists(key, entry):
+    """A PUBLISHED issue's entry, for the next one: a draft nobody read is
+    nothing to compare with. What a rerun could not read keeps
+    what the run before it did."""
+    if not entry:
+        return
+    import json
+
+    got = read_lists()
+    got[key] = {**got.get(key, {}), **entry}
+    path = lists_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({k: got[k] for k in sorted(got)[-LISTS_KEPT:]}, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def funds_unchanged(flows, prev):
+    """13F is quarterly: the table of a quarter an earlier issue showed."""
+    return bool(flows and not flows.get("error") and flows.get("quarter")
+                and flows["quarter"] == (prev or {}).get("quarter"))
+
+
+def funds_part(flows, max_rows=5, prev=None):
+    """Institutions' net changes by stock, newest 13F filings (SEC): the table
+    when a quarter is new, one line while it is the one already shown."""
     out = []
     adds, trims = (flows or {}).get("added") or [], (flows or {}).get("trimmed") or []
     if (flows or {}).get("error") or not (adds or trims):
         why = (flows or {}).get("error")
         return [f"_Fund moves: {md_escape(why) if why else 'none this week'}._", ""]
+    if funds_unchanged(flows, prev):
+        q = date.fromisoformat(flows["quarter"])
+        names = lambda rows: ", ".join(md_escape(r["ticker"]) for r in rows[:3]) or "—"
+        return [f"**Fund moves:** no new quarter; 13F positions at {_fmt(q, '%b %-d, %Y')} are still the latest. "
+                f"Most added: {names(adds)}. Most trimmed: {names(trims)}. The next quarter's filings are due in "
+                f"mid-{_fmt(q + timedelta(days=92 + 45), '%B')}.", ""]
 
     def cell(rows, i):
         if i >= len(rows):
@@ -900,12 +979,20 @@ def funds_part(flows, max_rows=5):
     return out + [""]
 
 
-def screens_part(doc, error=None, per_screen=3, rows=(), flows=None):
-    """Every screen's first names and its measured record, one line each; then
-    the names more than one of the three parts holds."""
+def _some(names, n):
+    return (", ".join(md_escape(s) for s in names[:n]) + (f" +{len(names) - n}" if len(names) > n else "")) or "—"
+
+
+def screens_part(doc, error=None, per_screen=3, rows=(), flows=None, prev=None):
+    """What is new on every screen and what dropped out since the issue before
+    (the first names, when there is none to compare with), and its measured
+    record, one line each; then the names more than one of the three parts holds."""
     if error or not doc:
         return [f"_The screens could not be run this week ({md_escape(error or 'no result')})._", ""]
-    out = ["| Screen leaders | First names | Record a year (t) |", "|---|---|---:|"]
+    before = (prev or {}).get("screens")
+    now = issue_lists(doc, None).get("screens") or {}
+    out = ["| Screen | New | Dropped out | Record a year (t) |", "|---|---|---|---:|"] if before else \
+        ["| Screen leaders | First names | Record a year (t) |", "|---|---|---:|"]
     on = {}
     for st in doc.get("strategies") or []:
         if st.get("id") in PICK_SKIP:
@@ -914,20 +1001,31 @@ def screens_part(doc, error=None, per_screen=3, rows=(), flows=None):
         for s in syms:
             on.setdefault(s, []).append(st["id"])
         name = md_escape((st.get("name") or "").split(" (")[0])
-        out.append(f"| {name} | {', '.join(md_escape(s) for s in syms[:per_screen]) or '—'} | "
-                   f"{record_short(st.get('evidence'))} |")
+        if not before:
+            names = ", ".join(md_escape(s) for s in syms[:per_screen]) or "—"
+        elif st["id"] not in before:
+            names = "first run | —"
+        else:
+            was, held = before[st["id"]], now[st["id"]]
+            names = (f"{_some([s for s in held if s not in was], per_screen)} | "
+                     f"{_some([s for s in was if s not in held], per_screen)}")
+        out.append(f"| {name} | {names} | {record_short(st.get('evidence'))} |")
     many = sorted((s for s, ids in on.items() if len(ids) >= 3), key=lambda s: (-len(on[s]), s))[:8]
     both = lambda names: [s for s in dict.fromkeys(names) if s in on][:6]
     lines = [("On three or more screens", many),
              ("On a screen, insiders buying", both(r.get("symbol") for r in rows)),
              ("On a screen, funds adding", both(r["ticker"] for r in (flows or {}).get("added") or []))]
     out.append("")
+    if before:
+        since = f" at the {_fmt(date.fromisoformat(prev['asof']), '%b %-d')} close" if prev.get("asof") else " in the last issue"
+        out += [f"New and dropped out: each screen's first {SCREEN_FIRST} names against those{since}.", ""]
     said = [f"**{what}:** {', '.join(f'{md_escape(s)} ({len(on[s])})' for s in names)}."
             for what, names in lines if names]
     if said:
         out += [" ".join(said), ""]
     stale = int(doc.get("stale_prices") or 0)
     kept = doc.get("fund_day")
+    spun = len(doc.get("spun_off") or [])
     best = max((st["evidence"]["t"] for st in doc.get("strategies") or []
                 if (st.get("evidence") or {}).get("t") is not None), default=None)
     out += [(f"As of the {md_escape(doc.get('asof'))} {'session, before its close' if doc.get('intraday') else 'close'}. " if doc.get("asof") else "")
@@ -935,7 +1033,9 @@ def screens_part(doc, error=None, per_screen=3, rows=(), flows=None):
               "finterm's backtest (R = per trade, in units of risk)"
             + ("; none beat it with statistical significance." if best is None or best < 2 else ".")
             + (f" Company figures are of {md_escape(kept)}; their source did not answer." if kept else "")
-            + (f" {stale} stock{'' if stale == 1 else 's'} ranked on an earlier close." if stale else ""), ""]
+            + (f" {stale} stock{'' if stale == 1 else 's'} ranked on an earlier close." if stale else "")
+            + (f" {spun} compan{'y' if spun == 1 else 'ies'} with a recent spin-off left out of the screens that read "
+               "earnings." if spun else ""), ""]
     return out
 
 
@@ -975,17 +1075,17 @@ def week_ahead_section(events, mon, fri, error=None):
 PENDING = ["_Working…_", ""]
 
 
-def stocks_section(topics, detail, doc, scr_err, rows, notes, flows, pending=frozenset()):
+def stocks_section(topics, detail, doc, scr_err, rows, notes, flows, pending=frozenset(), prev=None):
     n = BRIEF_ROWS.get(detail, BRIEF_ROWS["standard"])
     out = []
     if "insider" in topics:
         # While filings are read: what is known of them so far.
         out += (insider_part(rows, notes, n) if rows or "rows" not in pending else []) + (PENDING if "rows" in pending else [])
     if "funds" in topics:
-        out += PENDING if "flows" in pending else funds_part(flows, n)
+        out += PENDING if "flows" in pending else funds_part(flows, n, prev)
     if "screens" in topics:
         out += PENDING if "doc" in pending else screens_part(doc, scr_err, BRIEF_PICKS.get(detail, BRIEF_PICKS["standard"]),
-                            rows if "insider" in topics else (), flows if "funds" in topics else None)
+                            rows if "insider" in topics else (), flows if "funds" in topics else None, prev)
     return ["## Stocks", ""] + out if out else []
 
 
@@ -1180,7 +1280,7 @@ def ipo_part(ipo, max_rows=5, parts=IPO_PARTS):
 
 
 def brief_body(topics, detail, series, doc, scr_err, rows, notes, flows, events, mon, fri, macro_err, today,
-               pending=frozenset(), ipo=None, earnings=None):
+               pending=frozenset(), ipo=None, earnings=None, prev=None):
     """The issue's sections, one page at the standard detail: the market at a
     glance (the call, past week, week ahead), markets and economy, the week
     ahead, and stocks (insiders, funds, the screens).
@@ -1202,5 +1302,5 @@ def brief_body(topics, detail, series, doc, scr_err, rows, notes, flows, events,
     if set(IPO_PARTS) & set(topics):
         out += PENDING if "ipo" in pending else ipo_part(ipo, BRIEF_ROWS.get(detail, BRIEF_ROWS["standard"]),
                                                          parts=set(IPO_PARTS) & set(topics))
-    out += stocks_section(topics, detail, doc, scr_err, rows, notes, flows, pending)
+    out += stocks_section(topics, detail, doc, scr_err, rows, notes, flows, pending, prev)
     return out + [f"Made with [finterm]({SITE_URL}/), an open-source research terminal.", ""]

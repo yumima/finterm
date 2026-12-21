@@ -292,6 +292,64 @@ def test_screens_part_names_records_no_vendor_numbers():
     assert "none beat" not in text and "before its close" in text and "2 stocks ranked on an earlier close" in text, text
 
 
+def test_an_issue_says_what_changed_since_the_one_before():
+    old = _doc()
+    old["strategies"][1]["symbols"] = ["AAA", "GONE", "X_X"]
+    old["asof"] = "2026-11-06"
+    record = {"2026-W45": wb.issue_lists(old, FLOWS), "2026-W46": wb.issue_lists(None, {"error": "season"}),
+              "2026-W47": wb.issue_lists(_doc(), None)}
+    prev = wb.previous_lists(record, "2026-W47")  # a rerun is not compared with itself; a week without screens is passed over
+    assert prev["asof"] == "2026-11-06" and prev["quarter"] == "2026-09-30", prev
+    assert "trend_template" not in prev["screens"]
+    text = "\n".join(wb.screens_part(_doc(), per_screen=1, prev=prev))
+    assert "| RS Leaders | BBB +2 | GONE +1 | +1.7% (+0.5) |" in text, text
+    assert "| Momentum 12-1 | — | — |" in text and "| CAN SLIM | — | — | not tested |" in text, text
+    assert "at the Nov 6 close" in text and "First names" not in text, text
+    del prev["screens"]["buffett"]
+    assert "| Buffett Value | first run | — |" in "\n".join(wb.screens_part(_doc(), prev=prev))
+    long = _doc()
+    long["strategies"][2]["symbols"] = [f"N{i}" for i in range(40)]
+    assert len(wb.issue_lists(long, None)["screens"]["momentum"]) == wb.SCREEN_FIRST
+    assert wb.previous_lists({}, "2026-W47") == {} and wb.previous_lists(record, "2026-W45") == {}
+    spun = "\n".join(wb.screens_part({**_doc(), "spun_off": ["CTVA"]}))
+    assert "1 company with a recent spin-off left out" in spun and "CTVA" not in spun
+
+
+def test_the_fund_table_is_shown_once_a_quarter():
+    prev = {"quarter": "2026-09-30"}
+    text = "\n".join(wb.funds_part(FLOWS, 5, prev))
+    assert "| INTC" not in text and "no new quarter" in text and "Sep 30, 2026" in text, text
+    assert "Most added: INTC. Most trimmed: PM, MU." in text and "mid-February" in text, text
+    assert "| INTC |" in "\n".join(wb.funds_part(FLOWS, 5, {"quarter": "2026-06-30"}))
+    for q, due in (("2026-12-31", "May"), ("2026-03-31", "August"), ("2026-06-30", "November")):
+        assert f"mid-{due}" in "\n".join(wb.funds_part({**FLOWS, "quarter": q}, 5, {"quarter": q}))
+    today, url = date(2026, 11, 22), "https://yumima.github.io/finterm/brief/2026-11-16/"
+    post = lambda p: wb.social_posts([], today, url, topics=("funds", "screens"), flows=FLOWS, prev=p)["mastodon"]
+    assert "Funds added" in post(None) and "Funds" not in post(prev), post(prev)
+    assert "what is new on each strategy screen" in post({"screens": {"momentum": []}})
+
+
+def test_the_record_of_lists_is_kept_by_issue():
+    import tempfile
+    from pathlib import Path
+    real, path = wb.lists_path, Path(tempfile.mkdtemp(prefix="lists-")) / "social" / "brief_lists.json"
+    wb.lists_path = lambda: path
+    try:
+        assert wb.read_lists() == {}
+        wb.keep_lists("2026-W47", {"quarter": "2026-09-30", "screens": {"a": ["X"]}})
+        wb.keep_lists("2026-W47", {"screens": {"a": ["Y"]}})  # a rerun whose funds could not be read
+        assert wb.read_lists()["2026-W47"] == {"quarter": "2026-09-30", "screens": {"a": ["Y"]}}
+        wb.keep_lists("2026-W48", {})
+        assert list(wb.read_lists()) == ["2026-W47"]
+        for w in range(10, 40):
+            wb.keep_lists(f"2026-W{w}", {"quarter": "q"})
+        assert len(wb.read_lists()) == wb.LISTS_KEPT and "2026-W47" in wb.read_lists()
+        path.write_text("not json")
+        assert wb.read_lists() == {}
+    finally:
+        wb.lists_path = real
+
+
 def test_screen_failure_is_said():
     text = "\n".join(wb.screens_part(None, "the scan timed out"))
     assert "could not be run" in text and "timed out" in text
@@ -434,6 +492,8 @@ def test_a_build_shows_its_steps_and_the_page_as_it_comes():
     g.clusters_data = filings
     g.ipo_week = lambda today: IPO
     g.earnings_week = lambda today: EARN
+    from pathlib import Path
+    wb.lists_path = lambda: Path(path).with_name("no-lists.json")  # never the owner's
     g.holdings_week = lambda symbols, *a: {"symbols": len(symbols), "rows": MINE}
     import sec_13f_bulk
     flows, sec_13f_bulk.stock_flows = sec_13f_bulk.stock_flows, lambda symbols=(): FLOWS
