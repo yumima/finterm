@@ -87,7 +87,7 @@ paths = {
     # steady downtrend: fails
     "DOWN": 100 * np.exp(-0.002 * t) * (1 + 0.004 * rng.standard_normal(n)),
     # calm and flat: lowest volatility
-    "CALM": 40 * (1 + 0.001 * rng.standard_normal(n)),
+    "CALM": 40 * (1 + 0.006 * rng.standard_normal(n)),
     # violent and flat
     "WILD": 40 * (1 + 0.05 * rng.standard_normal(n)),
 }
@@ -503,8 +503,9 @@ for sid_, items in su_all.items():
     check(not set(syms_) & set(lists60.get(sid_, [])), f"{sid_}: setting up never repeats the list itself")
     check(len(syms_) == len(set(syms_)), f"{sid_}: no name twice")
     check(all(d_["rule"] and d_["gap_short"] is not None for d_ in items), f"{sid_}: each names a rule and a gap")
-n_mom = max(1, int(round(df60["mom12_1"].notna().sum() * 0.10)))
-order = df60["mom12_1"].dropna().sort_values(ascending=False, kind="stable").index
+mom_ok = df60["mom12_1"][df60["dollar_vol50"] >= sd.LIQUID_MIN]
+n_mom = max(1, int(round(mom_ok.notna().sum() * 0.10)))
+order = mom_ok.dropna().sort_values(ascending=False, kind="stable").index
 check([d_["symbol"] for d_ in su_all["momentum"]] == list(order[n_mom:2 * n_mom]),
       "momentum setting up = the next decile, in rank order")
 check(all(df60.at[d_["symbol"], "piotroski"] == 7 for d_ in su_all["piotroski"])
@@ -534,11 +535,56 @@ ex_ipo = {}
 sd.compute(fund_ipo, fr_ipo, ex_ipo)
 check("IPO" not in {d_["symbol"] for d_ in ex_ipo["setups"]["breakout"]},
       "a name too young for a 52-week high is not one breakout filter short")
-n_lv = max(1, int(round(df60["vol252"].notna().sum() * 0.10)))
-lv = (-df60["vol252"]).dropna().sort_values(ascending=False, kind="stable").index
+free60 = df60["vol252"][~(df60["vol60"] < sd.PINNED_VOL)]
+n_lv = max(1, int(round(free60.notna().sum() * 0.10)))
+lv = (-free60).dropna().sort_values(ascending=False, kind="stable").index
 check([d_["symbol"] for d_ in su_all["low_vol"]] == list(lv[n_lv:2 * n_lv]), "low vol setting up = the next decile")
 check(all(d_["gap"] is not None and d_["gap"] >= 0 for v_ in su_all.values() for d_ in v_),
       "every gap is a move still to go (>= 0)")
+# spin-offs: Yahoo's odd "split" ratios, not real splits, and not small ones
+for r_, spin_ in ((6.665, True), (1.241, True), (2.39, True), (1.323, True), (0.9535, True), (1.061, False),
+                  (2.0, False), (1.5, False), (8.0, False), (1.25, False), (1.333333, False), (1.05, False),
+                  (0.1, False), (0.05, False), (0.0667, False), (0.3333333333333333, False), (0.0, False),
+                  (float("nan"), False)):
+    check(sd.is_spin_ratio(r_) is spin_, f"is_spin_ratio({r_}) is {spin_}")
+# a spun-off parent keeps its price side and loses the accounts of the company before it
+rich = [s_ for s_ in lists60["piotroski"] + lists60["lynch"] + lists60["buffett"] + lists60["magic_formula"]]
+sp_ = rich[0]
+def with_split(day_, ratio_):
+    f_ = {s_: x_.copy() for s_, x_ in fr60.items()}
+    f_[sp_]["Stock Splits"] = 0.0
+    f_[sp_].loc[f_[sp_].index[day_], "Stock Splits"] = ratio_
+    return f_
+from datetime import datetime as _dtm, timezone as _tzu
+at60 = _dtm(idx60[-1].year, idx60[-1].month, idx60[-1].day, 23, 0, tzinfo=_tzu.utc)  # after that session's close
+READ_ACCOUNTS = ("buffett", "lynch", "magic_formula", "piotroski", "trending_value", "quality_momentum", "canslim")
+dsp, lsp, _, _ = sd.compute(fund60, with_split(-50, 6.665), xsp := {}, at60)
+check(xsp["spun_off"] == [sp_] and not any(sp_ in lsp[k_] for k_ in READ_ACCOUNTS)
+      and not any(d_["symbol"] == sp_ for k_ in READ_ACCOUNTS for d_ in xsp["setups"][k_]),
+      f"a spin-off is on no screen that reads the accounts, nor next in line for one: {sp_} {xsp['spun_off']}")
+check(np.isfinite(dsp.at[sp_, "rs"]) and np.isnan(float(dsp.at[sp_, "pe"] or np.nan)), "its price signals stand, its P/E does not")
+_, l2_, _, _ = sd.compute(fund60, with_split(-50, 2.0), x2_ := {}, at60)
+check(x2_["spun_off"] == [] and l2_ == lists60, "a real split changes nothing")
+late = {sp_: with_split(-50, 6.665)[sp_]}
+check(sd.spun_off(late, at60 + pd.Timedelta(days=sd.SPIN_DAYS)) == {}, "and it ends once the accounts have caught up")
+live_ = with_split(-1, 6.665)
+_, ll_, _, _ = sd.compute(fund60, {s_: x_.assign(**{"Stock Splits": 0.0}) for s_, x_ in live_.items()}, xl_ := {}, at60,
+                          spun=sd.spun_off(live_, at60))
+check(xl_["spun_off"] == [sp_] and not any(sp_ in ll_[k_] for k_ in READ_ACCOUNTS),
+      "a spin-off dated today counts although the live bar replaced its row")
+# a thin leader and a stock held by an offer
+top_ = lists60["momentum"][0]
+thin = {s_: x_.copy() for s_, x_ in fr60.items()}
+thin[top_]["Volume"] = 1000.0
+_, lt_, _, _ = sd.compute(fund60, thin, {})
+check(top_ not in lt_["momentum"] and top_ not in lt_["rs_leaders"], f"{top_}: a thin stock leads neither ranking")
+calm_ = lists60["low_vol"][0]
+held = {s_: x_.copy() for s_, x_ in fr60.items()}
+for c_ in ("Open", "High", "Low", "Close"):
+    held[calm_].iloc[-70:, held[calm_].columns.get_loc(c_)] = 50.0
+_, lh_, _, _ = sd.compute(fund60, held, xh_ := {})
+check(calm_ not in lh_["low_vol"] and calm_ not in {d_["symbol"] for d_ in xh_["setups"]["low_vol"]},
+      f"{calm_}: a price that stands still is not a calm stock")
 # next_in_line itself (the 60-name pools are too small for Quality+Momentum and
 # Trending Value to have a next 25): ranks n+1..2n, the screen's order, gaps to the cut
 ser = pd.Series({"a": 9.0, "b": 8.0, "c": 7.0, "d": 6.0, "e": 5.0, "f": 4.0, "g": 3.0, "h": np.nan})
@@ -743,8 +789,9 @@ for s_ in m["strategies"]:
     check(s_["rank_key"] == "" or s_["rank_key"] in s_["columns"],
           f"{s_['id']}: the ranking column is one the list shows ({s_['rank_key']})")
 by_id = {s_["id"]: s_ for s_ in m["strategies"]}
-check(by_id["rs_leaders"]["rules"][:-1] == by_id["trend_template"]["rules"]
-      and "25" in by_id["rs_leaders"]["rules"][-1], "RS Leaders lists the Trend Template's rules, then the top 25")
+check(by_id["rs_leaders"]["rules"][:-2] == by_id["trend_template"]["rules"]
+      and "$20M" in by_id["rs_leaders"]["rules"][-2]
+      and "25" in by_id["rs_leaders"]["rules"][-1], "RS Leaders lists the Trend Template's rules, the volume floor, then the top 25")
 json.dumps(m, allow_nan=False, default=sd._clean)
 
 from datetime import datetime, timezone
@@ -890,6 +937,18 @@ with tempfile.TemporaryDirectory() as tmp:
         got, oldest, stale = sd.load_prices(["AAA", "BBB"], now=datetime.now(timezone.utc))
         check(set(got) == {"AAA", "BBB", "SPY"} and stale == [] and oldest > 0,
               f"a downloading load_prices returns fresh frames: {sorted(got)} stale={stale}")
+        # a cache from before the splits were kept is read again; when that fails it is served, and said to be old
+        old_ = sd._read_cache(sd._cache_path())
+        old_["frames"]["AAA"] = old_["frames"]["AAA"].drop(columns="Stock Splits")
+        with open(sd._cache_path(), "wb") as fh_:
+            sd.pickle.dump(old_, fh_)
+        asked = []
+        def _refused(tickers, **kw):
+            asked.append(list(tickers))
+            raise OSError("429")
+        yf.download = _refused
+        got, _, stale = sd.load_prices(["AAA", "BBB"], now=datetime.now(timezone.utc))
+        check(asked == [["AAA"]] and "AAA" in got and stale == ["AAA"], f"a frame without splits: {asked} stale={stale}")
     except Exception as e:
         check(False, f"load_prices with a download and a clock raised {type(e).__name__}: {e}")
     finally:

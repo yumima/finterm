@@ -58,7 +58,7 @@ from weekly_brief_core import (  # noqa: E402,F401 — the shared brief; re-expo
     METHOD_URL, REGIME_SERIES, SITE_URL, STANCE, WINDOW_DAYS,
     brief_body, call_head, clusters_data, clusters_section, contact_from_keyring, economy_rows, fetch_macro_rows,
     fetch_macro_series, issue_day, issue_key, issue_url, macro_coverage, macro_events, market_regime, market_rows,
-    has_record, load_evidence, mine_part, mine_rows, page, regime_words, social_posts, week_ahead,
+    has_record, issue_lists, load_evidence, mine_part, mine_rows, page, previous_lists, read_lists, regime_words, social_posts, week_ahead,
     ipo_ahead, ipo_priced, ipo_returns)
 
 
@@ -308,11 +308,13 @@ def build_brief(today, topics=ALL_TOPICS, detail="standard", scan=True, extras=T
     # Reads what the others found, so it comes after them.
     last = [("holdings", "Your holdings", "mine", holdings)] if symbols else []
     pending = {feeds for _, _, feeds, _ in steps + last}
+    got["prev"] = previous_lists(read_lists(), issue_key(today))
     progress = Progress(progress_path, [(sid, label) for sid, label, _, _ in steps + last] + [("page", "Write the page")])
 
     def page(pending):
         return brief_body(topics, detail, got["series"], got["doc"], got["scr_err"], got["rows"], got["notes"],
-                          got["flows"], got["events"], mon, fri, got["macro_err"], today, frozenset(pending), got["ipo"], got["earnings"])
+                          got["flows"], got["events"], mon, fri, got["macro_err"], today, frozenset(pending), got["ipo"], got["earnings"],
+                          got["prev"])
 
     def run(sid, work):
         progress.step(sid, "run")
@@ -499,7 +501,7 @@ def write_site(site_dir, rows, notes, today, body, complete=True, topics=ALL_TOP
                                               LABELS[data["regime"]["state"]]),
                          "line": call_head(data["regime"])}} if (data or {}).get("regime") else {}),
              **social_posts(rows, today, url, topics, (data or {}).get("series"), (data or {}).get("flows"),
-                            (data or {}).get("screens", False))}
+                            (data or {}).get("screens", False), (data or {}).get("prev"))}
     out = site_dir / "_data"
     out.mkdir(parents=True, exist_ok=True)
     (out / "announce.json").write_text(json.dumps(issue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -574,6 +576,9 @@ def main():
             (Path(args.site).parent / "private.md").write_text("\n".join(mine_part(b["mine"])), encoding="utf-8")
         print(write_site(Path(args.site), b["rows"], b["notes"], today, b["body"], complete=b["complete"], topics=topics,
                          data=b))
+        if args.draft:  # what the page's tables held; the next issue compares with it once this one is published
+            (Path(args.site).parent / "lists.json").write_text(
+                json.dumps(issue_lists(b["doc"] if "screens" in topics else None, b["flows"])), encoding="utf-8")
         b["progress"].step("page", "done")
         b["progress"].finish()
         return

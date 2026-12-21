@@ -328,6 +328,54 @@ def parse_universe(rows):
 
 # ── Prices ───────────────────────────────────────────────────────────────────
 
+# ── Spin-offs ────────────────────────────────────────────────────────────────
+#
+# After a spin-off the price, the market cap and the newest balance sheet are
+# the smaller company's; the trailing twelve months, the last fiscal year and
+# the histories are still the old one's. Corteva after 1 Oct 2026: a $5B market
+# cap over $1.3B of earnings, most of them the seed business it had given away,
+# read as a P/E of 4 and a place on the Lynch list. Yahoo files the price
+# adjustment of a spin-off as a "split" of an odd ratio (CTVA 6.665, FDX 1.241,
+# DD 2.39); a real split is a simple fraction.
+
+SPIN_MIN = 1.11    # the parent's price adjusted by at least this: 10% or more of the value left
+SPIN_DAYS = 430    # four full quarters after it, and the weeks until the last of them is reported
+# What still describes one company afterwards: the price side and the newest balance sheet.
+SPIN_KEEP = {"tv_name", "name", "sector", "industry", "exchange", "symbol", "mcap", "ev", "total_assets", "total_debt",
+             "total_equity", "working_capital", "pb", "avg_volume_30d", "next_earnings", "q_open", "q_high", "q_low",
+             "q_close", "q_volume", "q_time", "q_update", "q_mode", "q_change"}
+
+
+def is_spin_ratio(r):
+    """A "split" ratio that is no split: not a simple fraction (2, 1.5, 0.1,
+    1.05), and large enough to matter. Under 1 an odd ratio is a spin-off and
+    a reverse split in one (HON 0.9535): its size is not known, so it counts.
+    A distribution of another share class looks the same (Astronics' Class B,
+    1.253) and is left out with them: a name missing, never a wrong ratio."""
+    if not (r and math.isfinite(r) and r > 0):
+        return False
+    big = max(r, 1 / r)
+    simple = (round(big * q) / q for q in (1, 2, 3, 4, 5, 10, 20))
+    if any(abs(r - (x if r >= 1 else 1 / x)) <= 6e-5 for x in simple):
+        return False
+    return r < 1 or r >= SPIN_MIN
+
+
+def spun_off(frames, now=None):
+    """{symbol: ISO date} of the names whose last SPIN_DAYS hold a spin-off."""
+    day = pd.Timestamp((now or datetime.now(timezone.utc)).astimezone(_et()).date())
+    out = {}
+    for s, f in frames.items():
+        if f is None or "Stock Splits" not in f.columns:
+            continue
+        x = f["Stock Splits"].fillna(0)
+        for t in x.index[x != 0]:
+            d = pd.Timestamp(t.date())
+            if 0 <= (day - d).days <= SPIN_DAYS and is_spin_ratio(float(x[t])):
+                out[s] = d.strftime("%Y-%m-%d")
+    return out
+
+
 def _cache_path():
     return os.path.join(str(cache_dir("screener")), f"prices_v{CACHE_VERSION}.pkl")
 
@@ -437,7 +485,7 @@ def _persist(cache, path, state):
 
 
 def load_prices(symbols, force=False, now=None):
-    """{symbol: DataFrame(Open, High, Low, Close, Volume)} for `symbols` + SPY.
+    """{symbol: DataFrame(Open, High, Low, Close, Volume, Stock Splits)} for `symbols` + SPY.
 
     Cached on disk (is_fresh decides); only stale or missing symbols are
     downloaded. The write MERGES under a lock, newest fetch per symbol wins, so
@@ -457,7 +505,9 @@ def load_prices(symbols, force=False, now=None):
     # name, not the payload — a month of bars took as long as two years (300
     # names: 6.7 s vs 6.2 s) — so an incremental "append the last month" path
     # bought nothing and was removed; 100-name chunks beat 300 (5.6 s vs 13.4 s).
-    todo = [s for s in want if not is_fresh(cache["fetched"].get(s, 0), now)]
+    # (A frame from before the splits were kept is read again.)
+    todo = [s for s in want if not is_fresh(cache["fetched"].get(s, 0), now)
+            or "Stock Splits" not in cache["frames"][s].columns]
     total = len(todo)
     dirty = False
     for i in range(0, total, CHUNK):
@@ -475,7 +525,9 @@ def load_prices(symbols, force=False, now=None):
             if frame is None:
                 continue
             frame = yd._repair_unadjusted_splits(frame, s)
-            cache["frames"][s] = frame[["Open", "High", "Low", "Close", "Volume"]].copy()
+            keep = frame[["Open", "High", "Low", "Close", "Volume"]].copy()
+            keep["Stock Splits"] = frame["Stock Splits"] if "Stock Splits" in frame.columns else 0.0
+            cache["frames"][s] = keep
             cache["fetched"][s] = fetched_at
             dirty = True
         # Persist every 90 s, not only at the end: a cold $300M universe can
@@ -491,7 +543,9 @@ def load_prices(symbols, force=False, now=None):
     got = {s: cache["frames"][s] for s in want if s in cache["frames"]}
     oldest = min((cache["fetched"].get(s, 0) for s in got), default=0)
     # served from cache although not current: their chunk's download failed
-    stale = sorted(s for s in got if not is_fresh(cache["fetched"].get(s, 0), now))
+    # (or are from before the splits were kept, so a spin-off would go unseen)
+    stale = sorted(s for s in got if not is_fresh(cache["fetched"].get(s, 0), now)
+                   or "Stock Splits" not in got[s].columns)
     return got, oldest, stale
 
 
@@ -578,6 +632,7 @@ def price_signals(close, high, low, volume=None):
     q = [close.shift(63 * i) / close.shift(63 * (i + 1)) - 1 for i in range(4)]
     s["rs_raw"] = 0.4 * q[0] + 0.2 * (q[1] + q[2] + q[3])
     s["vol252"] = ret.rolling(252, min_periods=200).std() * np.sqrt(252)
+    s["vol60"] = ret.rolling(60, min_periods=50).std() * np.sqrt(252)
     s["adr20"] = adr
     s["off_high"] = close / s["hi52"] - 1
     s["above_low"] = close / s["lo52"] - 1
@@ -908,9 +963,9 @@ def setting_up(df, sig, lists, ctx):
     k = ctx["k"]
     out = {"trend_template": tt_setting_up(sig, df)}
     tenth = lambda s: max(1, int(round(s.notna().sum() * 0.10)))
-    out["momentum"] = next_in_line(df["mom12_1"], set(lists["momentum"]), tenth(df["mom12_1"]),
+    out["momentum"] = next_in_line(ctx["mom_pool"], set(lists["momentum"]), tenth(ctx["mom_pool"]),
                                    what="12-1 return must rise")
-    out["low_vol"] = next_in_line(-df["vol252"], set(lists["low_vol"]), tenth(df["vol252"]),
+    out["low_vol"] = next_in_line(ctx["calm_pool"], set(lists["low_vol"]), tenth(ctx["calm_pool"]),
                                   what="volatility must fall")
     out["magic_formula"] = next_in_line(ctx["magic"], set(lists["magic_formula"]), 30,
                                         fmt=lambda x: f"{x:.1f} rank points", what="combined rank needs")
@@ -1190,7 +1245,8 @@ STRATEGIES = [
         "setups": "momentum",
         "source": "Jegadeesh & Titman (1993); AQR 'Fact, Fiction and Momentum'",
         "summary": "Past 12-month return skipping the latest month — the classic cross-sectional momentum.",
-        "rules": ["Return from 12 months ago to 1 month ago", "Top decile of the universe"],
+        "rules": ["Return from 12 months ago to 1 month ago", "50-day average dollar volume ≥ $20M (ours; not in the test)",
+                  "Top decile of those"],
         "idea": 'Stocks that rose most over the past year keep outperforming for the next 3-12 months; one leading explanation, Jegadeesh and Titman\'s own, is that investors under-react to firm-specific news. The latest month is skipped because one-month returns tend to reverse.',
         "use": 'The academic form is long the top decile and short the bottom (Jegadeesh and Titman used 3-12-month windows; 12-1 is the later standard form, as in Asness et al.); this list is the long side only, a systematic portfolio, not a stock pick. Prone to sharp crashes when beaten-down stocks rebound.',
         "tested": 'Top decile of point-in-time S&P 500 members by 12-1 return, equal weight, rebalanced monthly, 10 bp per side.',
@@ -1369,7 +1425,9 @@ STRATEGIES = [
         "setups": "low_vol",
         "source": "Blitz & van Vliet (2007), 'The Volatility Effect'",
         "summary": "The calmest decile by one-year realised volatility — a defensive tilt.",
-        "rules": ["Annualised volatility of daily returns, past year, at least 200 sessions (ours; Blitz & van Vliet use 3-year weekly volatility)", "Lowest 10% of the universe"],
+        "rules": ["Annualised volatility of daily returns, past year, at least 200 sessions (ours; Blitz & van Vliet use 3-year weekly volatility)",
+                  "Not held still by an offer: volatility of the last 60 sessions ≥ 10% (ours; not in the test)",
+                  "Lowest 10% of those"],
         "idea": 'Low-volatility stocks have historically earned about the market\'s return with much smaller swings, while the most volatile earned far less (Blitz & van Vliet: 5.9%/yr between the lowest- and highest-volatility deciles, 1986-2006) — the low-volatility anomaly, which contradicts the textbook trade-off between risk and return.',
         "use": 'A defensive sleeve held as a diversified portfolio and rebalanced periodically; it gives up return in strong bull markets led by high-beta stocks.',
         "tested": 'Lowest decile of point-in-time S&P 500 members by one-year volatility, equal weight, rebalanced monthly.',
@@ -1388,7 +1446,15 @@ STRATEGIES = [
 
 _TT = next(st for st in STRATEGIES if st["id"] == "trend_template")
 next(st for st in STRATEGIES if st["id"] == "rs_leaders")["rules"] = (
-    _TT["rules"] + ["Then the 25 with the highest RS rating"])
+    _TT["rules"] + ["50-day average dollar volume ≥ $20M (ours; not in the test)", "Then the 25 with the highest RS rating"])
+
+
+LIQUID_MIN = 20e6   # average daily dollar volume, 50 days: the breakout and pullback screens' floor
+# Annualised volatility of the last 60 sessions under which a price is held by
+# something other than trading, a cash offer above all. On 2026-12-18, of 1,686
+# stocks: ten at 2-7% (TXNM, being bought at $61.25, among them), CZR 8%, GSAT 10%,
+# then nothing until 13%; the calm ordinary ones (FE, L, EVRG, BRK-B) from 14%.
+PINNED_VOL = 0.10
 
 
 def _top(series, n=None, frac=None):
@@ -1495,7 +1561,8 @@ def apply_live_bars(frames, quotes, now=None):
         if usable:
             g = before.copy()
             g.loc[day] = {"Open": o, "High": h, "Low": l, "Close": c,
-                          "Volume": v if v is not None else np.nan}
+                          "Volume": v if v is not None else np.nan,
+                          **({"Stock Splits": 0.0} if "Stock Splits" in g.columns else {})}
             out[sym] = g
             if sym != BENCHMARK:
                 info["applied"] += 1
@@ -1544,11 +1611,17 @@ def price_gaps(close, exempt=()):
     return sorted(out)
 
 
-def compute(fund, frames, extras=None, now=None, stale=()):
+def compute(fund, frames, extras=None, now=None, stale=(), spun=None):
     """Metrics for every name with prices, and each strategy's ranked list.
 
     `fund` = parse_universe() output, `frames` = load_prices() output.
+    `spun` = spun_off() of the frames as downloaded, when live bars have since
+    replaced today's row (and with it a spin-off dated today).
     """
+    spun = {s: d for s, d in (spun_off(frames, now) if spun is None else spun).items() if s in fund}
+    if spun:
+        fund = {s: ({k: v if k in SPIN_KEEP else None for k, v in r.items()} if s in spun else r)
+                for s, r in fund.items()}
     close, high, low, volume = panels(frames)
     # Keep only sessions most names traded. One frame with an extra row — a
     # pre-market stub with volume and no prices, a holiday bar, SPY's own
@@ -1597,7 +1670,7 @@ def compute(fund, frames, extras=None, now=None, stale=()):
         df["chg_1d"] = (close.iloc[-1] / close.iloc[-2] - 1).reindex(syms)
     else:
         df["chg_1d"] = np.nan
-    for k in ("r1m", "r3m", "r6m", "r12m", "mom12_1", "vol252", "adr20", "off_high",
+    for k in ("r1m", "r3m", "r6m", "r12m", "mom12_1", "vol252", "vol60", "adr20", "off_high",
               "above_low", "dollar_vol50", "tt_count", "sma10", "sma20", "rs_raw"):
         df[k] = last[k].reindex(syms)
     df["tt_core"] = last["tt_core"].reindex(syms).fillna(False).astype(bool)
@@ -1710,8 +1783,12 @@ def compute(fund, frames, extras=None, now=None, stale=()):
     # names at 97 on 2026-11-25), and a tie then fell to the ticker's letters
     rs_x = df["rs_raw"]
     lists["trend_template"] = _top(rs_x[tt])
-    lists["rs_leaders"] = _top(rs_x[tt], n=25)
-    lists["momentum"] = _top(df["mom12_1"], frac=0.10)
+    # A thin stock tops a ranking on a handful of trades (MGRT: $0.6M a day,
+    # first in both lists for weeks in Dec 2026).
+    liquid = df["dollar_vol50"] >= LIQUID_MIN
+    rs_pool, mom_pool = rs_x[tt & liquid], df["mom12_1"][liquid]
+    lists["rs_leaders"] = _top(rs_pool, n=25)
+    lists["momentum"] = _top(mom_pool, frac=0.10)
     can = ((df["eps_growth_q"] >= 0.25) & (df["eps_growth_fy"] >= 0.25) & (df["roe"] >= 0.17)
            & (df["off_high"] >= -0.15) & (rs >= 80))
     lists["canslim"] = _top(rs_x[can])
@@ -1734,7 +1811,9 @@ def compute(fund, frames, extras=None, now=None, stale=()):
     lists["quality_momentum"] = _top(df["mom12_1"].reindex(gpa_pool), n=25)
     cheap = _top(df["value_score"], frac=0.10)
     lists["trending_value"] = _top(df["r6m"].reindex(cheap), n=25)
-    lists["low_vol"] = _top(-df["vol252"], frac=0.10)
+    # A stock being bought for cash trades at the offer: calm by contract.
+    calm_pool = -df["vol252"][~(df["vol60"] < PINNED_VOL)]
+    lists["low_vol"] = _top(calm_pool, frac=0.10)
 
     # Leader pullback: the same leader rank the trade backtest uses, over THIS
     # universe, on the last COMPLETED session. Mid-session the last bar is
@@ -1807,14 +1886,16 @@ def compute(fund, frames, extras=None, now=None, stale=()):
         extras["closes"] = raw_close.iloc[-CHART_BARS:]
         extras["plan_asof"] = plan_asof
         extras["price_gaps"] = [g for g in gaps if g in fund]
+        extras["spun_off"] = sorted(spun)
         extras["setups"] = setting_up(df, sig, lists, {
             "k": k, "magic": magic, "gpa_pool": gpa_pool, "cheap": cheap, "combo": combo,
-            "combo_pb": combo_pb.iloc[-1], "lead": lead.iloc[-1], "good": good, "lgood": lgood})
+            "combo_pb": combo_pb.iloc[-1], "lead": lead.iloc[-1], "good": good, "lgood": lgood,
+            "mom_pool": mom_pool, "calm_pool": calm_pool})
         extras["examples"] = worked_examples(df, sig, lists, {
             "combo": combo, "magic": magic, "gpa_pool": gpa_pool, "cheap": cheap,
             "combo_pb": combo_pb.iloc[-1], "one": {n: v.iloc[-1] for n, v in one.items()},
             "k": k, "pb_trig": pb_trig, "sector_ok": operating, "good": good, "buffett": buf, "fund": fund,
-            "lgood": lgood, "lynch": lyn})
+            "lgood": lgood, "lynch": lyn, "rs_pool": rs_pool, "mom_pool": mom_pool, "calm_pool": calm_pool})
     return df, lists, market, asof
 
 
@@ -1979,13 +2060,17 @@ def worked_examples(df, sig, lists, ctx):
                    df["lynch_ratio"][ctx["lgood"] & (df["lynch_ratio"] >= L["ratio"])], sym, L["n"]),
         ]
 
+    traded = lambda s_: C(f"50-day dollar volume at least ${LIQUID_MIN / 1e6:.0f}M", _m(v("dollar_vol50", s_)),
+                          v("dollar_vol50", s_) >= LIQUID_MIN)
     specs = {
         "buffett": (df["mos"], buffett),
         "lynch": (df["lynch_ratio"], lynch),
         "trend_template": (df["rs_raw"], template),
-        "rs_leaders": (df["rs_raw"], lambda s_: template(s_) + [ranked("Top 25 by RS among the passers", df["rs_raw"][tt], s_, 25)]),
+        "rs_leaders": (df["rs_raw"], lambda s_: template(s_) + [
+            traded(s_), ranked("Top 25 by RS among the passers", ctx["rs_pool"], s_, 25)]),
         "momentum": (mom, lambda s_: [C("12-1 return", _pc(mom.get(s_), True), np.isfinite(mom.get(s_, np.nan))),
-                                     decile("In the top 10% of the universe", mom, s_, 0.10, lambda x: _pc(x, True))]),
+                                     traded(s_),
+                                     decile("In the top 10% of those", ctx["mom_pool"], s_, 0.10, lambda x: _pc(x, True))]),
         "canslim": (df["rs_raw"], lambda s_: [
             C("C: latest-quarter EPS at least +25% y/y", _pc(v("eps_growth_q", s_), True), v("eps_growth_q", s_) >= 0.25),
             C("A: fiscal-year EPS at least +25%", _pc(v("eps_growth_fy", s_), True), v("eps_growth_fy", s_) >= 0.25),
@@ -2027,7 +2112,9 @@ def worked_examples(df, sig, lists, ctx):
             ranked("Then the top 25 by 6-month return", pool_v, s_, 25)]),
         "luk_pullback": (ctx["combo_pb"], luk),
         "low_vol": (-df["vol252"], lambda s_: [
-            decile("1-year volatility in the lowest 10%", -df["vol252"], s_, 0.10, lambda x: _pc(-x))]),
+            C(f"Volatility of the last 60 sessions at least {_pc(PINNED_VOL)} (lower: a price held by an offer)",
+              _pc(v("vol60", s_)), not v("vol60", s_) < PINNED_VOL),
+            decile("1-year volatility in the lowest 10%", ctx["calm_pool"], s_, 0.10, lambda x: _pc(-x))]),
     }
     out = {}
     for sid, (key, checks) in specs.items():
@@ -2085,10 +2172,11 @@ def scan(min_mcap=2e9, force=False):
             quotes.update(fetch_quotes(["AMEX:SPY"]))
         except Exception as e:  # the market line falls back to SPY's last close
             print(f"SPY quote failed: {e}", file=sys.stderr)
+    spun = spun_off(frames, now)
     frames, live = apply_live_bars(frames, quotes, now)
     log_progress(1, 1, "Computing screens")
     extras = {}
-    df, lists, market, asof = compute(fund, frames, extras, now, stale=stale_syms)
+    df, lists, market, asof = compute(fund, frames, extras, now, stale=stale_syms, spun=spun)
     setups = extras.get("setups") or {}
     in_any = sorted({s for v in lists.values() for s in v} | {d["symbol"] for v in setups.values() for d in v})
     rows = {s: {k: _clean(df.at[s, k]) for k in OUT_FIELDS if k in df.columns} for s in in_any}
@@ -2113,6 +2201,8 @@ def scan(min_mcap=2e9, force=False):
         "stale_prices": int(stale),
         # missing sessions in their Yahoo history: left out of every price screen
         "price_gaps": extras.get("price_gaps") or [],
+        # a recent spin-off: accounts of the company before it, left out of every screen that reads them
+        "spun_off": extras.get("spun_off") or [],
         # today's bar during the session: TradingView's quote, as delayed as it says
         "live_bar": live,
         "universe": {"n": len(fund), "priced": int(df["price"].notna().sum()),

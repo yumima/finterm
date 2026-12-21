@@ -535,6 +535,22 @@ def private_path(did):
     return _dir(did) / "private.md"
 
 
+def lists_file(did):
+    """What this draft's screens and fund table held (weekly_brief_core.issue_lists)."""
+    return _dir(did) / "lists.json"
+
+
+def _keep_lists(m):
+    """A published brief is what the next one says its changes against. Never
+    a reason to fail: without it the next one shows the first names again."""
+    try:
+        wb.keep_lists(m["key"], json.loads(lists_file(m["id"]).read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as e:
+        print(f"the brief's lists were not kept ({type(e).__name__})", file=sys.stderr)
+
+
 def list_drafts():
     out = []
     for d in drafts_dir().iterdir():
@@ -953,6 +969,9 @@ def build_weekly(if_unedited=False, again=False):
                 if (scratch / "private.md").exists():
                     shutil.copy2(scratch / "private.md", private_path(did))
                     os.chmod(private_path(did), 0o600)
+                lists_file(did).unlink(missing_ok=True)
+                if (scratch / "lists.json").exists():
+                    shutil.copy2(scratch / "lists.json", lists_file(did))
                 # New text has not been reviewed: any schedule is cleared.
                 m.update({"state": "ready", "key": issue["issue"], "url": issue.get("url", ""), "main": main,
                           "files": files, "built_at": _iso(_now()), "edited": False,
@@ -1387,6 +1406,7 @@ def publish(did, accept_incomplete=False):
             m.update({"state": "published", "published_at": _iso(_now()), "schedule_at": "",
                       "commit": _git("rev-parse", "HEAD"), "error": ""})
             store(m)
+            _keep_lists(m)
             return get(did)  # identical to what is live: nothing to push
         refused = personal_data_guard(wt)
         if refused:
@@ -1406,6 +1426,7 @@ def publish(did, accept_incomplete=False):
                     m.update({"state": "published", "published_at": _iso(_now()), "schedule_at": "",
                               "commit": _git("rev-parse", "HEAD"), "error": ""})
                     store(m)
+                    _keep_lists(m)
                     _reset_worktree()
                     return get(did)
                 err = pushed.stderr

@@ -85,6 +85,7 @@ struct ScanResult {
     bool intraday = false;             // today's bar is still moving — not a close
     QString prices_fetched;            // "YYYY-MM-DD HH:MM ET" of the oldest price fetch used
     int stale_prices = 0;              // names served from an older cache (their download failed)
+    QStringList spun_off;              // a recent spin-off: left out of the screens that read company accounts
     QStringList price_gaps;            // names with missing sessions: left out of the price screens
     QString plan_asof;                 // the completed session the pullback plans are drawn from
     int live_applied = 0;              // names whose today's bar is TradingView's quote
@@ -143,6 +144,8 @@ inline ScanResult parse_scan(const QJsonObject& root) {
     r.intraday = root.value(QStringLiteral("intraday")).toBool();
     r.prices_fetched = root.value(QStringLiteral("prices_fetched")).toString();
     r.stale_prices = root.value(QStringLiteral("stale_prices")).toInt();
+    for (const auto& s : root.value(QStringLiteral("spun_off")).toArray())
+        r.spun_off << s.toString();
     for (const auto& g : root.value(QStringLiteral("price_gaps")).toArray())
         r.price_gaps << g.toString();
     r.plan_asof = root.value(QStringLiteral("plan_asof")).toString();

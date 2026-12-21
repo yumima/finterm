@@ -180,6 +180,25 @@ def test_publish_pushes_public_files_only():
     assert st.stdout.strip() == "", st.stdout
 
 
+def test_only_a_published_brief_is_compared_with():
+    origin()
+    wb = bd.wb
+    assert str(wb.lists_path()).startswith(str(TMP)), wb.lists_path()  # never the owner's
+    m = make_weekly("weekly-lists")
+    m["key"] = "2026-W70"
+    bd.store(m)
+    bd.lists_file(m["id"]).write_text(json.dumps({"quarter": "2026-09-30"}))
+    assert "2026-W70" not in wb.read_lists()  # a draft is nothing to compare with
+    assert bd.publish(m["id"], accept_incomplete=True)["state"] == "published"
+    assert wb.read_lists()["2026-W70"] == {"quarter": "2026-09-30"}
+    # a record that cannot be written never fails a publish
+    real, wb.keep_lists = wb.keep_lists, lambda *a: (_ for _ in ()).throw(PermissionError("no"))
+    try:
+        bd._keep_lists(m)
+    finally:
+        wb.keep_lists = real
+
+
 def test_publish_refuses_personal_data():
     bare = origin()
     head = lambda: subprocess.run(["git", "--git-dir", str(bare), "rev-parse", "main"], capture_output=True,
