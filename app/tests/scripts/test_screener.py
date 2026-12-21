@@ -566,7 +566,19 @@ check(np.isfinite(dsp.at[sp_, "rs"]) and np.isnan(float(dsp.at[sp_, "pe"] or np.
 _, l2_, _, _ = sd.compute(fund60, with_split(-50, 2.0), x2_ := {}, at60)
 check(x2_["spun_off"] == [] and l2_ == lists60, "a real split changes nothing")
 late = {sp_: with_split(-50, 6.665)[sp_]}
-check(sd.spun_off(late, at60 + pd.Timedelta(days=sd.SPIN_DAYS)) == {}, "and it ends once the accounts have caught up")
+check(sd.spun_off(late, at60 + pd.Timedelta(days=sd.SPIN_DAYS)) == {}, "fiscal year unknown: it ends after the longest wait")
+# known: only once a whole fiscal year after it is reported, however long that takes
+def spun_on(day_, year_end, today_):
+    f_ = pd.DataFrame({"Close": 10.0, "Stock Splits": 0.0}, index=pd.bdate_range("2026-01-02", "2028-12-29"))
+    f_.loc[day_, "Stock Splits"] = 6.665
+    end_ = pd.Timestamp(year_end, tz="UTC").timestamp()
+    return bool(sd.spun_off({"P": f_}, _dtm.fromisoformat(today_ + "T23:00:00+00:00"), {"P": {"fy_end": end_}}))
+check(spun_on("2026-10-01", "2026-12-31", "2028-01-31"), "CTVA: out while the newest year is 2026, past 430 days")
+check(not spun_on("2026-10-01", "2027-12-31", "2028-02-15"), "CTVA: back with fiscal 2027")
+check(spun_on("2026-06-01", "2026-05-31", "2026-12-18") and not spun_on("2026-06-01", "2027-05-31", "2027-07-20"),
+      "FDX: spun on the first day of its fiscal year, back with that year")
+check(spun_on("2026-07-07", "2027-06-30", "2027-09-01") and not spun_on("2026-07-07", "2028-06-24", "2028-08-20"),
+      "a year that began a week before it is not whole; a 52-week year is")
 live_ = with_split(-1, 6.665)
 _, ll_, _, _ = sd.compute(fund60, {s_: x_.assign(**{"Stock Splits": 0.0}) for s_, x_ in live_.items()}, xl_ := {}, at60,
                           spun=sd.spun_off(live_, at60))
