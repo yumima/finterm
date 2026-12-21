@@ -1,0 +1,56 @@
+# finterm: a public desktop app. No server and no customer records, but it can hold brokers' keys.
+name = "finterm"
+repo = "yumima/finterm"
+visibility = "public"
+about = "a desktop financial terminal"
+
+[feedback]
+source = "github-issues"
+location = "yumima/finterm"
+has_personal_data = false
+owner_topics = "broker accounts, orders, API keys, a wrong price or a wrong portfolio value"   # besides money, accounts, security and children
+
+[build]
+prepare = ["cd app && cmake --preset linux-release -B build/linux-tests -DFINTERM_BUILD_TESTS=ON", "cd app && cmake --build build/linux-tests"]
+blocked_hosts = []                     # tests run as a user with no keyring; live broker hosts to be listed (README.md, step 2)
+
+[tests]
+on_commit = ["cd app/build/linux-tests/tests && ctest --output-on-failure"]
+nightly = ["cd app/build/linux-tests/tests && ctest --output-on-failure"]
+weekly = ["gh workflow run tests.yml"]  # Windows, macOS and Linux, on GitHub
+
+[monitor]
+urls = ["https://github.com/yumima/finterm/releases/latest"]
+
+[review]
+rules = ["docs/DEVELOPMENT.md", "docs/ARCHITECTURE.md"]
+max_files = 5
+owner_paths = [
+  "app/src/trading/**", "app/src/auth/**", "app/src/storage/**", "app/src/network/**",
+  "app/src/screens/**", "app/src/ui/**", "app/packaging/**",
+]
+refused_paths = [".github/**", ".githooks/**", "tools/**", "setup.sh", "finterm.sh", "finterm.ps1", "updates.json", "app/CMakeLists.txt", "app/CMakePresets.json"]
+
+[release]
+command = "gh workflow run release.yml"
+
+[jobs.tests]
+enabled = false                        # not started
+purpose = "find what broke, every night and after each change"
+reads = ["code"]
+writes = ["queue", "report"]
+mode = "auto"
+
+[jobs.feedback]
+enabled = false
+purpose = "sort GitHub issues"
+reads = ["feedback"]
+writes = ["queue"]
+mode = "auto"
+
+[jobs.coding]
+enabled = false
+purpose = "fix a confirmed issue and open a pull request"
+reads = ["queue", "code"]
+writes = ["pull-request"]
+mode = "approve"
