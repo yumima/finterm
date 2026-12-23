@@ -87,7 +87,12 @@ void StockOwnershipPanel::build_ui() {
 
     auto* split = new QSplitter(Qt::Vertical);
     split->setChildrenCollapsible(false);
-    split->setHandleWidth(6);
+    split->setHandleWidth(7);
+    // A grip the eye can find: the theme's handle is the colour of the page,
+    // and three stacked sections with invisible seams read as fixed.
+    split->setStyleSheet(QString("QSplitter::handle{background:%1;margin:2px 0;}"
+                                 "QSplitter::handle:hover{background:%2;}")
+                             .arg(ui::colors::BORDER_DIM(), ui::colors::AMBER()));
 
     holders_ = new HoldersTable;
     holders_->setMinimumHeight(120);
@@ -122,7 +127,7 @@ void StockOwnershipPanel::build_ui() {
     split->addWidget(holders_host);
 
     insiders_ = new InsidersPanel;
-    insiders_->setMinimumHeight(150);
+    insiders_->setMinimumHeight(380); // its totals, a chart and a table, each legible
     split->addWidget(insiders_);
 
     shorts_ = new ShortInterestPanel;
@@ -134,9 +139,13 @@ void StockOwnershipPanel::build_ui() {
     // Stretch factors only divide what is left once every widget has its size
     // hint, and a populated table hints far taller than a chart; seed the
     // proportions so the page opens balanced.
-    split->setSizes({360, 320, 220});
-    split->setMinimumHeight(360 + 320 + 220);
-    ui::remember_splitter(split, QStringLiteral("ownership.stock"));
+    split->setSizes({360, 620, 220});
+    split->setMinimumHeight(360 + 620 + 220);
+    for (int i = 1; i < split->count(); ++i)
+        split->handle(i)->setToolTip(QStringLiteral("Drag to resize the sections"));
+    // A new key: sizes saved for the old insider section, a strip and a
+    // table, would open the chart squeezed to its minimum.
+    ui::remember_splitter(split, QStringLiteral("ownership.stock.v2"));
     page->addWidget(split, 1);
 
     scroll_ = new QScrollArea;

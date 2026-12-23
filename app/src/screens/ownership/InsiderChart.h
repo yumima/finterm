@@ -31,7 +31,7 @@ class InsiderChart : public QWidget {
     void set_data(const QVector<ownership::InsiderTransaction>& tx, const QVector<ownership::BuyCluster>& clusters,
                   const QVector<ownership::DailyClose>& closes, const QDate& from, const QDate& to);
     void set_empty_text(const QString& text);
-    QSize minimumSizeHint() const override { return {360, 190}; }
+    QSize minimumSizeHint() const override { return {360, 140}; }
     QSize sizeHint() const override { return {720, 240}; }
 
   protected:

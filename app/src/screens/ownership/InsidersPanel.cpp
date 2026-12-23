@@ -9,6 +9,7 @@
 #include "ui/components/TooltipText.h"
 #include "ui/widgets/LoadingOverlay.h"
 #include "ui/widgets/RememberedControls.h"
+#include "ui/widgets/RememberedSplitter.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -17,6 +18,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSet>
+#include <QSplitter>
 #include <QStackedWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -45,10 +47,8 @@ QString role_short(const QStringList& roles) {
             out << QStringLiteral("GC");
         else if (r.contains(QLatin1String("10%")))
             out << QStringLiteral("10% owner");
-        else if (r.length() > 18)
-            out << r.left(16) + QStringLiteral("…");
         else
-            out << r;
+            out << r; // whole: the column is capped, and can be dragged wider
     }
     out.removeDuplicates();
     return out.join(QStringLiteral(", "));
@@ -140,10 +140,11 @@ InsidersPanel::InsidersPanel(QWidget* parent) : QWidget(parent) {
     summary_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     root->addWidget(summary_);
 
+    // The chart and the tables share the height through a handle the reader
+    // drags: someone studying where the trades fell wants a tall chart, and
+    // someone reading forty sale lots wants the table. No ceiling on either.
     chart_ = new InsiderChart;
-    chart_->setMinimumHeight(190);
-    chart_->setMaximumHeight(300);
-    root->addWidget(chart_, 2);
+    chart_->setMinimumHeight(140);
 
     table_ =
         make_table({QStringLiteral("Traded"), QStringLiteral("Filed"), QStringLiteral("Insider"),
@@ -216,7 +217,22 @@ InsidersPanel::InsidersPanel(QWidget* parent) : QWidget(parent) {
     views_->addWidget(roster_);
     views_->addWidget(proposed_);
     busy_ = new ui::LoadingOverlay(views_); // the tables have the room
-    root->addWidget(views_, 3);
+    views_->setMinimumHeight(90);
+    auto* split = new QSplitter(Qt::Vertical);
+    split->setChildrenCollapsible(false);
+    split->setHandleWidth(7);
+    // A grip the eye can find: the theme's handle is the colour of the page.
+    split->setStyleSheet(QString("QSplitter::handle{background:%1;margin:2px 0;}"
+                                 "QSplitter::handle:hover{background:%2;}")
+                             .arg(ui::colors::BORDER_DIM(), ui::colors::AMBER()));
+    split->addWidget(chart_);
+    split->addWidget(views_);
+    split->setStretchFactor(0, 2);
+    split->setStretchFactor(1, 3);
+    split->setSizes({240, 320});
+    split->handle(1)->setToolTip(ui::tooltip_wrap(QStringLiteral("Drag to give the chart or the table more room")));
+    ui::remember_splitter(split, QStringLiteral("ownership.insiders.chart"));
+    root->addWidget(split, 1);
 
     foot_ = note_label();
     root->addWidget(foot_);
@@ -276,7 +292,7 @@ void InsidersPanel::render() {
                        QStringLiteral("READING FORM 4 FILINGS\u2026"));
     const bool tx_view = views_->currentIndex() == 0;
     show_all_->setVisible(tx_view);
-    only_chip_->setVisible(tx_view && !only_insider_.isEmpty());
+    only_chip_->setVisible(!only_insider_.isEmpty());
     only_chip_->setText(QStringLiteral("%1  ✕").arg(only_insider_));
 
     if (!s.edgar_ok) {
@@ -648,6 +664,8 @@ void InsidersPanel::render_transactions(const QDate& from, const QDate& to) {
     table_->setUpdatesEnabled(true);
     table_->resizeColumnsToContents();
     table_->setColumnWidth(2, qMin(qMax(table_->columnWidth(2), 150), 220));
+    table_->setColumnWidth(3, qMin(table_->columnWidth(3), 170));
+    fill_width(table_, {2, 3}); // capped for a narrow pane; whole where there is room
 }
 
 void InsidersPanel::render_roster(const QDate& from, const QDate& to) {
@@ -716,6 +734,8 @@ void InsidersPanel::render_roster(const QDate& from, const QDate& to) {
     roster_->setUpdatesEnabled(true);
     roster_->resizeColumnsToContents();
     roster_->setColumnWidth(0, qMin(qMax(roster_->columnWidth(0), 150), 240));
+    roster_->setColumnWidth(1, qMin(roster_->columnWidth(1), 170));
+    fill_width(roster_, {0, 1});
 }
 
 void InsidersPanel::render_proposed(const QDate& from, const QDate& to) {
@@ -757,6 +777,7 @@ void InsidersPanel::render_proposed(const QDate& from, const QDate& to) {
     proposed_->resizeColumnsToContents();
     proposed_->setColumnWidth(1, qMin(qMax(proposed_->columnWidth(1), 150), 240));
     proposed_->setColumnWidth(6, qMin(proposed_->columnWidth(6), 260));
+    fill_width(proposed_, {1, 6});
 }
 
 } // namespace finterm::screens
