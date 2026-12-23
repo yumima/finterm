@@ -110,7 +110,15 @@ class TvTradeProxy final : public QSortFilterProxyModel {
     explicit TvTradeProxy(QObject* parent) : QSortFilterProxyModel(parent) {}
     std::function<bool(int, int, int)> less; ///< (column, left source row, right source row)
     QVector<char> accept;                    ///< per source row; empty = all
-    void refilter() { invalidateRowsFilter(); }
+    void refilter() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+        // invalidateRowsFilter() is deprecated from Qt 6.13; this pair is what it does.
+        beginFilterChange();
+        endFilterChange(Direction::Rows);
+#else
+        invalidateRowsFilter();
+#endif
+    }
 
   protected:
     bool lessThan(const QModelIndex& l, const QModelIndex& r) const override {
