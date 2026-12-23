@@ -80,9 +80,16 @@ InsidersPanel::InsidersPanel(QWidget* parent) : QWidget(parent) {
 
     auto title = section_title(QStringLiteral("INSIDERS — FORM 4"));
     title_note_ = title.right;
+    // The note has a row of its own. Beside the controls, which need about
+    // 1,050px, it was left a column 45px wide on an ordinary pane and wrapped
+    // to thirteen lines, pushing the chart down the page.
+    title.widget->layout()->removeWidget(title_note_);
+    title_note_->setParent(this);
+    title_note_->setWordWrap(true);
     auto* bar = new QHBoxLayout;
     bar->setSpacing(8);
-    bar->addWidget(title.widget, 1);
+    bar->addWidget(title.widget);
+    bar->addStretch(1);
 
     only_chip_ = new QPushButton;
     only_chip_->setCursor(Qt::PointingHandCursor);
@@ -97,10 +104,25 @@ InsidersPanel::InsidersPanel(QWidget* parent) : QWidget(parent) {
     });
     bar->addWidget(only_chip_);
 
-    show_all_ = new QCheckBox(QStringLiteral("show grants, exercises and withholding"));
+    show_all_ = new QCheckBox(QStringLiteral("grants and exercises"));
+    show_all_->setToolTip(ui::tooltip_wrap(QStringLiteral(
+        "Also list the rows that are not a decision to trade: grants, option exercises, shares withheld for tax, "
+        "gifts. They are never in the totals.")));
     show_all_->setStyleSheet(QString("color:%1;font-size:12px;").arg(ui::colors::TEXT_SECONDARY()));
     connect(show_all_, &QCheckBox::toggled, this, [this](bool) { render(); });
     bar->addWidget(show_all_);
+
+    // The list only: the totals and the chart always show both sides, since
+    // a net figure with one side hidden is not a net figure.
+    side_ = new QComboBox;
+    side_->addItem(QStringLiteral("All"), 0);
+    side_->addItem(QStringLiteral("Buys"), 1);
+    side_->addItem(QStringLiteral("Sells"), 2);
+    side_->setToolTip(ui::tooltip_wrap(QStringLiteral("Which rows the transaction list shows. The totals and the "
+                                                      "chart keep both sides.")));
+    ui::remember_choice(side_, QStringLiteral("ownership.insiders.side"));
+    connect(side_, &QComboBox::activated, this, [this](int) { render(); });
+    bar->addWidget(side_);
 
     view_tx_ = new QPushButton(QStringLiteral("TRANSACTIONS"));
     view_roster_ = new QPushButton(QStringLiteral("BY INSIDER"));
@@ -133,6 +155,7 @@ InsidersPanel::InsidersPanel(QWidget* parent) : QWidget(parent) {
     connect(period_, &QComboBox::activated, this, [this](int) { render(); });
     bar->addWidget(period_);
     root->addLayout(bar);
+    root->addWidget(title_note_);
 
     summary_ = new QLabel;
     summary_->setTextFormat(Qt::RichText);
@@ -263,6 +286,7 @@ void InsidersPanel::open_filing(const QString& url) {
 
 void InsidersPanel::clear() {
     snap_ = {};
+    shown_.clear();
     loading_ = false;
     only_insider_.clear();
     only_chip_->hide();
@@ -281,8 +305,47 @@ void InsidersPanel::clear() {
 void InsidersPanel::set_snapshot(const OwnershipSnapshot& snap, bool loading) {
     if (snap.symbol != snap_.symbol)
         only_insider_.clear();
+    // The page's snapshot is published as each of its seven sources lands,
+    // and only three of them are read here. Rendering on every one built the
+    // tables, the chart and the summary eight times a load to show the same
+    // thing; this is what the panel shows, in short, and it renders when
+    // that changes.
+    double traded = 0.0;
+    for (const auto& t : snap.transactions)
+        traded += t.value.value_or(0.0) + t.shares.value_or(0.0);
+    const QString now =
+        QStringList{QString::number(traded, 'g', 15),
+                    snap.symbol,
+                    snap.company,
+                    QString::number(snap.vendor.shares_outstanding.value_or(0.0)),
+                    snap.edgar_error,
+                    snap.proposed_error,
+                    QString::number(snap.edgar_ok),
+                    QString::number(loading),
+                    QString::number(snap.returns_ok),
+                    QString::number(snap.returns_failed),
+                    QString::number(snap.transactions.size()),
+                    QString::number(snap.closes.size()),
+                    QString::number(snap.closes.isEmpty() ? 0.0 : snap.closes.last().close),
+                    snap.closes.isEmpty() ? QString() : snap.closes.last().date.toString(Qt::ISODate),
+                    snap.transactions.isEmpty() ? QString()
+                                                : snap.transactions.first().filed_date.toString(Qt::ISODate),
+                    QString::number(snap.proposed.size()),
+                    QString::number(snap.proposed_truncated),
+                    QString::number(snap.proposed_unparsed),
+                    QString::number(snap.proposed_months),
+                    QString::number(snap.insiders.size()),
+                    QString::number(snap.filings_truncated),
+                    snap.filings_unread_from.toString(Qt::ISODate),
+                    QString::number(snap.history_filings_left),
+                    QString::number(snap.insider_rows_filed_as_owner),
+                    QString::number(snap.window_months)}
+            .join(QChar(0x1f));
     snap_ = snap;
     loading_ = loading;
+    if (now == shown_)
+        return;
+    shown_ = now;
     render();
 }
 
@@ -292,8 +355,12 @@ void InsidersPanel::render() {
                        QStringLiteral("READING FORM 4 FILINGS\u2026"));
     const bool tx_view = views_->currentIndex() == 0;
     show_all_->setVisible(tx_view);
+    side_->setVisible(tx_view);
     only_chip_->setVisible(!only_insider_.isEmpty());
-    only_chip_->setText(QStringLiteral("%1  ✕").arg(only_insider_));
+    // "&" in a button's text is a shortcut marker: "Bill & Melinda Gates
+    // Foundation" lost it and gained an Alt-key that cleared the filter.
+    only_chip_->setText(
+        QStringLiteral("%1  ✕").arg(QString(only_insider_).replace(QLatin1Char('&'), QLatin1String("&&"))));
 
     if (!s.edgar_ok) {
         table_->setRowCount(0);
@@ -329,6 +396,7 @@ void InsidersPanel::render() {
                 theirs.push_back(t);
     const auto& charted = only_insider_.isEmpty() ? s.transactions : theirs;
     chart_->set_data(charted, only_insider_.isEmpty() ? clusters : QVector<BuyCluster>{}, s.closes, from, to);
+    chart_->set_price_failed(s.returns_failed && s.closes.isEmpty());
     int open_market = 0, in_period_rows = 0;
     for (const auto& t : s.transactions) {
         if (!in_period(t, from, to))
@@ -380,9 +448,23 @@ void InsidersPanel::render() {
     title_note_->setText(note);
 
     render_summary(from, to);
-    render_transactions(from, to);
-    render_roster(from, to);
-    render_proposed(from, to);
+    // The count rides on the button, so a reader on another view knows
+    // whether there is anything behind it.
+    const auto notices = std::count_if(s.proposed.cbegin(), s.proposed.cend(),
+                                       [&](const ProposedSale& n) { return n.filed >= from && n.filed <= to; });
+    view_proposed_->setText(notices == 0 ? QStringLiteral("PROPOSED SALES")
+                                         : QStringLiteral("PROPOSED SALES  %1").arg(notices));
+    // The table in view only; show_view() renders on a switch.
+    switch (views_->currentIndex()) {
+        case 1:
+            render_roster(from, to);
+            break;
+        case 2:
+            render_proposed(from, to);
+            break;
+        default:
+            render_transactions(from, to);
+    }
 
     QStringList notes;
     if (views_->currentIndex() == 2) {
@@ -406,6 +488,21 @@ void InsidersPanel::render() {
                      .arg(s.history_filings_left);
     if (tx_view && !show_all_->isChecked() && in_period_rows > open_market)
         notes << QStringLiteral("%1 grants, exercises and withholding rows hidden").arg(in_period_rows - open_market);
+    // The choice is remembered, so it can be met on a stock it empties: left
+    // on Sells, a company with only buys showed green markers over a bare
+    // table and nothing to say why.
+    if (const int side = side_->currentData().toInt(); tx_view && side != 0) {
+        int hidden = 0;
+        for (const auto& t : charted)
+            if (in_period(t, from, to) && (show_all_->isChecked() || is_decision(t)) && t.acquired == (side == 2))
+                ++hidden;
+        if (hidden > 0)
+            notes << QStringLiteral("<span style='color:%1;'>%2 %3 not listed — the list is set to %4</span>")
+                         .arg(ui::colors::AMBER())
+                         .arg(hidden)
+                         .arg(side == 2 ? QStringLiteral("buys") : QStringLiteral("sells"),
+                              side == 2 ? QStringLiteral("Sells") : QStringLiteral("Buys"));
+    }
     // Only a warning when it bites, and measured by FILED date: the filings
     // are read newest-filed first, and a late filing can carry a trade far
     // older than its neighbours, so the oldest trade read says nothing about
@@ -485,6 +582,8 @@ void InsidersPanel::render_summary(const QDate& from, const QDate& to) {
         bought << QStringLiteral("%1 · %2 · last %3")
                       .arg(plural(a.buyers, "insider"), plural(a.buys, "trade"),
                            a.last_buy.toString(QStringLiteral("d MMM yyyy")));
+    else if (a.unscored_buys > 0)
+        bought << QStringLiteral("no buy that counts — the open-market buying was by 10% owners or under plans");
     else
         bought << QStringLiteral("no insider bought on the open market");
     auto largest = [&](const InsiderTransaction* t, int trades) -> QString {
@@ -538,7 +637,9 @@ void InsidersPanel::render_summary(const QDate& from, const QDate& to) {
                          .arg(ui::colors::AMBER(), plural(off_quote, "trade"));
     else if (!snap_.closes.isEmpty())
         net_lines << QStringLiteral("stock now %1").arg(fmt::format_money(snap_.closes.last().close));
-    if (a.buys == 0)
+    if (a.buys == 0 && a.sells == 0)
+        net_lines << QStringLiteral("nothing here to read: no counted buy, and no sale");
+    else if (a.buys == 0)
         net_lines << QStringLiteral("selling alone is not a signal — insiders are paid in stock");
     else if (a.buyers >= 2)
         net_lines << QStringLiteral("several insiders buying is the pattern worth reading");
@@ -561,9 +662,14 @@ void InsidersPanel::render_summary(const QDate& from, const QDate& to) {
 void InsidersPanel::render_transactions(const QDate& from, const QDate& to) {
     const auto& s = snap_;
     const bool all = show_all_->isChecked();
+    const int side = side_->currentData().toInt();
     QVector<const InsiderTransaction*> rows;
     for (const auto& t : s.transactions) {
         if (!in_period(t, from, to) || (!only_insider_.isEmpty() && t.insider != only_insider_))
+            continue;
+        if (side == 1 && !t.acquired)
+            continue;
+        if (side == 2 && t.acquired)
             continue;
         if (all || is_decision(t))
             rows.push_back(&t);
@@ -652,8 +758,9 @@ void InsidersPanel::render_transactions(const QDate& from, const QDate& to) {
                     !t.open_market || t.derivative ? QStringLiteral("Returns are computed for open-market trades only.")
                     : due > QDate::currentDate()
                         ? QStringLiteral("Not yet — the window ends %1.").arg(due.toString(QStringLiteral("d MMM")))
-                    : s.returns_ok ? QStringLiteral("No close on file for this window.")
-                                   : QStringLiteral("Price history not loaded yet.")));
+                    : s.returns_ok     ? QStringLiteral("No close on file for this window.")
+                    : s.returns_failed ? QStringLiteral("Price history unavailable — reload to try again.")
+                                       : QStringLiteral("Price history not loaded yet.")));
             }
             return it;
         };
@@ -679,10 +786,11 @@ void InsidersPanel::render_roster(const QDate& from, const QDate& to) {
         who->setToolTip(ui::tooltip_wrap(QStringLiteral("Double-click for this person's transactions")));
         roster_->setItem(i, 0, who);
         roster_->setItem(i, 1, cell(role_short(r.roles), ui::colors::TEXT_SECONDARY()));
-        // A 10% owner's buying is shown and not coloured, as everywhere else.
-        const QString buy_colour = r.buys == 0           ? QString()
-                                   : r.ten_percent_owner ? ui::colors::TEXT_SECONDARY()
-                                                         : ui::colors::GREEN();
+        // Buying the totals do not count — a 10% owner's, or under a plan —
+        // is shown and not coloured, as in the list and on the chart.
+        const QString buy_colour = r.buys == 0          ? QString()
+                                   : r.scored_buys == 0 ? ui::colors::TEXT_SECONDARY()
+                                                        : ui::colors::GREEN();
         roster_->setItem(i, 2, num_cell(r.buys ? money(r.buy_value) : fmt::placeholder(), buy_colour));
         roster_->setItem(i, 3, num_cell(r.buys ? QString::number(r.buys) : fmt::placeholder(), buy_colour));
         const QString sell_colour = r.sells ? ui::colors::RED() : QString();
@@ -743,11 +851,6 @@ void InsidersPanel::render_proposed(const QDate& from, const QDate& to) {
     for (const auto& n : snap_.proposed)
         if (n.filed >= from && n.filed <= to)
             rows.push_back(&n);
-    // The count rides on the button, so a reader on another view knows
-    // whether there is anything behind it.
-    view_proposed_->setText(rows.isEmpty() ? QStringLiteral("PROPOSED SALES")
-                                           : QStringLiteral("PROPOSED SALES  %1").arg(rows.size()));
-
     proposed_->setUpdatesEnabled(false);
     proposed_->setRowCount(rows.size());
     for (int i = 0; i < rows.size(); ++i) {

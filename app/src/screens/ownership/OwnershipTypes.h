@@ -331,6 +331,7 @@ struct OwnershipSnapshot {
     int filings_found = 0;
     int filings_parsed = 0;
     int filings_truncated = 0;
+    bool returns_failed = false; ///< the price history was asked for and did not come
     /// Filed date of the newest Form 4 not read yet. Every trade dated after
     /// it is in hand; a period that starts before it is short.
     QDate filings_unread_from;

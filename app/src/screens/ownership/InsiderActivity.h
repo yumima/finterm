@@ -219,7 +219,8 @@ struct InsiderActivityRow {
     QString insider;
     QStringList roles;
     bool ten_percent_owner = false;
-    int buys = 0; ///< every open-market buy, plan or not — this row is one person's record
+    int buys = 0;        ///< every open-market buy, plan or not — this row is one person's record
+    int scored_buys = 0; ///< those of them the totals count (not a 10% owner's, not under a plan)
     int sells = 0;
     double buy_value = 0.0;
     double sell_value = 0.0;
@@ -268,6 +269,8 @@ inline QVector<InsiderActivityRow> insider_roster(const QVector<InsiderTransacti
         const double shares = t.shares.value_or(0.0);
         if (t.acquired) {
             ++r.buys;
+            if (t.scorable_buy())
+                ++r.scored_buys;
             r.buy_value += value;
             r.net_shares += shares;
         } else {

@@ -126,10 +126,14 @@ std::optional<double> InsiderChart::close_on(const QDate& d) const {
 int InsiderChart::y_for(double price, const QRect& r) const {
     // A tenth of the range kept clear above and below, so a marker on the
     // high or the low still has room to sit off the line.
+    // In pixels, not a share of the range: the largest marker is 23px tall
+    // whatever the price did, and on a short chart a share of the range was
+    // 13px — a big buy at the low ran out of the frame and over the bars.
     const double span = hi_ > lo_ ? hi_ - lo_ : std::max(1.0, hi_ * 0.1);
-    const double lo = lo_ - span * 0.14, hi = hi_ + span * 0.14;
-    const double t = (price - lo) / (hi - lo);
-    return r.bottom() - static_cast<int>(std::lround(t * (r.height() - 1)));
+    const double mid = hi_ > lo_ ? lo_ : lo_ - span / 2.0;
+    const int pad = std::min(24, r.height() / 4);
+    const double t = std::clamp((price - mid) / span, 0.0, 1.0);
+    return r.bottom() - pad - static_cast<int>(std::lround(t * (r.height() - 1 - 2 * pad)));
 }
 
 int InsiderChart::radius(const Mark& m) const {
@@ -167,21 +171,29 @@ void InsiderChart::paintEvent(QPaintEvent*) {
     {
         int x = kPadX;
         const int y = kPadY;
-        auto put = [&](const QString& text, const QColor& c) {
-            p.setPen(c);
-            const int w = p.fontMetrics().horizontalAdvance(text);
-            p.drawText(QRect(x, y, w + 2, kLegendH), Qt::AlignLeft | Qt::AlignVCenter, text);
-            x += w + 16;
+        // Only what fits is drawn, whole: a narrow pane cut the last entry
+        // mid-word, and the last was the one that says what size means. So
+        // the essentials come first and each has a shorter form.
+        auto put = [&](const QString& text, const QString& brief, const QColor& c) {
+            for (const QString& t : {text, brief}) {
+                const int w = p.fontMetrics().horizontalAdvance(t);
+                if (t.isEmpty() || x + w > width() - kPadX)
+                    continue;
+                p.setPen(c);
+                p.drawText(QRect(x, y, w + 2, kLegendH), Qt::AlignLeft | Qt::AlignVCenter, t);
+                x += w + 16;
+                return;
+            }
         };
-        put(QStringLiteral("▲ bought"), green);
-        put(QStringLiteral("▼ sold"), red);
-        put(QStringLiteral("△ 10% owner or plan buy"), dim);
+        put(QStringLiteral("▲ bought"), {}, green);
+        put(QStringLiteral("▼ sold"), {}, red);
+        put(QStringLiteral("marker size and bars: dollar value"), QStringLiteral("size: value"), dim);
+        put(QStringLiteral("△ 10% owner or plan buy"), QStringLiteral("△ not counted"), dim);
         QColor faint(red);
         faint.setAlpha(150);
-        put(QStringLiteral("▼ sold under a 10b5-1 plan"), faint);
+        put(QStringLiteral("▼ sold under a 10b5-1 plan"), QStringLiteral("▼ plan sale"), faint);
         if (!clusters_.isEmpty())
-            put(QStringLiteral("▮ cluster of buyers"), amber);
-        put(QStringLiteral("marker size and bars: dollar value"), dim);
+            put(QStringLiteral("▮ cluster of buyers"), QStringLiteral("▮ cluster"), amber);
     }
 
     // ── Clusters, as a band under everything ────────────────────────────────
@@ -217,7 +229,9 @@ void InsiderChart::paintEvent(QPaintEvent*) {
     } else {
         p.setPen(dim);
         p.drawText(g.price.adjusted(6, 2, -6, 0), Qt::AlignTop | Qt::AlignRight,
-                   QStringLiteral("price history not in yet — trades shown by date only"));
+                   price_failed_
+                       ? QStringLiteral("price history unavailable — trades shown by date only; reload to try again")
+                       : QStringLiteral("price history not in yet — trades shown by date only"));
     }
 
     p.setRenderHint(QPainter::Antialiasing, true);
@@ -333,8 +347,16 @@ bool InsiderChart::event(QEvent* e) {
                 .arg(m.date.toString(QStringLiteral("d MMM yyyy")),
                      m.buy ? QStringLiteral("bought") : QStringLiteral("sold"), who, fmt::format_compact(m.shares),
                      money(m.value), m.lots > 1 ? QStringLiteral(" in %1 lots").arg(m.lots) : QString());
-        if (const auto px = close_on(m.date); px && !closes_.isEmpty())
+        // Only a close from that day or the last one before it is "that
+        // day's": a trade before the first close in view (an IPO allocation,
+        // dated ahead of the first day of trading) sits on a later price,
+        // often far from what was paid, and is told so.
+        if (const auto px = close_on_or_before(closes_, m.date))
             text += QStringLiteral("\nClose that day %1").arg(fmt::format_money(*px));
+        else if (!closes_.isEmpty())
+            text += QStringLiteral("\nNo close yet that day — drawn on the first, %1 on %2")
+                        .arg(fmt::format_money(closes_.first().close),
+                             closes_.first().date.toString(QStringLiteral("d MMM yyyy")));
         if (m.buy && !m.scored)
             text += QStringLiteral("\n10% owner or 10b5-1 plan — shown, not counted");
         else if (m.plan)

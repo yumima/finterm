@@ -109,6 +109,28 @@ def checks():
     # Joint filers with no CIK at JKL — one decision, filed under one name.
     ins("j1", "JKL", "JKL Ltd", "Fund and GP", "", "10% owner", "P", "acquired", 100, 10.0, 1)
     ins("j2", "JKL", "JKL Ltd", "Fund and GP", "", "10% owner", "P", "acquired", 100, 10.0, 1)
+    # A holding halved in five lots, and a trust emptied beside a large
+    # holding in the seller's own name: the stake is the person's, not a lot's.
+    for n in range(5):
+        ins(f"h{n}", "HLF", "Half Co", "Hana", "0051", "Director", "S", "disposed", 10000, 10.0, 2,
+            held=100000 - 10000 * (n + 1))
+    ins("h9", "HLF", "Half Co", "Hugo", "0052", "Director\x1fEVP, General Counsel", "S", "disposed", 1000, 10.0, 2, held=0)
+    con.execute("UPDATE tx SET indirect=1 WHERE accession='h9'")
+    ins("h8", "HLF", "Half Co", "Hugo", "0052", "Director\x1fEVP, General Counsel", "S", "disposed", 1000, 10.0, 2,
+        held=999000)
+    con.execute("UPDATE tx SET indirect=0 WHERE accession='h8'")
+    # Doubled in four lots.
+    for n in range(4):
+        ins(f"k{n}", "DBL", "Double Co", "Kim", "0061", "Director", "P", "acquired", 25000, 10.0, 2,
+            held=100000 + 25000 * (n + 1))
+    ins("k9", "DBL", "Double Co", "Kai", "0062", "Director", "P", "acquired", 10, 10.0, 2)
+    con.execute("UPDATE tx SET indirect=0 WHERE accession LIKE 'h_' AND accession NOT IN ('h9') "
+                "OR accession LIKE 'k_'")
+    # Two holdings of one buyer, read before the filing's answer on whose they
+    # are was kept: not added up over the smaller.
+    ins("m1", "MIX", "Mix Co", "Mia", "0071", "Director", "P", "acquired", 10000, 10.0, 2, held=1010000)
+    ins("m2", "MIX", "Mix Co", "Mia", "0071", "Director", "P", "acquired", 500, 10.0, 2, held=1000)
+    ins("m3", "MIX", "Mix Co", "Moe", "0072", "Director", "P", "acquired", 10, 10.0, 2)
     # Older than the window.
     ins("z1", "ZZZ", "Zed", "Zoe", "0041", "Director", "P", "acquired", 9000, 9.0, 45)
     # Coverage counts BUSINESS days, so the two scanned days must be business
@@ -129,6 +151,15 @@ def checks():
     check("recent: average price is value-weighted", abs(by["ABC"]["avg_price"] - by["ABC"]["value"] / 2000) < 1e-9)
     check("recent: stake increase from held_after — 1000 bought over 2000 held before",
           abs(by["ABC"]["stake_increase"] - 0.5) < 1e-9, str(by["ABC"].get("stake_increase")))
+    check("recent: a holding doubled in four lots is doubled",
+          abs(by["DBL"]["stake_increase"] - 1.0) < 1e-9, str(by["DBL"].get("stake_increase")))
+    check("recent: two holdings are not summed over the smaller",
+          abs(by["MIX"]["stake_increase"] - 1.0) < 1e-9, str(by["MIX"].get("stake_increase")))
+    sold = {x["symbol"]: x for x in m.recent(days=30, min_insiders=2, min_value=0, direction="sell")["rows"]}
+    check("recent: a holding halved in five lots is halved, and an emptied trust is not the stake",
+          abs(sold["HLF"]["stake_cut"] - 0.5) < 1e-9, str(sold.get("HLF", {}).get("stake_cut")))
+    check("recent: a title with a comma is one role",
+          "EVP, General Counsel" in sold["HLF"]["roles"], str(sold["HLF"]["roles"]))
     check("recent: roles de-duplicated", by["ABC"]["roles"].count("Director") == 1, str(by["ABC"]["roles"]))
     check("recent: DEF has one scorable buyer, so it is not a cluster", "DEF" not in by, str(list(by)))
     check("recent: sells and grants never rank", "GHI" not in by, str(list(by)))
@@ -147,12 +178,12 @@ def checks():
     check("recent: switches off, DEF becomes a cluster of three and is flagged",
           by2.get("DEF", {}).get("insiders") == 3 and by2["DEF"]["any_plan"] and by2["DEF"]["any_ten_pct"],
           str(by2.get("DEF")))
-    check("recent: ranked by value, DEF's $265K above ABC's $47K", [x["symbol"] for x in r2["rows"]][:2] == ["DEF", "ABC"],
+    check("recent: ranked by value, DEF's $265K above ABC's $47K", [x["symbol"] for x in r2["rows"] if x["symbol"] not in ("DBL", "MIX")][:2] == ["DEF", "ABC"],
           str([x["symbol"] for x in r2["rows"]]))
 
     rs = m.recent(days=30, min_insiders=1, min_value=0, direction="sell")
     check("recent: the sell view lists GHI's sale and nothing else",
-          [x["symbol"] for x in rs["rows"]] == ["GHI"], str([x["symbol"] for x in rs["rows"]]))
+          [x["symbol"] for x in rs["rows"] if x["symbol"] != "HLF"] == ["GHI"], str([x["symbol"] for x in rs["rows"]]))
 
     # ── an interrupted day is resumed, not written off ─────────────────────
     con = m.connect()

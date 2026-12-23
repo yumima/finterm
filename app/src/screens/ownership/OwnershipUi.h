@@ -6,6 +6,7 @@
 #include "ui/formatting/NumberFormat.h"
 #include "ui/theme/Theme.h"
 
+#include <QCryptographicHash>
 #include <QDate>
 #include <QEvent>
 #include <QFrame>
@@ -19,10 +20,12 @@
 #include <QStyle>
 #include <QTableWidget>
 #include <QTableWidgetItem>
+#include <QTimer>
 #include <QVariantMap>
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
 #include <initializer_list>
 #include <optional>
 
@@ -94,7 +97,7 @@ class ColumnKeeper : public QObject {
             // data can land mid-drag; none of those is theirs.
             if (logical == held_ && (QGuiApplication::mouseButtons() & Qt::LeftButton)) {
                 pinned_.insert(col, now);
-                save();
+                unsaved_ = true; // written on release: a save a pixel rewrote the settings file 200 times a drag
             } else if (const auto it = pinned_.constFind(col); it != pinned_.constEnd() && *it != now) {
                 restoring_ = true;
                 h->resizeSection(logical, *it);
@@ -109,6 +112,9 @@ class ColumnKeeper : public QObject {
         });
     }
     bool pinned(int logical) const { return pinned_.contains(name(logical)); }
+    /// An edge is being dragged: the table must not re-balance under the hand.
+    bool dragging() const { return held_ >= 0 && (QGuiApplication::mouseButtons() & Qt::LeftButton); }
+    std::function<void()> released; ///< called once the drag is over
 
   protected:
     bool eventFilter(QObject*, QEvent* e) override {
@@ -122,9 +128,16 @@ class ColumnKeeper : public QObject {
             case QEvent::MouseButtonRelease:
             case QEvent::Leave:
             case QEvent::Hide:
-            case QEvent::WindowDeactivate:
+            case QEvent::WindowDeactivate: {
+                const bool was_held = held_ >= 0;
                 held_ = -1;
+                if (unsaved_)
+                    save();
+                // After the event, when the header has finished with it.
+                if (was_held && released)
+                    QTimer::singleShot(0, this, [this]() { released(); });
                 break;
+            }
             default:
                 break;
         }
@@ -137,7 +150,15 @@ class ColumnKeeper : public QObject {
     /// on whatever sits fifth in the next one.
     QString name(int logical) const {
         const auto* item = table_->horizontalHeaderItem(logical);
-        return item ? item->text() : QString();
+        QString text = item ? item->text() : QString();
+        // The heading without what changes on it: the Screener marks the
+        // ranked column with an arrow and the scan turns "Stake +" into
+        // "Stake −", and a width set on the column went with the mark.
+        for (const QString& mark :
+             {QStringLiteral(" ▲"), QStringLiteral(" ▼"), QStringLiteral(" +"), QStringLiteral(" −")})
+            if (text.endsWith(mark))
+                text.chop(mark.size());
+        return text;
     }
     /// The column whose resize handle is at viewport x, or -1: the one
     /// ending just left of x, as the header itself decides it.
@@ -157,6 +178,7 @@ class ColumnKeeper : public QObject {
         return -1;
     }
     void save() {
+        unsaved_ = false;
         QVariantMap m;
         for (auto it = pinned_.constBegin(); it != pinned_.constEnd(); ++it)
             m.insert(it.key(), it.value());
@@ -167,6 +189,7 @@ class ColumnKeeper : public QObject {
     QHash<QString, int> pinned_;
     bool restoring_ = false;
     int held_ = -1; // the column whose edge the mouse is holding
+    bool unsaved_ = false;
 };
 } // namespace detail
 
@@ -192,8 +215,10 @@ inline QTableWidget* make_table(const QStringList& headers) {
         QStringLiteral("Drag a column's edge to size it — it stays. Double-click the edge to fit it again."));
     // Keyed by the headings: a table whose columns change starts afresh
     // rather than putting old widths on new columns.
-    new detail::ColumnKeeper(t,
-                             QStringLiteral("columns/ownership/%1").arg(qHash(headers.join(QLatin1Char('|'))), 0, 16));
+    // Hashed by a function that is the same in every Qt: qHash is not
+    // promised to be, and an upgrade would have dropped every saved width.
+    const auto id = QCryptographicHash::hash(headers.join(QLatin1Char('|')).toUtf8(), QCryptographicHash::Sha1);
+    new detail::ColumnKeeper(t, QStringLiteral("columns/tables/%1").arg(QString::fromLatin1(id.toHex().left(12))));
     return t;
 }
 
@@ -215,8 +240,15 @@ class ColumnFiller : public QObject {
                 natural_.removeAt(i);
                 wanted_.removeAt(i);
             }
+            // Not while an edge is held: re-balancing took from the text
+            // columns to its left exactly what the drag added, so the column
+            // grew leftwards and the edge under the pointer stood still.
+            if (auto* k = keeper(); k && k->dragging())
+                return;
             apply();
         });
+        if (auto* k = keeper())
+            k->released = [this]() { apply(); };
     }
     void set(QList<int> columns, QList<int> natural, QList<int> wanted) {
         columns_ = std::move(columns);
@@ -226,11 +258,9 @@ class ColumnFiller : public QObject {
     }
     void apply() {
         // A column the reader pinned is no longer one of the flexible ones.
-        if (auto* k =
-                table_->findChild<QObject*>(QStringLiteral("ownershipColumnKeeper"), Qt::FindDirectChildrenOnly)) {
-            auto* keeper = static_cast<ColumnKeeper*>(k);
+        if (auto* k = keeper()) {
             for (int i = columns_.size() - 1; i >= 0; --i)
-                if (keeper->pinned(columns_[i])) {
+                if (k->pinned(columns_[i])) {
                     columns_.removeAt(i);
                     natural_.removeAt(i);
                     wanted_.removeAt(i);
@@ -282,6 +312,10 @@ class ColumnFiller : public QObject {
   private:
     QTableWidget* table_;
     QList<int> columns_;
+    ColumnKeeper* keeper() const {
+        return static_cast<ColumnKeeper*>(
+            table_->findChild<QObject*>(QStringLiteral("ownershipColumnKeeper"), Qt::FindDirectChildrenOnly));
+    }
     QList<int> natural_;
     QList<int> wanted_; // the width that shows each column's longest entry whole
     bool applying_ = false;

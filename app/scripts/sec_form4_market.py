@@ -56,6 +56,10 @@ from finterm_paths import market_data_path
 BASE = "https://www.sec.gov/Archives"
 
 
+BROKEN_TRIES = 3   # reads of a body that will not parse before it is taken as the filing
+ROLE_SEP = "\x1f"  # between one person's roles in tx.roles; a title may hold a comma
+
+
 def db_path():
     return market_data_path("form4.sqlite")
 
@@ -81,6 +85,10 @@ def connect():
     # read before the columns existed — unknown, not false.
     if "ten_pct" not in cols:
         con.execute("ALTER TABLE tx ADD COLUMN ten_pct INTEGER")
+    # Whether the row is a holding in the person's own name or one held
+    # through a trust or a fund: "sold all of it" is about the first kind.
+    if "indirect" not in cols:
+        con.execute("ALTER TABLE tx ADD COLUMN indirect INTEGER")
     if "plan" not in cols:
         con.execute("ALTER TABLE tx ADD COLUMN plan INTEGER")
         # Deliberately NOT deleting the rows that predate this column. They
@@ -98,6 +106,8 @@ def connect():
     # record), so every scan would re-walk it and spend its budget on a day
     # that will never have filings.
     con.execute("CREATE TABLE IF NOT EXISTS scanned_days (filed TEXT PRIMARY KEY)")
+    # Filings whose body came back cut short, and how many times.
+    con.execute("CREATE TABLE IF NOT EXISTS broken (accession TEXT PRIMARY KEY, tries INTEGER)")
     # Once: business days written off as holidays after EDGAR stopped
     # publishing the file this read (see edgar_index) are walked again.
     if con.execute("PRAGMA user_version").fetchone()[0] < 1:
@@ -354,29 +364,41 @@ def _scan(days=3, limit=None, max_new_days=None, progress=None, deadline_s=None)
                     continue
                 # In the transaction of its trades: a filing another scan has
                 # stored meanwhile is not counted again.
+                xml = _extract_xml(r.text)
+                if not xml and "<ownershipDocument" in (r.text or ""):
+                    # The document began and did not end: a download cut
+                    # short. Marked seen, its trades were lost for good. But
+                    # one that comes the same way every time is the filing,
+                    # and held open it would fail its whole day on every pass.
+                    tries = (con.execute("SELECT tries FROM broken WHERE accession=?", (acc,)).fetchone()
+                             or (0,))[0] + 1
+                    if tries < BROKEN_TRIES:
+                        con.execute("INSERT OR REPLACE INTO broken VALUES (?,?)", (acc, tries))
+                        day_failed += 1
+                        continue
                 if con.execute("INSERT OR IGNORE INTO seen VALUES (?,?)", (acc, filed)).rowcount == 0:
                     continue
-                xml = _extract_xml(r.text)
                 if not xml:
-                    continue
+                    continue  # filed on paper: nothing to read, ever
                 for t in parse_form4(xml, f"{BASE}/{path}"):
                     parsed += 1
                     plan = t.get("plan_10b5_1")
                     con.execute(
                         "INSERT INTO tx (accession, filed, tx_date, symbol, issuer, insider, "
                         "insider_cik, roles, code, direction, shares, price, value, "
-                        "open_market, derivative, source_url, held_after, ten_pct, plan) "
-                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        "open_market, derivative, source_url, held_after, ten_pct, plan, indirect) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (acc, filed, t.get("date", ""), clean_symbol(t.get("symbol")),
                          t.get("issuer", ""), t.get("insider", ""),
-                         t.get("insider_cik", ""), ", ".join(t.get("roles") or []),
+                         t.get("insider_cik", ""), ROLE_SEP.join(t.get("roles") or []),
                          t.get("code", ""), t.get("direction", ""),
                          t.get("shares"), t.get("price"), t.get("value"),
                          1 if t.get("open_market") else 0,
                          1 if t.get("derivative") else 0, t.get("source_url", ""),
                          t.get("shares_held_after"),
                          1 if t.get("ten_percent_owner") else 0,
-                         None if plan is None else (1 if plan else 0)))
+                         None if plan is None else (1 if plan else 0),
+                         {"direct": 0, "indirect": 1}.get(t.get("ownership"))))
             if day_failed:
                 failed += day_failed
                 failed_days.append(filed)
@@ -470,16 +492,7 @@ def recent(days=30, min_insiders=1, min_value=25_000.0, exclude_ten_pct=True,
                    SUM(COALESCE(t.shares,0)) AS sh,
                    SUM(CASE WHEN t.value IS NOT NULL THEN t.shares ELSE 0 END) AS priced_sh,
                    MIN(t.tx_date), MAX(t.tx_date), MAX(t.filed),
-                   GROUP_CONCAT(DISTINCT t.roles),
-                   -- How much the buy grew the buyer's own holding: shares
-                   -- bought over shares held before. Purchases only — after a
-                   -- sale the same arithmetic means nothing.
-                   MAX(CASE WHEN ? = 1 AND t.held_after > t.shares AND t.shares > 0
-                            THEN t.shares / (t.held_after - t.shares) END),
-                   -- The other side: the largest share of a holding any one
-                   -- seller let go, shares sold over shares held before.
-                   MAX(CASE WHEN ? = 0 AND t.held_after >= 0 AND t.shares > 0
-                            THEN t.shares / (t.held_after + t.shares) END),
+                   GROUP_CONCAT(DISTINCT REPLACE(t.roles, ',', char(30))),
                    MAX(COALESCE(t.plan,0)), MAX(COALESCE(t.ten_pct,0)),
                    SUM(CASE WHEN t.plan IS NULL THEN 1 ELSE 0 END)
               FROM tx t
@@ -487,15 +500,52 @@ def recent(days=30, min_insiders=1, min_value=25_000.0, exclude_ten_pct=True,
              GROUP BY key
             HAVING people >= ? AND v >= ?
              ORDER BY v DESC LIMIT ?
-        """, [int(buying), int(buying)] + args + [int(min_insiders), float(min_value), int(limit)]).fetchall()
+        """, args + [int(min_insiders), float(min_value), int(limit)]).fetchall()
+        # How much of a person's own holding the trades were: everything they
+        # bought (or sold) in the window over what they held before the first
+        # of it. By person and holding, not by lot — a holding halved in ten
+        # lots is halved, not cut by a sixth, and a trust emptied beside a
+        # million shares held directly is not "sold everything". The holding
+        # in the person's own name is the one read, where the filing says
+        # which it is; the largest change among the issuer's people is shown.
+        moved = {}
+        for key, total, least_before, most_before, lot_up, lot_down in con.execute(f"""
+            SELECT COALESCE(NULLIF(t.symbol,''), t.issuer) AS key,
+                   SUM(CASE WHEN t.indirect = 0 THEN t.shares END),
+                   MIN(CASE WHEN t.indirect = 0 THEN t.held_after - t.shares END),
+                   MAX(CASE WHEN t.indirect = 0 THEN t.held_after + t.shares END),
+                   -- Rows that are not known to be the person's own holding —
+                   -- a trust, a spouse's account, or read before the filing's
+                   -- answer was kept — are not added up: two holdings summed
+                   -- over the smaller made a 2,100% increase of a 1% one. For
+                   -- them the largest single lot stands, as it did.
+                   MAX(CASE WHEN t.indirect IS NOT 0 AND t.held_after > t.shares
+                            THEN t.shares / (t.held_after - t.shares) END),
+                   MAX(CASE WHEN t.indirect IS NOT 0 THEN t.shares / (t.held_after + t.shares) END)
+              FROM tx t
+             WHERE {" AND ".join(conds)} AND t.held_after IS NOT NULL AND t.shares > 0
+             GROUP BY key, COALESCE(NULLIF(t.insider_cik,''), t.insider)""", args).fetchall():
+            if buying:
+                share = total / least_before if total and least_before and least_before > 0 else lot_up
+            else:
+                share = min(1.0, total / most_before) if total and most_before and most_before > 0 else lot_down
+            if share is not None and share > moved.get(key, 0.0):
+                moved[key] = share
         out = []
         for (key, sym, issuer, people, trades, v, sh, priced_sh, first, last, filed,
-             roles, stake, stake_cut, any_plan, any_ten, plan_unknown) in rows:
+             roles, any_plan, any_ten, plan_unknown) in rows:
+            stake = moved.get(key) if buying else None
+            stake_cut = None if buying else moved.get(key)
             roles_list = []
-            for r in (roles or "").split(","):
-                r = r.strip()
-                if r and r not in roles_list:
-                    roles_list.append(r)
+            # One stored value a person; inside it the roles are apart by
+            # ROLE_SEP, or by ", " in rows stored before a title's own comma
+            # ("EVP, General Counsel") was told from the one between roles.
+            for person in (roles or "").split(","):
+                person = person.replace(chr(30), ",")
+                for r in (person.split(ROLE_SEP) if ROLE_SEP in person else person.split(",")):
+                    r = r.strip()
+                    if r and r not in roles_list:
+                        roles_list.append(r)
             out.append({
                 "symbol": sym or "", "issuer": issuer or "",
                 "insiders": people or 0, "trades": trades or 0,

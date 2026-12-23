@@ -27,7 +27,7 @@ class ShortRankPanel;
 /// to 13F), and holder bases moving (13F breadth). The reader arrives without
 /// a ticker and leaves with one.
 ///
-/// The per-security register is not here — it is the Ownership tab in Equity
+/// The per-security register is not here — it is the Insider tab in Equity
 /// Research, where a security is already on screen. A filer's book opens in
 /// the LARGEST FUNDS side pane — from a ranked row or from the search box at
 /// the top right — so the ranking stays in view beside it.
