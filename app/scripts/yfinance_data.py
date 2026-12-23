@@ -945,13 +945,20 @@ def get_historical(symbol, start_date, end_date, interval='1d'):
     except Exception as e:
         return {"error": str(e), "symbol": symbol}
 
-def batch_closes(symbols, start_date, end_date):
+def batch_closes(symbols, start_date, end_date, raw=False):
     """Daily close history for many tickers over [start_date, end_date] in ONE
     download. Returns {"closes": {ticker: [["YYYY-MM-DD", close], ...]}} with real
     auto-adjusted closes only — tickers/days with no data are omitted (never
     fabricated). Callers: disclosed congressional trades valued at the real
     close on their transaction date, and 13F books marked to market against the
     quarter end they describe.
+
+    With `raw`, "raw" is returned beside it: the close as it traded, adjusted
+    for splits and not for dividends. A return is measured on the adjusted
+    series; a price put beside what someone PAID that day must be the raw one
+    — on a stock yielding 8% the adjusted close of eighteen months ago is 12%
+    under what the tape showed, and a buy at the market reads as a buy well
+    above it.
     """
     try:
         syms = [s for s in (symbols or []) if s]
@@ -962,9 +969,9 @@ def batch_closes(symbols, start_date, end_date):
         with contextlib.redirect_stdout(_buf):
             data = yf.download(syms, start=start_date, end=end_date, interval="1d",
                                group_by="ticker", progress=False, threads=True,
-                               auto_adjust=True)
+                               auto_adjust=not raw)
 
-        def _closes_for(s):
+        def _closes_for(s, col="Close"):
             # Layouts vary (ticker on column level 0 or 1, or no ticker level at
             # all). The single-ticker case is NOT flat on current yfinance: with
             # group_by="ticker" one symbol still comes back as (Ticker, Price)
@@ -975,28 +982,27 @@ def batch_closes(symbols, start_date, end_date):
             try:
                 if isinstance(data.columns, pd.MultiIndex):
                     if s in data.columns.get_level_values(0):
-                        return data[s]["Close"]
+                        return data[s][col]
                     if s in data.columns.get_level_values(1):
-                        return data.xs(s, axis=1, level=1)["Close"]
-                    if "Close" in data.columns.get_level_values(0):
-                        return data["Close"]
+                        return data.xs(s, axis=1, level=1)[col]
+                    if col in data.columns.get_level_values(0):
+                        return data[col]
                     return None
-                return data["Close"]
+                return data[col]
             except Exception:
                 return None
 
-        out = {}
-        for s in syms:
-            closes = _closes_for(s)
+        def _series(s, col):
+            closes = _closes_for(s, col)
             if closes is None:
-                continue
+                return []
             # A one-ticker download still comes back with (Price, Ticker)
             # column levels on current yfinance, so data["Close"] is a
             # one-column frame rather than a series; iterating it yields the
             # column name, not the dates, and every row was silently dropped.
             if isinstance(closes, pd.DataFrame):
                 if closes.shape[1] == 0:
-                    continue
+                    return []
                 closes = closes.iloc[:, 0]
             series = []
             for idx, val in closes.items():
@@ -1008,9 +1014,18 @@ def batch_closes(symbols, start_date, end_date):
                     series.append([pd.Timestamp(idx).strftime("%Y-%m-%d"), round(float(val), 4)])
                 except (TypeError, ValueError):
                     continue
+            return series
+
+        out, unadjusted = {}, {}
+        for s in syms:
+            series = _series(s, "Adj Close" if raw else "Close")
             if series:
                 out[s] = series
-        return {"closes": out}
+            if raw:
+                series = _series(s, "Close")
+                if series:
+                    unadjusted[s] = series
+        return {"closes": out, "raw": unadjusted} if raw else {"closes": out}
     except Exception as e:
         return {"error": str(e), "closes": {}}
 
@@ -5470,7 +5485,7 @@ def _daemon_dispatch_inner(action, payload):
             bool(p.get("auto_adjust", True)))
     if action == "batch_closes":
         p = payload or {}
-        return batch_closes(p.get("symbols") or [], p.get("start"), p.get("end"))
+        return batch_closes(p.get("symbols") or [], p.get("start"), p.get("end"), bool(p.get("raw")))
     if action == "quote":
         return get_quote((payload or {}).get("symbol"))
     if action == "quote_orderbook":

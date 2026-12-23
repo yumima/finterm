@@ -31,6 +31,13 @@ class InsiderChart : public QWidget {
     void set_data(const QVector<ownership::InsiderTransaction>& tx, const QVector<ownership::BuyCluster>& clusters,
                   const QVector<ownership::DailyClose>& closes, const QDate& from, const QDate& to);
     void set_empty_text(const QString& text);
+    /// The price history was asked for and did not come (as against not yet).
+    void set_price_failed(bool failed) {
+        if (price_failed_ != failed) {
+            price_failed_ = failed;
+            update();
+        }
+    }
     QSize minimumSizeHint() const override { return {360, 140}; }
     QSize sizeHint() const override { return {720, 240}; }
 
@@ -67,6 +74,7 @@ class InsiderChart : public QWidget {
     QVector<Mark> marks_;
     QVector<ownership::BuyCluster> clusters_;
     QVector<ownership::DailyClose> closes_; ///< inside the period only
+    bool price_failed_ = false;
     QVector<ownership::MonthActivity> months_;
     QString empty_text_;
     QDate from_, to_;

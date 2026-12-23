@@ -64,7 +64,9 @@ class InsidersPanel : public QWidget {
     QPushButton* view_tx_ = nullptr;
     QPushButton* view_roster_ = nullptr;
     QPushButton* view_proposed_ = nullptr;
+    QString shown_; ///< what the last render showed, in short; see set_snapshot()
     QCheckBox* show_all_ = nullptr;
+    QComboBox* side_ = nullptr; ///< All / Buys / Sells, for the transaction list only
     QPushButton* only_chip_ = nullptr;
     QLabel* summary_ = nullptr;
     InsiderChart* chart_ = nullptr;

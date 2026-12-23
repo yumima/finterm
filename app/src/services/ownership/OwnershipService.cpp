@@ -614,8 +614,11 @@ void OwnershipService::load(const QString& symbol) {
     const QString sym = symbol.trimmed().toUpper();
     if (sym.isEmpty())
         return;
-    const auto in_flight = pending_.value(sym);
-    if (in_flight.contains(kSrcEdgar) || in_flight.contains(kSrcMarket))
+    // Any source, not only the two slow ones: the stamp that makes a snapshot
+    // fresh is set when the last of them lands, so coming back to a symbol
+    // while its returns or percentile were still out started the whole read
+    // again, the minute of EDGAR included.
+    if (!pending_.value(sym).isEmpty())
         return;
     const qint64 age = QDateTime::currentMSecsSinceEpoch() - fetched_at_.value(sym, 0);
     if (cache_.contains(sym) && age < kCacheTtlMs) {
@@ -966,13 +969,21 @@ void OwnershipService::price_transactions(const QString& sym) {
         QStringLiteral("batch_closes"),
         QJsonObject{{"symbols", QJsonArray{sym}},
                     {"start", start.toString(Qt::ISODate)},
-                    {"end", QDate::currentDate().addDays(1).toString(Qt::ISODate)}},
+                    {"end", QDate::currentDate().addDays(1).toString(Qt::ISODate)},
+                    // Two series: returns are measured on the dividend-
+                    // adjusted one, and the price drawn beside what an insider
+                    // paid is the close as it traded.
+                    {"raw", true}},
         [self, sym](bool ok, QJsonObject result, QString) {
             if (!self)
                 return;
             auto s = self->cache_.value(sym);
+            // A fetch that failed is not one still on its way: the chart said
+            // "price history not in yet" until the hourly reload.
+            s.returns_failed = !ok || result.contains(QStringLiteral("error"));
             if (ok) {
                 const auto closes = result.value(QStringLiteral("closes")).toObject().value(sym).toArray();
+                const auto traded = result.value(QStringLiteral("raw")).toObject().value(sym).toArray();
                 for (auto& t : s.transactions) {
                     if (!t.open_market || t.derivative)
                         continue;
@@ -984,7 +995,7 @@ void OwnershipService::price_transactions(const QString& sym) {
                 s.returns_ok = !closes.isEmpty();
                 s.closes.clear();
                 s.closes.reserve(closes.size());
-                for (const auto& v : closes) {
+                for (const auto& v : traded.isEmpty() ? closes : traded) {
                     const auto row = v.toArray();
                     const QDate d = QDate::fromString(row.at(0).toString().left(10), Qt::ISODate);
                     const double c = row.at(1).toDouble();
@@ -1074,28 +1085,40 @@ void OwnershipService::load_insider_buys(const ownership::InsiderBuyQuery& q) {
         /*on_line=*/{}, 60'000);
 }
 
-void OwnershipService::price_insider_buys() {
+void OwnershipService::price_insider_buys(int from_row) {
+    // In batches, all of them: the first 120 symbols were priced and the
+    // rest, up to 300 rows, showed a dash that said "no close on file" for
+    // prices nobody had asked for. Each answer belongs to the rows it was
+    // asked about: `round` tells a late one for the other side from ours.
+    if (from_row == 0)
+        ++insider_buys_round_;
+    const int round = insider_buys_round_;
     QJsonArray syms;
     QDate earliest;
-    for (const auto& r : insider_buys_.rows) {
+    int next = from_row;
+    for (; next < insider_buys_.rows.size() && syms.size() < 120; ++next) {
+        const auto& r = insider_buys_.rows[next];
         if (r.symbol.isEmpty())
             continue;
         syms.append(r.symbol);
         if (!earliest.isValid() || (r.first_trade.isValid() && r.first_trade < earliest))
             earliest = r.first_trade;
-        if (syms.size() >= 120)
-            break;
     }
-    if (syms.isEmpty() || !earliest.isValid())
+    if (syms.isEmpty() || !earliest.isValid()) {
+        if (from_row > 0) {
+            insider_buys_.returns_ok = true;
+            emit insider_buys_updated();
+        }
         return;
+    }
     QPointer<OwnershipService> self = this;
     python::PythonWorker::instance().submit(
         QStringLiteral("batch_closes"),
         QJsonObject{{"symbols", syms},
                     {"start", earliest.addDays(-7).toString(Qt::ISODate)},
                     {"end", QDate::currentDate().addDays(1).toString(Qt::ISODate)}},
-        [self](bool ok, QJsonObject result, QString) {
-            if (!self || !ok)
+        [self, round, next](bool ok, QJsonObject result, QString) {
+            if (!self || !ok || round != self->insider_buys_round_)
                 return;
             const auto closes = result.value(QStringLiteral("closes")).toObject();
             for (auto& r : self->insider_buys_.rows) {
@@ -1104,6 +1127,11 @@ void OwnershipService::price_insider_buys() {
                 const auto fr = forward_returns(closes.value(r.symbol).toArray(), r.last_trade);
                 r.ret_1w = fr.r1w;
                 r.ret_1m = fr.r1m;
+            }
+            if (next < self->insider_buys_.rows.size()) {
+                emit self->insider_buys_updated();
+                self->price_insider_buys(next);
+                return;
             }
             self->insider_buys_.returns_ok = true;
             emit self->insider_buys_updated();

@@ -230,7 +230,8 @@ class OwnershipService : public QObject {
     /// Forward returns on the Form 4 rows, once EDGAR has landed.
     void price_transactions(const QString& symbol);
     /// Forward returns on the insider-buys scan rows.
-    void price_insider_buys();
+    void price_insider_buys(int from_row = 0);
+    int insider_buys_round_ = 0; ///< which set of scan rows the pricing in flight is for
     void note_source_done(const QString& symbol, const QString& source);
     void run_form4_scan();
     void probe_index();

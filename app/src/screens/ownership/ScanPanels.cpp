@@ -148,7 +148,10 @@ InsiderBuysPanel::InsiderBuysPanel(QWidget* parent) : QWidget(parent) {
 
     auto& svc = services::OwnershipService::instance();
     connect(&svc, &services::OwnershipService::insider_buys_updated, this, [this]() { render(); });
-    connect(&svc, &services::OwnershipService::form4_status_changed, this, [this](const QString&) { render(); });
+    // The scan's progress line is one label: rebuilding 300 rows and fitting
+    // their columns for each word of it, shown or not, was the whole table
+    // for a change to its heading.
+    connect(&svc, &services::OwnershipService::form4_status_changed, this, [this](const QString&) { render_head(); });
     render();
 }
 
@@ -166,6 +169,11 @@ void InsiderBuysPanel::refresh() {
 }
 
 void InsiderBuysPanel::render() {
+    render_head();
+    render_rows();
+}
+
+void InsiderBuysPanel::render_head() {
     if (isVisible() && !services::OwnershipService::instance().insider_buys().loaded &&
         !services::OwnershipService::instance().insider_buys_loading())
         QTimer::singleShot(0, this, [this]() { ensure_current(); }); // not read yet, or cleared while shown
@@ -190,7 +198,12 @@ void InsiderBuysPanel::render() {
     if (svc.form4_scanning() || !svc.form4_status().isEmpty())
         head << svc.form4_status();
     title_note_->setText(head.join(QStringLiteral(" · ")));
+}
 
+void InsiderBuysPanel::render_rows() {
+    auto& svc = services::OwnershipService::instance();
+    const auto& ib = svc.insider_buys();
+    const bool sells = ib.query.sells;
     if (!ib.loaded) {
         table_->setRowCount(0);
         foot_->setText(svc.insider_buys_loading() ? QStringLiteral("Reading the Form 4 store…") : QString());

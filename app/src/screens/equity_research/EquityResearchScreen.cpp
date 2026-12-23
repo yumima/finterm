@@ -438,7 +438,8 @@ void EquityResearchScreen::build_ui() {
     // Form 4 half is a minute of EDGAR round-trips, so it loads when the
     // reader goes looking for it. ER names the symbol; the panel is told.
     ownership_tab_ = new StockOwnershipPanel;
-    tab_widget_->addTab(ownership_tab_, "Ownership");
+    // Named as the top-level screen is: the reader asked for one name for it.
+    tab_widget_->addTab(ownership_tab_, "Insider");
     // A holding clicked in a filer's book (Ownership › holder › book) is
     // another security. This was emitted into nothing, so the click did
     // nothing; we are already the Equity Research screen, so load it here.

@@ -38,9 +38,11 @@ A FILING IS READ ONCE
 """
 
 import json
+import os
 import re
 import sqlite3
 import sys
+import threading
 import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -67,7 +69,7 @@ CODE_LABEL = {
 ROUTINE_MIN_YEARS = 3
 # Bumped when a parser's output changes shape, so rows kept from the old one
 # are read again instead of served.
-FORM4_PARSER = 1
+FORM4_PARSER = 2
 FORM144_PARSER = 1
 # Wall-clock ceilings on what one call fetches. The caller's own timeout is
 # 180 s for Form 4, Form 144 and the stakes together.
@@ -126,14 +128,28 @@ def _company_name_or_blank(symbol):
         return ""
 
 
-def _submissions(cik):
-    r, _ = sec_http.get(f"https://data.sec.gov/submissions/CIK{_pad_cik(cik)}.json")
+_INDEX_PAGES = {}  # url -> parsed JSON, for this process
+
+
+def _index_page(url):
+    """One page of a filer's index, read once a run: insiders, proposed sales
+    and stakes each ask for the same pages, megabytes for a large filer. Only
+    an answer is kept — a refusal is asked again."""
+    if url in _INDEX_PAGES:
+        return _INDEX_PAGES[url]
+    r, _ = sec_http.get(url, deadline=45)
     if r is None:
         return None
     try:
-        return r.json()
+        page = r.json()
     except Exception:
         return None
+    _INDEX_PAGES[url] = page
+    return page
+
+
+def _submissions(cik):
+    return _index_page(f"https://data.sec.gov/submissions/CIK{_pad_cik(cik)}.json")
 
 
 class IndexUnavailable(Exception):
@@ -193,11 +209,11 @@ def recent_filings(cik, forms, since_date, strict=False):
         name = extra.get("name")
         if not name:
             continue
-        r, _ = sec_http.get(f"https://data.sec.gov/submissions/{name}")
         try:
-            if r is None:
+            page = _index_page(f"https://data.sec.gov/submissions/{name}")
+            if page is None:
                 raise ValueError("refused")
-            harvest(r.json())
+            harvest(page)
         except Exception:
             # An older page of the index that overlaps the window and could
             # not be read: under strict that is a failed read, not a filer
@@ -223,19 +239,49 @@ def _raw_xml_url(cik, accession, primary_doc):
 
 def _filing_store():
     """Parsed filings by accession. None when the store cannot be opened — the
-    fetch then simply reads everything, as it did before there was a store."""
+    fetch then simply reads everything, as it did before there was a store.
+
+    A damaged file is moved aside and a new one begun. Left in place it made
+    every load read the same newest filings again and never reach the older
+    ones, so the window never filled."""
     try:
         from finterm_paths import market_data_path
-        con = sqlite3.connect(market_data_path("form4_filings.sqlite"))
-        con.execute("PRAGMA journal_mode=WAL")
-        con.execute("PRAGMA busy_timeout=15000")
-        con.execute("""CREATE TABLE IF NOT EXISTS doc (
-            accession TEXT, kind TEXT, version INTEGER, rows TEXT,
-            PRIMARY KEY (accession, kind))""")
-        con.commit()
-        return con
+        path = str(market_data_path("form4_filings.sqlite"))
     except Exception:
         return None
+    for attempt in (0, 1):
+        con = None
+        try:
+            con = sqlite3.connect(path)
+            con.execute("PRAGMA journal_mode=WAL")
+            con.execute("PRAGMA busy_timeout=15000")
+            con.execute("""CREATE TABLE IF NOT EXISTS doc (
+                accession TEXT, kind TEXT, version INTEGER, rows TEXT,
+                PRIMARY KEY (accession, kind))""")
+            con.execute("SELECT 1 FROM doc LIMIT 1").fetchall()
+            con.commit()
+            return con
+        except sqlite3.DatabaseError as e:
+            if con is not None:
+                con.close()
+            # Only what says the FILE is bad. A disk error, a lock, a folder
+            # that cannot be written are not damage, and moving a good store
+            # aside for one of them throws away every filing read so far.
+            said = str(e).lower()
+            if attempt or not ("not a database" in said or "malformed" in said):
+                return None
+            try:
+                os.replace(path, path + ".damaged")
+                for ext in ("-wal", "-shm"):
+                    if os.path.exists(path + ext):
+                        os.remove(path + ext)
+            except OSError:
+                return None
+        except Exception:
+            if con is not None:
+                con.close()
+            return None
+    return None
 
 
 def _stored(con, accession, kind, version):
@@ -255,59 +301,112 @@ def _store(con, accession, kind, version, rows):
     try:
         con.execute("INSERT OR REPLACE INTO doc VALUES (?,?,?,?)",
                     (accession, kind, version, json.dumps(rows)))
-        con.commit()
     except Exception:
         pass
+
+
+READERS = 4            # filings read at once
+READ_GAP_S = 0.2       # between requests: 5 a second, half of what SEC allows
+BROKEN_TRIES = 3       # downloads of a body that will not parse before it is taken as the filing
 
 
 def _read_filings(cik, filings, kind, version, parse, max_fetch, budget_s):
     """Parse each filing, newest first, from the store where it is there.
 
-    Returns (parsed, unparsed, left, failed): `parsed` is [(filing, rows)],
-    `unparsed` counts filings with nothing to read (no XML document, a refused
-    request, a broken body), `left` lists the ones not reached because the
-    fetch count or the clock ran out — the oldest, and the next call starts
-    where this stopped — and `failed` counts the part of `unparsed` that was a
-    refusal or a broken download: filings that exist, were not read, and will
-    be tried again. Whoever needs the whole history must check it is zero.
+    Returns (parsed, unparsed, left, failed): `parsed` is [(filing, rows)];
+    `unparsed` counts filings that have no XML document to read (paper, PDF);
+    `left` lists the filings that exist and were not read — the fetch count
+    or the clock ran out, EDGAR refused, or the download was cut short — and
+    the next call reads them; `failed` is how many of `left` were refusals or
+    broken downloads rather than simply not reached. A filing with no rows of
+    the kind asked for (a holdings-only Form 4) is read, and is none of these.
+
+    A refusal that means "stop" (403, 429) ends the fetching for this call:
+    asking eighty more times is how a short block becomes a long one.
     """
+    from concurrent.futures import ThreadPoolExecutor
+
     con = _filing_store()
-    parsed, unparsed, left, fetched, failed = [], 0, [], 0, 0
     started = time.monotonic()
+    slots = {}                       # index in `filings` -> rows, [] included
+    todo, left, unparsed, failed = [], [], 0, 0
     try:
-        for f in filings:
+        for i, f in enumerate(filings):
             rows = _stored(con, f["accession"], kind, version)
-            if rows is None:
-                if fetched >= int(max_fetch) or time.monotonic() - started > budget_s:
-                    left.append(f)
-                    continue
-                url = _raw_xml_url(cik, f["accession"], f["primary_doc"])
-                if not url:
-                    unparsed += 1
-                    continue
-                fetched += 1
-                r, _ = sec_http.get(url)
-                if r is None:
-                    unparsed += 1  # not stored: a refusal is not the filing's content
-                    failed += 1
-                    continue
-                try:
-                    ElementTree.fromstring(r.content)
-                except ElementTree.ParseError:
-                    # A download cut short parses to no rows. Kept, it would be
-                    # served as "this filing has no trades" for good.
-                    unparsed += 1
-                    failed += 1
-                    continue
-                rows = parse(r.content, url)
-                _store(con, f["accession"], kind, version, rows)
-            if not rows:
-                unparsed += 1
+            if rows is not None:
+                slots[i] = rows
                 continue
-            parsed.append((f, rows))
+            url = _raw_xml_url(cik, f["accession"], f["primary_doc"])
+            if not url:
+                unparsed += 1
+            elif len(todo) >= int(max_fetch):
+                left.append(f)
+            else:
+                todo.append((i, f, url))
+
+        stop = threading.Event()
+        settled = (date.today() - timedelta(days=3)).isoformat()
+
+        def fetch(item):
+            remaining = budget_s - (time.monotonic() - started)
+            if stop.is_set() or remaining <= 0:
+                return item, None, "skipped"
+            # The deadline is the budget's: one slow answer must not run a
+            # minute past it and into the caller's kill.
+            r, status = sec_http.get(item[2], timeout=min(20, max(2, remaining)),
+                                     gap=READ_GAP_S, deadline=remaining)
+            if r is None and status in (403, 429):
+                stop.set()
+            return item, r, status
+
+        if todo:
+            with ThreadPoolExecutor(max_workers=READERS) as pool:
+                for (i, f, url), r, status in pool.map(fetch, todo):
+                    if status == "skipped":
+                        left.append(f)
+                        continue
+                    if r is None and status == 404 and f.get("filed_date", "9999") < settled:
+                        # Withdrawn or removed: gone for good. Asked for again
+                        # on every load, it also held the history "incomplete"
+                        # for ever. Not so for one filed in the last days: it
+                        # is in the index before its document can be read, and
+                        # kept as empty then, its trades would never appear.
+                        _store(con, f["accession"], kind, version, [])
+                        slots[i] = []
+                        continue
+                    if r is None:
+                        left.append(f)  # not stored: a refusal is not the filing's content
+                        failed += 1
+                        continue
+                    try:
+                        ElementTree.fromstring(r.content)
+                    except ElementTree.ParseError:
+                        # A download cut short parses to no rows. Kept, it
+                        # would be served as "this filing has no trades" for
+                        # good — unless it comes the same way every time, and
+                        # then that is what the filing is.
+                        tries = (_stored(con, f["accession"], kind + ":broken", 0) or 0) + 1
+                        if tries >= BROKEN_TRIES:
+                            _store(con, f["accession"], kind, version, [])
+                            slots[i] = []
+                        else:
+                            _store(con, f["accession"], kind + ":broken", 0, tries)
+                            left.append(f)
+                            failed += 1
+                        continue
+                    rows = parse(r.content, url)
+                    _store(con, f["accession"], kind, version, rows)
+                    slots[i] = rows
+        if con is not None:
+            try:
+                con.commit()  # once: a commit a filing was a hundred syncs a load
+            except Exception:
+                pass
     finally:
         if con is not None:
             con.close()
+    left.sort(key=lambda f: f.get("filed_date", ""), reverse=True)
+    parsed = [(filings[i], slots[i]) for i in sorted(slots) if slots[i]]
     return parsed, unparsed, left, failed
 
 
@@ -368,18 +467,23 @@ def parse_form4(xml_bytes, source_url):
         roles = []
         ten_pct = False
         if rel is not None:
-            ten_pct = (_text(rel, "isTenPercentOwner") or "") in ("1", "true")
-            if (_text(rel, "isDirector") or "") in ("1", "true"):
+            def flag(tag, rel=rel):  # filers write 1, true and TRUE
+                return (_text(rel, tag) or "").strip().lower() in ("1", "true")
+            ten_pct = flag("isTenPercentOwner")
+            if flag("isDirector"):
                 roles.append("Director")
-            if (_text(rel, "isOfficer") or "") in ("1", "true"):
+            if flag("isOfficer"):
                 roles.append(_text(rel, "officerTitle") or "Officer")
-            if (_text(rel, "isTenPercentOwner") or "") in ("1", "true"):
+            if ten_pct:
                 roles.append("10% owner")
-            if (_text(rel, "isOther") or "") in ("1", "true"):
+            if flag("isOther"):
                 roles.append(_text(rel, "otherText") or "Other")
         owners.append({"name": name, "cik": owner_cik, "roles": roles, "ten_pct": ten_pct})
 
     owner_name = owners[0]["name"] if owners else ""
+    # On a 4/A: the day the filing it amends was filed, MM/DD/YYYY on the form.
+    original_filed = _text(root, "dateOfOriginalSubmission") or ""
+    original_filed = _us_date(original_filed) or original_filed[:10]
     owner_cik_first = owners[0]["cik"] if owners else ""
     owner_roles = owners[0]["roles"] if owners else []
     # A 10% owner is a holder, not an insider in the sense the evidence is
@@ -417,7 +521,9 @@ def parse_form4(xml_bytes, source_url):
                 "issuer": issuer_name,
                 "issuer_cik": issuer_cik,
                 "symbol": issuer_symbol,
-                "date": _text(tx, "transactionDate") or "",
+                # The day only: older filings append a zone ("2026-05-01-05:00"),
+                # which is not a date to anything that reads this.
+                "date": (_text(tx, "transactionDate") or "")[:10],
                 "code": code or "",
                 "code_label": CODE_LABEL.get(code or "", code or ""),
                 "security": _text(tx, "securityTitle") or "",
@@ -440,6 +546,8 @@ def parse_form4(xml_bytes, source_url):
                 row["shares_held_after"] = held
             if direct:
                 row["ownership"] = "direct" if direct == "D" else "indirect"
+            if original_filed:
+                row["original_filed"] = original_filed
             if row["date"]:
                 rows.append(row)
     return rows
@@ -578,24 +686,82 @@ def find_clusters(transactions):
 def _drop_restated(rows):
     """Leave out the rows a later Form 4/A restates.
 
-    An amendment refiles the transaction it corrects. Both filings are in the
-    index, so the same purchase arrived twice and was summed twice — a $2M buy
-    read as $4M in two trades. A row from an original filing is dropped when an
-    amendment filed on or after it carries a row for the same person, day,
-    code and security; rows the amendment does not touch stay.
-    """
-    def key(r):
-        return (r.get("insider_cik") or r.get("insider"), r.get("date"), r.get("code"),
-                bool(r.get("derivative")), r.get("security"))
+    An amendment refiles what it corrects. Both filings are in the index, so
+    the same purchase arrived twice and was summed twice — a $2M buy read as
+    $4M in two trades. Taken an amendment at a time, oldest first, and within
+    it a group at a time — its rows for one person, day, code and security —
+    against the earlier rows for the same:
 
-    restated = {}
-    for r in rows:
-        if str(r.get("form", "")).endswith("/A"):
-            k = key(r)
-            restated[k] = max(restated.get(k, ""), r.get("filed_date", ""))
-    return [r for r in rows
-            if str(r.get("form", "")).endswith("/A")
-            or key(r) not in restated or r.get("filed_date", "") > restated[key(r)]]
+      - the group restates them all when it has as many rows or as many
+        shares: three lots refiled as one row of their total is one sale, not
+        the total and two of the lots beside it;
+      - otherwise each of its rows restates the one nearest in size: a sale
+        in three lots with one lot corrected is still three lots;
+      - with no earlier row to match, it is a correction of the DATE or the
+        title only if the filing it names as its original has a row of the
+        same code and the very same number of shares, which it then replaces.
+        Anything else is a trade the amendment adds, and the original's rows
+        stay: an amendment reporting a sale left out must not take one out.
+    """
+    def who(r):
+        return r.get("insider_cik") or r.get("insider")
+
+    def key(r):
+        return (who(r), r.get("date"), r.get("code"), bool(r.get("derivative")), r.get("security"))
+
+    def is_amendment(r):
+        return str(r.get("form", "")).endswith("/A")
+
+    def order(r):
+        return (r.get("filed_date", ""), r.get("accession", ""))
+
+    def filing(r):
+        return (r.get("accession", ""), r.get("filed_date", ""), r.get("form", ""))
+
+    def size(r):
+        return r.get("shares") or 0
+
+    amended = {}
+    for i, r in enumerate(rows):
+        if is_amendment(r):
+            amended.setdefault(filing(r), []).append(i)
+    if not amended:
+        return rows
+    dropped = set()
+    for fid in sorted(amended, key=lambda f: (f[1], f[0])):
+        mine = amended[fid]
+        first = rows[mine[0]]
+        groups = {}
+        for i in mine:
+            groups.setdefault(key(rows[i]), []).append(i)
+        for k, group in groups.items():
+            earlier = [i for i, o in enumerate(rows)
+                       if i not in dropped and filing(o) != fid and order(o) <= order(first)]
+            same = [i for i in earlier if key(rows[i]) == k]
+            if same:
+                if len(group) >= len(same) or sum(size(rows[i]) for i in group) >= sum(size(rows[i]) for i in same):
+                    dropped.update(same)
+                else:
+                    for i in group:
+                        left = [j for j in same if j not in dropped]
+                        if left:
+                            dropped.add(min(left, key=lambda j: (abs(size(rows[j]) - size(rows[i])), j)))
+                continue
+            original_filed = rows[group[0]].get("original_filed")
+            if not original_filed:
+                continue
+            for i in group:
+                r = rows[i]
+                twin = [j for j in earlier
+                        if j not in dropped and not is_amendment(rows[j]) and who(rows[j]) == who(r)
+                        and rows[j].get("filed_date") == original_filed
+                        and rows[j].get("code") == r.get("code")
+                        and bool(rows[j].get("derivative")) == bool(r.get("derivative"))
+                        and size(rows[j]) == size(r) and size(r) > 0
+                        and key(rows[j]) not in groups]
+                if twin:
+                    dropped.add(twin[0])
+    return [r for i, r in enumerate(rows) if i not in dropped]
 
 
 def fetch_insiders(symbol, months=24, max_filings=80, cik=None, budget_s=FORM4_BUDGET_S,
@@ -668,14 +834,27 @@ def fetch_insiders(symbol, months=24, max_filings=80, cik=None, budget_s=FORM4_B
         for row in rows:
             row["filed_date"] = f.get("filed_date", "")
             row["form"] = f.get("form", "4")
+            row["accession"] = f.get("accession", "")
         history.extend(rows)
         if f.get("filed_date", "") < since:
             continue
         parsed_for_issuer += 1
         transactions.extend(rows)
 
+    # One name a person: EDGAR's spelling of a filer drifts ("Smith John A",
+    # "SMITH JOHN A"), and by name one seller in three Marches was three
+    # people with one sale each. The newest spelling stands for all of them;
+    # `history` is newest first and holds the same rows as `transactions`.
+    latest_name = {}
+    for row in history:
+        if row.get("insider_cik") and row.get("insider"):
+            latest_name.setdefault(row["insider_cik"], row["insider"])
+    for row in history:
+        row["insider"] = latest_name.get(row.get("insider_cik"), row.get("insider", ""))
+
     history = _drop_restated(history)
     transactions = _drop_restated(transactions)
+    in_window = {t.get("insider") for t in transactions}
 
     transactions.sort(key=lambda t: (t.get("date", ""), t.get("insider", "")), reverse=True)
 
@@ -700,8 +879,10 @@ def fetch_insiders(symbol, months=24, max_filings=80, cik=None, budget_s=FORM4_B
         "transactions": transactions,
         # Classified on the longer history, reported for the people in the
         # window: someone who last traded three years ago is not on the page.
-        "insiders": [e for e in classify_insiders(history, complete=not left and failed == 0)
-                     if e["insider"] in {t.get("insider") for t in transactions}],
+        "insiders": [e for e in classify_insiders(history, complete=not left)
+                     if e["insider"] in in_window],
+        # Of the unread, how many EDGAR refused or sent broken.
+        "filings_failed": failed,
         "history_months": reach,
         "history_filings_left": len(left) - truncated,
         "clusters": find_clusters(transactions),
@@ -808,8 +989,8 @@ def fetch_proposed_sales(symbol, months=12, cik=None, max_fetch=FORM144_MAX_FETC
     except IndexUnavailable as e:
         return {"error": str(e), "transient": True, "symbol": symbol}
     filings.sort(key=lambda f: f.get("filed_date", ""), reverse=True)
-    read, unparsed, left, _failed = _read_filings(cik, filings, "form144", FORM144_PARSER, parse_form144,
-                                                  max_fetch, budget_s)
+    read, unparsed, left, failed = _read_filings(cik, filings, "form144", FORM144_PARSER, parse_form144,
+                                                 max_fetch, budget_s)
     left = len(left)
     notices = []
     for f, rows in read:
@@ -861,6 +1042,26 @@ def _filing_parties(cik, accession):
     """
     if not accession:
         return None
+    # A filed header never changes: read once, kept. Thirty ranged requests a
+    # load, twelve seconds of them, were for answers already had.
+    con = _filing_store()
+    try:
+        kept = _stored(con, accession, "parties", 1)
+        if kept:
+            return tuple(kept)
+        found = _read_filing_parties(cik, accession)
+        if found and con is not None:
+            _store(con, accession, "parties", 1, list(found))
+            con.commit()
+        return found
+    except sqlite3.Error:
+        return _read_filing_parties(cik, accession)
+    finally:
+        if con is not None:
+            con.close()
+
+
+def _read_filing_parties(cik, accession):
     url = "https://www.sec.gov/Archives/edgar/data/{}/{}/{}.txt".format(
         int(cik), accession.replace("-", ""), accession)
     # No Accept-Encoding: a ranged GET of a gzip stream comes back as a

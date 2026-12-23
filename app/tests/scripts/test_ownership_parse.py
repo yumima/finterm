@@ -362,6 +362,131 @@ def test_an_amended_filing_replaces_the_rows_it_restates():
     check("amendment: nothing changes without one", len(so._drop_restated(rows[2:])) == 2)
 
 
+def test_an_amendment_restates_one_row_each_not_every_row_like_it():
+    def row(form, filed, shares, acc, day="2026-04-10", **more):
+        return {"insider": "Ada", "insider_cik": "1", "date": day, "code": "S", "derivative": False,
+                "security": "Common Stock", "shares": shares, "form": form, "filed_date": filed,
+                "accession": acc, **more}
+    lots = [row("4", "2026-04-12", n, "a1") for n in (1000, 2000, 3000)]
+    kept = so._drop_restated(lots + [row("4/A", "2026-04-20", 2500, "a2")])
+    check("amendment: one lot of three corrected leaves three lots",
+          sorted(r["shares"] for r in kept) == [1000, 2500, 3000], str(sorted(r["shares"] for r in kept)))
+    twice = so._drop_restated([row("4", "2026-04-12", 1000, "a1"), row("4/A", "2026-04-20", 1100, "a2"),
+                               row("4/A", "2026-04-25", 1200, "a3")])
+    check("amendment: a second amendment replaces the first",
+          [r["shares"] for r in twice] == [1200], str([r["shares"] for r in twice]))
+    moved = so._drop_restated([row("4", "2026-04-12", 1000, "a1"),
+                               row("4/A", "2026-04-20", 1000, "a2", day="2026-04-09",
+                                   original_filed="2026-04-12")])
+    check("amendment: a corrected date still replaces its original",
+          [(r["date"], r["form"]) for r in moved] == [("2026-04-09", "4/A")], str(moved))
+    added = so._drop_restated([row("4", "2026-04-12", 1000, "a1"),
+                               row("4/A", "2026-04-20", 1000, "a2", original_filed="2026-04-12"),
+                               row("4/A", "2026-04-20", 700, "a2", day="2026-04-11",
+                                   original_filed="2026-04-12")])
+    only_adds = so._drop_restated([row("4", "2026-04-12", 1000, "a1"),
+                                   row("4/A", "2026-04-20", 700, "a2", day="2026-04-11",
+                                       original_filed="2026-04-12")])
+    check("amendment: one that only adds a trade takes none out",
+          sorted(r["shares"] for r in only_adds) == [700, 1000], str(only_adds))
+    merged = so._drop_restated([row("4", "2026-04-12", 1000, "a1") for _ in range(3)]
+                               + [row("4/A", "2026-04-20", 3000, "a2", original_filed="2026-04-12")])
+    check("amendment: three lots refiled as one row are one sale",
+          [r["shares"] for r in merged] == [3000], str([r["shares"] for r in merged]))
+    check("amendment: a row it adds is kept beside the one it restates",
+          sorted(r["shares"] for r in added) == [700, 1000] and all(r["form"] == "4/A" for r in added),
+          str(added))
+
+
+def test_a_refusal_stops_the_reading_and_a_missing_filing_is_final():
+    import tempfile
+    real_get, real_dir = sec_http.get, os.environ.get("FINTERM_DATA_DIR")
+    asked = []
+
+    class Resp:
+        content = b"<ownershipDocument/>"
+
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["FINTERM_DATA_DIR"] = d
+        try:
+            filings = [{"accession": f"0001-26-{n:02d}", "primary_doc": "f.xml", "filed_date": f"2026-01-{n:02d}"}
+                       for n in range(1, 41)]
+
+            def refuse(url, *a, **k):
+                asked.append(url)
+                return None, 403
+            sec_http.get = refuse
+            got, unparsed, left, failed = so._read_filings("1", filings, "form4", 1, lambda c, u: [], 40, 60.0)
+            check("refusal: the reading stops instead of asking for every filing",
+                  len(asked) <= so.READERS * 2 and len(left) == 40, str((len(asked), len(left))))
+            check("refusal: the newest unread comes first", left[0]["filed_date"] == "2026-01-40"[:10] or
+                  left[0]["filed_date"] >= left[-1]["filed_date"])
+
+            asked.clear()
+            sec_http.get = lambda url, *a, **k: (asked.append(url), (None, 404))[1]
+            from datetime import date as _date
+            fresh = [{"accession": "0001-26-99", "primary_doc": "f.xml", "filed_date": _date.today().isoformat()}]
+            so._read_filings("1", fresh, "form4", 1, lambda c, u: [], 5, 60.0)
+            _, _, left, failed = so._read_filings("1", fresh, "form4", 1, lambda c, u: [], 5, 60.0)
+            check("missing: a filing of today that is not there yet is asked for again",
+                  len(asked) == 2 and len(left) == 1, str((len(asked), len(left))))
+            asked.clear()
+            one = filings[:1]
+            so._read_filings("1", one, "form4", 1, lambda c, u: [], 5, 60.0)
+            _, unparsed, left, failed = so._read_filings("1", one, "form4", 1, lambda c, u: [], 5, 60.0)
+            check("missing: a 404 is asked for once and is not unread", len(asked) == 1 and not left and not failed,
+                  str((len(asked), len(left), failed)))
+
+            sec_http.get = lambda url, *a, **k: (Resp(), 200)
+            empty = [{"accession": "0001-26-90", "primary_doc": "f.xml"}]
+            got, unparsed, left, failed = so._read_filings("1", empty, "form4", 1, lambda c, u: [], 5, 60.0)
+            check("holdings-only: a filing with no trades is read, not unreadable",
+                  (got, unparsed, left, failed) == ([], 0, [], 0), str((got, unparsed, left, failed)))
+        finally:
+            sec_http.get = real_get
+            if real_dir is None:
+                os.environ.pop("FINTERM_DATA_DIR", None)
+            else:
+                os.environ["FINTERM_DATA_DIR"] = real_dir
+
+
+def test_a_damaged_store_is_replaced():
+    import tempfile
+    real_dir = os.environ.get("FINTERM_DATA_DIR")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["FINTERM_DATA_DIR"] = d
+        try:
+            con = so._filing_store()
+            path = con.execute("PRAGMA database_list").fetchone()[2]
+            con.close()
+            for ext in ("-wal", "-shm"):
+                if os.path.exists(path + ext):
+                    os.remove(path + ext)
+            with open(path, "wb") as f:
+                f.write(b"this is not a database" * 200)
+            con = so._filing_store()
+            check("store: a damaged file is replaced by a working one", con is not None)
+            if con is not None:
+                so._store(con, "x", "form4", 1, [{"a": 1}])
+                check("store: and it keeps what is put in it", so._stored(con, "x", "form4", 1) == [{"a": 1}])
+                con.close()
+        finally:
+            if real_dir is None:
+                os.environ.pop("FINTERM_DATA_DIR", None)
+            else:
+                os.environ["FINTERM_DATA_DIR"] = real_dir
+
+
+def test_form4_flags_and_dates_as_filers_write_them():
+    check("form4: TRUE is true",
+          "Director" in so.parse_form4(FORM4.replace(b"<isDirector>1</isDirector>",
+                                                     b"<isDirector>TRUE</isDirector>"), "u")[0]["roles"])
+    first = so.parse_form4(FORM4, "u")[0]["date"].encode()
+    rows = so.parse_form4(FORM4.replace(first, first + b"-05:00"), "u")
+    check("form4: a date with a zone is the day", bool(rows) and all(len(r["date"]) == 10 for r in rows),
+          str([r["date"] for r in rows][:2]))
+
+
 def test_classification_waits_for_filings_that_failed_to_download():
     tx = [_om("Scattered", d) for d in ("2024-11-02", "2025-03-27", "2026-04-02")]
     got = {e["insider"]: e for e in so.classify_insiders(tx, complete=False)}["Scattered"]
@@ -440,8 +565,8 @@ def test_a_filing_is_fetched_once_and_the_rest_is_counted():
         got, unparsed, left, failed = so._read_filings("1", more, "form4", 1, parse, 3, 60.0)
         sec_http.get = get
         again, _, _, _ = so._read_filings("1", more, "form4", 1, parse, 3, 60.0)
-        check("store: a refusal is not kept as the filing",
-              unparsed == 1 and failed == 1 and len(again) == 1, str((unparsed, failed, len(again))))
+        check("store: a refusal is not kept as the filing, and is still to read",
+              len(left) == 1 and failed == 1 and len(again) == 1, str((len(left), failed, len(again))))
         # A download cut short is not the filing either.
         Resp.content = b"<ownershipDocument><broken"
         cut = [{"accession": "0001-26-77", "primary_doc": "f.xml"}]

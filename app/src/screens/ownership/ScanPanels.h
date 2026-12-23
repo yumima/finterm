@@ -50,6 +50,8 @@ class InsiderBuysPanel : public QWidget {
 
   private:
     void render();
+    void render_head(); ///< the title and its note: all a scan's progress line changes
+    void render_rows();
     QLabel* title_ = nullptr;
     QLabel* title_note_ = nullptr;
     QComboBox* side_ = nullptr;
