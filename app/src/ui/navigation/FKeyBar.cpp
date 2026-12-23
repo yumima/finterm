@@ -22,7 +22,7 @@ TabBar::TabBar(QWidget* parent) : QWidget(parent) {
         {"markets", "MARKETS"},
         {"crypto_trading", "CRYPTO"},
         {"portfolio", "PORTFOLIO"},
-        {"ownership", "OWNERSHIP"},
+        {"ownership", "INSIDER"},
         {"screener", "SCREENER"},
         {"pre_ipo", "PRIVATE MARKET"},
         // "equity_research" replaced "fingpt" (which had replaced "ai_chat"):

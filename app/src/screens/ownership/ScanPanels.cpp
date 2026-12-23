@@ -79,11 +79,20 @@ InsiderBuysPanel::InsiderBuysPanel(QWidget* parent) : QWidget(parent) {
     root->setSpacing(6);
 
     auto title = section_title(QStringLiteral("INSIDER BUYS"));
+    title_ = title.left;
     title_note_ = title.right;
     root->addWidget(title.widget);
 
     auto* bar = new QHBoxLayout;
     bar->setSpacing(8);
+    bar->addWidget(control_label(QStringLiteral("Side")));
+    side_ = new QComboBox;
+    side_->addItem(QStringLiteral("Purchases"), QStringLiteral("buy"));
+    side_->addItem(QStringLiteral("Sales"), QStringLiteral("sell"));
+    side_->setToolTip(ui::tooltip_wrap(
+        QStringLiteral("Purchases are the side with evidence behind it. Sales are here to be read, not followed: "
+                       "on this universe the median sale was followed by −0.1% against the index at one month.")));
+    bar->addWidget(side_);
     bar->addWidget(control_label(QStringLiteral("Window")));
     window_ = new QComboBox;
     window_->addItem(QStringLiteral("7 days"), 7);
@@ -115,7 +124,8 @@ InsiderBuysPanel::InsiderBuysPanel(QWidget* parent) : QWidget(parent) {
     bar->addWidget(exclude_plan_);
     bar->addStretch(1);
     root->addLayout(bar);
-    for (auto* w : {static_cast<QWidget*>(window_), static_cast<QWidget*>(min_value_)})
+    ui::remember_choice(side_, QStringLiteral("ownership.insider.side"));
+    for (auto* w : {static_cast<QWidget*>(side_), static_cast<QWidget*>(window_), static_cast<QWidget*>(min_value_)})
         connect(static_cast<QComboBox*>(w), &QComboBox::activated, this, [this](int) { refresh(); });
     connect(min_insiders_, &QSpinBox::valueChanged, this, [this](int) { refresh(); });
     ui::remember_choice(window_, QStringLiteral("ownership.insider.window"));
@@ -150,6 +160,7 @@ void InsiderBuysPanel::refresh() {
     q.min_value = min_value_->currentData().toDouble();
     q.exclude_ten_pct = exclude_ten_pct_->isChecked();
     q.exclude_plan = exclude_plan_->isChecked();
+    q.sells = side_->currentData().toString() == QLatin1String("sell");
     services::OwnershipService::instance().load_insider_buys(q);
     render();
 }
@@ -162,8 +173,15 @@ void InsiderBuysPanel::render() {
     const auto& ib = svc.insider_buys();
     busy_->set_loading(!ib.loaded && svc.insider_buys_loading(), QStringLiteral("READING FORM 4 FILINGS\u2026"));
 
+    // Everything below follows the side the ANSWER is for, not the control:
+    // between the click and the answer the table still holds the other side.
+    const bool sells = ib.query.sells;
+    title_->setText(sells ? QStringLiteral("INSIDER SALES") : QStringLiteral("INSIDER BUYS"));
+    table_->horizontalHeaderItem(7)->setText(sells ? QStringLiteral("Stake −") : QStringLiteral("Stake +"));
     QStringList head;
-    head << QStringLiteral("open-market purchases (code P), last %1 days, one row per issuer").arg(ib.query.days);
+    head << (sells ? QStringLiteral("open-market sales (code S), last %1 days, one row per issuer")
+                   : QStringLiteral("open-market purchases (code P), last %1 days, one row per issuer"))
+                .arg(ib.query.days);
     if (ib.loaded) {
         head << QStringLiteral("%1 of %2 business days read").arg(ib.days_scanned).arg(ib.days_wanted);
         if (ib.last_scanned.isValid())
@@ -189,26 +207,37 @@ void InsiderBuysPanel::render() {
         const auto& r = ib.rows[i];
         table_->setItem(i, 0, ticker_cell(r.symbol, r.issuer));
         table_->setItem(i, 1, cell(r.issuer));
-        auto* n = num_cell(QString::number(r.insiders), r.insiders >= 2 ? ui::colors::GREEN() : QString());
+        // Several buyers is the pattern with evidence; several sellers is a
+        // vesting date, so only the buy side lights the count.
+        auto* n = num_cell(QString::number(r.insiders), !sells && r.insiders >= 2 ? ui::colors::GREEN() : QString());
         n->setToolTip(ui::tooltip_wrap(
-            QStringLiteral("%1 distinct buyer%2, %3 trade%4%5")
+            QStringLiteral("%1 distinct %6%2, %3 trade%4%5")
                 .arg(r.insiders)
                 .arg(r.insiders == 1 ? QString() : QStringLiteral("s"))
                 .arg(r.trades)
                 .arg(r.trades == 1 ? QString() : QStringLiteral("s"))
                 .arg(r.plan_unknown > 0
                          ? QStringLiteral("\n%1 row(s) read before the 10b5-1 column existed").arg(r.plan_unknown)
-                         : QString())));
+                         : QString())
+                .arg(sells ? QStringLiteral("seller") : QStringLiteral("buyer"))));
         table_->setItem(i, 2, n);
         auto* roles = cell(r.roles.join(QStringLiteral(", ")), ui::colors::TEXT_SECONDARY());
         roles->setToolTip(ui::tooltip_wrap(r.roles.join(QStringLiteral("\n"))));
         table_->setItem(i, 3, roles);
-        table_->setItem(i, 4, num_cell(fmt::format_compact(r.value), ui::colors::GREEN()));
+        table_->setItem(i, 4, num_cell(fmt::format_compact(r.value), sells ? ui::colors::RED() : ui::colors::GREEN()));
         table_->setItem(i, 5, num_cell(fmt::format_compact(r.shares)));
         table_->setItem(i, 6, num_cell(r.avg_price ? fmt::format_money(*r.avg_price) : fmt::placeholder()));
-        auto* stake = num_cell(r.stake_increase ? pct_or_dash(r.stake_increase, 0, true) : fmt::placeholder(),
-                               r.stake_increase && *r.stake_increase >= 0.25 ? ui::colors::AMBER() : QString());
-        stake->setToolTip(ui::tooltip_wrap(QStringLiteral("Shares bought ÷ shares held before")));
+        const auto& moved = sells ? r.stake_cut : r.stake_increase;
+        auto* stake =
+            num_cell(moved ? (sells ? QStringLiteral("−") + pct_or_dash(moved, 0) : pct_or_dash(moved, 0, true))
+                           : fmt::placeholder(),
+                     moved && *moved >= 0.25 ? ui::colors::AMBER() : QString());
+        stake->setToolTip(ui::tooltip_wrap(
+            sells ? QStringLiteral(
+                        "Shares sold ÷ shares held before, for the seller who let go the most. A sale "
+                        "of most of a holding is a different thing from a trim. Read off one line of a filing: "
+                        "shares kept under another line, a trust say, are not in it.")
+                  : QStringLiteral("Shares bought ÷ shares held before")));
         table_->setItem(i, 7, stake);
         table_->setItem(i, 8,
                         cell(r.first_trade == r.last_trade || !r.first_trade.isValid()
@@ -240,7 +269,10 @@ void InsiderBuysPanel::render() {
     if (ib.days_scanned < ib.days_wanted)
         notes << QStringLiteral("the store is still being filled — %1 business days of the window are unread")
                      .arg(ib.days_wanted - ib.days_scanned);
-    notes << QStringLiteral("sells are never ranked: insiders sell for a dozen reasons and buy for one");
+    notes << (sells ? QStringLiteral("for reading, not a signal: on this universe the median sale was followed by "
+                                     "−0.1% against the index at one month — insiders sell for a dozen reasons")
+                    : QStringLiteral("sales are under Side, to be read and not followed: insiders sell for a dozen "
+                                     "reasons and buy for one"));
     notes << QStringLiteral("1w / 1m: the stock since the last trade, after the fact");
     foot_->setText(notes.join(QStringLiteral(" · ")));
 }

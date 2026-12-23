@@ -33,6 +33,12 @@ class QTimer;
 
 namespace finterm::services {
 
+/// sec_ownership_data.py's `all` answer read into a snapshot: Form 4 rows,
+/// insider profiles, Form 144 notices and 13D/G stakes. What the service does
+/// with every EDGAR answer, exposed so the reading can be checked against a
+/// real answer without a network.
+void parse_edgar_payload(const QJsonObject& root, ownership::OwnershipSnapshot& snap);
+
 class OwnershipService : public QObject {
     Q_OBJECT
   public:

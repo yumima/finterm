@@ -62,7 +62,7 @@ void OwnershipScreen::build_ui() {
     // ── Top bar: title, index state, filer search ───────────────────────────
     auto* bar = new QHBoxLayout;
     bar->setSpacing(10);
-    auto* title = new QLabel(QStringLiteral("OWNERSHIP"));
+    auto* title = new QLabel(QStringLiteral("INSIDER"));
     title->setStyleSheet(
         QString("color:%1;font-size:14px;font-weight:700;letter-spacing:2px;").arg(ui::colors::ORANGE()));
     bar->addWidget(title);
@@ -143,7 +143,7 @@ void OwnershipScreen::build_ui() {
          {static_cast<QWidget*>(insider_buys_), static_cast<QWidget*>(short_rank_), static_cast<QWidget*>(movers_),
           static_cast<QWidget*>(largest_funds_), static_cast<QWidget*>(big_moves_), static_cast<QWidget*>(stakes_)})
         p->setContentsMargins(0, 8, 0, 0);
-    tabs_->addTab(insider_buys_, QStringLiteral("INSIDER BUYS"));
+    tabs_->addTab(insider_buys_, QStringLiteral("INSIDER TRADES"));
     tabs_->addTab(short_rank_, QStringLiteral("SHORT-CONSTRAINED"));
     tabs_->addTab(movers_, QStringLiteral("13F MOVERS"));
     // Appended, not inserted: saved tab indices stay valid.
@@ -171,7 +171,7 @@ void OwnershipScreen::build_ui() {
     auto* ebody = new QLabel(
         QStringLiteral("The short-interest ranking and the 13F movers need the local index: two quarterly SEC 13F "
                        "data sets — around 10,600 filers and 3 million positions each — indexed once. About 200 MB, "
-                       "a couple of minutes. Insider buys work without it and are on the first tab."));
+                       "a couple of minutes. Insider trades work without it and are on the first tab."));
     ebody->setAlignment(Qt::AlignCenter);
     ebody->setWordWrap(true);
     ebody->setMaximumWidth(640);

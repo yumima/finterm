@@ -122,6 +122,28 @@ def test_a_missing_edgar_file_is_not_a_refusal():
     check("empty body stays a refusal", not sec_http.missing_archive_object(""))
 
 
+def test_a_refused_filing_index_is_an_error_not_a_quiet_company():
+    """Found by running it: with EDGAR refusing the submissions index, both
+    fetchers answered "0 filings" with no error, and the screen said a company
+    with a hundred Form 4s had none."""
+    real = so._submissions
+    so._submissions = lambda cik: None
+    try:
+        ins = so.fetch_insiders("", cik="320187")
+        stakes = so.fetch_stakes("", cik="320187")
+        proposed = so.fetch_proposed_sales("", cik="320187")
+        quiet = so.recent_filings("320187", ["4"], "2000-01-01")
+    finally:
+        so._submissions = real
+    check("insiders: refused index is an error", bool(ins.get("error")) and "transactions" not in ins, ins)
+    check("stakes: refused index is an error", bool(stakes.get("error")) and "stakes" not in stakes, stakes)
+    check("proposed sales: refused index is an error", bool(proposed.get("error")), proposed)
+    check("an error the caller may retry", ins.get("transient") is True)
+    # The per-insider history lookup keeps the lenient reading: one person's
+    # index failing leaves them unclassified, it does not fail the page.
+    check("lenient callers still get an empty list", quiet == [])
+
+
 def test_parse_reads_the_filed_values():
     rows = so.parse_form4(FORM4, "http://x/form4.xml")
     check("parse: three transactions", len(rows) == 3, f"got {len(rows)}")
@@ -211,36 +233,225 @@ def test_raw_xml_url_strips_the_xsl_wrapper():
           so._raw_xml_url("1", "0001-26-1", "primary_doc.htm") is None)
 
 
+def _om(who, day, code="S"):
+    return {"insider": who, "date": day, "code": code, "open_market": code in ("P", "S"),
+            "derivative": False}
+
+
 def test_classification_declines_without_enough_history():
-    # One year of filings cannot support a same-month-every-year test.
-    tx = [{"insider": "Solo Trader", "date": "2026-01-05"},
-          {"insider": "Solo Trader", "date": "2026-06-05"}]
+    # One year of trades cannot support a same-month-every-year test.
+    tx = [_om("Solo Trader", "2026-01-05"), _om("Solo Trader", "2026-06-05")]
     got = {e["insider"]: e for e in so.classify_insiders(tx)}["Solo Trader"]
     check("classify: unclassified on short history",
           got["pattern"] == "unclassified", got["pattern"])
     check("classify: says why", "year" in got.get("reason", ""), got.get("reason", ""))
 
 
-def test_routine_is_the_same_month_across_years():
-    tx = [{"insider": "Board Member", "date": "2026-07-14"}]
-    hist = {"Board Member": ["2022-07-10", "2023-07-11", "2024-07-12",
-                             "2025-07-13", "2026-07-14"]}
-    got = {e["insider"]: e for e in so.classify_insiders(tx, hist)}["Board Member"]
+def test_routine_is_the_same_month_three_years_running():
+    tx = [_om("Board Member", d) for d in ("2024-07-12", "2025-07-13", "2026-07-14", "2026-02-01")]
+    got = {e["insider"]: e for e in so.classify_insiders(tx)}["Board Member"]
     check("classify: routine", got["pattern"] == "routine", got["pattern"])
     check("classify: names the month", got.get("routine_month") == 7,
           str(got.get("routine_month")))
-    check("classify: counts full history not the window",
-          got["trades"] == 5 and got["trades_in_window"] == 1,
-          f"{got['trades']}/{got['trades_in_window']}")
+    # The same month in three years that are not in a row is not the rule.
+    gap = [_om("Gappy", d) for d in ("2022-07-12", "2024-07-13", "2026-07-14")]
+    got = {e["insider"]: e for e in so.classify_insiders(gap)}["Gappy"]
+    check("classify: three years with gaps is not routine", got["pattern"] == "unclassified",
+          got["pattern"])
 
 
-def test_opportunistic_is_scattered_across_years():
-    tx = [{"insider": "Scattered", "date": "2026-04-02"}]
-    hist = {"Scattered": ["2022-01-05", "2023-06-19", "2024-11-02",
-                          "2025-03-27", "2026-04-02"]}
-    got = {e["insider"]: e for e in so.classify_insiders(tx, hist)}["Scattered"]
+def test_opportunistic_is_scattered_across_consecutive_years():
+    tx = [_om("Scattered", d) for d in ("2024-11-02", "2025-03-27", "2026-04-02")]
+    got = {e["insider"]: e for e in so.classify_insiders(tx)}["Scattered"]
     check("classify: opportunistic", got["pattern"] == "opportunistic", got["pattern"])
-    check("classify: no routine month claimed", "routine_month" not in got)
+    # With older filings unread, the absence of a pattern proves nothing.
+    got = {e["insider"]: e for e in so.classify_insiders(tx, complete=False)}["Scattered"]
+    check("classify: no verdict from a partial history", got["pattern"] == "unclassified",
+          got["pattern"])
+    check("classify: partial history says so", "not read" in got.get("reason", ""))
+
+
+def test_grants_never_make_an_insider_routine():
+    """Found by looking at the screen: a director's September grants at ANOTHER
+    company labelled his open-market purchases here "routine, September"."""
+    tx = [_om("Granted", d, "A") for d in ("2024-09-15", "2025-09-15", "2026-09-15")]
+    tx.append(_om("Granted", "2026-04-10", "P"))
+    got = {e["insider"]: e for e in so.classify_insiders(tx)}["Granted"]
+    check("classify: grants are not trades", got["pattern"] == "unclassified", got["pattern"])
+    check("classify: counts only the open-market trade", got["trades"] == 1, str(got["trades"]))
+    only_grants = [_om("Paid", "2026-09-15", "A")]
+    got = {e["insider"]: e for e in so.classify_insiders(only_grants)}["Paid"]
+    check("classify: an insider with no trades still gets a row",
+          got["pattern"] == "unclassified" and "no open-market" in got["reason"])
+
+
+FORM144 = b"""<?xml version="1.0" encoding="UTF-8"?>
+<edgarSubmission xmlns="http://www.sec.gov/edgar/ownership" xmlns:ns2="http://www.sec.gov/edgar/common">
+  <headerData><submissionType>144</submissionType></headerData>
+  <formData>
+    <issuerInfo>
+      <issuerCik>0000320193</issuerCik>
+      <issuerName>Example Inc.</issuerName>
+      <nameOfPersonForWhoseAccountTheSecuritiesAreToBeSold>PAT EXAMPLE</nameOfPersonForWhoseAccountTheSecuritiesAreToBeSold>
+      <relationshipsToIssuer><relationshipToIssuer>Officer</relationshipToIssuer></relationshipsToIssuer>
+    </issuerInfo>
+    <securitiesInformation>
+      <securitiesClassTitle>Common</securitiesClassTitle>
+      <noOfUnitsSold>22564</noOfUnitsSold>
+      <aggregateMarketValue>7717113.64</aggregateMarketValue>
+      <approxSaleDate>12/22/2026</approxSaleDate>
+    </securitiesInformation>
+    <securitiesToBeSold>
+      <natureOfAcquisitionTransaction>Restricted Stock Units</natureOfAcquisitionTransaction>
+    </securitiesToBeSold>
+    <securitiesSoldInPast3Months>
+      <saleDate>12/15/2026</saleDate><amountOfSecuritiesSold>2398</amountOfSecuritiesSold>
+      <grossProceeds>797143.16</grossProceeds>
+    </securitiesSoldInPast3Months>
+    <securitiesSoldInPast3Months>
+      <saleDate>12/08/2026</saleDate><amountOfSecuritiesSold>2398</amountOfSecuritiesSold>
+      <grossProceeds>840187.26</grossProceeds>
+    </securitiesSoldInPast3Months>
+    <noticeSignature>
+      <noticeDate>12/22/2026</noticeDate>
+      <planAdoptionDates><planAdoptionDate>05/05/2026</planAdoptionDate></planAdoptionDates>
+    </noticeSignature>
+  </formData>
+</edgarSubmission>"""
+
+
+def test_form144_reads_what_the_notice_states():
+    rows = so.parse_form144(FORM144, "https://example.test/144.xml")
+    check("144: one notice", len(rows) == 1, str(len(rows)))
+    n = rows[0]
+    check("144: who", n["person"] == "PAT EXAMPLE" and n["relationships"] == ["Officer"], str(n))
+    check("144: how much", n["shares"] == 22564 and abs(n["value"] - 7717113.64) < 0.01)
+    check("144: dates are ISO", n["approx_sale_date"] == "2026-12-22" and n["plan_adopted"] == "2026-05-05")
+    check("144: how the shares were acquired", n["acquired_as"] == ["Restricted Stock Units"])
+    check("144: sales of the last three months are summed",
+          n["sold_past_3m_shares"] == 4796 and abs(n["sold_past_3m_value"] - 1637330.42) < 0.01)
+    check("144: the document it was read from", n["source_url"].endswith("144.xml"))
+
+
+def test_form144_with_several_blocks_is_their_sum():
+    block = (b"<securitiesInformation><securitiesClassTitle>Common</securitiesClassTitle>"
+             b"<noOfUnitsSold>40000</noOfUnitsSold><aggregateMarketValue>1000000</aggregateMarketValue>"
+             b"<approxSaleDate>12/20/2026</approxSaleDate></securitiesInformation>")
+    two = FORM144.replace(b"<securitiesToBeSold>", block + b"<securitiesToBeSold>")
+    n = so.parse_form144(two, "u")[0]
+    check("144: shares summed over the blocks", n["shares"] == 62564, str(n.get("shares")))
+    check("144: value summed over the blocks", abs(n["value"] - 8717113.64) < 0.01)
+    check("144: the earliest sale date", n["approx_sale_date"] == "2026-12-20")
+    partial = two.replace(b"<noOfUnitsSold>40000</noOfUnitsSold>", b"")
+    check("144: no total when a block has no figure", "shares" not in so.parse_form144(partial, "u")[0])
+
+
+def test_an_amended_filing_replaces_the_rows_it_restates():
+    """A $2M buy refiled as a 4/A read as $4M in two trades."""
+    def row(form, filed, day="2026-04-10", code="P", shares=1000):
+        return {"insider": "Ada", "insider_cik": "1", "date": day, "code": code, "derivative": False,
+                "security": "Common Stock", "shares": shares, "form": form, "filed_date": filed}
+    rows = [row("4", "2026-04-12"), row("4/A", "2026-04-20", shares=1100),
+            row("4", "2026-04-12", day="2026-04-11"),      # not restated: stays
+            row("4", "2026-05-01")]                        # filed after the amendment: stays
+    kept = so._drop_restated(rows)
+    check("amendment: the restated original is dropped", len(kept) == 3, str(len(kept)))
+    check("amendment: the amended figure is the one kept",
+          sorted(r["shares"] for r in kept if r["date"] == "2026-04-10") == [1000, 1100]
+          and any(r["form"] == "4/A" for r in kept))
+    check("amendment: nothing changes without one", len(so._drop_restated(rows[2:])) == 2)
+
+
+def test_classification_waits_for_filings_that_failed_to_download():
+    tx = [_om("Scattered", d) for d in ("2024-11-02", "2025-03-27", "2026-04-02")]
+    got = {e["insider"]: e for e in so.classify_insiders(tx, complete=False)}["Scattered"]
+    check("classify: a failed download is an incomplete history", got["pattern"] == "unclassified")
+
+
+def test_a_refused_older_index_page_is_an_error_when_strict():
+    real_subs, real_get = so._submissions, sec_http.get
+    so._submissions = lambda cik: {"filings": {"recent": {}, "files": [
+        {"name": "CIK1-submissions-001.json", "filingTo": "2099-01-01"}]}}
+    sec_http.get = lambda url, *a, **k: (None, 403)
+    try:
+        lenient = so.recent_filings("1", ["4"], "2000-01-01")
+        try:
+            so.recent_filings("1", ["4"], "2000-01-01", strict=True)
+            raised = False
+        except so.IndexUnavailable:
+            raised = True
+    finally:
+        so._submissions, sec_http.get = real_subs, real_get
+    check("index: a refused older page fails a strict read", raised)
+    check("index: lenient callers carry on", lenient == [])
+
+
+def test_form144_absent_fields_stay_absent():
+    bare = FORM144.replace(b"<noOfUnitsSold>22564</noOfUnitsSold>", b"")
+    bare = bare.replace(b"<planAdoptionDates><planAdoptionDate>05/05/2026</planAdoptionDate></planAdoptionDates>", b"")
+    bare = bare[:bare.index(b"<securitiesSoldInPast3Months>")] + bare[bare.index(b"<noticeSignature>"):]
+    n = so.parse_form144(bare, "u")[0]
+    check("144: no share count is not zero shares", "shares" not in n, str(n))
+    check("144: no plan is not a plan", "plan_adopted" not in n)
+    check("144: nothing sold is not reported as 0 sold", "sold_past_3m_shares" not in n)
+    check("144: malformed is nothing, not a raise", so.parse_form144(b"<edgarSubmission><formData>", "u") == [])
+    check("144: the rendered path is unwrapped",
+          so._raw_xml_url("320193", "0001-26-1", "xsl144X01/primary_doc.xml").endswith("/primary_doc.xml"))
+
+
+def test_a_filing_is_fetched_once_and_the_rest_is_counted():
+    """max_filings bounds what one call FETCHES. What an earlier call read is
+    free, so a busy issuer's window fills in over successive loads instead of
+    stopping at the same 80 filings forever."""
+    import sqlite3
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE doc (accession TEXT, kind TEXT, version INTEGER, rows TEXT, "
+                "PRIMARY KEY (accession, kind))")
+
+    class Keep:  # the store outlives each call; the real one is a file
+        def __getattr__(self, name):
+            return (lambda: None) if name == "close" else getattr(con, name)
+
+    fetched = []
+
+    class Resp:
+        content = b"<ownershipDocument/>"
+
+    def get(url, *a, **k):
+        fetched.append(url)
+        return Resp(), 200
+
+    real_store, real_get = so._filing_store, sec_http.get
+    so._filing_store, sec_http.get = (lambda: Keep()), get
+    try:
+        filings = [{"accession": f"0001-26-{i}", "primary_doc": "f.xml"} for i in range(5)]
+        parse = lambda content, url: [{"n": url}]
+        got, unparsed, left, failed = so._read_filings("1", filings, "form4", 1, parse, 3, 60.0)
+        check("store: first call reads up to the cap", (len(got), unparsed, len(left)) == (3, 0, 2),
+              str((len(got), unparsed, len(left))))
+        got, unparsed, left, failed = so._read_filings("1", filings, "form4", 1, parse, 3, 60.0)
+        check("store: second call reaches the rest", (len(got), len(left)) == (5, 0), str((len(got), len(left))))
+        check("store: nothing was fetched twice", len(fetched) == 5 and len(set(fetched)) == 5,
+              str(len(fetched)))
+        got, _, left, _ = so._read_filings("1", filings, "form4", 2, parse, 1, 60.0)
+        check("store: a new parser version reads again", (len(got), len(left)) == (1, 4), str((len(got), len(left))))
+        sec_http.get = lambda url, *a, **k: (None, 403)
+        more = [{"accession": "0001-26-99", "primary_doc": "f.xml"}]
+        got, unparsed, left, failed = so._read_filings("1", more, "form4", 1, parse, 3, 60.0)
+        sec_http.get = get
+        again, _, _, _ = so._read_filings("1", more, "form4", 1, parse, 3, 60.0)
+        check("store: a refusal is not kept as the filing",
+              unparsed == 1 and failed == 1 and len(again) == 1, str((unparsed, failed, len(again))))
+        # A download cut short is not the filing either.
+        Resp.content = b"<ownershipDocument><broken"
+        cut = [{"accession": "0001-26-77", "primary_doc": "f.xml"}]
+        got, unparsed, left, failed = so._read_filings("1", cut, "form4", 1, lambda c, u: [], 3, 60.0)
+        Resp.content = b"<ownershipDocument/>"
+        again, _, _, _ = so._read_filings("1", cut, "form4", 1, parse, 3, 60.0)
+        check("store: a broken body is read again, not kept as empty",
+              failed == 1 and len(again) == 1, str((failed, len(again))))
+    finally:
+        so._filing_store, sec_http.get = real_store, real_get
 
 
 def test_clusters_need_two_distinct_insiders_buying():

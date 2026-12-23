@@ -50,7 +50,9 @@ class InsiderBuysPanel : public QWidget {
 
   private:
     void render();
+    QLabel* title_ = nullptr;
     QLabel* title_note_ = nullptr;
+    QComboBox* side_ = nullptr;
     QComboBox* window_ = nullptr;
     QSpinBox* min_insiders_ = nullptr;
     QComboBox* min_value_ = nullptr;

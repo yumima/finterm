@@ -41,7 +41,13 @@ constexpr qint64 kCacheTtlMs = 60 * 60 * 1000;
 /// wall-clock ceiling on a busy issuer rather than a network timeout.
 constexpr int kEdgarTimeoutMs = 180'000;
 constexpr int kWindowMonths = 24;
-constexpr int kMaxFilings = 80;
+// What ONE load may fetch. Filings already read are kept on disk by the
+// script, so a busy issuer's window fills over successive loads.
+constexpr int kMaxFilings = 110;
+// How far back the routine/opportunistic test reads: Cohen, Malloy and
+// Pomorski need a trade in each of three consecutive years.
+constexpr int kHistoryMonths = 48;
+constexpr int kProposedMonths = 12;
 constexpr int kHolderRows = 100;
 
 /// A quarterly data set is ~100 MB and indexes 3.3m rows; symbol resolution is
@@ -305,6 +311,8 @@ void parse_edgar_into(const QJsonObject& root, OwnershipSnapshot& snap) {
     for (const auto& v : ins.value(QStringLiteral("other_issuers")).toArray())
         snap.insider_other_issuers << v.toString();
     snap.window_months = ins.value(QStringLiteral("window_months")).toInt();
+    snap.history_filings_left = ins.value(QStringLiteral("history_filings_left")).toInt();
+    snap.filings_unread_from = iso_date(ins, "filings_unread_from");
 
     snap.transactions.clear();
     for (const auto& v : ins.value(QStringLiteral("transactions")).toArray()) {
@@ -347,6 +355,37 @@ void parse_edgar_into(const QJsonObject& root, OwnershipSnapshot& snap) {
         p.reason = o.value(QStringLiteral("reason")).toString();
         if (!p.insider.isEmpty())
             snap.insiders.push_back(p);
+    }
+
+    // Form 144. Its own error, kept apart: a failed read of the notices must
+    // not blank a Form 4 table that arrived whole.
+    const QJsonObject prop = root.value(QStringLiteral("proposed")).toObject();
+    snap.proposed.clear();
+    snap.proposed_error = prop.value(QStringLiteral("error")).toString();
+    snap.proposed_months = prop.value(QStringLiteral("window_months")).toInt();
+    snap.proposed_found = prop.value(QStringLiteral("filings_found")).toInt();
+    snap.proposed_truncated = prop.value(QStringLiteral("filings_truncated")).toInt();
+    snap.proposed_unparsed = prop.value(QStringLiteral("filings_unparsed")).toInt();
+    for (const auto& v : prop.value(QStringLiteral("notices")).toArray()) {
+        const QJsonObject o = v.toObject();
+        ProposedSale n;
+        n.person = o.value(QStringLiteral("person")).toString();
+        for (const auto& r : o.value(QStringLiteral("relationships")).toArray())
+            n.relationships << r.toString();
+        n.security = o.value(QStringLiteral("security")).toString();
+        n.filed = iso_date(o, "filed_date");
+        n.approx_sale = iso_date(o, "approx_sale_date");
+        n.shares = opt_num(o, "shares");
+        n.value = opt_num(o, "value");
+        for (const auto& a : o.value(QStringLiteral("acquired_as")).toArray())
+            n.acquired_as << a.toString();
+        n.sold_past_3m_shares = opt_num(o, "sold_past_3m_shares");
+        n.sold_past_3m_value = opt_num(o, "sold_past_3m_value");
+        n.plan_adopted = iso_date(o, "plan_adopted");
+        n.amendment = o.value(QStringLiteral("amendment")).toBool();
+        n.source_url = o.value(QStringLiteral("source_url")).toString();
+        if (!n.person.isEmpty() && n.filed.isValid())
+            snap.proposed.push_back(n);
     }
 
     const QJsonObject stk = root.value(QStringLiteral("stakes")).isObject()
@@ -483,6 +522,10 @@ void parse_book_into(const QJsonObject& root, ManagerBook& b) {
 }
 
 } // namespace
+
+void parse_edgar_payload(const QJsonObject& root, ownership::OwnershipSnapshot& snap) {
+    parse_edgar_into(root, snap);
+}
 
 OwnershipService& OwnershipService::instance() {
     static OwnershipService s;
@@ -704,7 +747,11 @@ void OwnershipService::note_source_done(const QString& symbol, const QString& so
 
 void OwnershipService::fetch_edgar(const QString& sym) {
     QPointer<OwnershipService> self = this;
-    const QString payload = payload_of({{"symbol", sym}, {"months", kWindowMonths}, {"max_filings", kMaxFilings}});
+    const QString payload = payload_of({{"symbol", sym},
+                                        {"months", kWindowMonths},
+                                        {"history_months", kHistoryMonths},
+                                        {"proposed_months", kProposedMonths},
+                                        {"max_filings", kMaxFilings}});
     python::PythonRunner::instance().run(
         QStringLiteral("sec_ownership_data.py"), {QStringLiteral("all"), payload},
         [self, sym](python::PythonResult result) {
@@ -908,11 +955,17 @@ void OwnershipService::price_transactions(const QString& sym) {
     if (!earliest.isValid() || pending_.value(sym).contains(kSrcReturns))
         return;
     pending_[sym].insert(kSrcReturns);
+    // From the start of the Form 4 window, not the first trade: the panel
+    // draws the trades on the price, and a chart that begins at the first
+    // sale hides the run-up the insider sold into.
+    QDate start = earliest.addDays(-7);
+    if (snap.window_months > 0)
+        start = std::min(start, QDate::currentDate().addMonths(-snap.window_months));
     QPointer<OwnershipService> self = this;
     python::PythonWorker::instance().submit(
         QStringLiteral("batch_closes"),
         QJsonObject{{"symbols", QJsonArray{sym}},
-                    {"start", earliest.addDays(-7).toString(Qt::ISODate)},
+                    {"start", start.toString(Qt::ISODate)},
                     {"end", QDate::currentDate().addDays(1).toString(Qt::ISODate)}},
         [self, sym](bool ok, QJsonObject result, QString) {
             if (!self)
@@ -929,6 +982,17 @@ void OwnershipService::price_transactions(const QString& sym) {
                     t.ret_3m = fr.r3m;
                 }
                 s.returns_ok = !closes.isEmpty();
+                s.closes.clear();
+                s.closes.reserve(closes.size());
+                for (const auto& v : closes) {
+                    const auto row = v.toArray();
+                    const QDate d = QDate::fromString(row.at(0).toString().left(10), Qt::ISODate);
+                    const double c = row.at(1).toDouble();
+                    if (d.isValid() && c > 0.0)
+                        s.closes.push_back({d, c});
+                }
+                std::sort(s.closes.begin(), s.closes.end(),
+                          [](const DailyClose& a, const DailyClose& b) { return a.date < b.date; });
             }
             self->cache_.insert(sym, s);
             self->note_source_done(sym, kSrcReturns);
@@ -944,22 +1008,25 @@ void OwnershipService::load_insider_buys(const ownership::InsiderBuyQuery& q) {
         return;
     }
     insider_buys_loading_ = true;
-    insider_buys_.query = q;
+    // The query rides with its answer, not on the rows already shown: stored
+    // here, a switch from purchases to sales relabelled the purchases on
+    // screen as sales for as long as the answer took.
     QPointer<OwnershipService> self = this;
     const QString payload = payload_of({{"days", q.days},
                                         {"min_insiders", q.min_insiders},
                                         {"min_value", q.min_value},
                                         {"exclude_ten_pct", q.exclude_ten_pct},
                                         {"exclude_plan", q.exclude_plan},
+                                        {"direction", q.sells ? QStringLiteral("sell") : QStringLiteral("buy")},
                                         {"limit", 300}});
     python::PythonRunner::instance().run(
         QStringLiteral("sec_form4_market.py"), {QStringLiteral("recent"), payload},
-        [self](python::PythonResult result) {
+        [self, q](python::PythonResult result) {
             if (!self)
                 return;
             self->insider_buys_loading_ = false;
             InsiderBuys ib;
-            ib.query = self->insider_buys_.query;
+            ib.query = q;
             ib.loaded = true;
             if (!result.success) {
                 ib.error =
@@ -986,6 +1053,7 @@ void OwnershipService::load_insider_buys(const ownership::InsiderBuyQuery& q) {
                     for (const auto& rr : r.value(QStringLiteral("roles")).toArray())
                         row.roles << rr.toString();
                     row.stake_increase = opt_num(r, "stake_increase");
+                    row.stake_cut = opt_num(r, "stake_cut");
                     row.any_plan = r.value(QStringLiteral("any_plan")).toBool();
                     row.any_ten_pct = r.value(QStringLiteral("any_ten_pct")).toBool();
                     row.plan_unknown = r.value(QStringLiteral("plan_unknown")).toInt();
@@ -1214,12 +1282,10 @@ void OwnershipService::run_form4_scan() {
                 } else {
                     // The last day read, not today: EDGAR publishes a day's
                     // list late, and once stopped publishing it at all.
-                    const QDate through =
-                        QDate::fromString(o.value(QStringLiteral("through")).toString(), Qt::ISODate);
-                    self->form4_status_ = through.isValid()
-                                              ? QStringLiteral("Form 4 filings read through %1")
-                                                    .arg(through.toString(QStringLiteral("d MMM")))
-                                              : QStringLiteral("No Form 4 filings read yet");
+                    const QDate through = QDate::fromString(o.value(QStringLiteral("through")).toString(), Qt::ISODate);
+                    self->form4_status_ = through.isValid() ? QStringLiteral("Form 4 filings read through %1")
+                                                                  .arg(through.toString(QStringLiteral("d MMM")))
+                                                            : QStringLiteral("No Form 4 filings read yet");
                     self->form4_passes_ = 0;
                     self->form4_timer_->start(kScanRecheckMs);
                 }
