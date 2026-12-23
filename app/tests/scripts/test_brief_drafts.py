@@ -736,7 +736,10 @@ def test_theme_briefs_are_not_weekly_issues():
 def test_the_site_checkout_may_be_anywhere_and_may_move():
     """The site repository is found beside finterm's checkout, and moving both
     leaves the publishing worktree working (its link is an absolute path)."""
-    root = Path(tempfile.mkdtemp(prefix="briefs-moved-"))
+    # Resolved, and compared as files rather than as spellings: on Windows the
+    # temp folder is given in its short form (RUNNER~1) and git answers with
+    # the long one, so two names for one folder compared unequal.
+    root = Path(tempfile.mkdtemp(prefix="briefs-moved-")).resolve()
     keep = (bd.repo_root, bd.worktree, os.environ.pop("FINTERM_SITE_REPO", None))
     try:
         old = root / "old"
@@ -752,13 +755,13 @@ def test_the_site_checkout_may_be_anywhere_and_may_move():
         git("push", "-q", "origin", "main", cwd=old / "site")
         bd.worktree = lambda: root / "wt"
         bd.repo_root = lambda: old / "finterm"
-        assert bd.site_repo() == old / "site"
+        assert os.path.samefile(bd.site_repo(), old / "site"), bd.site_repo()
         bd._ensure_worktree()
         old.rename(root / "new")
         bd.repo_root = lambda: root / "new/finterm"
-        assert bd.site_repo() == root / "new/site"
+        assert os.path.samefile(bd.site_repo(), root / "new/site"), bd.site_repo()
         bd._ensure_worktree()
-        assert bd._git("status", "--porcelain") == ""
+        assert bd._git("status", "--porcelain") == "", bd._git("status", "--porcelain")
     finally:
         bd.repo_root, bd.worktree = keep[:2]
         if keep[2] is not None:
