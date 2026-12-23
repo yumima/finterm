@@ -90,6 +90,34 @@ struct InsiderProfile {
     QString reason;        ///< why unclassified, when it is
 };
 
+/// A Form 144: notice that an insider means to sell.
+///
+/// A notice, not a trade — the sale may be smaller, later, or never made. For
+/// a US issuer the Form 4 follows within two business days and this is early
+/// warning at best. For a foreign private issuer, whose insiders file no
+/// Form 4, it is the only insider selling EDGAR shows.
+struct ProposedSale {
+    QString person;
+    QStringList relationships; ///< as written on the form: Officer, Director, …
+    QString security;
+    QDate filed;
+    QDate approx_sale; ///< the date the form gives for the sale, approximate by its own label
+    std::optional<double> shares;
+    std::optional<double> value; ///< aggregate market value as stated
+    QStringList acquired_as;     ///< how the shares came to be held
+    std::optional<double> sold_past_3m_shares;
+    std::optional<double> sold_past_3m_value;
+    QDate plan_adopted; ///< valid when the notice names a 10b5-1 plan
+    bool amendment = false;
+    QString source_url;
+};
+
+/// One day of the price line the insider trades are drawn on.
+struct DailyClose {
+    QDate date;
+    double close = 0.0;
+};
+
 /// A window in which two or more insiders bought on the open market.
 struct BuyCluster {
     QDate start;
@@ -303,15 +331,33 @@ struct OwnershipSnapshot {
     int filings_found = 0;
     int filings_parsed = 0;
     int filings_truncated = 0;
+    /// Filed date of the newest Form 4 not read yet. Every trade dated after
+    /// it is in hand; a period that starts before it is short.
+    QDate filings_unread_from;
     int insider_rows_filed_as_owner = 0;
     QStringList insider_other_issuers;
     int stakes_filed_by_this_cik = 0;
     int stakes_unverified = 0;
     int stakes_truncated = 0;
     int window_months = 0;
+    /// Filings older than the window that the routine/opportunistic test
+    /// still has to read; while any are left it gives no "opportunistic".
+    int history_filings_left = 0;
     bool edgar_ok = false;
     QString edgar_error;
     bool returns_ok = false; ///< forward returns on the Form 4 rows landed
+    /// Daily closes across the Form 4 window, oldest first — the same series
+    /// the forward returns were read from, kept so the trades can be drawn
+    /// against the price. Empty until that fetch lands.
+    QVector<DailyClose> closes;
+
+    // ── Form 144 notices of proposed sale ───────────────────────────────────
+    QVector<ProposedSale> proposed;
+    int proposed_months = 0;
+    int proposed_found = 0;
+    int proposed_truncated = 0;
+    int proposed_unparsed = 0; ///< paper or PDF notices with nothing to read
+    QString proposed_error;    ///< this half failed; the Form 4 half may be fine
 
     // ── 13F holders, from the local index ───────────────────────────────────
     QVector<Holder> holders; ///< the display slice, in summary.sort order
@@ -347,6 +393,7 @@ struct InsiderBuyRow {
     QDate last_filed;
     QStringList roles;
     std::optional<double> stake_increase; ///< shares bought / shares held before
+    std::optional<double> stake_cut;      ///< sells: largest share of a holding one seller let go
     bool any_plan = false;
     bool any_ten_pct = false;
     int plan_unknown = 0; ///< rows read before the 10b5-1 column existed
@@ -360,6 +407,9 @@ struct InsiderBuyQuery {
     double min_value = 25'000.0;
     bool exclude_ten_pct = true;
     bool exclude_plan = true;
+    /// The other side of the tape. Read, never ranked as a signal: on our own
+    /// universe the median sale was followed by nothing a reader can use.
+    bool sells = false;
 };
 
 struct InsiderBuys {

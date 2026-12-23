@@ -1475,7 +1475,7 @@ set(SCREEN_SOURCES
     src/screens/ownership/OwnershipHeader.cpp
     src/screens/ownership/HoldersTable.cpp
     src/screens/ownership/InsidersPanel.cpp
-    src/screens/ownership/InsiderTimeline.cpp
+    src/screens/ownership/InsiderChart.cpp
     src/screens/ownership/ShortInterestPanel.cpp
     src/screens/ownership/ScanPanels.cpp
     src/screens/ownership/FirmDetailPanel.cpp
@@ -1646,7 +1646,7 @@ set_source_files_properties(
     src/screens/ownership/OwnershipHeader.cpp
     src/screens/ownership/HoldersTable.cpp
     src/screens/ownership/InsidersPanel.cpp
-    src/screens/ownership/InsiderTimeline.cpp
+    src/screens/ownership/InsiderChart.cpp
     src/screens/ownership/ShortInterestPanel.cpp
     src/screens/ownership/ScanPanels.cpp
     src/screens/ownership/FirmDetailPanel.cpp

@@ -150,7 +150,7 @@ void HoldersTable::render() {
         table_->setRowCount(0);
         title_note_->setText(loading_ && s.holders_error.isEmpty() ? QStringLiteral("reading the 13F index…")
                              : s.holders_error.isEmpty()
-                                 ? QStringLiteral("no 13F index built — build one from the OWNERSHIP screen")
+                                 ? QStringLiteral("no 13F index built — build one from the INSIDER screen")
                                  : s.holders_error.left(140));
         foot_->clear();
         return;

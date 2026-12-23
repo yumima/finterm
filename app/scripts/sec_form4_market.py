@@ -474,8 +474,12 @@ def recent(days=30, min_insiders=1, min_value=25_000.0, exclude_ten_pct=True,
                    -- How much the buy grew the buyer's own holding: shares
                    -- bought over shares held before. Purchases only — after a
                    -- sale the same arithmetic means nothing.
-                   MAX(CASE WHEN t.held_after > t.shares AND t.shares > 0
+                   MAX(CASE WHEN ? = 1 AND t.held_after > t.shares AND t.shares > 0
                             THEN t.shares / (t.held_after - t.shares) END),
+                   -- The other side: the largest share of a holding any one
+                   -- seller let go, shares sold over shares held before.
+                   MAX(CASE WHEN ? = 0 AND t.held_after >= 0 AND t.shares > 0
+                            THEN t.shares / (t.held_after + t.shares) END),
                    MAX(COALESCE(t.plan,0)), MAX(COALESCE(t.ten_pct,0)),
                    SUM(CASE WHEN t.plan IS NULL THEN 1 ELSE 0 END)
               FROM tx t
@@ -483,10 +487,10 @@ def recent(days=30, min_insiders=1, min_value=25_000.0, exclude_ten_pct=True,
              GROUP BY key
             HAVING people >= ? AND v >= ?
              ORDER BY v DESC LIMIT ?
-        """, args + [int(min_insiders), float(min_value), int(limit)]).fetchall()
+        """, [int(buying), int(buying)] + args + [int(min_insiders), float(min_value), int(limit)]).fetchall()
         out = []
         for (key, sym, issuer, people, trades, v, sh, priced_sh, first, last, filed,
-             roles, stake, any_plan, any_ten, plan_unknown) in rows:
+             roles, stake, stake_cut, any_plan, any_ten, plan_unknown) in rows:
             roles_list = []
             for r in (roles or "").split(","):
                 r = r.strip()
@@ -500,6 +504,7 @@ def recent(days=30, min_insiders=1, min_value=25_000.0, exclude_ten_pct=True,
                 "first_trade": first or "", "last_trade": last or "", "last_filed": filed or "",
                 "roles": roles_list[:5],
                 "stake_increase": stake,
+                "stake_cut": stake_cut,
                 "any_plan": bool(any_plan), "any_ten_pct": bool(any_ten),
                 "plan_unknown": int(plan_unknown or 0),
             })

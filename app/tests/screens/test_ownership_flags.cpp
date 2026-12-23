@@ -10,6 +10,7 @@
 #include <QJsonArray>
 #include <QTest>
 
+#include "screens/ownership/InsiderActivity.h"
 #include "screens/ownership/OwnershipFlags.h"
 
 using namespace finterm::ownership;
@@ -34,6 +35,20 @@ InsiderTransaction buy(const QString& who, const QDate& when, double value = 100
     t.shares = 1000.0;
     t.price = value / 1000.0;
     t.value = value;
+    return t;
+}
+
+InsiderTransaction sell(const QString& who, const QDate& when, double shares, double price, double held_after) {
+    InsiderTransaction t;
+    t.insider = who;
+    t.date = when;
+    t.code = QStringLiteral("S");
+    t.open_market = true;
+    t.acquired = false;
+    t.shares = shares;
+    t.price = price;
+    t.value = shares * price;
+    t.shares_held_after = held_after;
     return t;
 }
 
@@ -359,6 +374,149 @@ private slots:
         const auto r = forward_returns(closes(QDate(2026, 9, 1), 5, 10.0, 0.0), QDate(2026, 8, 1), kToday);
         QVERIFY(!r.r1w);
         QVERIFY(!r.r1m);
+    }
+    // ── the insider panel's arithmetic ──────────────────────────────────────
+    void the_period_summary_counts_decisions_and_nothing_else() {
+        const QDate from(2026, 3, 6);
+        QVector<InsiderTransaction> tx;
+        tx << buy(QStringLiteral("Ada"), QDate(2026, 8, 1), 200'000.0);
+        tx << buy(QStringLiteral("Ada"), QDate(2026, 8, 3), 100'000.0);
+        tx << buy(QStringLiteral("Ben"), QDate(2026, 7, 1), 50'000.0);
+        tx << buy(QStringLiteral("Old"), QDate(2025, 1, 1), 9'000'000.0); // before the period
+        auto fund = buy(QStringLiteral("Fund"), QDate(2026, 8, 2), 5'000'000.0);
+        fund.ten_percent_owner = true;
+        tx << fund;
+        auto grant = buy(QStringLiteral("Cy"), QDate(2026, 8, 2), 700'000.0);
+        grant.code = QStringLiteral("A");
+        grant.open_market = false;
+        tx << grant;
+        auto planned = sell(QStringLiteral("Cy"), QDate(2026, 6, 1), 1000.0, 300.0, 9000.0);
+        planned.plan_10b5_1 = true;
+        tx << planned;
+        tx << sell(QStringLiteral("Dee"), QDate(2026, 6, 2), 1000.0, 100.0, 0.0);
+
+        const auto a = summarize_activity(tx, from, kToday);
+        QCOMPARE(a.buys, 3);
+        QCOMPARE(a.buyers, 2);
+        QCOMPARE(a.buy_value, 350'000.0);
+        QCOMPARE(a.last_buy, QDate(2026, 8, 3));
+        QCOMPARE(a.unscored_buys, 1); // the 10% owner: shown, never in the total
+        QCOMPARE(a.unscored_buy_value, 5'000'000.0);
+        QCOMPARE(a.sells, 2);
+        QCOMPARE(a.sellers, 2);
+        QCOMPARE(a.sell_value, 400'000.0);
+        QCOMPARE(a.net_value(), -50'000.0);
+        QCOMPARE(*a.plan_sell_share(), 0.75);
+        QCOMPARE(*a.avg_sell_price(), 200.0);
+        QVERIFY(a.largest_buy && a.largest_buy->insider == QStringLiteral("Ada"));
+        QCOMPARE(*a.largest_buy->value, 200'000.0);
+        QVERIFY(a.largest_sell && a.largest_sell->insider == QStringLiteral("Cy"));
+    }
+
+    void a_quiet_period_has_no_averages_and_no_plan_share() {
+        const auto a = summarize_activity({}, kToday.addMonths(-6), kToday);
+        QVERIFY(!a.any());
+        QVERIFY(!a.avg_buy_price());
+        QVERIFY(!a.avg_sell_price());
+        QVERIFY(!a.plan_sell_share());
+        QVERIFY(!a.largest_buy && !a.largest_sell);
+    }
+
+    void a_trade_with_no_price_is_counted_but_never_averaged() {
+        auto t = buy(QStringLiteral("Ada"), QDate(2026, 8, 1));
+        t.price.reset();
+        t.value.reset();
+        const auto a = summarize_activity({t}, kToday.addMonths(-6), kToday);
+        QCOMPARE(a.buys, 1);
+        QCOMPARE(a.buy_value, 0.0);
+        QVERIFY(!a.avg_buy_price()); // not 0 ÷ 1000 shares
+    }
+
+    void the_trade_is_measured_against_the_holding_it_came_out_of() {
+        // Sold 1,000 and holds 9,000 after: a tenth of 10,000.
+        QCOMPARE(*holding_change(sell(QStringLiteral("Cy"), kToday, 1000.0, 10.0, 9000.0)), -0.1);
+        auto b = buy(QStringLiteral("Ada"), kToday);
+        b.shares_held_after = 5000.0; // bought 1,000 on top of 4,000
+        QCOMPARE(*holding_change(b), 0.25);
+        b.shares_held_after = 1000.0; // a first purchase has no percentage
+        QVERIFY(!holding_change(b));
+        b.shares_held_after.reset();
+        QVERIFY(!holding_change(b));
+    }
+
+    void every_month_of_the_period_gets_a_bar_including_the_empty_ones() {
+        QVector<InsiderTransaction> tx;
+        tx << buy(QStringLiteral("Ada"), QDate(2026, 6, 30), 100'000.0);
+        tx << sell(QStringLiteral("Cy"), QDate(2026, 8, 1), 100.0, 50.0, 900.0);
+        auto fund = buy(QStringLiteral("Fund"), QDate(2026, 8, 20), 1'000'000.0);
+        fund.ten_percent_owner = true;
+        tx << fund;
+        const auto m = monthly_activity(tx, QDate(2026, 6, 6), kToday);
+        QCOMPARE(m.size(), 4); // Jun, Jul, Aug, Sep
+        QCOMPARE(m[0].month, QDate(2026, 6, 1));
+        QCOMPARE(m[0].buy_value, 100'000.0);
+        QCOMPARE(m[1].buys + m[1].sells, 0);
+        QCOMPARE(m[2].sell_value, 5000.0);
+        QCOMPARE(m[2].buy_value, 0.0);
+        QCOMPARE(m[2].unscored_buy_value, 1'000'000.0);
+        QVERIFY(monthly_activity(tx, kToday, kToday.addDays(-1)).isEmpty());
+    }
+
+    void the_roster_is_one_row_a_person_with_what_they_hold_now() {
+        QVector<InsiderTransaction> tx;
+        // Cy sold twice in the period, in lots filed newest first.
+        tx << sell(QStringLiteral("Cy"), QDate(2026, 8, 1), 2000.0, 10.0, 6000.0);
+        tx << sell(QStringLiteral("Cy"), QDate(2026, 7, 1), 1000.0, 10.0, 9000.0);
+        tx << sell(QStringLiteral("Cy"), QDate(2026, 7, 1), 1000.0, 10.0, 8000.0);
+        // A grant after the last sale is not a decision but does change the holding.
+        auto grant = buy(QStringLiteral("Cy"), QDate(2026, 8, 20));
+        grant.code = QStringLiteral("A");
+        grant.open_market = false;
+        grant.shares_held_after = 6500.0;
+        tx << grant;
+        auto b = buy(QStringLiteral("Ada"), QDate(2026, 8, 5), 500'000.0);
+        b.shares_held_after = 3000.0;
+        tx << b;
+
+        const auto rows = insider_roster(tx, kToday.addMonths(-6), kToday);
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows[0].insider, QStringLiteral("Ada")); // most money moved first
+        QCOMPARE(rows[0].buys, 1);
+        QCOMPARE(*rows[0].held, 3000.0);
+        QCOMPARE(*rows[0].change, 0.5); // 1,000 on top of 2,000
+        const auto& cy = rows[1];
+        QCOMPARE(cy.sells, 3);
+        QCOMPARE(cy.sell_value, 40'000.0);
+        QCOMPARE(cy.net_shares, -4000.0);
+        QCOMPARE(*cy.change, -0.4); // of the 10,000 held before the first lot
+        QCOMPARE(*cy.held, 6500.0); // the grant's line is the newest
+        QCOMPARE(cy.held_as_of, QDate(2026, 8, 20));
+    }
+
+    void a_price_in_another_unit_than_the_quote_is_counted() {
+        // Alibaba: ordinary shares at $14 and ADSs at $95 against a $90 quote.
+        QVector<DailyClose> px;
+        for (int i = 0; i < 30; ++i)
+            px.push_back({QDate(2026, 8, 1).addDays(i), 90.0});
+        QVector<InsiderTransaction> tx;
+        tx << sell(QStringLiteral("Ads"), QDate(2026, 8, 10), 100.0, 95.0, 900.0);
+        tx << sell(QStringLiteral("Ord"), QDate(2026, 8, 11), 800.0, 14.0, 9000.0);
+        tx << sell(QStringLiteral("Ord"), QDate(2026, 8, 15), 800.0, 200.0, 9000.0); // or pre-split
+        QCOMPARE(trades_priced_off_quote(tx, px, QDate(2026, 8, 1), kToday), 2);
+        // A weekend trade is measured against Friday, not skipped.
+        QCOMPARE(*close_on_or_before(px, QDate(2026, 9, 5)), 90.0);
+        // Before the price history starts there is nothing to compare with,
+        // and nothing is claimed.
+        tx << sell(QStringLiteral("Early"), QDate(2026, 7, 1), 800.0, 14.0, 9000.0);
+        QCOMPARE(trades_priced_off_quote(tx, px, QDate(2026, 6, 1), kToday), 2);
+        QCOMPARE(trades_priced_off_quote(tx, {}, QDate(2026, 6, 1), kToday), 0);
+    }
+
+    void someone_with_only_grants_is_not_on_the_roster() {
+        auto grant = buy(QStringLiteral("Cy"), QDate(2026, 8, 20));
+        grant.code = QStringLiteral("A");
+        grant.open_market = false;
+        QVERIFY(insider_roster({grant}, kToday.addMonths(-6), kToday).isEmpty());
     }
 };
 
