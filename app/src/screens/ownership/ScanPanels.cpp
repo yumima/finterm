@@ -261,8 +261,9 @@ void InsiderBuysPanel::render() {
     table_->setUpdatesEnabled(true);
     table_->resizeColumnsToContents();
     table_->setColumnWidth(1, qMin(qMax(table_->columnWidth(1), 160), 260));
-    table_->setColumnWidth(3, qMin(table_->columnWidth(3), 200));
-    fill_width(table_, {1, 3}); // Company and the (capped) Roles share the spare width
+    table_->setColumnWidth(3, qMin(table_->columnWidth(3), 280));
+    // Capped for a narrow pane; where there is room each grows to its text.
+    fill_width(table_, {1, 3});
 
     QStringList notes;
     notes << QStringLiteral("%1 issuers").arg(ib.rows.size());
