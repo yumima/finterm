@@ -143,7 +143,7 @@ Linux:
 
 ## Privacy
 
-- **Goes out:** requests to the data sources you use, and to services you connect: an LLM provider, brokers, MCP servers, posts you publish. Your contact e-mail, if set, goes to SEC, FINRA and OpenStreetMap only. The daily update check (if enabled) and the one-time Python setup download go to GitHub and PyPI. The website counts installs by country; its install command says so and how to turn it off.
+- **Goes out:** requests to the data sources you use, and to services you connect: an LLM provider, brokers, MCP servers, posts you publish. Your contact e-mail, if set, goes to SEC, FINRA and OpenStreetMap only. The daily update check (if enabled) and the one-time Python setup download go to GitHub and PyPI.
 - **Never goes out of the app:** analytics, crash reports, account data. There is no finterm server.
 
 ## Build from source
