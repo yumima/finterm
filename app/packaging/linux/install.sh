@@ -14,10 +14,6 @@
 #   --replace        replace an installed finterm whose version is not known
 #   --no-favourite   do not add finterm to the GNOME dock
 #
-# It adds one to the count of downloads by country on https://yumima.github.io/
-# (the country and nothing else is kept). DO_NOT_TRACK=1 or FINTERM_NO_COUNT=1
-# in the environment turns that off; automated runs (CI) are not counted.
-#
 # (All of it is inside main, called on the last line: a download of this
 # script cut short runs nothing.)
 
@@ -44,17 +40,6 @@ fetch() { # url [file] — to the file, else to stdout
         elif [ -t 2 ]; then wget -q --show-progress -O "$2" "$1"
         else wget -nv -O "$2" "$1"; fi
     fi
-}
-
-# One more download, for the map: behind the install's back, which neither waits
-# for it nor minds when it fails. Not from the test (a manifest of its own).
-count() {
-    [ -z "${CI:-}${FINTERM_NO_COUNT:-}${FINTERM_INSTALL_MANIFEST:-}" ] || return 0
-    case "${DO_NOT_TRACK:-0}" in 0) ;; *) return 0 ;; esac
-    say "(Counted by country only, for the map on yumima.github.io; DO_NOT_TRACK=1 turns that off.)"
-    to="https://yumima-downloads.yumima.workers.dev/hit?p=finterm"
-    if command -v curl >/dev/null 2>&1; then curl -fsS -m 10 -X POST "${to}"
-    else wget -q -T 10 -t 1 -O /dev/null --post-data= "${to}"; fi >/dev/null 2>&1 </dev/null &
 }
 
 # One string field of the manifest's "linux-x64" entry (an entry holds no
@@ -120,7 +105,6 @@ main() {
     got="$(sha256sum "${image}" | cut -d' ' -f1)"
     [ "${got}" = "${sum}" ] ||
         die "the download does not match its checksum (expected ${sum}, got ${got}); nothing was installed"
-    count
     chmod +x "${image}" || die "cannot make the download executable"
 
     target="${HOME}/Applications/finterm.AppImage"
