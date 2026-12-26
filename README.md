@@ -2,6 +2,8 @@
 
 Desktop financial terminal for markets, stocks and the economy: quant research, strategy building, backtesting, and AI agents with MCP tools. Built on public data (Yahoo Finance, SEC EDGAR, FRED). Linux, Windows and macOS.
 
+♥ Free to use. If you find it useful, you can [help keep its development going](https://github.com/sponsors/yumima).
+
 - **Runs locally.** Native desktop app. No cloud server, no SaaS, no signup.
 - **Data stays local.** Public data is pulled in; analysis, backtests and AI (local LLM via hearth) run and store everything on the local machine. Nothing leaves it: no analytics, no crash reports.
 
