@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Pre-commit guard: personal data and secrets never reach the repository.
 
-Scans only what is being committed (the staged diff's added lines and the
-staged file names) and refuses the commit on any of:
+Scans only what is being committed (the staged diff's added lines, the
+staged file names, and the author and committer) and refuses the commit on any of:
 
   * the user's own markers — literal strings, one per line, in
     .git/info/personal-patterns (inside .git, so the list itself can never be
@@ -147,6 +147,10 @@ def main():
 
     markers = personal_markers(repo)
     secrets = keyring_secrets()
+    # Who commits is pushed with every commit.
+    for who in ("author", "committer"):
+        check_text(f"the commit's {who} (git config user.name, user.email)",
+                   git("var", f"GIT_{who.upper()}_IDENT"), markers, secrets, problems)
     diff = git("diff", "--cached", *plain, "-U0", "--no-color", "--diff-filter=ACMRT")
     current = None
     # Binary files show no text in the diff: scan their staged content.
