@@ -6,6 +6,7 @@
 #include "services/algo_trading/AlgoTradingService.h"
 #include "ui/charts/BarChart.h"
 #include "ui/charts/TimeSeriesChart.h"
+#include "ui/formatting/LocaleFormat.h"
 #include "ui/theme/Theme.h"
 
 #include <QComboBox>
@@ -38,6 +39,12 @@ QLabel* caption(const QString& text, QWidget* parent) {
 QString pct(double v, int decimals = 1) {
     return std::isfinite(v) ? QStringLiteral("%1%2%").arg(v >= 0 ? "+" : "").arg(v * 100.0, 0, 'f', decimals)
                             : QStringLiteral("—");
+}
+
+/// Chart x of a row's "date": UTC midnight in epoch ms.
+double day_x(const QJsonObject& row) {
+    const QDateTime d(QDate::fromString(row.value("date").toString(), Qt::ISODate), QTime(0, 0), QTimeZone::UTC);
+    return double(d.toMSecsSinceEpoch());
 }
 
 } // namespace
@@ -207,6 +214,20 @@ void FactorPanel::build_ui() {
     charts->addLayout(gbox, 1);
     charts->addLayout(sbox, 1);
     v->addLayout(charts);
+    v->addWidget(caption(tr("10,000 INVESTED IN THE TOP OF THE RANKING, AFTER COSTS"), content));
+    invest_ = new QLabel(content);
+    invest_->setWordWrap(true);
+    invest_->setStyleSheet(algo_style::text());
+    v->addWidget(invest_);
+    invest_chart_ = new ui::TimeSeriesChart(content);
+    invest_chart_->set_utc(true);
+    invest_chart_->set_crosshair_enabled(true);
+    invest_chart_->set_transparent_background(true);
+    invest_chart_->set_show_legend(true);
+    invest_chart_->set_value_formatter(ui::TimeSeriesChart::Axis::Left,
+                                       [](double x) { return ui::formatting::number(x, 0); });
+    invest_chart_->setMinimumHeight(240);
+    v->addWidget(invest_chart_);
     notes_ = new QLabel(content);
     notes_->setWordWrap(true);
     notes_->setStyleSheet(algo_style::text(QStringLiteral("dim")));
@@ -317,13 +338,51 @@ void FactorPanel::on_result(const QJsonObject& r) {
     spec.rebase = false;
     for (const QJsonValue& p : r.value("spread").toArray()) {
         const QJsonObject o = p.toObject();
-        const QDateTime d(QDate::fromString(o.value("date").toString(), Qt::ISODate), QTime(0, 0), QTimeZone::UTC);
-        spec.points.append(QPointF(double(d.toMSecsSinceEpoch()), o.value("cumulative").toDouble()));
+        spec.points.append(QPointF(day_x(o), o.value("cumulative").toDouble()));
     }
     spread_chart_->add_series(spec);
 
+    invest_chart_->clear();
+    if (r.value("portfolio").isObject()) {
+        const QJsonObject p = r.value("portfolio").toObject();
+        const int topk = p.value("topk").toInt();
+        ui::TimeSeriesChart::SeriesSpec top;
+        top.name = tr("Top %1").arg(topk);
+        top.rebase = false;
+        ui::TimeSeriesChart::SeriesSpec all;
+        all.name = tr("All stocks, equal weight");
+        all.rebase = false;
+        all.dashed = true;
+        for (const QJsonValue& c : p.value("curve").toArray()) {
+            const QJsonObject o = c.toObject();
+            const double x = day_x(o);
+            top.points.append(QPointF(x, o.value("value").toDouble(NAN)));
+            all.points.append(QPointF(x, o.value("benchmark").toDouble(NAN)));
+        }
+        invest_chart_->add_series(top);
+        invest_chart_->add_series(all);
+
+        QStringList held;
+        for (const QJsonValue& h : p.value("holdings").toArray())
+            held << h.toObject().value("symbol").toString();
+        const auto amount = [](const QJsonValue& x) { return ui::formatting::number(x.toDouble(NAN), 0); };
+        invest_->setText(tr("%1 became %2 · all stocks equally %3 · a year %4 · worst fall %5 · costs %6 · "
+                            "%7 stocks held, at most %8 replaced every %9 bars")
+                             .arg(amount(p.value("capital")), amount(p.value("endValue")),
+                                  amount(p.value("benchmarkEndValue")), pct(p.value("cagr").toDouble(NAN)),
+                                  pct(p.value("maxDrawdown").toDouble(NAN)).remove(QLatin1Char('+')),
+                                  amount(p.value("costs")), QString::number(held.size()),
+                                  QString::number(p.value("nDrop").toInt()),
+                                  QString::number(p.value("every").toInt())) +
+                         QLatin1Char('\n') + tr("Holding at the end: ") + held.join(QStringLiteral(", ")));
+    } else {
+        invest_->setText(tr("No portfolio: see the notes."));
+    }
+
     QStringList notes;
     for (const QJsonValue& n : r.value("notes").toArray())
+        notes << n.toString();
+    for (const QJsonValue& n : r.value("portfolioNotes").toArray())
         notes << n.toString();
     const QJsonArray skipped = r.value("skipped").toArray();
     if (!skipped.isEmpty()) {

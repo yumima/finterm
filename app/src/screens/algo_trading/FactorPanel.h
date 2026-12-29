@@ -43,9 +43,11 @@ class FactorPanel : public QWidget {
     QLabel* idea_ = nullptr;
     QLabel* verdict_ = nullptr;
     QLabel* stats_ = nullptr;
+    QLabel* invest_ = nullptr;
     QLabel* notes_ = nullptr;
     ui::BarChart* groups_chart_ = nullptr;
     ui::TimeSeriesChart* spread_chart_ = nullptr;
+    ui::TimeSeriesChart* invest_chart_ = nullptr;
     bool running_ = false;
 };
 

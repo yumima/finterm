@@ -15,6 +15,11 @@ over the next `horizon` bars (close to close, before costs):
   per period and a year. A factor that works steps up from the bottom group to the top one.
 - Top minus bottom: the top group's return less the bottom group's, period by period, compounded.
 - Turnover: the share of the top group that is new each period (a cost the returns above do not pay).
+- Portfolio: 10,000 invested in the top of the ranking by the top-k with dropout rule of Microsoft's
+  qlib (TopkDropoutStrategy): hold the k best, replace at most n_drop of them at each rebalance. It
+  runs on base/simulator.py (decided on a close, filled at the next open, with costs) beside every
+  ranked stock held equally. A name that does not trade at the next open keeps its place, and its
+  replacement waits; one that has not traded for STOPPED_BARS bars is sold at its last price.
 
 The factor is any scale-free reading of the ALGO indicators (base/rules.py, the evaluator a backtest
 uses): RSI, rate of change, %B, ... - not a price level, which says nothing across stocks. Bars come
@@ -26,7 +31,11 @@ it is said in the result.
 
 Out: {"success": true, "ic": [{date, ic, names}], "icMean", "icT", "icPositive", "periods",
       "quantiles": [{quantile, perPeriod, annual}], "universe": {perPeriod, annual},
-      "spread": [{date, value, cumulative}], "turnover", "names", "skipped": [{symbol, reason}], ...}
+      "spread": [{date, value, cumulative}], "turnover", "names", "skipped": [{symbol, reason}],
+      "portfolio": {capital, topk, nDrop, every, costPreset, endValue, benchmarkEndValue, totalReturn,
+                    cagr, maxDrawdown, sharpeRatio, costs, fills, curve: [{date, value, benchmark}],
+                    holdings: [{symbol, value}]} or null,
+      "portfolioNotes": [how the portfolio trades, or why there is none], ...}
 """
 
 import argparse
@@ -58,6 +67,10 @@ HORIZONS = (5, 21, 63)
 MIN_NAMES = 10           # stocks needed on a date for its IC and groups to mean anything
 SURVIVORSHIP = ('The universe is today\'s list: companies that went bankrupt, were taken over or left '
                 'the index in the period are missing, which flatters most factors.')
+STOPPED_BARS = 10        # bars without a trade after which a held stock counts as gone
+PORTFOLIO_NOTE = ('The portfolio decides on a close and fills at the next open, with costs. Every rebalance '
+                  'brings the kept stocks back to equal weight. A stock that has not traded for '
+                  f'{STOPPED_BARS} bars is sold at its last price, at a rebalance.')
 
 
 class FactorError(Exception):
@@ -135,6 +148,101 @@ def analyse(close, score, horizon: int, quantiles: int) -> Dict[str, Any]:
     }
 
 
+def topk_targets(score, close, topk: int, n_drop: int, every: int, sellable=None):
+    """Target weights of qlib's TopkDropoutStrategy, decided every `every` bars on that bar's values.
+    score, close: DataFrames of one shape. Returns (weights, first): weights is (n, k), NaN = no order;
+    first is the first bar with 2 * topk names that have both a score and a price.
+    sellable: bool (n, k), whether a sale can fill on a bar (None = always). A sale that cannot fill at the
+    next open is withdrawn with the purchase it pays for, so the account never holds more than topk names."""
+    s, c = score.to_numpy(dtype=float), close.to_numpy(dtype=float)
+    usable = np.isfinite(s) & np.isfinite(c)
+    enough = usable.sum(axis=1) >= 2 * topk
+    if not enough.any():
+        raise FactorError(f'No portfolio: no date has {2 * topk} stocks with a factor value and a price.')
+    first = int(np.argmax(enough))
+    n, k = s.shape
+    weights = np.full((n, k), np.nan)
+    held: List[int] = []
+    for i in range(first, n - 1, every):
+        if not enough[i]:
+            continue
+        cols = np.flatnonzero(usable[i])
+        rank = cols[np.argsort(-s[i, cols], kind='stable')].tolist()
+        place = np.full(k, k)                      # unusable names rank last
+        place[rank] = np.arange(len(rank))
+        last = sorted(held, key=place.__getitem__)
+        today = [j for j in rank if j not in held][:n_drop + topk - len(last)]
+        comb = sorted(last + today, key=place.__getitem__)
+        worst = comb[len(comb) - n_drop:]
+        sell = [j for j in last if j in worst and (sellable is None or sellable[i + 1, j])]
+        buy = today[:len(sell) + topk - len(last)]
+        held = [j for j in last if j not in sell] + buy
+        weights[i, sell] = 0.0
+        weights[i, held] = 1.0 / topk
+    return weights, first
+
+
+def _sellable(tradable: np.ndarray) -> np.ndarray:
+    """Bars on which a sale can fill: the name trades, or its last trade is STOPPED_BARS or more bars back
+    (known on that bar, so no later price is used)."""
+    trades = np.cumsum(tradable, axis=0)
+    before = np.zeros_like(trades)
+    before[STOPPED_BARS:] = trades[:-STOPPED_BARS]
+    return tradable | ((trades > 0) & (trades == before))
+
+
+def invest(frames, score, every: int, capital: float = 10000.0,
+           cost_preset: str = 'us_equity_retail') -> Dict[str, Any]:
+    """`capital` invested in the top of the ranking (topk_targets), beside every ranked stock held equally
+    and rebalanced on the same bars. frames: {symbol: OHLCV DataFrame}; score: DataFrame (dates x symbols)."""
+    from dataclasses import replace
+    import pandas as pd
+    from base.costs import CostModel
+    from base.execution import align_panel
+    from base.metrics import headline
+    from base.simulator import Simulator
+    panel = align_panel(frames)
+    score = score.reindex(index=panel.dates, columns=panel.symbols)
+    close = pd.DataFrame(panel.close, index=panel.dates, columns=panel.symbols)
+    topk = min(10, max(2, len(panel.symbols) // 4))
+    n_drop = max(1, topk // 5)
+    sellable = _sellable(panel.tradable)
+    weights, first = topk_targets(score, close, topk, n_drop, every, sellable)
+
+    ranked = np.isfinite(score.to_numpy(dtype=float)) & panel.tradable
+    equal = np.full(weights.shape, np.nan)
+    for i in np.flatnonzero(np.isfinite(weights).any(axis=1)):
+        equal[i] = ranked[i] / max(1, ranked[i].sum())
+
+    def simulate(w):
+        # The simulator fills only where a name trades: open the bar after the sale of a stopped name, whose
+        # price there is its last close. Its other orders stay unfilled.
+        tradable = panel.tradable.copy()
+        tradable[1:] |= (w[:-1] == 0.0) & sellable[1:]
+        return Simulator(replace(panel, tradable=tradable), costs=CostModel.preset_named(cost_preset),
+                         fill='next_open', initial_capital=capital).run(weights=w)
+
+    res, bench = simulate(weights), simulate(equal)
+
+    def num(x):
+        return float(x) if x is not None and math.isfinite(x) else None
+
+    dates = panel.dates[first:]
+    perf = headline(res.equity[first:], dates)
+    paid = res.costs_summary()
+    holdings = [{'symbol': p['symbol'], 'value': num(p['marketValue'])} for p in res.open_positions()]
+    return {
+        'capital': float(capital), 'topk': topk, 'nDrop': n_drop, 'every': int(every), 'costPreset': cost_preset,
+        'endValue': num(res.equity[-1]), 'benchmarkEndValue': num(bench.equity[-1]),
+        'totalReturn': num(perf['totalReturn']), 'cagr': num(perf['cagr']),
+        'maxDrawdown': num(perf['maxDrawdown']), 'sharpeRatio': num(perf['sharpeRatio']),
+        'costs': num(paid['totalCommission'] + paid['totalSlippage']), 'fills': paid['fills'],
+        'curve': [{'date': d.strftime('%Y-%m-%d'), 'value': num(v), 'benchmark': num(b)}
+                  for d, v, b in zip(dates, res.equity[first:], bench.equity[first:])],
+        'holdings': sorted(holdings, key=lambda h: h['value'] or 0.0, reverse=True),
+    }
+
+
 def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any]:
     import pandas as pd
     fac = params.get('factor') or {}
@@ -171,7 +279,7 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
     start = today - timedelta(days=int(years * 365.25 + warm * 1.6 + 30))
     from base.price_store import get_bars
     res = get_bars(syms, start, today, interval='1d', progress=False, store=store)
-    closes, scores, skipped = {}, {}, []
+    frames, closes, scores, skipped = {}, {}, {}, []
     for s in syms:
         if s in res.errors:
             skipped.append({'symbol': s, 'reason': str(res.errors[s])})
@@ -183,6 +291,7 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
         bars = {'open': df['Open'], 'high': df['High'], 'low': df['Low'], 'close': df['Close'],
                 'volume': df['Volume']}
         v = RULES._Cache(RULES._Bars(bars)).series(ind, fparams, field)
+        frames[s] = df
         closes[s] = df['Close'].astype(float)
         scores[s] = pd.Series(v if direction == 'high' else -v, index=df.index)
     if len(closes) < MIN_NAMES:
@@ -197,6 +306,12 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
                 'factor': {'indicator': ind, 'params': fparams, 'field': field},
                 'notes': [SURVIVORSHIP, 'Returns are close to close over the next period, before costs and '
                           'without the turnover the groups need.']})
+    try:
+        out['portfolio'] = invest({s: f[f.index >= cut] for s, f in frames.items()}, score[keep], horizon)
+        out['portfolioNotes'] = [PORTFOLIO_NOTE]
+    except FactorError as e:
+        out['portfolio'] = None
+        out['portfolioNotes'] = [str(e)]
     return out
 
 
