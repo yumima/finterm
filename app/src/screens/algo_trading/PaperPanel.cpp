@@ -76,6 +76,7 @@ PaperPanel::PaperPanel(QWidget* parent) : QWidget(parent) {
 }
 
 PaperPanel::~PaperPanel() {
+    cancel_rehearsal();
     if (run_id_ != 0)
         bt::BacktestingService::instance().cancel(run_id_);
 }
@@ -98,15 +99,19 @@ void PaperPanel::build_ui() {
     title->setStyleSheet(algo_style::section());
     bar->addWidget(title);
     bar->addStretch(1);
+    rehearse_btn_ = new QPushButton(tr("REPLAY LAST YEAR"), content);
+    rehearse_btn_->setToolTip(
+        tr("Play this strategy over the past year with the same money and costs. A backtest, not paper results"));
     refresh_btn_ = new QPushButton(tr("REFRESH"), content);
     refresh_btn_->setToolTip(tr("Recompute every paper trade to the last close"));
     stop_btn_ = new QPushButton(tr("STOP"), content);
     stop_btn_->setToolTip(tr("Stop paper trading the selected one (its record is removed)"));
-    for (QPushButton* b : {refresh_btn_, stop_btn_}) {
+    for (QPushButton* b : {rehearse_btn_, refresh_btn_, stop_btn_}) {
         b->setStyleSheet(algo_style::ghost_button());
         b->setCursor(Qt::PointingHandCursor);
         bar->addWidget(b);
     }
+    connect(rehearse_btn_, &QPushButton::clicked, this, &PaperPanel::rehearse_selected);
     connect(refresh_btn_, &QPushButton::clicked, this, &PaperPanel::refresh);
     connect(stop_btn_, &QPushButton::clicked, this, &PaperPanel::stop_selected);
     v->addLayout(bar);
@@ -156,6 +161,7 @@ void PaperPanel::build_ui() {
     scroll->setWidget(content);
     outer->addWidget(scroll);
     set_status(QString(), QStringLiteral("dim"));
+    update_rehearse_button();
 }
 
 void PaperPanel::showEvent(QShowEvent* e) {
@@ -167,10 +173,12 @@ void PaperPanel::showEvent(QShowEvent* e) {
 }
 
 void PaperPanel::refresh() {
+    show_selected(); // a rehearsal gives way at once, also when the list then cannot be read
     AlgoTradingService::instance().list_paper();
 }
 
 void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
+    cancel_rehearsal();
     if (run_id_ != 0) {
         bt::BacktestingService::instance().cancel(run_id_);
         run_id_ = 0;
@@ -195,6 +203,7 @@ void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
         replay_->clear();
         replay_->hide();
         summary_->clear();
+        update_rehearse_button();
         return;
     }
     int select = 0;
@@ -203,6 +212,7 @@ void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
             select = r;
     table_->selectRow(select);
     run_next();
+    update_rehearse_button();
 }
 
 void PaperPanel::run_next() {
@@ -234,6 +244,7 @@ void PaperPanel::run_next() {
             run_id_ = bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("replay"), req);
             set_status(tr("Computing %1 on %2 to the close of %3…").arg(t.strategy.name, t.symbol, last.toString(Qt::ISODate)),
                        QStringLiteral("dim"));
+            update_rehearse_button();
             return;
         }
         results_.insert(t.id, res);
@@ -244,9 +255,14 @@ void PaperPanel::run_next() {
     set_status(tr("To the close of %1. Recomputed whenever this tab is shown (after 10 minutes) or on REFRESH.")
                    .arg(last.toString(Qt::ISODate)),
                QStringLiteral("dim"));
+    update_rehearse_button();
 }
 
 void PaperPanel::on_finished(quint64 run_id, const bt::BtOutcome& outcome) {
+    if (rehearsal_run_id_ != 0 && run_id == rehearsal_run_id_) {
+        on_rehearsed(outcome);
+        return;
+    }
     if (run_id == 0 || run_id != run_id_)
         return;
     run_id_ = 0;
@@ -362,11 +378,13 @@ void PaperPanel::render_row(int r) {
 }
 
 void PaperPanel::show_selected() {
+    cancel_rehearsal();
     const int r = selected_row();
     if (r < 0 || r >= trades_.size()) {
         replay_->clear();
         replay_->hide();
         summary_->clear();
+        update_rehearse_button();
         return;
     }
     const AlgoPaperTrade& t = trades_[r];
@@ -375,6 +393,7 @@ void PaperPanel::show_selected() {
         replay_->clear();
         replay_->hide();
         summary_->setText(it == results_.constEnd() ? tr("Computing…") : it->message.toHtmlEscaped());
+        update_rehearse_button();
         return;
     }
     const QJsonObject& d = it->data;
@@ -385,6 +404,7 @@ void PaperPanel::show_selected() {
                              "next open, and the replay starts with the next session.")
                               .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
                                    t.started.toString(Qt::ISODate)));
+        update_rehearse_button();
         return;
     }
     const QJsonObject perf = d.value(QStringLiteral("performance")).toObject();
@@ -412,6 +432,73 @@ void PaperPanel::show_selected() {
     replay_->set_replay(d.value(QStringLiteral("replay")).toObject());
     replay_->go_to_last();
     replay_->show();
+    update_rehearse_button();
+}
+
+void PaperPanel::rehearse_selected() {
+    update_rehearse_button();
+    if (!rehearse_btn_->isEnabled())
+        return;
+    const AlgoPaperTrade& t = trades_[selected_row()];
+    const PaperRehearsal year = paper_rehearsal(QDateTime::currentDateTime());
+    bt::BtSetup setup = learn_setup(t.strategy, t.symbol, 1, t.cost_preset);
+    setup.start = year.start;
+    setup.end = year.end;
+    setup.capital = t.capital;
+    QJsonObject req = bt::build_backtest_request(setup);
+    req.insert(QStringLiteral("refreshPrices"), true); // not a bar cached before today's close
+    rehearsal_id_ = t.id;
+    rehearsal_run_id_ =
+        bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("replay"), req);
+    update_rehearse_button();
+    set_status(tr("Replaying the past year of %1 on %2…").arg(t.strategy.name, t.symbol), QStringLiteral("dim"));
+}
+
+void PaperPanel::on_rehearsed(const bt::BtOutcome& outcome) {
+    rehearsal_run_id_ = 0;
+    const int r = selected_row();
+    if (r < 0 || r >= trades_.size() || trades_[r].id != rehearsal_id_) {
+        update_rehearse_button();
+        return;
+    }
+    if (!outcome.ok()) {
+        set_status(outcome.message.isEmpty() ? tr("The replay did not run.") : outcome.message, QStringLiteral("neg"));
+        update_rehearse_button();
+        return;
+    }
+    const AlgoPaperTrade& t = trades_[r];
+    const QJsonObject rp = outcome.data.value(QStringLiteral("replay")).toObject();
+    const PaperAccount account = paper_account(rp, t.capital);
+    const double hold = number(outcome.data.value(QStringLiteral("extendedStats")).toObject(), "buyAndHoldReturn");
+    set_status(QString(), QStringLiteral("dim"));
+    summary_->setText(tr("<b>REHEARSAL, not paper results</b>: %1 on %2 over the past year. %3 would have become %4 "
+                         "(buy and hold %5). Past prices say nothing certain about the next year.")
+                          .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
+                               ui::formatting::number(account.start, 2), ui::formatting::number(account.value, 2),
+                               signed_pct(hold)));
+    replay_->set_replay(rp);
+    replay_->show();
+    if (isVisible())
+        replay_->play_from_start();
+    update_rehearse_button();
+}
+
+/// Ends a rehearsal, running or shown, and takes its status line away.
+void PaperPanel::cancel_rehearsal() {
+    if (rehearsal_run_id_ != 0) {
+        bt::BacktestingService::instance().cancel(rehearsal_run_id_);
+        rehearsal_run_id_ = 0;
+    }
+    if (!rehearsal_id_.isEmpty()) {
+        rehearsal_id_.clear();
+        set_status(QString(), QStringLiteral("dim"));
+    }
+}
+
+void PaperPanel::update_rehearse_button() {
+    const int r = selected_row();
+    rehearse_btn_->setEnabled(r >= 0 && r < trades_.size() && trades_[r].problem.isEmpty() && run_id_ == 0 &&
+                              rehearsal_run_id_ == 0);
 }
 
 void PaperPanel::stop_selected() {

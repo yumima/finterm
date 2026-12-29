@@ -40,6 +40,18 @@ class TstPaperRules : public QObject {
                  QDate(2026, 7, 10));
     }
 
+    void rehearsal_range() {
+        const auto check = [](const QDateTime& now, QDate start, QDate end) {
+            const PaperRehearsal r = paper_rehearsal(now);
+            QCOMPARE(r.end, end);
+            QCOMPARE(r.start, start);
+        };
+        check(ny(2026, 12, 18, 16, 10), QDate(2025, 12, 18), QDate(2026, 12, 18)); // Friday, final
+        check(ny(2026, 12, 18, 15, 59), QDate(2025, 12, 17), QDate(2026, 12, 17)); // Friday, open
+        check(ny(2026, 8, 28, 17, 0), QDate(2025, 8, 28), QDate(2026, 8, 28));
+        check(ny(2026, 3, 2, 17, 0), QDate(2025, 3, 3), QDate(2026, 3, 2)); // 2025-03-02 is a Sunday: the Monday
+    }
+
     void next_action() {
         QCOMPARE(paper_next_action(block({0, 1}, {0, 0}, {0.0, 0.0})), PaperNext::Buy);
         QCOMPARE(paper_next_action(block({0, 1}, {0, 1}, {0.0, 0.0})), PaperNext::Wait); // flat and exiting: no entry

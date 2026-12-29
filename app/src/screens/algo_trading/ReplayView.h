@@ -34,6 +34,12 @@ class ReplayView : public QWidget {
     void clear();
     /// Show the last bar (the present, for a paper trade).
     void go_to_last();
+    /// Play from the first bar.
+    void play_from_start() {
+        set_playing(false);
+        go_to(0);
+        set_playing(true);
+    }
     bool has_data() const { return n_ > 0; }
 
   protected:

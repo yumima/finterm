@@ -16,6 +16,21 @@ namespace finterm::screens {
 /// else the weekday before. Holidays are not known here; the engine then ends at the last bar there is.
 QDate paper_last_closed_session(const QDateTime& now);
 
+/// The year a rehearsal replays: up to the last closed session, from the same day a year before (or the Monday
+/// after it, on a weekend).
+struct PaperRehearsal {
+    QDate start;
+    QDate end;
+};
+
+inline PaperRehearsal paper_rehearsal(const QDateTime& now) {
+    const QDate end = paper_last_closed_session(now);
+    QDate start = end.addYears(-1);
+    while (start.dayOfWeek() > 5)
+        start = start.addDays(1);
+    return {start, end};
+}
+
 /// What the rules ask for at the next open, from the replay block of a run that ends at the last close.
 enum class PaperNext { Unknown, Buy, Sell, Hold, Wait };
 PaperNext paper_next_action(const QJsonObject& replay);
