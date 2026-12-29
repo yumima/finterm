@@ -2,6 +2,7 @@
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QVector>
 #include <QWidget>
 
 namespace finterm::ui {
@@ -23,6 +24,7 @@ class TabBar : public QWidget {
     struct TabDef {
         QString id;
         QString label;
+        QVector<TabDef> pages; // not empty: the button opens a menu of these screens
     };
 
     QHBoxLayout* tab_layout_ = nullptr;

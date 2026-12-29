@@ -1369,6 +1369,23 @@ target_link_libraries(test_palette_contrast PRIVATE Qt6::Core Qt6::Gui Qt6::Widg
 set_target_properties(test_palette_contrast PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME palette_contrast COMMAND test_palette_contrast)
 
+# ── Top tab bar ──────────────────────────────────────────────────────────────
+# STRATEGY and QUANT LAB are buttons that open a menu of screens. Their own ids
+# are not screens, so only the menu entries may reach tab_changed.
+add_executable(test_tab_bar
+    ui/test_tab_bar.cpp
+    ../src/ui/navigation/FKeyBar.h
+    ../src/ui/navigation/FKeyBar.cpp
+    ../src/ui/theme/Theme.cpp
+    ../src/ui/theme/ThemeManager.cpp
+    ../src/core/logging/Logger.cpp
+)
+target_include_directories(test_tab_bar PRIVATE ../src)
+target_link_libraries(test_tab_bar PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
+set_target_properties(test_tab_bar PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME tab_bar COMMAND test_tab_bar)
+set_tests_properties(tab_bar PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # ── Form 4 parsing + insider classification (OWNERSHIP) ──────────────────────
 # The screen's whole claim is that its numbers come off the filing. Three of
 # these pin bugs found by running against live EDGAR rather than by reading the
