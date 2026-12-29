@@ -2,6 +2,7 @@
 #include "screens/algo_trading/StrategyListPanel.h"
 
 #include "screens/algo_trading/AlgoStyle.h"
+#include "screens/algo_trading/PaperRules.h"
 #include "services/algo_trading/AlgoTradingService.h"
 
 #include <QDateTime>
@@ -69,7 +70,8 @@ void StrategyListPanel::build_ui() {
     backtest_btn_ = new QPushButton(tr("BACKTEST"), this);
     backtest_btn_->setToolTip(tr("Run it in BACKTEST on the symbol beside"));
     paper_btn_ = new QPushButton(tr("PAPER TRADE"), this);
-    paper_btn_->setToolTip(tr("Follow a copy of it from today on the symbol beside (ALGO › PAPER); no broker"));
+    paper_btn_->setToolTip(tr("Follow a copy of it from today on the symbol beside with 10,000 of fake money "
+                              "(ALGO › PAPER); no broker"));
     delete_btn_ = new QPushButton(tr("DELETE"), this);
     for (QPushButton* b : {open_btn_, backtest_btn_, paper_btn_, delete_btn_}) {
         b->setStyleSheet(algo_style::ghost_button());
@@ -141,7 +143,7 @@ void StrategyListPanel::build_ui() {
             set_status(tr("Paper trading follows daily bars: open it and choose 1d."), QStringLiteral("neg"));
             return;
         }
-        AlgoTradingService::instance().start_paper(*s, sym, QStringLiteral("us_equity_retail"), 100000.0);
+        AlgoTradingService::instance().start_paper(*s, sym, QStringLiteral("us_equity_retail"), kPaperStartCapital);
         emit open_paper();
     });
     connect(delete_btn_, &QPushButton::clicked, this, [this]() {

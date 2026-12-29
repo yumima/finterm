@@ -8,6 +8,7 @@
 #include "services/backtesting/BacktestRequest.h"
 #include "services/backtesting/BacktestRunProtocol.h"
 #include "services/backtesting/BacktestingService.h"
+#include "ui/formatting/LocaleFormat.h"
 #include "ui/theme/Theme.h"
 
 #include <QHBoxLayout>
@@ -31,7 +32,7 @@ namespace {
 
 constexpr int kStaleSecs = 600; // shown again after this long: recompute
 
-enum Col { kStrategy, kSymbol, kSince, kReturn, kHold, kTrades, kHolding, kNext, kCols };
+enum Col { kStrategy, kSymbol, kSince, kAccount, kReturn, kHold, kTrades, kHolding, kNext, kCols };
 
 QString signed_pct(double v) {
     return std::isfinite(v) ? QStringLiteral("%1%2%").arg(v >= 0 ? "+" : "").arg(v * 100.0, 0, 'f', 1)
@@ -41,13 +42,6 @@ QString signed_pct(double v) {
 double number(const QJsonObject& o, const char* key) {
     const QJsonValue v = o.value(QLatin1String(key));
     return v.isDouble() ? v.toDouble() : std::numeric_limits<double>::quiet_NaN();
-}
-
-double last_number(const QJsonArray& a) {
-    for (qsizetype i = a.size() - 1; i >= 0; --i)
-        if (a.at(i).isDouble())
-            return a.at(i).toDouble();
-    return std::numeric_limits<double>::quiet_NaN();
 }
 
 /// The last bar's date of a replay block.
@@ -127,8 +121,8 @@ void PaperPanel::build_ui() {
     v->addWidget(how);
 
     table_ = new QTableWidget(0, kCols, content);
-    table_->setHorizontalHeaderLabels({tr("Strategy"), tr("Symbol"), tr("Since"), tr("Return"), tr("Buy and hold"),
-                                       tr("Trades"), tr("Holding"), tr("At the next open")});
+    table_->setHorizontalHeaderLabels({tr("Strategy"), tr("Symbol"), tr("Since"), tr("Account value"), tr("Return"),
+                                       tr("Buy and hold"), tr("Trades"), tr("Holding"), tr("At the next open")});
     table_->setStyleSheet(algo_style::table());
     table_->verticalHeader()->setVisible(false);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -296,11 +290,15 @@ void PaperPanel::render_row(int r) {
     set(kSince, t.started.toString(Qt::ISODate));
     const auto it = results_.constFind(t.id);
     if (it == results_.constEnd()) {
-        for (int c = kReturn; c < kCols; ++c)
+        for (int c = kAccount; c < kCols; ++c)
             set(c, QStringLiteral("…"), ui::colors::TEXT_TERTIARY());
         return;
     }
     if (it->data.isEmpty()) {
+        if (it->waiting)
+            set(kAccount, ui::formatting::number(t.capital, 2), QString(), true);
+        else
+            set(kAccount, QStringLiteral("—"), ui::colors::TEXT_TERTIARY());
         for (int c = kReturn; c < kNext; ++c)
             set(c, QStringLiteral("—"), ui::colors::TEXT_TERTIARY());
         set(kNext, it->message, it->waiting ? ui::colors::TEXT_SECONDARY() : ui::colors::NEGATIVE());
@@ -318,6 +316,7 @@ void PaperPanel::render_row(int r) {
         last_only(QStringLiteral("entry"));
         last_only(QStringLiteral("exit"));
         rp.insert(QStringLiteral("position"), QJsonArray{0.0});
+        set(kAccount, ui::formatting::number(t.capital, 2), QString(), true); // nothing has filled yet
         for (int c = kReturn; c < kNext; ++c)
             set(c, QStringLiteral("—"), ui::colors::TEXT_TERTIARY());
         set(kTrades, QStringLiteral("0"), QString(), true);
@@ -331,12 +330,14 @@ void PaperPanel::render_row(int r) {
     const auto sign_color = [](double v) {
         return !std::isfinite(v) || v == 0 ? QString() : (v > 0 ? ui::colors::POSITIVE() : ui::colors::NEGATIVE());
     };
+    const QJsonObject rp = d.value(QStringLiteral("replay")).toObject();
+    const PaperAccount account = paper_account(rp, t.capital);
+    set(kAccount, ui::formatting::number(account.value, 2), sign_color(account.profit), true); // "—" when not known
     set(kReturn, signed_pct(ret), sign_color(ret), true);
     set(kHold, signed_pct(hold), sign_color(hold), true);
     set(kTrades, QString::number(d.value(QStringLiteral("tradeStats")).toObject().value(QStringLiteral("closedTrades")).toInt()),
         QString(), true);
-    const QJsonObject rp = d.value(QStringLiteral("replay")).toObject();
-    const double pos = last_number(rp.value(QStringLiteral("position")).toArray());
+    const double pos = account.shares;
     QString holding = QStringLiteral("—");
     if (std::isfinite(pos) && pos > 0) {
         const QJsonArray fills = rp.value(QStringLiteral("fills")).toArray();
@@ -391,6 +392,14 @@ void PaperPanel::show_selected() {
     QStringList parts;
     parts << tr("<b>%1</b> on %2 since %3").arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
                                                  t.started.toString(Qt::ISODate));
+    const PaperAccount account = paper_account(d.value(QStringLiteral("replay")).toObject(), t.capital);
+    parts << tr("account %1 (started with %2, %3)")
+                 .arg(ui::formatting::number(account.value, 2), ui::formatting::number(account.start, 2),
+                      ui::formatting::signed_number(account.profit, 2));
+    if (std::isfinite(account.cash))
+        parts << tr("cash %1").arg(ui::formatting::number(account.cash, 2));
+    if (std::isfinite(account.shares))
+        parts << tr("%1 shares").arg(ui::formatting::number(account.shares, 2));
     parts << tr("return %1").arg(signed_pct(number(perf, "totalReturn")));
     parts << tr("buy and hold %1").arg(signed_pct(number(d.value(QStringLiteral("extendedStats")).toObject(), "buyAndHoldReturn")));
     const double dd = number(perf, "maxDrawdown");

@@ -6,6 +6,8 @@
 #include <QTest>
 #include <QTimeZone>
 
+#include <cmath>
+
 using namespace finterm::screens;
 
 namespace {
@@ -47,6 +49,30 @@ class TstPaperRules : public QObject {
         QCOMPARE(paper_next_action(block({1, 0}, {0, 1}, {0.0, 12.5})), PaperNext::Sell);
         QCOMPARE(paper_next_action(block({}, {}, {})), PaperNext::Unknown);
         QCOMPARE(paper_next_action(block({1}, {0}, {QJsonValue()})), PaperNext::Unknown); // a null position
+    }
+
+    void account() {
+        QCOMPARE(kPaperStartCapital, 10000.0);
+        QJsonObject replay{{"equity", QJsonArray{10000, 10100, 10250.5}},
+                           {"cash", QJsonArray{10000, 50, 50}},
+                           {"position", QJsonArray{0, 20, 20}}};
+        const PaperAccount a = paper_account(replay, 10000);
+        QCOMPARE(a.start, 10000.0);
+        QCOMPARE(a.value, 10250.5);
+        QCOMPARE(a.cash, 50.0);
+        QCOMPARE(a.shares, 20.0);
+        QCOMPARE(a.profit, 250.5);
+
+        replay["equity"] = QJsonArray{10000, 10100, QJsonValue()}; // a null last entry: the one before it
+        QCOMPARE(paper_account(replay, 10000).value, 10100.0);
+        QCOMPARE(paper_account(replay, 10000).profit, 100.0);
+
+        const PaperAccount none = paper_account({}, 10000); // not known is not 0
+        QCOMPARE(none.start, 10000.0);
+        QVERIFY(std::isnan(none.value));
+        QVERIFY(std::isnan(none.cash));
+        QVERIFY(std::isnan(none.shares));
+        QVERIFY(std::isnan(none.profit));
     }
 };
 

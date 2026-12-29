@@ -4,6 +4,7 @@
 #include "core/logging/Logger.h"
 #include "screens/algo_trading/AlgoStyle.h"
 #include "screens/algo_trading/LabView.h"
+#include "screens/algo_trading/PaperRules.h"
 #include "screens/algo_trading/ReplayView.h"
 #include "services/algo_trading/AlgoTradingService.h"
 #include "services/backtesting/BacktestRequest.h"
@@ -220,7 +221,8 @@ void LearnPanel::build_ui() {
     paper_btn_ = new QPushButton(tr("PAPER TRADE"), content);
     paper_btn_->setStyleSheet(algo_style::ghost_button());
     paper_btn_->setCursor(Qt::PointingHandCursor);
-    paper_btn_->setToolTip(tr("Follow it from today on this symbol with these costs (ALGO › PAPER); no broker"));
+    paper_btn_->setToolTip(tr("Follow it from today on this symbol with these costs and 10,000 of fake money "
+                              "(ALGO › PAPER); no broker"));
     connect(paper_btn_, &QPushButton::clicked, this, [this]() {
         if (current_ < 0)
             return;
@@ -236,7 +238,7 @@ void LearnPanel::build_ui() {
             return;
         }
         AlgoTradingService::instance().start_paper(lessons_[current_].strategy, symbol,
-                                                   costs_->currentData().toString(), 100000.0);
+                                                   costs_->currentData().toString(), kPaperStartCapital);
         emit open_paper();
     });
     inputs->addWidget(paper_btn_);
