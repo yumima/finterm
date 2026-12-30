@@ -346,6 +346,67 @@ _TREE_MODELS = {"lightgbm", "xgboost", "catboost", "densemble"}
 # other on each day; below this many names a day's correlation is noise.
 MIN_CROSS_SECTION = 5
 
+# Trees kept at least. On daily returns the validation error is often lowest after a few trees,
+# which leaves most names with one score; the slow learning rate keeps the extra trees small.
+_MIN_TREES = 100
+
+# LightGBM's default settings, for train_model and list_models. min_data_in_leaf is lowered for a
+# short training window (_leaf_rows).
+_LIGHTGBM_DEFAULTS = {"num_leaves": 15, "max_depth": 4, "learning_rate": 0.01, "min_data_in_leaf": 100,
+                      "feature_fraction": 0.3, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 50,
+                      "num_boost_round": 1000, "early_stopping_rounds": 100}
+
+# What qlib takes in fit() instead of the constructor. LightGBM otherwise throws away every tree
+# after the best one; CatBoost's value is overwritten when it is among the parameters.
+_FIT_ARGS = {"lightgbm": {"keep_training_booster": True},
+             "catboost": {"early_stopping_rounds": 100}}
+
+
+def _tree_counts(model_type: str, model):
+    """(trees at the lowest validation error, trees kept) of a trained LightGBM or CatBoost model,
+    None for any other. Makes LightGBM predict with at least _MIN_TREES trees; CatBoost has
+    'best_model_min_trees' for that."""
+    if model_type == "lightgbm":
+        booster = model.model
+        best = booster.best_iteration
+        if best <= 0:       # trained without early stopping (dart): every tree counts
+            best = booster.current_iteration()
+        booster.best_iteration = min(max(best, _MIN_TREES), booster.current_iteration())
+        return best, booster.best_iteration
+    if model_type == "catboost":
+        return model.model.best_iteration_ + 1, model.model.tree_count_
+    return None
+
+
+def _lightgbm_names(config: Dict[str, Any]) -> Dict[str, Any]:
+    """The caller's LightGBM settings under the names of _LIGHTGBM_DEFAULTS: reg_lambda becomes
+    lambda_l2. Given both names, LightGBM would use the default and ignore the caller's value."""
+    from lightgbm.basic import _ConfigAliases
+    config = dict(config)
+    for name in _LIGHTGBM_DEFAULTS:
+        # LightGBM prefers the main name, then the shortest alias.
+        given = sorted(_ConfigAliases.get_by_alias(name) & config.keys(), key=lambda k: (k != name, len(k), k))
+        values = [config.pop(key) for key in given]
+        if values:
+            config[name] = values[0]
+    return config
+
+
+def _leaf_rows(rows: int) -> int:
+    """LightGBM's default min_data_in_leaf for that many training rows: at most a tenth of them.
+    With 100 in a few hundred rows no split is allowed, and every name gets the same score."""
+    return max(1, min(_LIGHTGBM_DEFAULTS["min_data_in_leaf"], rows // 10))
+
+
+def _has_split(model_type: str, model) -> bool:
+    """False for a LightGBM or CatBoost model whose kept trees are all a constant."""
+    if model_type == "lightgbm":
+        booster = model.model
+        return bool(booster.feature_importance("split", iteration=booster.best_iteration).any())
+    if model_type == "catboost":
+        return any(leaves > 1 for leaves in model.model.get_tree_leaf_counts())
+    return True
+
 
 def _pct(v):
     return v * 100.0 if isinstance(v, (int, float)) and not isinstance(v, bool) else None
@@ -662,12 +723,7 @@ class QlibService:
                 "available": avail.get('lightgbm', False),
                 "features": ["Fast training", "High accuracy", "Feature importance", "GPU support"],
                 "use_cases": ["General prediction", "Alpha generation", "Factor analysis", "Quick prototyping"],
-                "hyperparameters": {
-                    "num_leaves": 210,
-                    "max_depth": 8,
-                    "learning_rate": 0.05,
-                    "n_estimators": 500
-                }
+                "hyperparameters": dict(_LIGHTGBM_DEFAULTS)
             },
             {
                 "id": "xgboost",
@@ -1278,12 +1334,12 @@ class QlibService:
             else:
                 d_feat = 360
             default_configs = {
-                'lightgbm': {'num_leaves': 210, 'max_depth': 8, 'learning_rate': 0.05},
+                'lightgbm': dict(_LIGHTGBM_DEFAULTS),
                 'xgboost': {'max_depth': 6, 'learning_rate': 0.1},
                 # allow_writing_files=False: CatBoost otherwise drops a catboost_info/ log folder into
                 # the process's working directory (the scripts tree).
                 'catboost': {'depth': 6, 'learning_rate': 0.03, 'iterations': 1000,
-                             'allow_writing_files': False},
+                             'best_model_min_trees': _MIN_TREES, 'allow_writing_files': False},
                 # LinearModel defaults to estimator='ols', which rejects an alpha; the old
                 # {'alpha': 0.001} alone made every 'linear' training run fail.
                 'linear': {'estimator': 'ridge', 'alpha': 0.001},
@@ -1304,11 +1360,18 @@ class QlibService:
 
             config = default_configs.get(model_type_lower, {})
             if model_config:
+                if model_type_lower == "lightgbm":
+                    model_config = _lightgbm_names(model_config)
                 config.update(model_config)
             # Explicit thread caps: CatBoost ignores OMP_NUM_THREADS and defaults to every core.
             thread_keys = {'lightgbm': 'num_threads', 'xgboost': 'nthread', 'catboost': 'thread_count'}
             if model_type_lower in thread_keys:
                 config.setdefault(thread_keys[model_type_lower], _MAX_THREADS)
+
+            if model_type_lower == "lightgbm" and "min_data_in_leaf" not in (model_config or {}):
+                from qlib.data.dataset.handler import DataHandlerLP
+                label = dataset.prepare("train", col_set="label", data_key=DataHandlerLP.DK_L)
+                config["min_data_in_leaf"] = _leaf_rows(len(label.dropna()))
 
             # qlib's networks skip a batch that is not full: with few names nothing was trained.
             if "batch_size" in config:
@@ -1328,7 +1391,12 @@ class QlibService:
             # and fails when there is none, as in a user folder where nothing was trained yet.
             from qlib.workflow import R
             with R.start():
-                model.fit(dataset)
+                model.fit(dataset, **_FIT_ARGS.get(model_type_lower, {}))
+            trees = _tree_counts(model_type_lower, model)
+            if not _has_split(model_type_lower, model):
+                return {"success": False,
+                        "error": "The model found nothing to tell the names apart by: every name would get the same "
+                                 "score. Train on a longer window or on more names."}
             if _scales_inputs(model_type_lower, handler_type):
                 # Pickled with the model, for _build_test_dataset.
                 model.input_scaling = dataset.handler.infer_processors
@@ -1375,7 +1443,7 @@ class QlibService:
             # Calculate basic metrics
             pred_count = len(predictions) if hasattr(predictions, '__len__') else 0
 
-            return {
+            result = {
                 "success": True,
                 "message": f"{model_type} model trained successfully",
                 "model_id": model_id,
@@ -1388,6 +1456,14 @@ class QlibService:
                 "trained_at": trained_at.isoformat(timespec="seconds"),
                 "validation_metrics": validation,
             }
+            if trees is not None:
+                best, kept = trees
+                result["trees"] = {"kept": kept, "best_on_validation": best}
+                if best < kept:
+                    result["warning"] = (f"The validation error was lowest after {best} tree(s); {kept} were kept so "
+                                         "that the names get different scores. The model found little in these prices: "
+                                         "look at its backtest before relying on it.")
+            return result
         except Exception as e:
             return {
                 "success": False,

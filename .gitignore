@@ -96,6 +96,8 @@ brief_settings.json
 
 # ── Large data / ML model files ──────────────────────────────
 *.csv
+# The frozen prices test_quant_lab_real_prices.py reads are version-controlled.
+!app/tests/scripts/fixtures/stocks16_1d.csv
 *.bin
 *.pt
 *.onnx

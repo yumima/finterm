@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""AI Quant Lab: on real prices every model of the TRAIN tab gives the names scores of their own.
+
+Offline, with the real libraries (skipped with 77 when one is missing). Real daily returns hold so
+little that LightGBM and CatBoost used to stop after a few trees, which left most names with one
+score; made-up prices with a trend in them (test_quant_lab_models.py) don't show that. Each model
+is trained with its default settings (the networks for one epoch), loaded back from disk as the
+app does, and scores the three months after its validation days.
+
+fixtures/stocks16_1d.csv holds the daily bars of 16 US stocks and SPY from Yahoo Finance,
+2022-10-03 to 2024-12-31: prices as traded (splits undone), Yahoo's adjusted close, volume. It was
+written by this file, through the app's own download, and is made again (network needed) with
+
+    python3 test_quant_lab_real_prices.py --freeze
+"""
+import importlib.util
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+APP = Path(__file__).resolve().parents[2]
+PANEL = APP / "src/screens/ai_quant_lab/QuantModulePanel_Misc.cpp"
+FROZEN = Path(__file__).resolve().parent / "fixtures" / "stocks16_1d.csv"
+TICKERS = "AAPL JPM XOM JNJ PG HD CAT VZ NEE LIN DIS INTC MSFT CVX KO UNP".split()
+START, END = "2022-10-03", "2024-12-31"
+COLUMNS = {"open": "Open", "high": "High", "low": "Low", "close": "Close", "adj_close": "AdjClose",
+           "volume": "Volume"}
+NETWORKS = ("lstm", "gru", "transformer")
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print(("ok   - " if ok else "FAIL - ") + name + ("" if ok else f"  {detail}"), flush=True)
+    if not ok:
+        FAILS.append(name)
+
+
+def panel_models() -> list:
+    m = re.search(r"ml_type->addItems\(\{([^}]*)\}", PANEL.read_text(encoding="utf-8"))
+    return re.findall(r'"(\w+)"', m.group(1)) if m else []
+
+
+def build(qds) -> dict:
+    return qds.build_dataset({"universe": "custom", "tickers": TICKERS, "start_date": START, "end_date": END})
+
+
+def freeze() -> int:
+    """Downloads the bars from Yahoo and writes the fixture; writes nothing when one is missing."""
+    import pandas as pd
+    import qlib_datasets as qds
+
+    built = build(qds)
+    if not built.get("success"):
+        print(f"Nothing written: {built.get('error')}")
+        return 1
+    frames = []
+    for sym in TICKERS + ["SPY"]:
+        df = qds._Cache().load(sym)
+        df = None if df is None else df.loc[START:END]
+        if df is None or df.empty or df[list(COLUMNS)].isna().any().any():
+            print(f"Nothing written: Yahoo gave no complete bars for {sym}")
+            return 1
+        df = df[list(COLUMNS)].rename(columns=COLUMNS)
+        df["Volume"] = df["Volume"].round().astype("int64")
+        df.insert(0, "Symbol", sym)
+        frames.append(df)
+    if len({len(f) for f in frames}) != 1:
+        print(f"Nothing written: not the same days for all: { {f['Symbol'].iloc[0]: len(f) for f in frames} }")
+        return 1
+    FROZEN.parent.mkdir(exist_ok=True)
+    pd.concat(frames).to_csv(FROZEN, index_label="Date", date_format="%Y-%m-%d", float_format="%.4f",
+                             lineterminator="\n")
+    print(f"{FROZEN}: {sum(map(len, frames))} bars")
+    return 0
+
+
+def frozen_refresh(qds):
+    """Stands in for qlib_datasets._refresh_cache: saves the frozen bars instead of Yahoo's."""
+    import pandas as pd
+    bars = pd.read_csv(FROZEN, parse_dates=["Date"], index_col="Date").rename(
+        columns={theirs: ours for ours, theirs in COLUMNS.items()})
+    by_symbol = {sym: df.assign(dividends=0.0, splits=0.0) for sym, df in bars.groupby("Symbol")}
+
+    def refresh(symbols, _start, _cutoff, _label):
+        status = {}
+        for sym in symbols:
+            if sym in by_symbol:
+                qds._Cache().save(sym, by_symbol[sym], {"status": "ok"})
+                status[sym] = {"status": "ok"}
+            else:
+                status[sym] = {"status": "missing", "reason": "not in the frozen file"}
+        return {"status": status, "requests": 0, "rate_limited": 0}
+
+    return refresh
+
+
+def tied_share(rows) -> float:
+    """Of the names of a day, the share whose score is also another name's; the mean over the days."""
+    import pandas as pd
+    frame = pd.DataFrame(rows)
+    frame["score"] = frame["score"].round(6)
+    return float(frame.duplicated(["date", "score"], keep=False).groupby(frame["date"]).mean().mean())
+
+
+def run() -> None:
+    import qlib_datasets as qds
+    import qlib_service as qs     # before catboost: it caps the threads numpy starts with
+
+    # Every machine looks like one with a GPU that can't be used: catboost must not reach for it.
+    import catboost.utils
+    catboost.utils.get_gpu_device_count = lambda: 1
+    qds._refresh_cache = frozen_refresh(qds)
+    built = build(qds)
+    check("the dataset is built from the 16 stocks and SPY",
+          built.get("success") and built["members"] == len(TICKERS) and built["benchmark"] == "SPY", built)
+    if not built.get("success"):
+        return
+    dataset, err = qds.resolve(built["dataset_id"])
+    service = qs.QlibService(dataset)
+    check("qlib opens it", service.initialized, err or service.init_error)
+
+    models = panel_models()
+    check("the panel's model list is read", len(models) >= 7, models)
+    for model in models:
+        trained = service.train_model(model, TICKERS, "2023-01-03", "2024-03-28", "2024-04-01", "2024-09-30",
+                                      model_config={"n_epochs": 1} if model in NETWORKS else None)
+        check(f"{model} trains", trained.get("success"), trained.get("error"))
+        if not trained.get("success"):
+            continue
+
+        def predict():
+            return service.predict(trained["model_id"], [], "2024-10-01", "2024-12-31")
+
+        as_trained = predict()
+        service.trained_models.clear()      # each command of the app is a new process
+        pred = predict()
+        rows = pred.get("predictions", [])
+        check(f"{model} scores every name on every day", len(rows) == 64 * len(TICKERS), pred.get("error") or len(rows))
+        if not rows:
+            continue
+        tied = tied_share(rows)
+        check(f"{model} gives most names a score of their own", tied < 0.5, f"{tied:.0%} share one on an average day")
+        if model == "lightgbm":
+            check("lightgbm scores the same loaded back from disk", as_trained.get("predictions") == rows)
+        if model in ("lightgbm", "catboost"):
+            trees = trained.get("trees") or {}
+            check(f"{model} keeps at least 100 trees", trees.get("kept", 0) >= 100, trees)
+            best = trees.get("best_on_validation", 0)
+            warned = f"lowest after {best} tree(s); {trees.get('kept')} were kept" in trained.get("warning", "")
+            check(f"{model} says when fewer trees were best", best > 0 and warned == (best < trees["kept"]),
+                  (trees, trained.get("warning")))
+    small_windows(service)
+    alias_settings(service)
+
+
+def small_windows(service) -> None:
+    """A few hundred training rows: LightGBM's usual leaf size would not allow a single split there."""
+    listed = {m["id"]: m["hyperparameters"] for m in service.list_models()["models"]}["lightgbm"]
+
+    def train(names, start, config=None):
+        return service.train_model("lightgbm", names, start, "2024-05-31", "2024-06-03", "2024-07-31",
+                                   model_config=config)
+
+    for names, start in ((["AAPL", "JPM"], "2024-01-02"), (TICKERS[:5], "2024-04-01")):
+        what = f"lightgbm on {len(names)} names from {start}"
+        trained = train(names, start)
+        check(f"{what} trains", trained.get("success"), trained.get("error"))
+        if not trained.get("success"):
+            continue
+        used = {key: trained["config"].get(key) for key in listed}
+        leaf = used.get("min_data_in_leaf", 0)
+        check(f"{what} uses the listed settings with smaller leaves",
+              0 < leaf < listed["min_data_in_leaf"] and used == {**listed, "min_data_in_leaf": leaf}, (used, listed))
+        pred = service.predict(trained["model_id"], [], "2024-10-01", "2024-12-31")
+        rows = pred.get("predictions", [])
+        check(f"{what} scores every name on every day", len(rows) == 64 * len(names), pred.get("error") or len(rows))
+        if rows:
+            tied = tied_share(rows)
+            check(f"{what} gives most names a score of their own", tied < 0.5,
+                  f"{tied:.0%} share one on an average day, {trained.get('trees')}")
+
+    saved = set(service.trained_models)
+    refused = train(["AAPL", "JPM"], "2024-01-02", {"min_data_in_leaf": 100})
+    check("a model without a single split is refused and not saved",
+          not refused.get("success") and "the same score" in refused.get("error", "")
+          and set(service.trained_models) == saved, refused)
+
+
+def alias_settings(service) -> None:
+    """LightGBM knows its settings by several names; the caller's value counts under each of them."""
+    in_booster = {"lambda_l2": 0, "min_data_in_leaf": 20, "bagging_fraction": 1.0, "feature_fraction": 1.0}
+    main_names = {**in_booster, "num_boost_round": 120, "early_stopping_rounds": 110}
+    aliases = {"reg_lambda": 0, "min_child_samples": 20, "subsample": 1.0, "colsample_bytree": 1.0,
+               "n_estimators": 120, "early_stopping_round": 110}
+    configs, scores = [], []
+    for settings in (None, main_names, aliases):
+        trained = service.train_model("lightgbm", TICKERS, "2023-01-03", "2024-03-28", "2024-04-01", "2024-09-30",
+                                      model_config=settings)
+        if not trained.get("success"):
+            check(f"lightgbm trains with {settings}", False, trained.get("error"))
+            return
+        configs.append(trained["config"])
+        used = service.trained_models[trained["model_id"]]["model"].model.params
+        scores.append(service.predict(trained["model_id"], [], "2024-10-01", "2024-12-31").get("predictions"))
+    check("lightgbm trains with the values given under alias names",
+          {key: used.get(key) for key in in_booster} == in_booster, used)
+    check("the result lists each setting once, with the caller's value",
+          configs[2] == configs[1] == {**configs[0], **main_names}, configs)
+    check("alias names give the scores of the main names, not of the defaults",
+          bool(scores[2]) and scores[2] == scores[1] != scores[0])
+
+
+def main() -> int:
+    freezing = "--freeze" in sys.argv[1:]
+    needed = ("pandas", "yfinance") if freezing else ("qlib", "torch", "lightgbm", "xgboost", "catboost")
+    missing = [m for m in needed if importlib.util.find_spec(m) is None]
+    if missing:
+        print(f"SKIP: not installed: {', '.join(missing)}")
+        return 77
+    sys.path.insert(0, str(APP / "scripts" / "ai_quant_lab"))
+    before = os.getcwd()
+    with tempfile.TemporaryDirectory(prefix="finterm-quant-real-", ignore_cleanup_errors=True) as tmp:
+        for var, sub in (("HOME", "home"), ("FINTERM_DATA_DIR", "root"), ("FINTERM_USER_DIR", "user"),
+                         ("FINTERM_USER_DATA_DIR", "user/data"), ("FINTERM_CACHE_DIR", "cache")):
+            folder = Path(tmp, sub)
+            folder.mkdir(parents=True, exist_ok=True)
+            os.environ[var] = str(folder)
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""     # the result must not hang on what else uses the GPU
+        os.chdir(tmp)
+        try:
+            if freezing:
+                return freeze()
+            run()
+        finally:
+            os.chdir(before)
+    print(f"{len(FAILS)} failure(s)")
+    return 1 if FAILS else 0
+
+
+# qlib loads data in worker processes, which may import this file again.
+if __name__ == "__main__":
+    sys.exit(main())

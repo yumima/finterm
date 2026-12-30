@@ -1621,6 +1621,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_models.py
     )
     set_tests_properties(quant_lab_models PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+    # AI Quant Lab: on frozen Yahoo prices of 16 stocks each model gives the names scores of their own
+    add_test(
+        NAME quant_lab_real_prices
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_real_prices.py
+    )
+    set_tests_properties(quant_lab_real_prices PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
     # QUANTLIB: every catalogue calculation runs on its defaults; pricing/bond/swap/CDS/curve identities
     add_test(
         NAME ql_local
