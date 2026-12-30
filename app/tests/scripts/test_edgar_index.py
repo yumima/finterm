@@ -68,11 +68,18 @@ def main():
     del have["company.20261210.idx"]
 
     check("closed: a later day was published", e.closed(date(2026, 12, 7), today=date(2026, 12, 11)))
-    try:
-        import pandas  # noqa: F401  (the holiday calendar; the app always has it)
-        check("closed: a Friday holiday, on the Monday", e.closed(date(2026, 12, 25), today=date(2026, 12, 28)))
-    except ImportError:
-        print("SKIP : closed: a Friday holiday, on the Monday (no pandas)")
+    check("closed: a Friday holiday, on the Sunday", e.closed(date(2026, 12, 25), today=date(2026, 12, 27)))
+    check("closed: New Year's Day, on the Sunday", e.closed(date(2027, 1, 1), today=date(2027, 1, 3)))
+    check("not closed: a holiday, on the day itself", not e.closed(date(2026, 12, 25), today=date(2026, 12, 25)))
+    check("not closed: Good Friday on the Sunday (EDGAR works that day)",
+          not e.closed(date(2026, 4, 3), today=date(2026, 4, 5)))
+    check("federal holidays of 2026", [d for d in (date(2026, 1, 1) + timedelta(days=n) for n in range(365))
+                                       if e.federal_holiday(d)] ==
+          [date(2026, 1, 1), date(2026, 1, 19), date(2026, 2, 16), date(2026, 5, 25), date(2026, 6, 19),
+           date(2026, 7, 3), date(2026, 9, 7), date(2026, 10, 12), date(2026, 11, 11), date(2026, 11, 26),
+           date(2026, 12, 25)])
+    check("New Year's Day on a Saturday: the Friday before", e.federal_holiday(date(2027, 12, 31))
+          and not e.federal_holiday(date(2028, 1, 1)))
     check("not closed: nothing published since", not e.closed(date(2026, 12, 9), today=date(2026, 12, 14)))
     check("not closed: too recent to say", not e.closed(date(2026, 12, 7), today=date(2026, 12, 9)))
 

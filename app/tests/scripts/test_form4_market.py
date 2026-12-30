@@ -278,11 +278,23 @@ def checks():
     fresh_day = next(x for x in m.business_days(30) if x.isoformat() not in rec and x < today and x.isoformat() not in
                      (flaky, refused))
     m.day_index = lambda dd: {f"{dd}-{i}": f"a/{dd}-{i}.txt" for i in range(40)} if dd == fresh_day else {}
-    # 40 filings at 0.3 s over READERS (4) = 3 s; the deadline cuts in after
-    # 1.5 s — after the empty days before it, however slow the machine walks
-    # them (0.2 s was all spent there on a macOS runner).
-    m.sec_http.get = lambda url, **_: (time.sleep(0.3) or (Ok(), 200))
-    res = m.scan(days=30, deadline_s=1.5)
+    # The clock is the test's own: the deadline passes at the tenth filing, not
+    # after so many seconds (a busy machine spent those before the first one).
+    late = []
+
+    class Clock:
+        def __getattr__(self, name):
+            return getattr(time, name)
+
+        def monotonic(self):
+            return time.monotonic() + (1000 if late else 0)
+
+    m.sec_http.get = lambda url, **_: (Ok(), 200)
+    m.time = Clock()
+    try:
+        res = m.scan(days=30, deadline_s=500, progress=lambda d, n, *_: n == 10 and late.append(n))
+    finally:
+        m.time = time
     con = m.connect()
     part = con.execute("SELECT COUNT(*) FROM seen WHERE filed=?", (fresh_day.isoformat(),)).fetchone()[0]
     done = con.execute("SELECT 1 FROM scanned_days WHERE filed=?", (fresh_day.isoformat(),)).fetchone()

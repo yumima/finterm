@@ -7,7 +7,7 @@ rows, sorted by company — carried on. A missing file reads as "SEC was closed
 that day", so the three scans wrote business days off as holidays and had no
 new filings. Hence both rules here: company.*.idx first, form.*.idx when it is
 missing; and a missing day counts as closed only when EDGAR published a later one, or
-the markets were shut.
+the markets were shut, or it was a federal holiday.
 
     day_lines(d)  -> (lines, 200)   one "FORM  company  cik  date  path" line
                                     per entry, in form.*.idx's column order
@@ -60,12 +60,40 @@ def day_lines(d, **kw):
     return (None, status) if r is None else (r.text.splitlines(), 200)
 
 
+def _nth(y, m, weekday, n):
+    """The n-th @weekday (Monday 0) of a month; -1 for the last."""
+    if n < 0:
+        last = (date(y, m, 28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+        return last - timedelta(days=(last.weekday() - weekday) % 7)
+    first = date(y, m, 1)
+    return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (n - 1))
+
+
+def federal_holiday(d):
+    """Whether d is a day off of the US government, on which EDGAR publishes
+    nothing: known beforehand, unlike a closure by order (24 December 2026).
+    Not the market's holidays: EDGAR works on Good Friday and is closed on
+    Columbus Day and Veterans Day. On a Saturday the day off is the Friday
+    before (New Year's, too: 31 December), on a Sunday the Monday after."""
+    y = d.year
+    if d in (_nth(y, 1, 0, 3), _nth(y, 2, 0, 3), _nth(y, 5, 0, -1), _nth(y, 9, 0, 1), _nth(y, 10, 0, 2),
+             _nth(y, 11, 3, 4)):
+        return True
+    fixed = [date(y, 1, 1), date(y, 7, 4), date(y, 11, 11), date(y, 12, 25), date(y + 1, 1, 1)]
+    if y >= 2021:
+        fixed.append(date(y, 6, 19))
+    return any(d == f + timedelta(days={5: -1, 6: 1}.get(f.weekday(), 0)) for f in fixed)
+
+
 def closed(d, today=None):
-    """Whether a day without an index will never have one: EDGAR has published
-    a later day's, or it was a market holiday (a Friday one has no later day
-    until Tuesday). Without that a missing index may be EDGAR running late or
-    publishing it somewhere else, and the day must be asked again."""
+    """Whether a day without an index will never have one: it was a federal
+    holiday (known at once: the weekly brief, built on a Sunday, called the
+    Friday holiday before it unread), EDGAR has published a later day's, or it
+    was a market holiday. Without that a missing index may be EDGAR running
+    late or publishing it somewhere else, and the day must be asked again."""
     today = today or date.today()
+    if d < today and federal_holiday(d):
+        return True
     if (today - d).days < _SETTLED_DAYS:
         return False
     if exchange_sessions.is_us_market_holiday(d):
