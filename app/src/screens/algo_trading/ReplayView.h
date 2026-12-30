@@ -16,6 +16,7 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QSlider;
+class QSplitter;
 class QTimer;
 
 namespace finterm::ui {
@@ -40,6 +41,9 @@ class ReplayView : public QWidget {
         go_to(0);
         set_playing(true);
     }
+    /// Puts the account's value at the shown bar on a line of its own above the chart and allows a lower chart,
+    /// for a page that shows more than the replay (PAPER). Off unless called, so LEARN stays as it is.
+    void keep_account_in_view();
     bool has_data() const { return n_ > 0; }
 
   protected:
@@ -87,6 +91,7 @@ class ReplayView : public QWidget {
     void render_bar();
     QString condition_html(const Condition& c) const;
     QString decision_text() const;
+    QString account_text() const;
     QString fill_html(const Fill& f) const;
 
     // data
@@ -117,6 +122,8 @@ class ReplayView : public QWidget {
     QComboBox* window_ = nullptr;
     QSlider* slider_ = nullptr;
     QLabel* where_ = nullptr;
+    QLabel* account_ = nullptr; ///< hidden unless keep_account_in_view()
+    QSplitter* split_ = nullptr;
     ui::TimeSeriesChart* chart_ = nullptr;
     QLabel* bar_ = nullptr;
     QTimer* timer_ = nullptr;

@@ -2101,6 +2101,28 @@ target_link_libraries(tst_ts_chart_domain PRIVATE Qt6::Gui Qt6::Widgets)
 # ALGO › PAPER: the last final close (New York time) and the next-open action
 finterm_bt_test(tst_paper_rules screens/algo_trading/tst_paper_rules.cpp
     ../src/screens/algo_trading/PaperRules.cpp)
+# ALGO › PAPER: the replay's charts and the account's value fit on the page (the test stands in for the services)
+finterm_bt_test(tst_paper_panel screens/algo_trading/tst_paper_panel.cpp
+    ../src/screens/algo_trading/PaperPanel.cpp
+    ../src/screens/algo_trading/PaperRules.cpp
+    ../src/screens/algo_trading/ReplayView.cpp
+    ../src/services/algo_trading/AlgoTradingService.h
+    ../src/services/backtesting/BacktestingService.h
+    ../src/services/backtesting/BacktestRequest.cpp
+    ../src/ui/formatting/FormatSettings.cpp
+    ../src/ui/formatting/CurrencyTable.cpp
+    ../src/ui/formatting/LocaleFormat.cpp
+    ../src/ui/formatting/DateFormat.cpp
+    ../src/ui/charts/TimeSeriesChart.cpp
+    ../src/ui/charts/TsChartPaint.cpp
+    ../src/ui/charts/ChartAxisTicks.cpp
+    ../src/ui/charts/ChartKit.cpp
+    ../src/ui/charts/ChartExport.cpp
+    ../src/ui/theme/Theme.cpp
+    ../src/ui/theme/ThemeManager.cpp
+    ../src/ui/theme/ThemePalettes.cpp
+    ../src/core/logging/Logger.cpp)
+target_link_libraries(tst_paper_panel PRIVATE Qt6::Gui Qt6::Widgets)
 finterm_bt_test(tst_ts_chart_panes screens/backtesting/tst_ts_chart_panes.cpp)
 finterm_bt_test(tst_flow_layout screens/backtesting/tst_flow_layout.cpp)
 finterm_bt_test(tst_sensitivity_grid screens/backtesting/tst_sensitivity_grid.cpp)

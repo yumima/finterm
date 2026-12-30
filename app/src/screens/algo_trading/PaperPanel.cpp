@@ -11,6 +11,7 @@
 #include "ui/formatting/LocaleFormat.h"
 #include "ui/theme/Theme.h"
 
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonArray>
@@ -19,8 +20,10 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QTableWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cmath>
 
 namespace finterm::screens {
@@ -33,6 +36,9 @@ namespace {
 constexpr int kStaleSecs = 600; // shown again after this long: recompute
 constexpr int kLeadDays = 14;     // a short run starts this long before the trade
 constexpr int kLongLeadDays = 60; // and this long when even that one held too few bars
+constexpr int kListMin = 140;     // the list's height without a replay
+constexpr int kListMax = 260;
+constexpr int kListRows = 3;      // the most rows it shows above a replay
 
 enum Col { kStrategy, kSymbol, kSince, kAccount, kReturn, kHold, kTrades, kHolding, kNext, kCols };
 
@@ -125,9 +131,10 @@ void PaperPanel::build_ui() {
     table_->setWordWrap(false);
     table_->verticalHeader()->setDefaultSectionSize(table_->fontMetrics().height() + 10);
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    table_->setMinimumHeight(140);
-    table_->setMaximumHeight(260);
+    table_->setMinimumHeight(kListMin);
+    table_->setMaximumHeight(kListMax);
     connect(table_, &QTableWidget::itemSelectionChanged, this, &PaperPanel::show_selected);
+    table_->viewport()->installEventFilter(this);
     v->addWidget(table_);
 
     error_ = new QLabel(content);
@@ -144,7 +151,7 @@ void PaperPanel::build_ui() {
     summary_->setStyleSheet(algo_style::text());
     v->addWidget(summary_);
     replay_ = new ReplayView(content);
-    replay_->setMinimumHeight(520);
+    replay_->keep_account_in_view();
     v->addWidget(replay_, 1);
     v->addStretch(0); // with the replay hidden, the rest stays at the top
     scroll->setWidget(content);
@@ -155,6 +162,8 @@ void PaperPanel::build_ui() {
 
 void PaperPanel::showEvent(QShowEvent* e) {
     QWidget::showEvent(e);
+    if (replay_->has_data())
+        fit_list(); // a replay that came while the page was hidden: the list has its new height only now
     if (!loaded_once_ || !refreshed_at_.isValid() || refreshed_at_.secsTo(QDateTime::currentDateTime()) > kStaleSecs) {
         loaded_once_ = true;
         AlgoTradingService::instance().list_paper();
@@ -189,12 +198,13 @@ void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
             queue_.append(r);
         }
     }
+    fit_list(); // the number of rows can change while a replay is shown
     refreshed_at_ = QDateTime::currentDateTime();
     if (trades_.isEmpty()) {
         set_status(tr("Nothing is being paper traded. Pick a strategy in MY STRATEGIES or LEARN and press PAPER TRADE."),
                    QStringLiteral("dim"));
         replay_->clear();
-        replay_->hide();
+        show_replay(false);
         summary_->clear();
         update_rehearse_button();
         return;
@@ -431,7 +441,7 @@ void PaperPanel::show_selected() {
     const int r = selected_row();
     if (r < 0 || r >= trades_.size()) {
         replay_->clear();
-        replay_->hide();
+        show_replay(false);
         summary_->clear();
         update_rehearse_button();
         return;
@@ -440,7 +450,7 @@ void PaperPanel::show_selected() {
     const auto it = results_.constFind(t.id);
     if (it == results_.constEnd() || it->data.isEmpty()) {
         replay_->clear();
-        replay_->hide();
+        show_replay(false);
         if (it == results_.constEnd())
             summary_->setText(tr("Computing…"));
         else if (it->waiting)
@@ -460,7 +470,7 @@ void PaperPanel::show_selected() {
     const QJsonObject& d = it->data;
     if (it->first_day) {
         replay_->clear();
-        replay_->hide();
+        show_replay(false);
         summary_->setText(tr("<b>%1</b> on %2: its first close is %3's. Nothing has filled yet: an order fills at the "
                              "next open, and the replay starts with the next session.")
                               .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
@@ -492,8 +502,43 @@ void PaperPanel::show_selected() {
     summary_->setText(parts.join(QStringLiteral(" · ")));
     replay_->set_replay(d.value(QStringLiteral("replay")).toObject());
     replay_->go_to_last();
-    replay_->show();
+    show_replay(true);
     update_rehearse_button();
+}
+
+void PaperPanel::show_replay(bool on) {
+    replay_->setVisible(on);
+    fit_list();
+}
+
+bool PaperPanel::eventFilter(QObject* watched, QEvent* e) {
+    if (watched == table_->viewport()) {
+        if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick) {
+            list_held_ = true;
+        } else if (list_held_ && (e->type() == QEvent::MouseButtonRelease || e->type() == QEvent::Hide)) {
+            list_held_ = false;
+            QTimer::singleShot(0, this, &PaperPanel::fit_list); // once the list has handled the release itself
+        }
+    }
+    return QWidget::eventFilter(watched, e);
+}
+
+void PaperPanel::fit_list() {
+    if (list_held_) { // rows moving under the pressed pointer would select another one: as it is until the release
+        table_->setFixedHeight(table_->height());
+        return;
+    }
+    if (replay_->isHidden()) {
+        table_->setMinimumHeight(kListMin);
+        table_->setMaximumHeight(kListMax);
+        return;
+    }
+    const int rows = std::clamp(table_->rowCount(), 1, kListRows);
+    table_->setFixedHeight(table_->horizontalHeader()->sizeHint().height() +
+                           rows * table_->verticalHeader()->defaultSectionSize() + 2 * table_->frameWidth());
+    if (const int r = selected_row(); r >= 0)
+        if (const QTableWidgetItem* item = table_->item(r, kStrategy))
+            table_->scrollToItem(item);
 }
 
 void PaperPanel::rehearse_selected() {
@@ -541,7 +586,7 @@ void PaperPanel::on_rehearsed(const bt::BtOutcome& outcome) {
         text += QStringLiteral("<br><b>%1</b>").arg(why.toHtmlEscaped());
     summary_->setText(text);
     replay_->set_replay(rp);
-    replay_->show();
+    show_replay(true);
     if (isVisible())
         replay_->play_from_start();
     update_rehearse_button();

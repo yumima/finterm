@@ -40,6 +40,7 @@ class PaperPanel : public QWidget {
 
   protected:
     void showEvent(QShowEvent* e) override;
+    bool eventFilter(QObject* watched, QEvent* e) override; ///< the list's: whether a mouse button is held on it
 
   private:
     struct Result {
@@ -60,6 +61,10 @@ class PaperPanel : public QWidget {
     void on_finished(quint64 run_id, const services::backtest::BtOutcome& outcome);
     void render_row(int row);
     void show_selected();
+    void show_replay(bool on);
+    /// The list's height: with a replay shown only its rows, at most three, so that the replay fits below it.
+    /// While a mouse button is held on the list it stays as it is, and fits once the button is let go.
+    void fit_list();
     void stop_selected();
     void rehearse_selected();
     void on_rehearsed(const services::backtest::BtOutcome& outcome);
@@ -85,6 +90,7 @@ class PaperPanel : public QWidget {
     QString rehearsal_id_;             ///< the paper trade last rehearsed, until its paper results are shown again
     QDateTime refreshed_at_;
     bool loaded_once_ = false;
+    bool list_held_ = false;           ///< a mouse button is down on the list
 
     QTableWidget* table_ = nullptr;
     QPushButton* rehearse_btn_ = nullptr;

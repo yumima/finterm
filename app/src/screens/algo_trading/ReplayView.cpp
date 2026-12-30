@@ -32,6 +32,7 @@ using ui::TimeSeriesChart;
 namespace {
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
+constexpr int kLowChart = 240; // the least chart height on a page that shows more than the replay
 
 QVector<double> doubles(const QJsonValue& v) {
     QVector<double> out;
@@ -174,16 +175,23 @@ void ReplayView::build_ui() {
     bar->addWidget(where_);
     root->addLayout(bar);
 
-    auto* split = new QSplitter(Qt::Horizontal, this);
-    split->setHandleWidth(1);
-    split->setChildrenCollapsible(false);
-    chart_ = new TimeSeriesChart(split);
+    account_ = new QLabel(this);
+    account_->setObjectName(QStringLiteral("replayAccount"));
+    account_->setTextFormat(Qt::RichText);
+    account_->setStyleSheet(algo_style::text());
+    account_->hide();
+    root->addWidget(account_);
+
+    split_ = new QSplitter(Qt::Horizontal, this);
+    split_->setHandleWidth(1);
+    split_->setChildrenCollapsible(false);
+    chart_ = new TimeSeriesChart(split_);
     chart_->set_utc(true);
     chart_->set_show_mode_buttons(false);
     chart_->set_zoom_enabled(false);
     chart_->set_show_legend(true);
     chart_->setMinimumHeight(420);
-    auto* side = new QScrollArea(split);
+    auto* side = new QScrollArea(split_);
     side->setWidgetResizable(true);
     side->setFrameShape(QFrame::NoFrame);
     side->setStyleSheet(algo_style::scroll_area());
@@ -195,13 +203,21 @@ void ReplayView::build_ui() {
     bar_->setMargin(10);
     bar_->setStyleSheet(algo_style::text());
     side->setWidget(bar_);
-    split->addWidget(chart_);
-    split->addWidget(side);
-    split->setStretchFactor(0, 3);
-    split->setStretchFactor(1, 2);
-    split->setSizes({700, 440});
-    root->addWidget(split, 1);
+    split_->addWidget(chart_);
+    split_->addWidget(side);
+    split_->setStretchFactor(0, 3);
+    split_->setStretchFactor(1, 2);
+    split_->setSizes({700, 440});
+    root->addWidget(split_, 1);
     clear();
+}
+
+void ReplayView::keep_account_in_view() {
+    chart_->setMinimumHeight(kLowChart);
+    split_->setMinimumHeight(kLowChart);
+    // Ignored: the chart takes the height that is left; its preferred one would make the page scroll.
+    split_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Ignored);
+    account_->show();
 }
 
 void ReplayView::go_to_last() {
@@ -225,6 +241,7 @@ void ReplayView::clear() {
             chart_->remove_pane(p);
     slider_->setRange(0, 0);
     where_->clear();
+    account_->clear();
     bar_->setText(tr("Run the demo to step through it bar by bar."));
     for (QPushButton* b : {first_btn_, back_btn_, play_btn_, fwd_btn_, last_btn_, prev_trade_btn_, next_trade_btn_})
         b->setEnabled(false);
@@ -383,7 +400,7 @@ void ReplayView::build_chart() {
                 hlines_.append(key);
         }
     }
-    const int eq_pane = chart_->add_pane(0.45);
+    const int eq_pane = chart_->add_pane(account_->isHidden() ? 0.45 : 0.8);
     chart_->set_pane_title(eq_pane, tr("ACCOUNT"));
     add_drawn(tr("Equity"), equity_, eq_pane, false, palette++);
     // Buy and hold with the same money from the first bar, no costs: the bar to clear.
@@ -606,6 +623,15 @@ QString ReplayView::fill_html(const Fill& f) const {
              money(slip * f.qty), money(f.commission), tone(decided, ui::colors::TEXT_TERTIARY()));
 }
 
+/// The equity after the shown bar and its change since bar 0: "10,654.25 (+6.54%)".
+QString ReplayView::account_text() const {
+    const double eq = equity_.value(cur_), start = equity_.value(0);
+    QString change;
+    if (std::isfinite(eq) && std::isfinite(start) && start > 0)
+        change = QStringLiteral(" (%1%2%)").arg(eq >= start ? "+" : "").arg((eq / start - 1.0) * 100.0, 0, 'f', 2);
+    return money(eq) + change;
+}
+
 void ReplayView::render_bar() {
     const int i = cur_;
     QStringList html;
@@ -653,14 +679,19 @@ void ReplayView::render_bar() {
     html << tone(tr("ACCOUNT AFTER THIS BAR"), ui::colors::TEXT_SECONDARY(), true);
     const QString held = std::fabs(pos) > 1e-9 ? tr("%1 shares × %2 = %3").arg(num(pos), num(px), money(pos * px))
                                                : tr("no position");
-    QString change;
-    if (std::isfinite(eq) && std::isfinite(start) && start > 0)
-        change = QStringLiteral(" (%1%2%)").arg(eq >= start ? "+" : "").arg((eq / start - 1.0) * 100.0, 0, 'f', 2);
-    html << tr("Position: %1<br>Cash: %2<br>Equity: %3%4").arg(held, money(cash_.value(i)), money(eq), change);
+    html << tr("Position: %1<br>Cash: %2<br>Equity: %3").arg(held, money(cash_.value(i)), account_text());
     html << QString();
     html << tone(tr("The chart stops at this bar: the strategy could not see what came after."),
                  ui::colors::TEXT_TERTIARY());
     bar_->setText(html.join(QStringLiteral("<br>")));
+
+    const QString color = eq > start   ? ui::colors::POSITIVE()
+                          : eq < start ? ui::colors::NEGATIVE()
+                                       : ui::colors::TEXT_PRIMARY();
+    account_->setText(tone(tr("ACCOUNT AT THIS BAR"), ui::colors::TEXT_SECONDARY(), true) +
+                      QStringLiteral("&nbsp;&nbsp;<span style=\"font-size:%1px;\">%2</span>")
+                          .arg(ui::fonts::font_px(4))
+                          .arg(tone(account_text(), color, true)));
 }
 
 } // namespace finterm::screens
