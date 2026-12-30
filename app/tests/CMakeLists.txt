@@ -1638,6 +1638,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quantlab_backtest.py
     )
     set_tests_properties(quantlab_backtest PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+    # Every QUANT LAB module answers one light command with its real libraries, offline: ok or FAIL per module
+    add_test(
+        NAME quant_lab_modules
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_modules.py ${_APP_TEST_PY1}
+    )
+    set_tests_properties(quant_lab_modules PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     # FRED keyless (fred_data.py): error page ≠ empty series, "." ≠ 0, keyed shape
     add_test(
         NAME fred_data

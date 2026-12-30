@@ -82,8 +82,8 @@ QWidget* QuantModulePanel::build_hft_panel() {
     exch_lbl->setStyleSheet(
         QString("color:%1; font-size:" + finterm::ui::fonts::px(-5) + "px; font-weight:700; letter-spacing:0.5px;").arg(ui::colors::TEXT_SECONDARY()));
     auto* hft_exchange = new QComboBox(top_bar);
-    hft_exchange->addItems({"kraken", "coinbase", "okx", "bybit", "hyperliquid", "binance"});
-    hft_exchange->setToolTip(tr("Binance answers 451 (refused) from the US"));
+    hft_exchange->addItems({"kraken", "coinbase", "okx", "bybit", "binance"});
+    hft_exchange->setToolTip(tr("Bybit and Binance refuse connections from some countries, the US included"));
     hft_exchange->setStyleSheet(combo_ss());
     set_text_width(hft_exchange, 110);
     combo_inputs_["hft_exchange"] = hft_exchange;

@@ -373,7 +373,8 @@ class StrategyService:
             n_assets = len(expected_returns)
             constraints_list = constraints or {
                 "long_only": True,
-                "max_weight": 0.10,  # Max 10% per asset
+                # A fixed 10% cap cannot add up to 100% with fewer than ten assets
+                "max_weight": max(0.10, min(1.0, 2.0 / n_assets)),
                 "min_weight": 0.0
             }
 
@@ -415,7 +416,8 @@ class StrategyService:
             )
 
             if not result.success:
-                return {"success": False, "error": "Optimization failed to converge"}
+                return {"success": False, "error": "No portfolio meets these limits: check the target return "
+                                                   "and the largest weight allowed."}
 
             optimal_weights = result.x
             port_return, port_vol, port_sharpe = portfolio_stats(optimal_weights)
