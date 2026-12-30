@@ -4,9 +4,9 @@ The catalogue is complete (questions, distinct choices, library strategies). Eac
 follows from its own numbers by the bucket the question states. Costs: what they took = gross
 minus net, and no costs take nothing. Look-ahead: the honest run IS run_backtest's. Random: a
 random strategy holds exactly the real one's lengths, and the run repeats (seeded). Hold-out: the
-in-sample winner is the best in sample. Factor: planted momentum is found (t >= 2, the top group
-ahead) and the answer follows t. Checklist: six checks, counted right, other markets from the
-request.
+in-sample winner is the best in sample, whatever rules the request carries. Factor: planted
+momentum is found (t >= 2, the top group ahead) and the answer follows t. Checklist: six checks,
+counted right, other markets from the request.
 """
 
 import json
@@ -166,6 +166,27 @@ place = rows[0][4]
 where = (place - 1) / max(1, pairs - 1)
 want = 'top' if where <= 0.25 else ('middle' if where <= 0.75 else 'bottom')
 check(d['answer'] == want, f'holdout: answer {d["answer"]} for place {place}')
+# every pair is warm at the start, whatever rules the request carries (LEARN sends its first lesson's).
+# Injected candles come whole; here they are cut at the start the engine asks for, as the price store does.
+load_data, warmed = LAB.E.load_data, []
+
+
+def load_from_start(spec, r, **kw):
+    t0 = pandas.Timestamp(spec.start).timestamp()
+    bars = [b for b in BARS['TEST'] if b['t'] >= t0]
+    warmed.append(sum(1 for b in bars if b['t'] < pandas.Timestamp('2016-01-04').timestamp()))
+    return load_data(spec, dict(r, brokerCandles={'TEST': bars}), **kw)
+
+
+LAB.E.load_data = load_from_start
+try:
+    short, long = (lab('holdout', sid=s, startDate='2016-01-04', warmupHistory=True)
+                   for s in ('macd-cross', 'golden-cross'))
+finally:
+    LAB.E.load_data = load_data
+check(len(warmed) == 2 and min(warmed) >= 200, f'holdout: bars loaded before the start {warmed}, SMA(200) needs 200')
+for k in ('values', 'table', 'answer'):
+    check(short.get(k) == long.get(k), f'holdout: {k} depends on the rules sent: {short.get(k)} / {long.get(k)}')
 
 # ── factor ───────────────────────────────────────────────────────────────────
 import tempfile  # noqa: E402

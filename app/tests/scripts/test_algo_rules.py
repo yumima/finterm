@@ -221,6 +221,7 @@ lib = json.loads((ROOT / "resources" / "algo" / "strategy_library.json").read_te
 check(len(lib) >= 30, f"strategy library has {len(lib)} examples")
 check(len({t["id"] for t in lib}) == len(lib), "strategy library ids repeat")
 seen_signals = {}
+first_lesson = None
 for t in lib:
     tag = f"library {t['id']}"
     check(t["timeframe"] in SCAN.TIMEFRAMES, f"{tag}: bars {t['timeframe']} not offered")
@@ -241,6 +242,12 @@ for t in lib:
     sig = (tuple(np.flatnonzero(e)), tuple(np.flatnonzero(x)))
     check(sig not in seen_signals, f"{tag}: the same signals as {seen_signals.get(sig)}")
     seen_signals[sig] = t["id"]
+    if t.get("learn", {}).get("order") == 1:
+        # LEARN opens on this one: it must buy within any year, or the first demo shows no trade
+        first_lesson = t["id"]
+        fewest = min(int(e[i:i + 252].sum()) for i in range(200, n - 252 + 1))
+        check(fewest >= 3, f"{tag}: opens LEARN but gives {fewest} buy signals in its quietest 252 bars of SPY")
+check(first_lesson, "strategy library: no daily example has learn.order 1")
 
 # ── 1c. causal: a truncated history gives the same prefix ──────────────────────
 cut = 1500

@@ -101,14 +101,18 @@ class _Fixed:
 
 
 class _Run:
-    """One symbol, one rule set: the request's data, panel and signals, ready to simulate variants."""
+    """One symbol, one rule set: the request's data, panel and signals, ready to simulate variants.
+    `rules` replaces the request's rule set, for a lab that builds its own: they decide how much
+    history is loaded before the start."""
 
-    def __init__(self, req: Dict[str, Any]):
+    def __init__(self, req: Dict[str, Any], rules: Optional[Dict[str, Any]] = None):
         self.spec = E.parse_request(req)
         if self.spec.strategy != 'rules':
             raise E.EngineInputError('A lab runs an ALGO rule set: choose one of the strategies.')
         if len(self.spec.symbols) != 1:
             raise E.EngineInputError('A lab follows one symbol: give exactly one.')
+        if rules is not None:
+            self.spec = dataclasses.replace(self.spec, params={'rules': rules})
         self.data, self.panel, self.book, wait = E.load_run(self.spec, req)
         # the first bar the rules can act on: after what of their warm-up the period still holds
         if wait is None:
@@ -326,6 +330,10 @@ def _lab_random(run: _Run) -> Dict[str, Any]:
     }
 
 
+HOLDOUT_FAST = range(5, 55, 5)
+HOLDOUT_SLOW = range(20, 220, 20)
+
+
 def _sma_rules(fast: int, slow: int) -> Dict[str, Any]:
     def cond(op):
         return {'indicator': 'SMA', 'params': {'period': fast}, 'field': 'value', 'operator': op,
@@ -339,8 +347,8 @@ def _lab_holdout(run: _Run) -> Dict[str, Any]:
     n = run.panel.n
     split = int(n * SPLIT)
     rows = []
-    for fast in range(5, 55, 5):
-        for slow in range(20, 220, 20):
+    for fast in HOLDOUT_FAST:
+        for slow in HOLDOUT_SLOW:
             if fast >= slow:
                 continue
             spec = dataclasses.replace(run.spec, params={'rules': _sma_rules(fast, slow)})
@@ -515,7 +523,8 @@ def run_lab(req: Dict[str, Any]) -> Dict[str, Any]:
         out['lab'] = lab
         out['answerText'] = next((c['text'] for c in cat['choices'] if c['id'] == out['answer']), None)
         return {'success': True, 'data': out}
-    run = _Run(req)
+    # hold-out tries its own pairs: warm up for the slowest, or the slow ones sit out the first bars
+    run = _Run(req, _sma_rules(HOLDOUT_FAST[-1], HOLDOUT_SLOW[-1]) if lab == 'holdout' else None)
     if lab == 'costs':
         out = _lab_costs(run)
     elif lab == 'lookahead':

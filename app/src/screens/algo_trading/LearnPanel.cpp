@@ -37,6 +37,10 @@ namespace bt = finterm::services::backtest;
 
 namespace {
 
+// The lesson or lab shown last. Not the old key `lesson`: it held the golden cross for everyone who
+// had opened LEARN once, because the panel stores the lesson it opens by itself.
+constexpr auto kLessonKey = "lesson_shown";
+
 QLabel* caption(const QString& text, QWidget* parent) {
     auto* l = new QLabel(text, parent);
     l->setStyleSheet(algo_style::label());
@@ -278,7 +282,7 @@ void LearnPanel::build_ui() {
     connect(list_, &QListWidget::currentRowChanged, this, &LearnPanel::show_lesson);
     connect(labs_list_, &QListWidget::currentRowChanged, this, &LearnPanel::show_lab);
     int start = 0;
-    const QString remembered = memory_->value(QStringLiteral("lesson")).toString();
+    const QString remembered = memory_->value(QString::fromLatin1(kLessonKey)).toString();
     for (int i = 0; i < lessons_.size(); ++i)
         if (lessons_[i].id == remembered)
             start = i;
@@ -306,7 +310,8 @@ void LearnPanel::show_lab(int row) {
         current_ = -1;
     }
     const QJsonObject lab = labs_.at(row).toObject();
-    memory_->set_value(QStringLiteral("lesson"), QStringLiteral("lab:%1").arg(lab.value(QStringLiteral("id")).toString()));
+    memory_->set_value(QString::fromLatin1(kLessonKey),
+                       QStringLiteral("lab:%1").arg(lab.value(QStringLiteral("id")).toString()));
     lab_view_->set_lab(lab);
     pages_->setCurrentIndex(1);
 }
@@ -324,7 +329,7 @@ void LearnPanel::show_lesson(int row) {
     pages_->setCurrentIndex(0);
     current_ = row;
     const AlgoTemplate& t = lessons_[row];
-    memory_->set_value(QStringLiteral("lesson"), t.id);
+    memory_->set_value(QString::fromLatin1(kLessonKey), t.id);
     title_->setText(t.strategy.name.toUpper());
     meta_->setText(tr("%1 · %2 bars").arg(t.category, t.strategy.timeframe == QLatin1String("1d")
                                                          ? tr("daily")
@@ -390,7 +395,7 @@ void LearnPanel::on_finished(quint64 run_id, const bt::BtOutcome& outcome) {
                 list_->setCurrentRow(0);
             return;
         }
-        const QString remembered = memory_->value(QStringLiteral("lesson")).toString();
+        const QString remembered = memory_->value(QString::fromLatin1(kLessonKey)).toString();
         int pick = -1;
         for (int i = 0; i < labs_.size(); ++i) {
             const QJsonObject lab = labs_.at(i).toObject();

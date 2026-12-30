@@ -45,7 +45,7 @@
    "takeProfitPct": 0,
    "trailingStopPct": 0,
    "learn": {
-    "order": 1,
+    "order": 2,
     "idea": "Prices that have been rising tend to keep rising for a while. The 200-day average is the long trend, the 50-day the recent one. When the recent climbs over the long, the trend has turned up: own it until it turns back.",
     "wins": "Long, steady trends (2019, 2020-21 in US stocks): one entry rides months of gains.",
     "loses": "Choppy, sideways years: the averages cross back and forth and each round trip loses a little. It is always late: in after the rise has started, out after the fall has started.",
@@ -438,7 +438,7 @@
    "takeProfitPct": 0,
    "trailingStopPct": 0,
    "learn": {
-    "order": 2,
+    "order": 3,
     "idea": "A new 20-day high means buyers are winning. Buy the breakout, and get out on a new 10-day low. This is the Turtle traders' rule from the 1980s.",
     "wins": "Markets that break out and keep going: a few big winners pay for many small losses.",
     "loses": "Ranges: the price pokes over the high, fails, and the exit sells near the bottom of the range.",
@@ -525,7 +525,7 @@
    "takeProfitPct": 0,
    "trailingStopPct": 0,
    "learn": {
-    "order": 3,
+    "order": 4,
     "idea": "Time-series momentum: hold while the price is above where it was a year ago, step aside while it is below. Studied across 58 markets and a century of data (Moskowitz, Ooi, Pedersen 2012).",
     "wins": "Long bear markets: it is out for most of 2008 or 2022 and misses the worst.",
     "loses": "V-shaped recoveries (2020): it sells near the low and buys back months later, higher.",
@@ -656,7 +656,7 @@
    "takeProfitPct": 0,
    "trailingStopPct": 0,
    "learn": {
-    "order": 4,
+    "order": 1,
     "idea": "MACD is the gap between a fast and a slow average; its signal line is a smoothed copy. Crossing over the signal says momentum is picking up.",
     "wins": "Swings of a few weeks that run in one direction.",
     "loses": "Quiet markets: it crosses many times a month and costs add up. Fast signals mean many trades.",
