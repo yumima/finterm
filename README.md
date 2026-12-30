@@ -5,53 +5,21 @@ Desktop financial terminal for markets, stocks and the economy: quant research, 
 - **Runs locally.** Native desktop app. No cloud server, no SaaS, no signup.
 - **Data stays local.** Public data is pulled in; analysis, backtests and AI (local LLM via hearth) run and store everything on the local machine. Nothing leaves it: no analytics, no crash reports.
 
-```mermaid
-flowchart LR
-  shot@{ img: "https://raw.githubusercontent.com/yumima/finterm/main/docs/images/portfolio.png", label: " ", pos: "b", w: 864, h: 486, constraint: "on" }
-```
+![finterm's portfolio screen with the sample portfolio](docs/images/portfolio.png)
 
-## Architecture
+## Features
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"background": "#080808", "primaryColor": "#111111", "primaryTextColor": "#e5e5e5", "primaryBorderColor": "#d97706", "lineColor": "#d97706", "secondaryColor": "#111111", "tertiaryColor": "#0a0a0a", "clusterBkg": "#0a0a0a", "clusterBorder": "#333333", "titleColor": "#d97706", "edgeLabelBackground": "#080808", "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", "fontSize": "14px"}}}%%
-flowchart LR
-  subgraph frame[" "]
-    direction LR
-    subgraph app["FINTERM"]
-      direction LR
-      ui["Screens · widgets"]
-      ai["AI · LLM client<br/>chat · agents · summaries"]
-      hub["DataHub<br/>topic cache · TTL"]
-      svc["Services<br/>markets · research · news<br/>economics · ownership<br/>portfolio · trading"]
-      py["Python runtime<br/>market-data daemon<br/>data · analytics · agent scripts"]
-      store[("SQLite<br/>accounts · data")]
-      keys[("Key store<br/>OS credentials")]
-      ui -- subscribe --> hub -- refresh --> svc
-      ai <-- "tools · LLM calls" --> svc
-      svc --> py
-      svc --> store
-      svc --> keys
-    end
-
-    data[("Public data<br/>Yahoo · SEC EDGAR · FRED<br/>Nasdaq · RSS")]
-    brokers["Brokers · exchanges"]
-    llm["LLM<br/>hearth (local) · cloud API"]
-    gh["GitHub<br/>update manifest · installers"]
-
-    ai --> llm
-    svc -- HTTPS --> data
-    py --> data
-    svc --> brokers
-    app -. updates .-> gh
-  end
-
-  classDef opt stroke-dasharray: 4 3,stroke:#78350f,color:#808080
-  class llm,brokers opt
-  style frame fill:#080808,stroke:#080808
-  style app fill:#0a0a0a,stroke:#333333,color:#d97706
-```
-
-Dashed: optional. Accounts, data, settings and keys stay on the local machine.
+- **Markets** — market conditions, rates, credit, volatility, sectors, and futures curves per group ([guide](docs/how-to/futures.md)).
+- **Dashboard, Watchlist** — live quotes, charts, sector heatmap, extended-hours moves.
+- **News** — deduplicated feed, region and portfolio filters, AI summary, read-aloud, weekly brief.
+- **Equity Research** — financials, earnings and calls, targets, technicals, peers, ownership; PDF/HTML report ([guide](docs/how-to/company-report.md)).
+- **Portfolio** — multi-account holdings, performance, CSV/JSON import and export.
+- **Screener, Ownership** — screens; insider (Form 4), institutional (13F) and 5% (13D/G) holders from SEC EDGAR.
+- **Private Market** — private-company prices, funding rounds, IPO calendar with SEC filing stage.
+- **Quant Lab** — factors, ML models, forecasting, optimization; strategies backtested and walk-forward tested ([guide](docs/how-to/quant-features.md)).
+- **AI chat** — text or voice, local or cloud model.
+- **Knowledge** — markets and quant curriculum, calculators, strategy catalogue.
+- **Workspaces** — docking windows, saved layouts, local users behind a PIN.
 
 ## Install
 
@@ -120,20 +88,6 @@ Linux:
 ~/Applications/finterm.AppImage --selftest /tmp/finterm-selftest.json
 ```
 
-## Features
-
-- **Markets** — market conditions, rates, credit, volatility, sectors, and futures curves per group ([guide](docs/how-to/futures.md)).
-- **Dashboard, Watchlist** — live quotes, charts, sector heatmap, extended-hours moves.
-- **News** — deduplicated feed, region and portfolio filters, AI summary, read-aloud, weekly brief.
-- **Equity Research** — financials, earnings and calls, targets, technicals, peers, ownership; PDF/HTML report ([guide](docs/how-to/company-report.md)).
-- **Portfolio** — multi-account holdings, performance, CSV/JSON import and export.
-- **Screener, Ownership** — screens; insider (Form 4), institutional (13F) and 5% (13D/G) holders from SEC EDGAR.
-- **Private Market** — private-company prices, funding rounds, IPO calendar with SEC filing stage.
-- **Quant Lab** — factors, ML models, forecasting, optimization; strategies backtested and walk-forward tested ([guide](docs/how-to/quant-features.md)).
-- **AI chat** — text or voice, local or cloud model.
-- **Knowledge** — markets and quant curriculum, calculators, strategy catalogue.
-- **Workspaces** — docking windows, saved layouts, local users behind a PIN.
-
 ## AI
 
 - Chat: OpenAI, Anthropic, Gemini, Groq, DeepSeek, OpenRouter, xAI, MiniMax, Kimi, or a local OpenAI-compatible server (hearth, Ollama, vLLM, llama.cpp, LM Studio). None is configured by default.
@@ -145,6 +99,49 @@ Linux:
 
 - **Goes out:** requests to the data sources you use, and to services you connect: an LLM provider, brokers, MCP servers, posts you publish. Your contact e-mail, if set, goes to SEC, FINRA and OpenStreetMap only. The daily update check (if enabled) and the one-time Python setup download go to GitHub and PyPI.
 - **Never goes out of the app:** analytics, crash reports, account data. There is no finterm server.
+
+## Architecture
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#080808", "primaryColor": "#111111", "primaryTextColor": "#e5e5e5", "primaryBorderColor": "#d97706", "lineColor": "#d97706", "secondaryColor": "#111111", "tertiaryColor": "#0a0a0a", "clusterBkg": "#0a0a0a", "clusterBorder": "#333333", "titleColor": "#d97706", "edgeLabelBackground": "#080808", "fontFamily": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", "fontSize": "14px"}}}%%
+flowchart LR
+  subgraph frame[" "]
+    direction LR
+    subgraph app["FINTERM"]
+      direction LR
+      ui["Screens · widgets"]
+      ai["AI · LLM client<br/>chat · agents · summaries"]
+      hub["DataHub<br/>topic cache · TTL"]
+      svc["Services<br/>markets · research · news<br/>economics · ownership<br/>portfolio · trading"]
+      py["Python runtime<br/>market-data daemon<br/>data · analytics · agent scripts"]
+      store[("SQLite<br/>accounts · data")]
+      keys[("Key store<br/>OS credentials")]
+      ui -- subscribe --> hub -- refresh --> svc
+      ai <-- "tools · LLM calls" --> svc
+      svc --> py
+      svc --> store
+      svc --> keys
+    end
+
+    data[("Public data<br/>Yahoo · SEC EDGAR · FRED<br/>Nasdaq · RSS")]
+    brokers["Brokers · exchanges"]
+    llm["LLM<br/>hearth (local) · cloud API"]
+    gh["GitHub<br/>update manifest · installers"]
+
+    ai --> llm
+    svc -- HTTPS --> data
+    py --> data
+    svc --> brokers
+    app -. updates .-> gh
+  end
+
+  classDef opt stroke-dasharray: 4 3,stroke:#78350f,color:#808080
+  class llm,brokers opt
+  style frame fill:#080808,stroke:#080808
+  style app fill:#0a0a0a,stroke:#333333,color:#d97706
+```
+
+Dashed: optional. Accounts, data, settings and keys stay on the local machine.
 
 ## Build from source
 
@@ -169,7 +166,7 @@ Run as `./finterm.sh <command>` (Windows: `.\finterm.ps1 <command>`):
 | `install` / `uninstall` | Add or remove the desktop launcher |
 | `status` / `stop` | Show or stop the running app |
 
-Contributing: turn on the commit hooks, which refuse personal data and secrets.
+Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md), and turn on the commit hooks, which refuse personal data and secrets.
 
 ```sh
 git config core.hooksPath .githooks
