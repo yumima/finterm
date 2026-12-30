@@ -2107,6 +2107,13 @@ target_link_libraries(tst_ts_chart_domain PRIVATE Qt6::Gui Qt6::Widgets)
 # ALGO › PAPER: the last final close (New York time) and the next-open action
 finterm_bt_test(tst_paper_rules screens/algo_trading/tst_paper_rules.cpp
     ../src/screens/algo_trading/PaperRules.cpp)
+# ALGO › FACTORS: the $10,000 results in words
+finterm_bt_test(tst_factor_words screens/algo_trading/tst_factor_words.cpp
+    ../src/ui/formatting/FormatSettings.h
+    ../src/ui/formatting/FormatSettings.cpp
+    ../src/ui/formatting/CurrencyTable.cpp
+    ../src/ui/formatting/LocaleFormat.cpp
+    ../src/ui/formatting/DateFormat.cpp)
 # ALGO › PAPER: the replay's charts and the account's value fit on the page (the test stands in for the services)
 finterm_bt_test(tst_paper_panel screens/algo_trading/tst_paper_panel.cpp
     ../src/screens/algo_trading/PaperPanel.cpp

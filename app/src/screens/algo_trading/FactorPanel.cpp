@@ -2,6 +2,7 @@
 #include "screens/algo_trading/FactorPanel.h"
 
 #include "screens/algo_trading/AlgoStyle.h"
+#include "screens/algo_trading/FactorWords.h"
 #include "screens/algo_trading/RuleEditor.h"
 #include "services/algo_trading/AlgoTradingService.h"
 #include "ui/charts/BarChart.h"
@@ -109,7 +110,9 @@ void FactorPanel::build_ui() {
         tr("Every period the stocks are ranked by the factor on that day's close and cut into equal groups; "
            "each group's return over the next period is recorded. A factor that works steps up from the "
            "bottom group to the top. The IC is the rank correlation of factor and next return, one per "
-           "period: its t-statistic under 2 means the ranking is indistinguishable from chance."),
+           "period: its t-statistic under 2 means the ranking is indistinguishable from chance. The stocks are "
+           "the most traded of your list in the year before the test starts, chosen from prices before its "
+           "first day."),
         content);
     how->setWordWrap(true);
     how->setStyleSheet(algo_style::text(QStringLiteral("dim")));
@@ -163,9 +166,17 @@ void FactorPanel::build_ui() {
     groups_spin_->setRange(2, 10);
     groups_spin_->setValue(5);
     gcol->addWidget(groups_spin_);
+    auto* ccol = new QVBoxLayout;
+    ccol->addWidget(caption(tr("STOCKS CHOSEN"), content));
+    choose_spin_ = new QSpinBox(content);
+    choose_spin_->setRange(10, 500);
+    choose_spin_->setValue(50);
+    choose_spin_->setToolTip(tr("The most traded stocks of the list in the year before the test starts"));
+    ccol->addWidget(choose_spin_);
     opts->addLayout(hcol);
     opts->addLayout(ycol);
     opts->addLayout(gcol);
+    opts->addLayout(ccol);
     opts->addStretch(1);
     right->addLayout(opts);
     right->addStretch(1);
@@ -214,7 +225,17 @@ void FactorPanel::build_ui() {
     charts->addLayout(gbox, 1);
     charts->addLayout(sbox, 1);
     v->addLayout(charts);
-    v->addWidget(caption(tr("10,000 INVESTED IN THE TOP OF THE RANKING, AFTER COSTS"), content));
+    v->addWidget(caption(tr("10,000 INVESTED IN THE TOP OF THE RANKING, AFTER COSTS: STOCKS KNOWN AT THE START, "
+                            "TODAY'S LIST, SPY"),
+                         content));
+    invest_chosen_ = new QLabel(content);
+    invest_beside_ = new QLabel(content);
+    invest_missing_ = new QLabel(content);
+    for (QLabel* l : {invest_chosen_, invest_beside_, invest_missing_}) {
+        l->setWordWrap(true);
+        l->setStyleSheet(algo_style::text(l == invest_missing_ ? QStringLiteral("dim") : QString()));
+        v->addWidget(l);
+    }
     invest_ = new QLabel(content);
     invest_->setWordWrap(true);
     invest_->setStyleSheet(algo_style::text());
@@ -263,6 +284,11 @@ void FactorPanel::on_run() {
         set_status(tr("Enter at least 10 symbols: a ranking of fewer says little."), QStringLiteral("neg"));
         return;
     }
+    const QString refusal = factor_choice_refusal(choose_spin_->value(), groups_spin_->value());
+    if (!refusal.isEmpty()) {
+        set_status(refusal, QStringLiteral("neg"));
+        return;
+    }
     QJsonObject params;
     params["factor"] = QJsonObject{{"indicator", factor_->indicator()}, {"params", factor_->params()},
                                    {"field", factor_->field()}};
@@ -271,6 +297,7 @@ void FactorPanel::on_run() {
     params["horizon"] = horizon_combo_->currentData().toInt();
     params["years"] = years_spin_->value();
     params["quantiles"] = groups_spin_->value();
+    params["choose"] = choose_spin_->value();
     running_ = true;
     run_btn_->setEnabled(false);
     set_status(tr("Measuring over %n stock(s)… (the first run downloads their history)", nullptr,
@@ -342,15 +369,21 @@ void FactorPanel::on_result(const QJsonObject& r) {
     }
     spread_chart_->add_series(spec);
 
+    const FactorWords words = factor_words(r);
+    invest_chosen_->setText(words.signal.isEmpty() ? words.chosen : words.chosen + QLatin1Char(' ') + words.signal);
+    invest_chosen_->setStyleSheet(algo_style::text(words.signal.isEmpty() ? QString() : QStringLiteral("warn")));
+    invest_beside_->setText(words.whole.isEmpty() ? QString() : words.whole + QLatin1Char('\n') + words.spy);
+    invest_missing_->setText(words.missing);
+
     invest_chart_->clear();
     if (r.value("portfolio").isObject()) {
         const QJsonObject p = r.value("portfolio").toObject();
         const int topk = p.value("topk").toInt();
         ui::TimeSeriesChart::SeriesSpec top;
-        top.name = tr("Top %1").arg(topk);
+        top.name = tr("Top %1, chosen at the start").arg(topk);
         top.rebase = false;
         ui::TimeSeriesChart::SeriesSpec all;
-        all.name = tr("All stocks, equal weight");
+        all.name = tr("Chosen stocks, equal weight");
         all.rebase = false;
         all.dashed = true;
         for (const QJsonValue& c : p.value("curve").toArray()) {
@@ -361,12 +394,29 @@ void FactorPanel::on_result(const QJsonObject& r) {
         }
         invest_chart_->add_series(top);
         invest_chart_->add_series(all);
+        const auto add_curve = [this](const QString& name, const QJsonObject& from, bool dashed) {
+            ui::TimeSeriesChart::SeriesSpec s;
+            s.name = name;
+            s.rebase = false;
+            s.dashed = dashed;
+            for (const QJsonValue& c : from.value("curve").toArray()) {
+                const QJsonObject o = c.toObject();
+                s.points.append(QPointF(day_x(o), o.value("value").toDouble(NAN)));
+            }
+            invest_chart_->add_series(s);
+        };
+        const QJsonValue whole = r.value("wholeList").toObject().value("portfolio");
+        if (whole.isObject())
+            add_curve(tr("Top %1, today's whole list (hindsight)").arg(whole.toObject().value("topk").toInt()),
+                      whole.toObject(), true);
+        if (r.value("spy").isObject())
+            add_curve(tr("SPY held"), r.value("spy").toObject(), false);
 
         QStringList held;
         for (const QJsonValue& h : p.value("holdings").toArray())
             held << h.toObject().value("symbol").toString();
         const auto amount = [](const QJsonValue& x) { return ui::formatting::number(x.toDouble(NAN), 0); };
-        invest_->setText(tr("%1 became %2 · all stocks equally %3 · a year %4 · worst fall %5 · costs %6 · "
+        invest_->setText(tr("%1 became %2 · the chosen stocks equally %3 · a year %4 · worst fall %5 · costs %6 · "
                             "%7 stocks held, at most %8 replaced every %9 bars")
                              .arg(amount(p.value("capital")), amount(p.value("endValue")),
                                   amount(p.value("benchmarkEndValue")), pct(p.value("cagr").toDouble(NAN)),

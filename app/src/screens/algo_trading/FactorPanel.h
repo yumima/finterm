@@ -38,11 +38,15 @@ class FactorPanel : public QWidget {
     QComboBox* horizon_combo_ = nullptr;
     QSpinBox* years_spin_ = nullptr;
     QSpinBox* groups_spin_ = nullptr;
+    QSpinBox* choose_spin_ = nullptr;
     QPushButton* run_btn_ = nullptr;
     QLabel* status_ = nullptr;
     QLabel* idea_ = nullptr;
     QLabel* verdict_ = nullptr;
     QLabel* stats_ = nullptr;
+    QLabel* invest_chosen_ = nullptr;  // the stocks known at the start
+    QLabel* invest_beside_ = nullptr;  // today's whole list, SPY
+    QLabel* invest_missing_ = nullptr; // what flatters even the first
     QLabel* invest_ = nullptr;
     QLabel* notes_ = nullptr;
     ui::BarChart* groups_chart_ = nullptr;
