@@ -6,7 +6,8 @@
   and an account that keeps to its size when held stocks stop trading or miss bars.
 - run() end to end over an offline price store: a price level is refused, a real factor measured.
 - `choose`: the stocks are picked by the year before the start only, beside the whole list and SPY;
-  late listings do not shorten that year, and a stock that cannot be loaded is said.
+  late listings do not shorten that year, and a stock that cannot be loaded is said. The whole list
+  is decided on the chosen stocks' days, and a chosen stock that is delisted later stays chosen.
 """
 import json
 import sys
@@ -384,6 +385,112 @@ spy_note(out, "2022-07-05 to 2026-06-30")
 out = choosing(dict(panel, SPY=panel["SPY"][spy_days >= "2023-01-02"]), choose=10)
 check(out["spy"] is None, "SPY that starts months late is shown")
 spy_note(out, "2023-01-02 to 2026-06-30")
+
+
+# The whole list is decided on the chosen stocks' days: a bar that only another stock has moves nothing.
+def ordering(self, weights=None, **kw):
+    """Records the dates of the orders of each run that gets weights."""
+    if weights is not None:
+        sims.append(list(self.panel.dates[np.isfinite(weights).any(axis=1)]))
+    return sim_run(self, weights=weights, **kw)
+
+
+def extra_bar(symbol, day):
+    """The panel with the last bar of `symbol` before `day`, a Saturday, copied to it."""
+    f, at = panel[symbol], pd.Timestamp(day, tz=panel[symbol].index.tz)
+    changed = dict(panel)
+    changed[symbol] = pd.concat([f, f[f.index < at].iloc[[-1]].set_axis([at])]).sort_index()
+    return changed
+
+
+def ordered(frames):
+    """The reply, and the order dates of the chosen portfolio, its benchmark, the whole list and its benchmark."""
+    sims.clear()
+    Simulator.run = ordering
+    out = choosing(frames, choose=10)
+    Simulator.run = sim_run
+    return out, list(sims)
+
+
+plain, orders = ordered(panel)
+check(len(orders[0]) > 40 and orders[2] == orders[0], "the whole list is decided on other days")
+# The first date is before the first day, in the window of its factor.
+for day in ("2022-05-21", "2023-09-09", "2024-03-02", "2025-01-04"):
+    for symbol in ("T0", "T1", "T4", "T6", "T19"):
+        what = f"an extra bar of {symbol} on {day}"
+        out, moved = ordered(extra_bar(symbol, day))
+        check(symbol not in out["choice"]["symbols"], f"{symbol} is chosen: its extra bar shows nothing")
+        check(moved == orders, f"{what} moved the rebalances")
+        check(out["portfolio"] == plain["portfolio"], f"{what} changed the chosen portfolio")
+        check(out["wholeList"] == plain["wholeList"], f"{what} changed the whole list")
+
+
+# A chosen stock that Yahoo drops later stays chosen, now and on the next run, and ends at its last stored price.
+class Dropped(FakeYahoo):
+    """Yahoo no longer has T12."""
+    code = ""
+
+    def __call__(self, symbol, *args):
+        if symbol == "T12":
+            raise PriceDataError(symbol, self.code, "No answer for T12.")
+        return super().__call__(symbol, *args)
+
+
+class Emptied(PriceStore):
+    """T12's bars are gone from the disk after the choice."""
+
+    def get(self, symbols, start, end, adjust="split+dividend", **kw):
+        if adjust != "none":
+            self.path("T12", "1d").unlink(missing_ok=True)
+        return super().get(symbols, start, end, adjust=adjust, **kw)
+
+
+STOPPED = "2024-05-31"
+rising = dict(panel, T12=panel["T12"].copy())
+columns = ["Open", "High", "Low", "Close", "Adj Close"]
+rising["T12"][columns] = rising["T12"][columns].mul(1.001 ** np.arange(len(days)), axis=0)
+last_price = float(rising["T12"]["Close"][t12 <= STOPPED].iloc[-1])
+request = {"symbols": [f"T{i}" for i in range(20)], "years": 4, "horizon": 21, "quantiles": 5,
+           "direction": "high", "factor": ROC, "choose": 12}
+for code in ("NO_DATA_IN_RANGE", "UNKNOWN_SYMBOL"):
+    with tempfile.TemporaryDirectory() as d:
+        old = FakeYahoo(rising, today=STOPPED)
+        PriceStore(root=Path(d), fetcher=old, offline=False, clock=old.clock).get(
+            request["symbols"], "2020-06-01", STOPPED, progress=False)
+        fake = Dropped(rising, today=str(today))
+        fake.code = code
+        runs = []
+        for turn in ("first", "second"):
+            what = f"{code}, {turn} run"
+            sims.clear()
+            Simulator.run = recording
+            out = F.run(request, PriceStore(root=Path(d), fetcher=fake, offline=False, clock=fake.clock), today)
+            Simulator.run = sim_run
+            runs.append(out)
+            check("T12" in out["choice"]["symbols"] and out["names"] == 12 and out["portfolio"]["topk"] == 3,
+                  f"{what}: {out['names']} names, {out['choice']['symbols']}")
+            check("T12" not in [x["symbol"] for x in out["skipped"]], f"{what}: T12 is skipped")
+            check(any("T12" in n and STOPPED in n and "counts at that price" in n for n in out["portfolioNotes"]),
+                  f"{what}: no note on T12: {out['portfolioNotes']}")
+            check("T12" not in [h["symbol"] for h in out["portfolio"]["holdings"]], f"{what}: T12 is held at the end")
+            book, fa = sims[0].panel, sims[0].fill_arrays
+            if "T12" not in book.symbols:
+                continue                # said above
+            at = book.symbols.index("T12")
+            own = np.flatnonzero(fa["asset"] == at)
+            check(len(own) and fa["qty"][own[-1]] < 0 and np.isclose(fa["ref_price"][own[-1]], last_price)
+                  and book.dates[fa["bar"][own[-1]]] > pd.Timestamp(STOPPED), f"{what}: T12 is not sold at its last price")
+            check(np.allclose(book.close[book.dates > pd.Timestamp(STOPPED), at], last_price),
+                  f"{what}: T12 is valued at another price than its last")
+        check(runs[0]["choice"] == runs[1]["choice"] and runs[0]["portfolio"] == runs[1]["portfolio"],
+              f"{code}: a second run gives another result")
+        # With no stored bars to go on with, the run stops.
+        try:
+            F.run(request, Emptied(root=Path(d), fetcher=fake, offline=False, clock=fake.clock), today)
+            check(False, f"{code}: a chosen stock without bars is left out")
+        except F.FactorError as e:
+            check(str(e) == "1 of the chosen stocks could not be loaded (T12). No answer for T12. Try again.",
+                  f"{code}: refused with: {e}")
 
 refused("Choose 10 to 500 stocks.", panel, choose=9)
 refused("Choose 10 to 500 stocks.", panel, choose=501)

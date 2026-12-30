@@ -32,12 +32,13 @@ it is said in the result.
 "choose": 10..500 ranks only that many of the given symbols, picked by what was known at the start:
 the highest average daily dollar volume (raw close x raw shares) in the year before the first day,
 among the stocks that traded on every session of that year. It is refused while the prices of a given
-symbol cannot be loaded: whether that one belongs to the choice is not known. Everything below is then
-of the chosen stocks, and three keys are added:
+symbol cannot be loaded: whether that one belongs to the choice is not known. A stock Yahoo no longer
+has (delisted since) is followed to its last stored price and named in portfolioNotes. Everything below
+is then of the chosen stocks, and three keys are added:
 
 - choice: {asked, eligible, listed, symbols}, the symbols with the most traded first.
-- wholeList: {names, icT, portfolio}, the same portfolio (as many stocks, the same dates) picked from
-  all given symbols, or null.
+- wholeList: {names, icT, portfolio}, the same portfolio (as many stocks, decided on the chosen
+  portfolio's days) picked from all given symbols, or null.
 - spy: {endValue, curve: [{date, value}]}, the same money in SPY over the same dates, or null
   when its prices do not cover them. portfolioNotes says so, and when they are old or miss a few days.
 
@@ -312,6 +313,22 @@ def hold(frame, begin, cost_preset: str, capital: float = 10000.0) -> Dict[str, 
             'curve': [{'date': d.strftime('%Y-%m-%d'), 'value': float(v)} for d, v in zip(panel.dates, res.equity)]}
 
 
+def _from_disk(res, symbols, start, end, adjust: str, store) -> Dict[str, str]:
+    """Puts the stored bars of the `symbols` that Yahoo no longer has in `res` (a BarsResult), in place of
+    their errors. Returns {symbol: date of its last bar} of those."""
+    from base.price_store import default_store
+    ended = {}
+    for s in symbols:
+        if s not in res.errors or res.errors[s].code not in NOT_TRADED:
+            continue
+        got = (store or default_store()).cached(s, start, end, '1d', adjust)
+        if got is not None:
+            res.frames[s], res.provenance[s] = got
+            del res.errors[s]
+            ended[s] = got[1]['lastBar']
+    return ended
+
+
 def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any]:
     import pandas as pd
     fac = params.get('factor') or {}
@@ -360,8 +377,9 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
     if choose is not None:
         # Raw prices: adjusted ones are scaled by dividends paid after the start. Loaded first, as this
         # may reach further back than the bars below, which the store then serves without a download.
-        raw = get_bars(syms, min(start, (cut - pd.DateOffset(years=1)).date()), cut.date() - timedelta(days=1),
-                       interval='1d', adjust='none', progress=False, store=store)
+        raw_start, raw_end = min(start, (cut - pd.DateOffset(years=1)).date()), cut.date() - timedelta(days=1)
+        raw = get_bars(syms, raw_start, raw_end, interval='1d', adjust='none', progress=False, store=store)
+        _from_disk(raw, syms, raw_start, raw_end, 'none', store)
         # A stock that could not be loaded is not one that did not trade. A stale copy ends too early.
         failed = {s: str(e) for s, e in raw.errors.items() if e.code not in NOT_TRADED}
         failed.update({s: str(p.get('staleReason')) for s, p in raw.provenance.items() if p['stale']})
@@ -379,6 +397,19 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
             raise FactorError(f'Only {len(chosen)} stocks of the list traded all through the year before the '
                               'start: add symbols or use another number of years.')
     res = get_bars(syms, start, today, interval='1d', progress=False, store=store)
+    ended: Dict[str, str] = {}
+    if choose is not None:
+        ended = _from_disk(res, syms, start, today, 'split+dividend', store)
+        # Leaving a chosen stock out would use what happened later.
+        lost = [s for s in chosen if s not in res.frames]
+        if lost:
+            raise FactorError(f'{len(lost)} of the chosen stocks could not be loaded ({", ".join(lost[:5])}'
+                              f'{", ..." if len(lost) > 5 else ""}). {res.errors[lost[0]]} Try again.')
+        # The whole list keeps to the chosen stocks' days, warm-up included: a bar that only another stock has
+        # would move the rebalances, and shift the window of that stock's factor.
+        dates = pd.concat([res.frames[s]['Close'] for s in chosen]).index.unique()
+        for s, f in res.frames.items():
+            res.frames[s] = f[f.index.isin(dates)]
     frames, closes, scores, skipped = {}, {}, {}, []
     for s in syms:
         if s in res.errors:
@@ -420,6 +451,13 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
     except FactorError as e:
         out['portfolio'] = None
         out['portfolioNotes'] = [str(e)]
+    gone = [s for s in chosen if s in ended] + [s for s in ended if s in closes and s not in chosen]
+    if gone:
+        listed = ', '.join(f'{s} ({ended[s]})' for s in gone)
+        out['portfolioNotes'].append(
+            f'Yahoo Finance no longer has the prices of {listed}. They stay in the lists up to their last stored '
+            'price. From then on a position in one counts at that price, with no gain, until it is sold at that '
+            'price at a rebalance, with costs. What its holders really got is not known and may be less.')
     if choose is None:
         return out
 
@@ -433,7 +471,7 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
     try:
         close, score, held = panel(list(closes))
         out['wholeList'] = {'names': len(closes), 'icT': analyse(close, score, horizon, quantiles)['icT'],
-                            'portfolio': invest({s: f[f.index <= days[-1]] for s, f in held.items()}, score, horizon,
+                            'portfolio': invest({s: f[f.index.isin(days)] for s, f in held.items()}, score, horizon,
                                                 topk=mine['topk'], begin=days[0])}
     except FactorError as e:
         out['portfolioNotes'].append(str(e))

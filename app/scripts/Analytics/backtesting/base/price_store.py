@@ -931,6 +931,17 @@ class PriceStore:
             self.enforce_size_cap()
         return res
 
+    def cached(self, symbol: str, start, end, interval: str = '1d',
+               adjust: str = 'split+dividend') -> Optional[Tuple[Any, Dict[str, Any]]]:
+        """(frame, provenance) of the bars already on disk in [start, end], whatever their age: no download, and
+        a symbol Yahoo no longer knows is served too. None when there are none, or the entry is unreadable."""
+        iv = normalize_interval(interval)
+        try:
+            e = self.read_entry(normalize_symbol(symbol), '1h' if iv == '4h' else iv)
+            return None if e is None else _slice(e, _to_date(start), _to_date(end), iv, adjust)
+        except (ValueError, PriceDataError):
+            return None
+
     # ── maintenance ────────────────────────────────────────────────────────
     def entries(self) -> List[Path]:
         if not self.root.exists():
