@@ -29,6 +29,20 @@ The universe is today's list of symbols: companies that went bankrupt, were take
 of an index are not in it. That survivorship flatters most factors (the losers are missing), and
 it is said in the result.
 
+"choose": 10..500 ranks only that many of the given symbols, picked by what was known at the start:
+the highest average daily dollar volume (raw close x raw shares) in the year before the first day,
+among the stocks that traded on every session of that year. It is refused while the prices of a given
+symbol cannot be loaded: whether that one belongs to the choice is not known. Everything below is then
+of the chosen stocks, and three keys are added:
+
+- choice: {asked, eligible, listed, symbols}, the symbols with the most traded first.
+- wholeList: {names, icT, portfolio}, the same portfolio (as many stocks, the same dates) picked from
+  all given symbols, or null.
+- spy: {endValue, curve: [{date, value}]}, the same money in SPY over the same dates, or null
+  when its prices do not cover them. portfolioNotes says so, and when they are old or miss a few days.
+
+Without "choose" all given symbols are ranked.
+
 Out: {"success": true, "ic": [{date, ic, names}], "icMean", "icT", "icPositive", "periods",
       "quantiles": [{quantile, perPeriod, annual}], "universe": {perPeriod, annual},
       "spread": [{date, value, cumulative}], "turnover", "names", "skipped": [{symbol, reason}],
@@ -67,6 +81,9 @@ HORIZONS = (5, 21, 63)
 MIN_NAMES = 10           # stocks needed on a date for its IC and groups to mean anything
 SURVIVORSHIP = ('The universe is today\'s list: companies that went bankrupt, were taken over or left '
                 'the index in the period are missing, which flatters most factors.')
+NOT_TRADED = ('UNKNOWN_SYMBOL', 'NO_DATA_IN_RANGE')   # price store errors that say a stock has no bars
+LONGEST_BREAK = 14       # days between two sessions; exchanges close for up to 12 (lunar new year)
+EDGE_DAYS = 7            # days at each end of the year before the start in which a closure is told by share
 STOPPED_BARS = 10        # bars without a trade after which a held stock counts as gone
 PORTFOLIO_NOTE = ('The portfolio decides on a close and fills at the next open, with costs. Every rebalance '
                   'brings the kept stocks back to equal weight. A stock that has not traded for '
@@ -148,15 +165,50 @@ def analyse(close, score, horizon: int, quantiles: int) -> Dict[str, Any]:
     }
 
 
-def topk_targets(score, close, topk: int, n_drop: int, every: int, sellable=None):
+def choose_known(closes, volumes, start, count: int):
+    """The `count` stocks with the highest average daily dollar volume in the year before `start`, among
+    those that traded on every session of it. closes, volumes: DataFrames (dates x symbols) of raw traded
+    prices and raw shares; rows outside that year are not looked at. Returns (symbols, number eligible);
+    none is eligible when the sessions do not cover the year."""
+    import pandas as pd
+    if closes.empty:
+        return [], 0
+    start = pd.Timestamp(start)
+    before = start - pd.DateOffset(years=1)
+    year = (closes.index >= before) & (closes.index < start)
+    dollars = closes[year] * volumes[year]
+    dollars = dollars.where(dollars > 0)
+    traded = dollars.notna()
+    # A session is a day on which at least half of the names listed then trade: one stray bar is not a missed
+    # day. Names listed later, or gone by then, have no say, or they would vote away the days they missed.
+    listed = traded.cummax() & traded[::-1].cummax()[::-1]
+    trading = traded.sum(axis=1)
+    session = (trading > 0) & (trading >= listed.sum(axis=1) / 2)
+    # In the first and last days of the year a closed name looks like one not listed. A day there on which less
+    # than a third of the names that trade in those days do is a closure, not a session.
+    days = pd.Timedelta(days=EDGE_DAYS)
+    for edge in (traded.index < before + days, traded.index >= start - days):
+        session &= ~edge | (trading >= traded[edge].any().sum() / 3)
+    dollars = dollars[session]
+    ends = pd.DatetimeIndex([before, *dollars.index, start])
+    if (ends[1:] - ends[:-1]).max() > pd.Timedelta(days=LONGEST_BREAK):
+        return [], 0
+    eligible = dollars.loc[:, dollars.notna().all()]
+    ranked = (-eligible.mean()).sort_values(kind='stable').index.tolist()
+    return ranked[:count], len(ranked)
+
+
+def topk_targets(score, close, topk: int, n_drop: int, every: int, sellable=None, begin: int = 0):
     """Target weights of qlib's TopkDropoutStrategy, decided every `every` bars on that bar's values.
     score, close: DataFrames of one shape. Returns (weights, first): weights is (n, k), NaN = no order;
     first is the first bar with 2 * topk names that have both a score and a price.
     sellable: bool (n, k), whether a sale can fill on a bar (None = always). A sale that cannot fill at the
-    next open is withdrawn with the purchase it pays for, so the account never holds more than topk names."""
+    next open is withdrawn with the purchase it pays for, so the account never holds more than topk names.
+    begin: no decision before this bar."""
     s, c = score.to_numpy(dtype=float), close.to_numpy(dtype=float)
     usable = np.isfinite(s) & np.isfinite(c)
     enough = usable.sum(axis=1) >= 2 * topk
+    enough[:begin] = False
     if not enough.any():
         raise FactorError(f'No portfolio: no date has {2 * topk} stocks with a factor value and a price.')
     first = int(np.argmax(enough))
@@ -192,9 +244,10 @@ def _sellable(tradable: np.ndarray) -> np.ndarray:
 
 
 def invest(frames, score, every: int, capital: float = 10000.0,
-           cost_preset: str = 'us_equity_retail') -> Dict[str, Any]:
+           cost_preset: str = 'us_equity_retail', topk: int = None, begin=None) -> Dict[str, Any]:
     """`capital` invested in the top of the ranking (topk_targets), beside every ranked stock held equally
-    and rebalanced on the same bars. frames: {symbol: OHLCV DataFrame}; score: DataFrame (dates x symbols)."""
+    and rebalanced on the same bars. frames: {symbol: OHLCV DataFrame}; score: DataFrame (dates x symbols).
+    topk: stocks held (None = by the number of names); begin: first date of a decision (None = any)."""
     from dataclasses import replace
     import pandas as pd
     from base.costs import CostModel
@@ -204,10 +257,11 @@ def invest(frames, score, every: int, capital: float = 10000.0,
     panel = align_panel(frames)
     score = score.reindex(index=panel.dates, columns=panel.symbols)
     close = pd.DataFrame(panel.close, index=panel.dates, columns=panel.symbols)
-    topk = min(10, max(2, len(panel.symbols) // 4))
+    topk = topk or min(10, max(2, len(panel.symbols) // 4))
     n_drop = max(1, topk // 5)
     sellable = _sellable(panel.tradable)
-    weights, first = topk_targets(score, close, topk, n_drop, every, sellable)
+    bar = 0 if begin is None else int(panel.dates.searchsorted(pd.Timestamp(begin)))
+    weights, first = topk_targets(score, close, topk, n_drop, every, sellable, bar)
 
     ranked = np.isfinite(score.to_numpy(dtype=float)) & panel.tradable
     equal = np.full(weights.shape, np.nan)
@@ -243,6 +297,21 @@ def invest(frames, score, every: int, capital: float = 10000.0,
     }
 
 
+def hold(frame, begin, cost_preset: str, capital: float = 10000.0) -> Dict[str, Any]:
+    """`capital` put in one stock (SPY) on the first bar from `begin` on, and held. frame: its OHLCV DataFrame."""
+    import pandas as pd
+    from base.costs import CostModel
+    from base.execution import align_panel
+    from base.simulator import Simulator
+    panel = align_panel({'SPY': frame[frame.index >= pd.Timestamp(begin)]})
+    weights = np.full(panel.close.shape, np.nan)
+    weights[0] = 1.0
+    res = Simulator(panel, costs=CostModel.preset_named(cost_preset), fill='next_open',
+                    initial_capital=capital).run(weights=weights)
+    return {'endValue': float(res.equity[-1]),
+            'curve': [{'date': d.strftime('%Y-%m-%d'), 'value': float(v)} for d, v in zip(panel.dates, res.equity)]}
+
+
 def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any]:
     import pandas as pd
     fac = params.get('factor') or {}
@@ -262,6 +331,14 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
     years = float(params.get('years') or 10)
     if not 1 <= years <= 25:
         raise FactorError('Use 1 to 25 years.')
+    choose = params.get('choose')
+    if choose is not None:
+        try:
+            choose = int(choose)
+        except (TypeError, ValueError, OverflowError):
+            choose = 0
+        if not 10 <= choose <= 500:
+            raise FactorError('Choose 10 to 500 stocks.')
     syms: List[str] = []
     for s in params.get('symbols') or []:
         s = str(s).strip().upper()
@@ -277,7 +354,30 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
     warm = RULES.warmup(rule)
     today = today or date.today()
     start = today - timedelta(days=int(years * 365.25 + warm * 1.6 + 30))
+    cut = pd.Timestamp(today - timedelta(days=int(years * 365.25)))
     from base.price_store import get_bars
+    chosen: List[str] = []
+    if choose is not None:
+        # Raw prices: adjusted ones are scaled by dividends paid after the start. Loaded first, as this
+        # may reach further back than the bars below, which the store then serves without a download.
+        raw = get_bars(syms, min(start, (cut - pd.DateOffset(years=1)).date()), cut.date() - timedelta(days=1),
+                       interval='1d', adjust='none', progress=False, store=store)
+        # A stock that could not be loaded is not one that did not trade. A stale copy ends too early.
+        failed = {s: str(e) for s, e in raw.errors.items() if e.code not in NOT_TRADED}
+        failed.update({s: str(p.get('staleReason')) for s, p in raw.provenance.items() if p['stale']})
+        if failed:
+            raise FactorError(f'The most traded stocks cannot be told: {len(failed)} of {len(syms)} could not be '
+                              f'loaded ({", ".join(list(failed)[:5])}{", ..." if len(failed) > 5 else ""}). '
+                              f'{next(iter(failed.values()))} Try again, or take them off the list.')
+        if len({p['currency'] for p in raw.provenance.values()} - {None}) > 1:
+            raise FactorError('The list mixes currencies, so traded value cannot be compared: '
+                              'use stocks of one currency.')
+        known = [s for s in syms if s in raw.frames]
+        chosen, eligible = choose_known(pd.DataFrame({s: raw.frames[s]['Close'] for s in known}),
+                                        pd.DataFrame({s: raw.frames[s]['Volume'] for s in known}), cut, choose)
+        if len(chosen) < MIN_NAMES:
+            raise FactorError(f'Only {len(chosen)} stocks of the list traded all through the year before the '
+                              'start: add symbols or use another number of years.')
     res = get_bars(syms, start, today, interval='1d', progress=False, store=store)
     frames, closes, scores, skipped = {}, {}, {}, []
     for s in syms:
@@ -285,7 +385,8 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
             skipped.append({'symbol': s, 'reason': str(res.errors[s])})
             continue
         df = res.frames.get(s)
-        if df is None or len(df) < warm + horizon + 2:
+        # A chosen stock stays however few its bars: dropping it would use what happened later.
+        if df is None or (len(df) < warm + horizon + 2 and s not in chosen):
             skipped.append({'symbol': s, 'reason': f'only {0 if df is None else len(df)} bars'})
             continue
         bars = {'open': df['Open'], 'high': df['High'], 'low': df['Low'], 'close': df['Close'],
@@ -296,22 +397,64 @@ def run(params: Dict[str, Any], store=None, today: date = None) -> Dict[str, Any
         scores[s] = pd.Series(v if direction == 'high' else -v, index=df.index)
     if len(closes) < MIN_NAMES:
         raise FactorError(f'Only {len(closes)} symbols loaded; {MIN_NAMES} are needed.')
-    close = pd.DataFrame(closes).sort_index()
-    score = pd.DataFrame(scores).reindex(close.index)
-    cut = pd.Timestamp(today - timedelta(days=int(years * 365.25)))
-    keep = close.index >= cut
-    out = analyse(close[keep], score[keep], horizon, quantiles)
-    out.update({'success': True, 'names': len(closes), 'skipped': skipped, 'horizon': horizon,
+
+    def panel(names):
+        """(close, score, frames) of these names from the first day on."""
+        close = pd.DataFrame({s: closes[s] for s in names}).sort_index()
+        score = pd.DataFrame({s: scores[s] for s in names}).reindex(close.index)
+        keep = close.index >= cut
+        return close[keep], score[keep], {s: frames[s][frames[s].index >= cut] for s in names}
+
+    # In the list's order, so that equal factor values are ranked alike in both portfolios.
+    names = [s for s in closes if choose is None or s in chosen]
+    close, score, held = panel(names)
+    out = analyse(close, score, horizon, quantiles)
+    out.update({'success': True, 'names': len(names), 'skipped': skipped, 'horizon': horizon,
                 'quantileCount': quantiles, 'direction': direction,
                 'factor': {'indicator': ind, 'params': fparams, 'field': field},
                 'notes': [SURVIVORSHIP, 'Returns are close to close over the next period, before costs and '
                           'without the turnover the groups need.']})
     try:
-        out['portfolio'] = invest({s: f[f.index >= cut] for s, f in frames.items()}, score[keep], horizon)
+        out['portfolio'] = invest(held, score, horizon)
         out['portfolioNotes'] = [PORTFOLIO_NOTE]
     except FactorError as e:
         out['portfolio'] = None
         out['portfolioNotes'] = [str(e)]
+    if choose is None:
+        return out
+
+    out.update({'choice': {'asked': choose, 'eligible': eligible, 'listed': len(syms), 'symbols': chosen},
+                'wholeList': None, 'spy': None})
+    mine = out['portfolio']
+    if mine is None:
+        return out
+    # Both comparisons run over the chosen portfolio's own dates.
+    days = pd.DatetimeIndex([p['date'] for p in mine['curve']])
+    try:
+        close, score, held = panel(list(closes))
+        out['wholeList'] = {'names': len(closes), 'icT': analyse(close, score, horizon, quantiles)['icT'],
+                            'portfolio': invest({s: f[f.index <= days[-1]] for s, f in held.items()}, score, horizon,
+                                                topk=mine['topk'], begin=days[0])}
+    except FactorError as e:
+        out['portfolioNotes'].append(str(e))
+    spy = get_bars(['SPY'], start, today, interval='1d', progress=False, store=store)
+    frame = spy.frames.get('SPY')
+    priced = days[:0] if frame is None else days[days.isin(frame.index)]
+    if not len(priced):
+        out['portfolioNotes'].append(f"SPY is not shown: {spy.errors.get('SPY', 'it has no bars on these dates')}")
+        return out
+    span = f'{priced[0]:%Y-%m-%d} to {priced[-1]:%Y-%m-%d}'
+    if spy.provenance['SPY']['stale']:
+        out['portfolioNotes'].append("SPY's prices are an old copy that could not be updated: "
+                                     f"{spy.provenance['SPY'].get('staleReason')}")
+    # A price of a few days ago stands in for the last one (a holiday of its exchange); an older one does not.
+    if max(priced[0] - days[0], days[-1] - priced[-1]) > pd.Timedelta(days=LONGEST_BREAK):
+        out['portfolioNotes'].append(f'SPY is not shown: its prices cover only {span}.')
+        return out
+    if priced[0] > days[0] or priced[-1] < days[-1]:
+        out['portfolioNotes'].append(f'SPY has prices only from {span}: before them its money is cash, '
+                                     'after them its last price is repeated.')
+    out['spy'] = hold(frame.reindex(days), days[0], mine['costPreset'])
     return out
 
 

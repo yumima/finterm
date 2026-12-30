@@ -5,6 +5,8 @@
 - The portfolio (top-k with dropout): size, replacements, no look-ahead, costs, its benchmark,
   and an account that keeps to its size when held stocks stop trading or miss bars.
 - run() end to end over an offline price store: a price level is refused, a real factor measured.
+- `choose`: the stocks are picked by the year before the start only, beside the whole list and SPY;
+  late listings do not shorten that year, and a stock that cannot be loaded is said.
 """
 import json
 import sys
@@ -175,7 +177,7 @@ for m in (STOP + 5, STOP + 27, 1500):
     check(np.array_equal(early[:m - 1], late_w[:m - 1], equal_nan=True), f"holes: a cut at {m} changed a decision")
 
 # 5. run() over an offline store
-from base.price_store import PriceStore  # noqa: E402
+from base.price_store import PriceDataError, PriceStore  # noqa: E402
 from helpers import FakeYahoo, yahoo_layout  # noqa: E402
 from datetime import date  # noqa: E402
 
@@ -207,7 +209,191 @@ with tempfile.TemporaryDirectory() as d:
     check(not any("portfolio" in n.lower() for n in out["notes"]), "notes speak of the portfolio")
     json.dumps(out, allow_nan=False)  # plain numbers only, or this raises
 
+# 6. `choose`: the stocks picked by what was known at the start, beside the whole list and SPY
+first_day = pd.Timestamp("2022-06-30")
+ROC = {"indicator": "ROC", "params": {"period": 63}, "field": "value"}
+
+
+def twenty(moved=False):
+    """T0..T19 (the higher the number, the more is traded) and SPY. T19 is listed 100 days before the first
+    day; T0 trades the most from the first day on. moved: other prices and volumes from the first day on,
+    and a later dividend of the odd-numbered stocks."""
+    noise_rng, later_rng = np.random.default_rng(11), np.random.default_rng(12)
+    after = days >= first_day
+    out = {}
+    for i in range(20):
+        c = 50 * (1 + noise_rng.normal(0, 0.001, len(days)))
+        v = np.full(len(days), 1e6 * (1 + i))
+        if i == 0:
+            v[after] = 1e12
+        if moved:
+            factor = later_rng.uniform(0.2, 5.0)
+            c, v = np.where(after, c * factor, c), np.where(after, v * factor, v)
+        f = yahoo_layout(pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c, "Volume": v},
+                                      index=days))
+        if moved and i % 2:
+            f.loc[~after, "Adj Close"] /= 2
+        out[f"T{i}"] = f[days >= first_day - pd.Timedelta(days=100)] if i == 19 else f
+    c = np.linspace(300, 600, len(days))
+    out["SPY"] = yahoo_layout(pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c, "Volume": 1e8}, index=days))
+    return out
+
+
+class Failing(FakeYahoo):
+    """The first download of each symbol in `broken` ({symbol: error code}) fails."""
+    broken = {}
+
+    def __call__(self, symbol, *args):
+        if symbol in self.broken:
+            raise PriceDataError(symbol, self.broken.pop(symbol), f"No answer for {symbol}.")
+        return super().__call__(symbol, *args)
+
+
+def choosing(frames, meta=None, broken=None, cached=None, spy_cached=None, **request):
+    """cached: a date on which all was downloaded once; the store is offline since. spy_cached: such a date
+    of SPY alone."""
+    with tempfile.TemporaryDirectory() as d:
+        for day, symbols in ((cached, [f"T{i}" for i in range(20)]), (spy_cached, ["SPY"])):
+            if day:
+                old = FakeYahoo(frames, today=day)
+                PriceStore(root=Path(d), fetcher=old, offline=False, clock=old.clock).get(
+                    symbols, "2020-06-01", day, progress=False)
+        fake = Failing(frames, today=str(today), meta=meta)
+        fake.broken = dict(broken or {})
+        store = PriceStore(root=Path(d), fetcher=fake, offline=bool(cached), clock=fake.clock)
+        out = F.run({"symbols": [f"T{i}" for i in range(20)], "years": 4, "horizon": 21, "quantiles": 5,
+                     "direction": "high", "factor": ROC, **request}, store, today)
+        check(len(fake.calls) == len({c[0] for c in fake.calls}), "a symbol was downloaded twice")
+    json.dumps(out, allow_nan=False)
+    return out
+
+
+def refused(text, *args, **request):
+    try:
+        choosing(*args, **request)
+        check(False, f"not refused: {text}")
+    except F.FactorError as e:
+        check(text in str(e), f"refused with: {e}")
+
+
+def span(curve):
+    return curve[0]["date"], curve[-1]["date"]
+
+
+panel = twenty()
+out = choosing(panel, choose=10)
+best = [f"T{i}" for i in range(18, 8, -1)]
+check(out["choice"] == {"asked": 10, "eligible": 19, "listed": 20, "symbols": best}, f"choice: {out['choice']}")
+mine, every = out["portfolio"], out["wholeList"]
+check(out["names"] == 10 and every and every["names"] == 20, f"names: {out['names']}, whole list {every}")
+check(max(r["names"] for r in out["ic"]) == 10, "the ranking is not of the chosen stocks")
+check(every["icT"] is not None and every["icT"] != out["icT"], "the whole list has no t-statistic of its own")
+check(mine["topk"] == every["portfolio"]["topk"] == 2, "the portfolios hold different numbers of stocks")
+check(mine["capital"] == every["portfolio"]["capital"] == 10000 == out["spy"]["curve"][0]["value"], "not $10,000 each")
+check(span(mine["curve"]) == span(every["portfolio"]["curve"]) == span(out["spy"]["curve"])
+      == ("2022-06-30", "2026-06-30"), "the three curves have other dates")
+check(out["spy"]["endValue"] > 10000 and out["spy"]["endValue"] == out["spy"]["curve"][-1]["value"], "SPY held")
+check(F.SURVIVORSHIP in out["notes"], "no survivorship note with `choose`")
+
+# Nothing after the start, later dividends included, changes the choice.
+check(choosing(twenty(moved=True), choose=10)["choice"]["symbols"] == best, "later prices changed the choice")
+raw_close = pd.DataFrame({s: f["Close"] for s, f in panel.items() if s != "SPY"}).tz_localize(None)
+raw_volume = pd.DataFrame({s: f["Volume"] for s, f in panel.items() if s != "SPY"}).tz_localize(None)
+check(F.choose_known(raw_close, raw_volume, first_day, 10) == (best, 19), "choose_known looks past the start")
+gap = raw_close.copy()
+gap.iloc[days.get_loc(first_day) - 50, 18] = np.nan
+check(F.choose_known(gap, raw_volume, first_day, 10) == ([f"T{i}" for i in range(17, 7, -1)], 18),
+      "a stock that missed one session was chosen")
+check(F.choose_known(raw_close[days >= first_day], raw_volume[days >= first_day], first_day, 10) == ([], 0),
+      "chosen without a year of prices")
+
+
+# Stocks listed late in the year, or gone before its end, do not vote away the days they missed.
+def listed_late(names, days_before):
+    since = first_day - pd.Timedelta(days=days_before)
+    return {s: f[f.index.tz_localize(None) >= since] if s in names else f for s, f in panel.items()}
+
+
+refused("Only 8 stocks of the list", listed_late({f"T{i}" for i in range(8, 20)}, 30), choose=10)
+refused("Only 0 stocks of the list", listed_late({f"T{i}" for i in range(20)}, 30), choose=10)
+year = raw_close[(days >= first_day - pd.DateOffset(years=1)) & (days < first_day)]
+for what, rows in (("listed one session late", slice(0, 1)), ("gone one session early", slice(-1, None))):
+    part = year.copy()
+    part.iloc[rows, 8:19] = np.nan
+    got = F.choose_known(part, raw_volume.loc[year.index], first_day, 10)
+    check(got == ([f"T{i}" for i in range(7, -1, -1)], 8), f"most stocks {what}: {got}")
+holiday = year.copy()
+holiday.iloc[100, 1:] = np.nan
+check(F.choose_known(holiday, raw_volume.loc[year.index], first_day, 10) == (best, 19),
+      "one stray bar made a holiday a session")
+# The same on the first and last days of the year: most names closed, or one stray bar.
+for at in (0, 1, -2, -1):
+    for trading in (5, 1):
+        closed = year.copy()
+        closed.iloc[at, trading:] = np.nan
+        got = F.choose_known(closed, raw_volume.loc[year.index], first_day, 10)
+        check(got == (best, 19), f"only {trading} stocks trade on day {at} of the year: {got}")
+# Most of the list gone for good before the last days is no closure.
+part = year.copy()
+part.iloc[-30:, 4:19] = np.nan
+got = F.choose_known(part, raw_volume.loc[year.index], first_day, 10)
+check(got == (["T3", "T2", "T1", "T0"], 4), f"stocks gone 30 sessions early: {got}")
+
+# A stock that could not be loaded is not one that did not trade.
+refused("1 of 20 could not be loaded (T18). No answer for T18.", panel, broken={"T18": "RATE_LIMITED"}, choose=10)
+refused("20 of 20 could not be loaded", panel, broken={f"T{i}": "RATE_LIMITED" for i in range(20)}, choose=10)
+refused("cache is offline", panel, cached="2022-05-31", choose=10)
+out = choosing({s: f for s, f in panel.items() if s != "T3"}, choose=10)
+check(out["choice"]["symbols"] == best and [x["symbol"] for x in out["skipped"]] == ["T3"], "an unknown symbol")
+
+# A chosen stock that stops trading right after the start stays, however few bars it has.
+short = dict(panel)
+t12 = panel["T12"].index.tz_localize(None)
+short["T12"] = panel["T12"][(t12 >= first_day - pd.DateOffset(years=1)) & (t12 <= first_day + pd.Timedelta(days=5))]
+out = choosing(short, choose=12, factor=dict(ROC, params={"period": 252}))
+check("T12" in out["choice"]["symbols"] and out["names"] == 12 and not out["skipped"], f"T12: {out['skipped']}")
+
+# SPY that cannot be loaded is said, and the rest stays.
+out = choosing({s: f for s, f in panel.items() if s != "SPY"}, choose=10)
+check(out["spy"] is None and out["wholeList"] and any(n.startswith("SPY is not shown: ") for n in out["portfolioNotes"]),
+      f"without SPY: {out['portfolioNotes']}")
+
+
+# Nor is an old SPY price told as today's: one of a few days ago is said, an older one is not shown.
+def spy_note(out, text):
+    check(any(text in n for n in out["portfolioNotes"]), f"no note '{text}': {out['portfolioNotes']}")
+
+
+out = choosing(panel, choose=10)
+check(not any("SPY" in n for n in out["portfolioNotes"]), f"a note on a whole SPY: {out['portfolioNotes']}")
+spy_days = panel["SPY"].index.tz_localize(None)
+for last, shown in (("2026-06-25", True), ("2025-01-01", False)):
+    ended = dict(panel, SPY=panel["SPY"][spy_days <= last])
+    refusal = {"SPY": "RATE_LIMITED"}
+    for what, out in (("ended", choosing(ended, choose=10)),
+                      ("stale", choosing(panel, spy_cached=last, broken=refusal, choose=10))):
+        check(bool(out["spy"]) == shown and out["wholeList"], f"SPY {what} {last}: {out['spy'] and 'shown'}")
+        spy_note(out, f"2022-06-30 to {last}")
+        if what == "stale":
+            spy_note(out, "old copy that could not be updated: No answer for SPY.")
+        if shown:
+            check(span(out["spy"]["curve"]) == span(out["portfolio"]["curve"]), f"SPY {what}: other dates")
+out = choosing(dict(panel, SPY=panel["SPY"][spy_days >= "2022-07-05"]), choose=10)
+check(out["spy"] and out["spy"]["endValue"] > 10000, "SPY that starts days late is not bought")
+spy_note(out, "2022-07-05 to 2026-06-30")
+out = choosing(dict(panel, SPY=panel["SPY"][spy_days >= "2023-01-02"]), choose=10)
+check(out["spy"] is None, "SPY that starts months late is shown")
+spy_note(out, "2023-01-02 to 2026-06-30")
+
+refused("Choose 10 to 500 stocks.", panel, choose=9)
+refused("Choose 10 to 500 stocks.", panel, choose=501)
+refused("mixes currencies", panel, {"T3": {"currency": "EUR"}}, choose=10)
+refused("Only 9 stocks of the list", panel, choose=10, symbols=[f"T{i}" for i in range(10, 20)])
+out = choosing(panel)
+check(not {"choice", "wholeList", "spy"} & set(out) and out["names"] == 20, "`choose` keys without `choose`")
+check(F.SURVIVORSHIP in out["notes"], "no survivorship note without `choose`")
+
 if FAILS:
     print("FAIL:\n  " + "\n  ".join(FAILS))
     sys.exit(1)
-print("ok: look-ahead, random, factor_rating IC, portfolio, run()")
+print("ok: look-ahead, random, factor_rating IC, portfolio, run(), choose")
