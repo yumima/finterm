@@ -1609,6 +1609,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_contract.py
     )
     set_tests_properties(quant_lab_contract PROPERTIES TIMEOUT 60)
+    # docs/how-to/quant-features.md names the buttons, tabs, modules, models and tools the app has
+    add_test(
+        NAME quant_guide
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_guide.py
+    )
+    set_tests_properties(quant_guide PROPERTIES TIMEOUT 60)
     # AI Quant Lab: every model TRAIN offers trains, predicts and is scored with the real libraries
     add_test(
         NAME quant_lab_models

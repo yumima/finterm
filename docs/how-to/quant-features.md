@@ -1,166 +1,121 @@
 # Quant features — configure and use
 
-finterm ships an AI Quant Lab, a paper-trading sandbox, and a
-quant_critic agent that narrates results.  This guide walks you
-through configuring and using them.
+How to take a trading idea from a first look to a backtest, and then follow
+it with $10,000 of fake money. Nothing here places a real order.
 
-## 1. AI Quant Lab — what it gives you
+## 1. Where things are
 
-Open **Quant Lab** from the main toolbar.
+Two buttons in the top bar hold everything:
 
-| Surface | What it does |
-|---|---|
-| **Strategy library** | 47 strategy entries — FX, factor, FI, vol, dispersion, macro, … — with intuition, math, citations |
-| **Backtest runner** | Vectorised backtests over historical bars; configurable lookback, rebalance, costs |
-| **Factor models** | Risk-factor decomposition + attribution |
-| **Walk-forward** | Out-of-sample rolling window evaluation |
-| **Parameter sweeps** | Grid + random search over a strategy's hyperparameters |
+| Button | Page | What is there |
+|---|---|---|
+| **STRATEGY** | **Build, scan and paper trade** | ALGO, with the tabs BUILDER, MY STRATEGIES, SCANNER, FACTORS, LEARN, PAPER |
+| **STRATEGY** | **Backtest** | BACKTEST: one strategy on past prices, with every report |
+| **QUANT LAB** | **Research and models** | AI Quant Lab: factors, machine-learning models, statistics |
+| **QUANT LAB** | **QuantLib pricing** | Pricing of options, bonds, swaps and curves |
 
-Backtests run in-process — no cloud round-trip.  Results land in
-the local SQLite store; the AI Quant Lab tab and the
-`run_quant_module` MCP tool both read from the same place.
+## 2. From an idea to $10,000 of fake money
 
-## 2. Paper Trading
+1. **See one work.** Open **STRATEGY › Build, scan and paper trade › LEARN**.
+   Pick one of the eight strategies, type a symbol and press **RUN DEMO**.
+   Step through the replay: the rules on every bar, the orders, the fills and
+   what they cost.
+2. **Make it yours.** **CHANGE IT** opens the strategy in **BUILDER**. Or start
+   in BUILDER with an example from **START FROM**. Set **BUY WHEN**,
+   **SELL WHEN** and **STOPS**, give it a name, and **SAVE** it to
+   **MY STRATEGIES**.
+3. **Test it.** **BACKTEST** in BUILDER or MY STRATEGIES, or **FULL BACKTEST**
+   in LEARN, opens the Backtest page and runs it. **CAPITAL** there starts at
+   100,000: set 10,000 to compare with the paper account. **OPTIMISE**,
+   **WALK-FWD** and **MONTE CARLO** test it harder. **RUNS** keeps the last
+   300 runs and every pinned one.
+4. **Give it $10,000.** **PAPER TRADE** in LEARN or MY STRATEGIES starts a
+   paper trade with $10,000 on the symbol typed there. Only daily (1d)
+   strategies can be paper traded. LEARN uses the costs chosen there,
+   MY STRATEGIES those of a retail broker.
+5. **Watch it.** The **PAPER** tab lists each paper trade with its Account
+   value, Return, Buy and hold, Trades, Holding and At the next open. Select a
+   row to see its account and its replay.
+6. **See a whole year now.** A new paper trade has little to show yet. Select it
+   and press **REPLAY LAST YEAR**: it plays the same strategy over the past
+   year with the same money and costs. That is a backtest, not paper results.
 
-Open **Paper Trading** from the main toolbar.
+## 3. What a paper trade is
 
-- Multi-account paper portfolio (`paper_trading.*` tables).
-- Live mark-to-market against the yfinance daemon (price feed).
-- Order types: market, limit, stop, OCO.
-- Position book + blotter + P&L.
+- A frozen copy of the strategy on one symbol, from the day it starts. Later
+  changes to the saved strategy do not touch it.
+- The rules are read at the close and their orders fill at the next open.
+  Stops act during the day.
+- It is recomputed from prices when the tab is shown (after 10 minutes) or on
+  **REFRESH**. It moves once per trading day, not live.
+- **STOP** ends the selected paper trade and removes its record.
+- No order goes to a broker.
 
-Paper trades never hit a real broker.  Real-broker integration
-("connect to Fidelity") is on the roadmap but not shipped.
+**FACTORS** also shows what 10,000 invested in the top-ranked stocks would have
+become, after costs. That is a test on past prices too, not a paper trade.
 
-## 3. quant_critic — the AI narrator for quant work
+## 4. AI Quant Lab
 
-The `quant_critic` named agent is pre-wired to read your quant
-lab + paper trading state and narrate it.  Three MCP tools power it:
+**QUANT LAB › Research and models** has 23 modules:
+
+- **CORE**: Factor Discovery, Model Library, Backtesting, Live Signals
+- **AI/ML**: Deep Agent, RL Trading, Online Learning, Meta Learning
+- **ADVANCED**: High Frequency Trading, Rolling Retraining, Advanced Models,
+  Feature Engineering, Portfolio Optimization, Factor Evaluation,
+  Strategy Builder, Data Processors
+- **ANALYTICS**: Quant Reporting, CFA Quant, GS Quant, Statsmodels, Functime,
+  Fortitudo, GluonTS
+
+Your first model:
+
+1. Open **Model Library**. With no dataset yet, the build form is already open
+   under the **DATASET** bar; otherwise **BUILD FROM YAHOO** opens it. Choose
+   the stocks in **Universe** and the start date in **From**, then press
+   **BUILD** to download daily prices. Later, **UPDATE TO TODAY** adds the new
+   days.
+2. **Model Library › Train Model**: choose lightgbm, xgboost, catboost, linear,
+   lstm, gru or transformer, and train it.
+3. **Model Library › Backtest**: test it over a period later than the one it
+   was trained on.
+4. **Live Signals** shows the model's latest scores.
+
+These models cannot be paper traded: PAPER follows rule strategies.
+
+## 5. quant_critic
+
+`quant_critic` is an agent that comes with finterm and comments on results. It
+has three tools for that:
 
 | Tool | What it does |
 |---|---|
-| `narrate_backtest_result` | Given a backtest run id, produces a written read-out: Sharpe, drawdown, hit rate, turnover, regime sensitivity |
-| `propose_param_sweep` | Suggests parameter ranges to try, with reasoning |
-| `narrate_live_trade` | Walks the trader through what happened in a recent paper trade and what to learn |
+| `narrate_backtest_result` | Says what worked in a backtest and what is its worst weakness |
+| `propose_param_sweep` | Suggests which parameters to vary, over what ranges, and why |
+| `narrate_live_trade` | Comments on one trade: did it follow the signal, what to watch next |
 
-You can call these tools directly via the chat surface (e.g.
-*"Use narrate_backtest_result on run id 42"*), or use slash
-commands that route through quant_critic:
+They need the result or the trade itself in the request: they cannot look up a
+run by number. Agents never get tools that change something or start a Quant
+Lab run, and this one does not see the PAPER tab. Paste the numbers.
 
-- **Open chat** → ensure the active profile is set
-- Type a request that names a backtest run, or ask quant_critic
-  to surface the latest one and review
+No daily cost limit is set. To set one, see
+[AI features → §5](ai-features.md#5-safety--observability).
 
-## 4. Configure quant_critic
+## 6. Data
 
-quant_critic's identity lives in `agent_configs` (id =
-`quant_critic`).  Tweak via SQLite browser, or wait for the
-**Workbench → Agents** editor port.
+Daily prices come from Yahoo Finance; no key is needed. The `fd_` tools, which
+read company fundamentals and filings, need a Financial Datasets key in
+**Settings › API Keys**.
 
-```json
-{
-  "system_prompt": "…",
-  "skills": ["earnings-analysis", "model-update"],
-  "allow_tools": [
-    "int__narrate_*",
-    "int__propose_*",
-    "int__quant_*",
-    "int__run_quant_module",
-    "int__list_quant_modules",
-    "int__list_quant_module_commands",
-    "int__get_holdings",
-    "int__get_portfolios",
-    "int__get_paper_*",
-    "int__fd_*"
-  ],
-  "budget": {
-    "max_usd_per_day": 2.0
-  }
-}
-```
+## 7. Strategy book
 
-The shipped allowlist is read-side only — quant_critic can't
-place orders or mutate state.  Adding `int__place_paper_order`
-would let it run trades from its analysis; do that only if you
-want it to.
+**KNOWLEDGE** holds a strategy book of 47 entries: the idea, the evidence and
+where to try it. They are the Markdown files in
+`app/resources/knowledge/quant-strategies/`, listed in its `_index.json`.
 
-## 5. Data sources
+## 8. When something looks off
 
-Backtests need price history.  Free sources baked in:
-
-- **yfinance** (default; no key)
-- **Stooq** (no key)
-- **akshare** (China commodities; no key)
-
-For US fundamentals + insider trades + 13-F + section-level SEC
-filings, add the **financial-datasets** key:
-
-**Settings → MCP Servers → install `financial-datasets/mcp-server`
-→ enter key**.  Quant Lab + quant_critic automatically pick it
-up via the `int__fd_*` tools.
-
-For real-time ticks (Equity Research live quotes, Pre-IPO lockups), add **Finnhub** —
-**Settings → Credentials → Finnhub**.
-
-## 6. Schedule a quant review
-
-Want quant_critic to file a daily backtest report?  Schedule it.
-
-**Settings → Scheduler → Add**:
-
-| Field | Value |
+| What you see | What to do |
 |---|---|
-| Agent ID | `quant_critic` |
-| Skill | `narrate_backtest_result` |
-| Cron | `@daily 17:30` (post-close review) |
-| Args | `{"run_id": "latest"}` (or pin to a specific id) |
-
-The agent runs on the configured runtime; output lands in the
-chat history + `agent_traces` table.  Refer to
-[AI features →  §3](ai-features.md#3-schedule-recurring-runs) for
-the full cron grammar.
-
-## 7. Safety — destructive tools require explicit consent
-
-Paper-trading mutators (`place_paper_order`, `cancel_paper_order`,
-…) are marked `is_destructive`.  When an agent tries to call
-them, finterm asks you to confirm via the elicitation prompt —
-even though it's paper.  Same gate covers settings mutators.
-
-The per-tool kill-switch (**Settings → AI System** → Disable
-tool) lets you turn off a specific tool while you investigate a
-bug, without disabling the whole agent.
-
-## 8. Tracing quant runs
-
-Every agent run creates an `agent_traces` row.  For quant work
-that means: who ran what backtest narration, how long it took,
-how many tokens, how much it cost.
-
-**Settings → AI System** shows the last 50 dispatches.  Use it
-to spot:
-
-- Slow runs (latency > 30s usually means a slow tool, not a slow
-  model)
-- Cost spikes (one bad prompt that ran 50 tool calls)
-- Repeated errors (kill-switch the offending tool, fix the prompt)
-
-## 9. Strategy catalogue access
-
-The 47-strategy catalogue lives at
-`app/resources/knowledge/quant-strategies/`.  It's
-markdown — readable directly, or surfaced inside the Knowledge
-tab with practice tools attached.
-
-To extend: drop a new markdown file there, register it in the
-catalogue index.  No code change required.
-
-## 10. When something looks off
-
-| Symptom | First check |
-|---|---|
-| Backtest crashes | Logs at `~/.local/share/finterm/runtime/` |
-| quant_critic returns gibberish | Check the active LLM profile + model (small local models can struggle with quant prose) |
-| "Tool disabled by the kill-switch" | Settings → AI System → re-enable the tool, or remove it from the agent's `allow_tools` |
-| "daily budget exceeded" | Edit `agent_configs.config_json.budget.max_usd_per_day` or wait for the day to roll |
-| `fd_*` tools fail | Verify financial-datasets MCP server is installed + the key is set |
+| A paper trade says it waits for its first close | The first close after its start is not in yet: look again after that close |
+| Train Model finds no dataset | Under the DATASET bar choose **Universe** and **From**, then press **BUILD**. If that form is hidden, **BUILD FROM YAHOO** opens it |
+| A tool is refused as disabled | Turn it on again in **Settings › AI Config › Activity** |
+| An `fd_` tool fails | Check the key in **Settings › API Keys** |
