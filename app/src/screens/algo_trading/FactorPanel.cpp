@@ -1,6 +1,7 @@
 // src/screens/algo_trading/FactorPanel.cpp
 #include "screens/algo_trading/FactorPanel.h"
 
+#include "core/logging/Logger.h"
 #include "screens/algo_trading/AlgoStyle.h"
 #include "screens/algo_trading/FactorWords.h"
 #include "screens/algo_trading/RuleEditor.h"
@@ -12,6 +13,7 @@
 
 #include <QComboBox>
 #include <QDateTime>
+#include <QFile>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QLabel>
@@ -24,6 +26,7 @@
 #include <QVBoxLayout>
 
 #include <cmath>
+#include <utility>
 
 namespace finterm::screens {
 
@@ -127,12 +130,20 @@ void FactorPanel::build_ui() {
     symbols_edit_->setAcceptRichText(false);
     symbols_edit_->setFixedHeight(90);
     symbols_edit_->setPlaceholderText(tr("At least 10 symbols (comma or one per line)"));
-    symbols_edit_->setPlainText(largecap_symbols().join(QStringLiteral(", ")));
+    QList<std::pair<QString, QStringList>> lists{{tr("LARGE CAPS 100"), largecap_symbols()},
+                                                 {tr("MEGA CAPS"), megacap_symbols()}};
+    QFile universes(QStringLiteral(":/algo/qlib_universes.json"));
+    const QByteArray json = universes.open(QIODevice::ReadOnly) ? universes.readAll() : QByteArray();
+    const QStringList us_large = factor_universe(json, QStringLiteral("us_large"));
+    if (us_large.isEmpty())
+        LOG_WARN("AlgoTrading", "us_large list missing from qlib_universes.json: FACTORS starts with the large caps");
+    else
+        lists.prepend({tr("US LARGE %1").arg(us_large.size()), us_large});
+    symbols_edit_->setPlainText(lists.first().second.join(QStringLiteral(", ")));
     right->addWidget(symbols_edit_);
     auto* quick = new QHBoxLayout;
     quick->setSpacing(6);
-    for (auto [label, list] : {std::pair{tr("LARGE CAPS 100"), largecap_symbols()},
-                               std::pair{tr("MEGA CAPS"), megacap_symbols()}}) {
+    for (const auto& [label, list] : std::as_const(lists)) {
         auto* b = new QPushButton(label, content);
         b->setStyleSheet(algo_style::ghost_button());
         b->setCursor(Qt::PointingHandCursor);

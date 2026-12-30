@@ -2575,6 +2575,12 @@ qt_add_resources(finterm "algo_library"
     BASE "resources/algo"
     FILES
         resources/algo/strategy_library.json)
+# The FACTORS page and the qlib dataset builder (qlib_datasets.py) share this list.
+qt_add_resources(finterm "algo_universes"
+    PREFIX "/algo"
+    BASE "scripts/ai_quant_lab"
+    FILES
+        scripts/ai_quant_lab/qlib_universes.json)
 
 # ── Application version (single source of truth) ─────────────────────────────
 # FINTERM_VERSION_STRING is consumed by main.cpp so QApplication::applicationVersion()

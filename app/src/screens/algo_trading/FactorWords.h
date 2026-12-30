@@ -1,13 +1,17 @@
 #pragma once
 // FACTORS: the $10,000 results in words, from the reply of scripts/algo_trading/factor_research.py.
-// The stocks known at the start come first; today's whole list and SPY stand beside them. No widgets.
+// The stocks known at the start come first; today's whole list and SPY stand beside them. Also the list of stocks
+// the page starts with. No widgets.
 
 #include "ui/formatting/LocaleFormat.h"
 
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 
 #include <cmath>
 
@@ -20,6 +24,20 @@ struct FactorWords {
     QString signal;  ///< set when the ranking showed no reliable signal
     QString missing; ///< what flatters even the first result
 };
+
+/// The symbols of one list of qlib_universes.json, upper-case, in the file's order and without repeats. Empty when the
+/// JSON cannot be read or has no such list.
+inline QStringList factor_universe(const QByteArray& json, const QString& id) {
+    const QJsonObject universes = QJsonDocument::fromJson(json).object().value("universes").toObject();
+    QStringList out;
+    for (const QJsonValue& v : universes.value(id).toObject().value("tickers").toArray()) {
+        const QString s = v.toString().trimmed().toUpper();
+        if (!s.isEmpty())
+            out << s;
+    }
+    out.removeDuplicates();
+    return out;
+}
 
 /// Why so few chosen stocks cannot be cut into this many groups, or empty when they can: factor_research.py needs
 /// two stocks a group on a date.

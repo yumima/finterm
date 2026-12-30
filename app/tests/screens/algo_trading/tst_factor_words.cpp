@@ -1,12 +1,16 @@
 // tests/screens/algo_trading/tst_factor_words.cpp — ALGO › FACTORS: the $10,000 results in words. The stocks known
 // at the start, today's whole list with the difference, SPY, and what is said when one of them is missing.
+// And the list of stocks the page starts with, read from qlib_universes.json.
 #include "screens/algo_trading/FactorWords.h"
 #include "ui/formatting/FormatSettings.h"
 
+#include <QFile>
+#include <QSet>
 #include <QTest>
 
 namespace fmt = finterm::ui::formatting;
 using finterm::screens::factor_choice_refusal;
+using finterm::screens::factor_universe;
 using finterm::screens::factor_words;
 using finterm::screens::FactorWords;
 
@@ -100,6 +104,28 @@ class TstFactorWords : public QObject {
         QVERIFY(factor_choice_refusal(20, 10).isEmpty());
         QVERIFY(factor_choice_refusal(10, 5).isEmpty());
         QVERIFY(factor_choice_refusal(50, 5).isEmpty()); // the page's defaults
+    }
+
+    void universe_of_the_real_file() {
+        QFile f(qEnvironmentVariable("FINTERM_UNIVERSES"));
+        QVERIFY2(f.open(QIODevice::ReadOnly), qPrintable(f.fileName()));
+        const QByteArray json = f.readAll();
+        const QStringList symbols = factor_universe(json, "us_large");
+        QVERIFY(symbols.size() > 200);
+        QCOMPARE(symbols.first(), QString("AAPL"));
+        QCOMPARE(QSet<QString>(symbols.begin(), symbols.end()).size(), symbols.size());
+    }
+
+    void universe_upper_case_once_in_order() {
+        const QByteArray json = R"({"universes": {"mine": {"tickers": ["msft", "AAPL", "MSFT", "brk-b", "aapl"]}}})";
+        QCOMPARE(factor_universe(json, "mine"), QStringList({"MSFT", "AAPL", "BRK-B"}));
+    }
+
+    void universe_missing() {
+        const QByteArray json = R"({"universes": {"mine": {"tickers": ["MSFT"]}}})";
+        QVERIFY(factor_universe(json, "us_large").isEmpty());
+        QVERIFY(factor_universe(json.chopped(3), "mine").isEmpty());
+        QVERIFY(factor_universe(QByteArray(), "mine").isEmpty());
     }
 };
 
