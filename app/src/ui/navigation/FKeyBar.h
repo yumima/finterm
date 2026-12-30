@@ -24,7 +24,7 @@ class TabBar : public QWidget {
     struct TabDef {
         QString id;
         QString label;
-        QVector<TabDef> pages; // not empty: the button opens a menu of these screens
+        QVector<TabDef> pages = {}; // not empty: the button opens a menu of these screens
     };
 
     QHBoxLayout* tab_layout_ = nullptr;
