@@ -243,6 +243,10 @@ for what, req1 in (('one warmed bar', warm_one),):
         check(out.get('success') is False and out.get('errorCode') == 'DATA' and 'at least 2' in str(out.get('error'))
               and out.get('periodBars') == 1,
               f'{what} ({cmd}) not refused with a sentence: {str(out)[:240]}')
+# a period after the last bar: ALGO > PAPER reads this sentence (paper_refusal in PaperRules.cpp)
+out = VP.dispatch('replay', dict(json.loads(json.dumps(warm_one)), startDate='2019-01-03'))
+check(out.get('errorCode') == 'DATA' and str(out.get('error')).startswith('No bars from 2019-01-03'),
+      f'no bar in the period: {str(out)[:240]}')
 cat = dict(json.loads(json.dumps(REQ)), strategy={'type': 'sma_crossover', 'params': {}})
 out = VP.dispatch('replay', cat)
 check(not out.get('success') and 'rule set' in json.dumps(out), f'catalogue strategy not refused: {str(out)[:200]}')

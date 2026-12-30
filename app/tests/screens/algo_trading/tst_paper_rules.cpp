@@ -1,5 +1,5 @@
-// tests/screens/algo_trading/tst_paper_rules.cpp — ALGO › PAPER: which close a paper trade runs to, and what
-// the rules ask for at the next open.
+// tests/screens/algo_trading/tst_paper_rules.cpp — ALGO › PAPER: which close a paper trade runs to, what the
+// rules ask for at the next open, and what is said when a price bar or a fill is missing.
 #include "screens/algo_trading/PaperRules.h"
 
 #include <QJsonArray>
@@ -85,6 +85,112 @@ class TstPaperRules : public QObject {
         QVERIFY(std::isnan(none.cash));
         QVERIFY(std::isnan(none.shares));
         QVERIFY(std::isnan(none.profit));
+    }
+
+    void feed_one_session_late() {
+        const QDate expected(2026, 12, 29); // the clock's last close, a Tuesday; the feed ends on Monday
+        const QDate monday(2026, 12, 28);
+        const QJsonObject late{{"dates", QJsonArray{"2026-12-24", "2026-12-28"}}};
+        QCOMPARE(paper_last_bar(late), monday);
+        QCOMPARE(paper_last_bar({{"dates", QJsonArray{"2026-12-28 09:30"}}}), monday);
+        QVERIFY(!paper_last_bar({}).isValid());
+
+        QCOMPARE(paper_stage(late, expected), PaperStage::Waiting);
+        QCOMPARE(paper_stage(late, monday), PaperStage::FirstDay);
+        QCOMPARE(paper_stage(late, QDate(2026, 12, 26)), PaperStage::FirstDay); // a Saturday
+        QCOMPARE(paper_stage(late, QDate(2026, 12, 24)), PaperStage::Running);
+        QCOMPARE(paper_stage({}, monday), PaperStage::Waiting);
+
+        QCOMPARE(paper_status({{"SPY", paper_last_bar(late)}}, expected),
+                 QStringLiteral("To the close of 2026-12-28, the last price bar received. The close of 2026-12-29 is not "
+                                "available yet for SPY (late, or the market was closed)."));
+        QCOMPARE(paper_status({{"SPY", expected}}, expected),
+                 QStringLiteral("To the close of 2026-12-29, the last price bar received."));
+        QCOMPARE(paper_status({{"SPY", expected}, {"KO", monday}}, expected),
+                 QStringLiteral("Last price bars received: KO 2026-12-28, SPY 2026-12-29. The close of 2026-12-29 is not "
+                                "available yet for KO (late, or the market was closed)."));
+        QCOMPARE(paper_status({{"SPY", monday}, {"KO", monday}}, expected),
+                 QStringLiteral("To the close of 2026-12-28, the last price bar received. The close of 2026-12-29 is not "
+                                "available yet for KO, SPY (late, or the market was closed)."));
+        QCOMPARE(paper_status({}, expected), QStringLiteral("No price bar received yet."));
+    }
+
+    void too_few_bars() {
+        const QDate started(2026, 12, 9);
+        const PaperRefusal none = paper_refusal({{"error", "No bars from 2026-12-15 on."}, {"errorCode", "DATA"}});
+        QCOMPARE(none.bars, 0);
+        QVERIFY(none.too_few());
+        QVERIFY(none.none_since(started));
+        const PaperRefusal ended = paper_refusal(
+            {{"error", "Market data could not be loaded for KO (KO: KO has no bars between 2026-12-15 and 2026-12-29: "
+                       "its history ends 2026-12-01.). Refusing to run on synthetic prices"}});
+        QCOMPARE(ended.bars, 0);
+
+        const auto one = [](const QString& day) {
+            const QString text = QStringLiteral("The period has 1 bar(s) (%1): a backtest needs at least 2.").arg(day);
+            return paper_refusal(QJsonObject{{"error", text}, {"periodBars", 1}});
+        };
+        const PaperRefusal first_day = one(QStringLiteral("2026-12-09"));
+        QCOMPARE(first_day.bar, started);
+        QVERIFY(first_day.too_few());
+        QVERIFY(!first_day.none_since(started)); // a decision to show, not a wait
+        QVERIFY(one(QStringLiteral("2026-12-08")).none_since(started));
+
+        const PaperRefusal undated = paper_refusal(
+            {{"error", "Market data could not be loaded for KO (KO: fewer than 2 bars in the period). Refusing to run"}});
+        QVERIFY(undated.too_few());
+        QVERIFY(!undated.none_since(started));
+
+        const PaperRefusal other = paper_refusal({{"error", "Could not reach Yahoo Finance for KO."}});
+        QVERIFY(!other.too_few()); // not known is not "no bar"
+        QVERIFY(!other.none_since(started));
+
+        // a symbol that gave no bar is named, beside one that is on time and alone
+        const QDate expected(2026, 12, 29);
+        QCOMPARE(paper_status({{"SPY", expected}, {"KO", QDate()}}, expected),
+                 QStringLiteral("To the close of 2026-12-29, the last price bar received. The close of 2026-12-29 is not "
+                                "available yet for KO (late, or the market was closed)."));
+        QCOMPARE(paper_status({{"KO", QDate()}}, expected),
+                 QStringLiteral("No recent price bar received. The close of 2026-12-29 is not available yet for KO "
+                                "(late, or the market was closed)."));
+    }
+
+    void only_bar() {
+        // A symbol with one bar in all: a run of the clock's last session alone tells the day of that bar.
+        const QDate asked(2026, 12, 28);
+        const auto refused = [](const QString& why) {
+            const QString text = QStringLiteral("Market data could not be loaded for NEW (NEW: %1). Refusing to run").arg(why);
+            return QJsonObject{{"error", text}, {"errorCode", "DATA"}};
+        };
+        QCOMPARE(paper_only_bar(refused("fewer than 2 bars in the period"), asked), asked);
+        QCOMPARE(paper_only_bar(refused("NEW has no bars between 2026-12-28 and 2026-12-28: its history ends 2026-12-24."),
+                                asked),
+                 QDate(2026, 12, 24));
+        QCOMPARE(paper_only_bar(refused("NEW has no bars between 2026-12-28 and 2026-12-28: its history on Yahoo ends "
+                                        "2026-12-24 (delisted or renamed?)."),
+                                asked),
+                 QDate(2026, 12, 24));
+        QVERIFY(!paper_only_bar(refused("NEW has no 1d bars between 2026-12-28 and 2026-12-28."), asked).isValid());
+
+        // The same error code, but nothing is known of the bars: no day, and not "too few".
+        for (const char* why : {"Could not reach Yahoo Finance for NEW (timeout). Check the connection.",
+                                "Yahoo Finance is rate-limiting requests for NEW; try again in a minute.",
+                                "Yahoo Finance has no symbol NEW. Check the ticker and its exchange suffix."}) {
+            QVERIFY(!paper_only_bar(refused(why), asked).isValid());
+            QVERIFY(!paper_refusal(refused(why)).too_few());
+        }
+    }
+
+    void no_fills() {
+        QCOMPARE(paper_no_fills({{"fills", QJsonArray{}}, {"entry", QJsonArray{0, 0}}}),
+                 QStringLiteral("The buy rules never triggered in this period, so nothing was bought. Try another "
+                                "strategy or symbol."));
+        QCOMPARE(paper_no_fills({{"fills", QJsonArray{}}, {"entry", QJsonArray{0, 1}}}),
+                 QStringLiteral("The buy rules were met, but no order was filled in this period. Try another strategy or "
+                                "symbol."));
+        const QJsonObject fill{{"side", "buy"}, {"bar", 1}};
+        QCOMPARE(paper_no_fills({{"fills", QJsonArray{fill}}, {"entry", QJsonArray{1, 0}}}), QString());
+        QCOMPARE(paper_no_fills({{"entry", QJsonArray{0, 0}}}), QString()); // not said: no claim
     }
 };
 

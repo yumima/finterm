@@ -31,6 +31,8 @@ namespace bt = finterm::services::backtest;
 namespace {
 
 constexpr int kStaleSecs = 600; // shown again after this long: recompute
+constexpr int kLeadDays = 14;     // a short run starts this long before the trade
+constexpr int kLongLeadDays = 60; // and this long when even that one held too few bars
 
 enum Col { kStrategy, kSymbol, kSince, kAccount, kReturn, kHold, kTrades, kHolding, kNext, kCols };
 
@@ -42,19 +44,6 @@ QString signed_pct(double v) {
 double number(const QJsonObject& o, const char* key) {
     const QJsonValue v = o.value(QLatin1String(key));
     return v.isDouble() ? v.toDouble() : std::numeric_limits<double>::quiet_NaN();
-}
-
-/// The last bar's date of a replay block.
-QString dates_last(const QJsonObject& replay) {
-    const QJsonArray d = replay.value(QStringLiteral("dates")).toArray();
-    return d.isEmpty() ? QString() : d.last().toString();
-}
-
-/// The first weekday on or after `d`.
-QDate weekday_from(QDate d) {
-    while (d.dayOfWeek() > 5)
-        d = d.addDays(1);
-    return d;
 }
 
 } // namespace
@@ -187,7 +176,11 @@ void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
     trades_ = trades;
     results_.clear();
     queue_.clear();
-    one_bar_.clear();
+    enough_bars_.clear();
+    lead_days_.clear();
+    no_bar_.clear();
+    only_bar_.clear();
+    last_bars_.clear();
     {
         QSignalBlocker block(table_);
         table_->setRowCount(int(trades_.size()));
@@ -216,7 +209,9 @@ void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
 }
 
 void PaperPanel::run_next() {
-    const QDate last = paper_last_closed_session(QDateTime::currentDateTime());
+    // The clock only limits which day is asked for (today's unfinished bar is no close); how far the prices really
+    // reach is read from the bars received.
+    const QDate expected = paper_last_closed_session(QDateTime::currentDateTime());
     while (!queue_.isEmpty()) {
         const int r = queue_.takeFirst();
         if (r < 0 || r >= trades_.size())
@@ -225,25 +220,26 @@ void PaperPanel::run_next() {
         Result res;
         if (!t.problem.isEmpty()) {
             res.message = tr("Cannot be read: %1").arg(t.problem);
-        } else if (t.started > last) {
-            res.waiting = true;
-            res.message = tr("Waiting for its first close: %1").arg(weekday_from(t.started).toString(Qt::ISODate));
         } else {
             bt::BtSetup setup = learn_setup(t.strategy, t.symbol, 1, t.cost_preset);
-            // On its first day the period is one bar, which no backtest runs; the decision at that close
-            // depends only on prices (the rules are warmed), so a short run ending that day gives it.
-            // (a start on a weekend counts from the next weekday; a holiday in between is found by the engine:
-            // its one-bar refusal sends the trade round again as a first day)
-            running_first_day_ = weekday_from(t.started) >= last || one_bar_.contains(t.id);
-            setup.start = running_first_day_ ? last.addDays(-14) : t.started;
-            setup.end = last;
+            // A recent trade may have no bar yet since its start, or one, which no backtest runs. A short run from
+            // before its start tells by its dates; with one bar it also gives the decision at that close, which
+            // depends only on prices (the rules are warmed). With more, the trade is run again from its start. An
+            // older trade gets a short run only once its own was refused for too few bars.
+            const bool recent = t.started > expected.addDays(-kLeadDays);
+            running_probe_ = (recent || lead_days_.contains(t.id)) && !enough_bars_.contains(t.id);
+            setup.start = running_probe_ ? t.started.addDays(-lead_days_.value(t.id, kLeadDays)) : t.started;
+            if (only_bar_.contains(t.id)) { // the last session alone: its refusal tells the day of the only bar
+                setup.start = expected;
+                setup.warmup_history = false;
+            }
+            setup.end = running_end_ = expected;
             setup.capital = t.capital;
             running_id_ = t.id;
             QJsonObject req = bt::build_backtest_request(setup);
             req.insert(QStringLiteral("refreshPrices"), true); // not a bar cached before today's close
             run_id_ = bt::BacktestingService::instance().execute(QStringLiteral("vectorbt"), QStringLiteral("replay"), req);
-            set_status(tr("Computing %1 on %2 to the close of %3…").arg(t.strategy.name, t.symbol, last.toString(Qt::ISODate)),
-                       QStringLiteral("dim"));
+            set_status(tr("Computing %1 on %2…").arg(t.strategy.name, t.symbol), QStringLiteral("dim"));
             update_rehearse_button();
             return;
         }
@@ -252,8 +248,8 @@ void PaperPanel::run_next() {
         if (r == selected_row())
             show_selected();
     }
-    set_status(tr("To the close of %1. Recomputed whenever this tab is shown (after 10 minutes) or on REFRESH.")
-                   .arg(last.toString(Qt::ISODate)),
+    set_status(paper_status(last_bars_, expected) + QLatin1Char(' ') +
+                   tr("Recomputed whenever this tab is shown (after 10 minutes) or on REFRESH."),
                QStringLiteral("dim"));
     update_rehearse_button();
 }
@@ -266,28 +262,79 @@ void PaperPanel::on_finished(quint64 run_id, const bt::BtOutcome& outcome) {
     if (run_id == 0 || run_id != run_id_)
         return;
     run_id_ = 0;
-    if (!outcome.ok() && !running_first_day_ &&
-        outcome.envelope.value(QStringLiteral("periodBars")).toInt(-1) == 1) {
-        one_bar_.insert(running_id_); // started before a holiday or a weekend: still its first day
-        for (int r = 0; r < trades_.size(); ++r)
-            if (trades_[r].id == running_id_)
-                queue_.prepend(r);
+    int row = 0;
+    while (row < trades_.size() && trades_[row].id != running_id_)
+        ++row;
+    if (row == trades_.size()) {
         run_next();
         return;
     }
+    const AlgoPaperTrade& t = trades_[row];
     Result res;
-    res.first_day = running_first_day_;
-    if (outcome.ok())
-        res.data = outcome.data;
-    else
-        res.message = outcome.message.isEmpty() ? tr("The run failed.") : outcome.message;
-    results_.insert(running_id_, res);
-    for (int r = 0; r < trades_.size(); ++r)
-        if (trades_[r].id == running_id_) {
-            render_row(r);
-            if (r == selected_row())
-                show_selected();
+    if (outcome.ok()) {
+        const QJsonObject rp = outcome.data.value(QStringLiteral("replay")).toObject();
+        if (const QDate bar = paper_last_bar(rp); bar.isValid())
+            last_bars_.insert(t.symbol, bar);
+        const PaperStage stage = running_probe_ ? paper_stage(rp, t.started) : PaperStage::Running;
+        if (running_probe_ && stage == PaperStage::Running) {
+            enough_bars_.insert(t.id);
+            queue_.prepend(row);
+            run_next();
+            return;
         }
+        if (stage == PaperStage::Waiting) {
+            res.waiting = true;
+            res.message = tr("Waiting for its first close");
+        } else {
+            res.first_day = stage == PaperStage::FirstDay;
+            res.data = outcome.data;
+        }
+    } else if (only_bar_.contains(t.id)) {
+        const QDate bar = paper_only_bar(outcome.envelope, running_end_);
+        if (bar.isValid())
+            last_bars_.insert(t.symbol, bar);
+        res.waiting = no_bar_.contains(t.id) || (bar.isValid() && bar < t.started);
+        res.short_history = !res.waiting;
+        if (res.waiting)
+            res.message = tr("Waiting for its first close");
+        else if (bar.isValid())
+            res.message = tr("No decision at the close of %1: too little price history yet").arg(bar.toString(Qt::ISODate));
+        else
+            res.message = tr("No decision: too little price history yet");
+    } else {
+        const PaperRefusal refusal = paper_refusal(outcome.envelope);
+        if (refusal.none_since(t.started))
+            no_bar_.insert(t.id);
+        if (refusal.bar.isValid())
+            last_bars_.insert(t.symbol, refusal.bar);
+        else if (refusal.bars == 0 && !last_bars_.contains(t.symbol))
+            last_bars_.insert(t.symbol, QDate()); // the status line names it as not available
+        res.waiting = no_bar_.contains(t.id);
+        // Too few bars: a short run from further back gives the decision at the one bar, or the day the prices end.
+        const int lead = lead_days_.value(t.id, running_probe_ ? kLeadDays : 0);
+        const bool answered = res.waiting && last_bars_.value(t.symbol).isValid();
+        if (refusal.too_few() && !answered && lead < kLongLeadDays) {
+            lead_days_.insert(t.id, lead < kLeadDays ? kLeadDays : kLongLeadDays);
+            enough_bars_.remove(t.id);
+            queue_.prepend(row);
+            run_next();
+            return;
+        }
+        if (refusal.bars == 1 && !refusal.bar.isValid()) { // from this far back too: the symbol has no other bar
+            only_bar_.insert(t.id);
+            queue_.prepend(row);
+            run_next();
+            return;
+        }
+        if (res.waiting)
+            res.message = tr("Waiting for its first close");
+        else
+            res.message = outcome.message.isEmpty() ? tr("The run failed.") : outcome.message;
+    }
+    results_.insert(t.id, res);
+    render_row(row);
+    if (row == selected_row())
+        show_selected();
     run_next();
 }
 
@@ -311,13 +358,14 @@ void PaperPanel::render_row(int r) {
         return;
     }
     if (it->data.isEmpty()) {
-        if (it->waiting)
+        const bool untouched = it->waiting || it->short_history; // no error, and nothing can have filled yet
+        if (untouched)
             set(kAccount, ui::formatting::number(t.capital, 2), QString(), true);
         else
             set(kAccount, QStringLiteral("—"), ui::colors::TEXT_TERTIARY());
         for (int c = kReturn; c < kNext; ++c)
             set(c, QStringLiteral("—"), ui::colors::TEXT_TERTIARY());
-        set(kNext, it->message, it->waiting ? ui::colors::TEXT_SECONDARY() : ui::colors::NEGATIVE());
+        set(kNext, it->message, untouched ? ui::colors::TEXT_SECONDARY() : ui::colors::NEGATIVE());
         table_->item(r, kNext)->setToolTip(it->message);
         return;
     }
@@ -338,7 +386,8 @@ void PaperPanel::render_row(int r) {
         set(kTrades, QStringLiteral("0"), QString(), true);
         const bool buy = paper_next_action(rp) == PaperNext::Buy;
         set(kNext, buy ? tr("BUY at the next open") : tr("Wait for the buy rules"), buy ? ui::colors::AMBER() : QString());
-        table_->item(r, kNext)->setToolTip(tr("What the rules say at the close of %1, its first day.").arg(dates_last(rp)));
+        table_->item(r, kNext)->setToolTip(tr("What the rules say at the close of %1, its first day.")
+                                               .arg(paper_last_bar(rp).toString(Qt::ISODate)));
         return;
     }
     const double ret = number(d.value(QStringLiteral("performance")).toObject(), "totalReturn");
@@ -374,7 +423,7 @@ void PaperPanel::render_row(int r) {
     set(kNext, next, n == PaperNext::Buy || n == PaperNext::Sell ? ui::colors::AMBER() : QString());
     table_->item(r, kNext)->setToolTip(tr("What the rules say at the close of %1. Stops act during the day and are not "
                                           "known in advance.")
-                                           .arg(dates_last(rp)));
+                                           .arg(paper_last_bar(rp).toString(Qt::ISODate)));
 }
 
 void PaperPanel::show_selected() {
@@ -392,7 +441,19 @@ void PaperPanel::show_selected() {
     if (it == results_.constEnd() || it->data.isEmpty()) {
         replay_->clear();
         replay_->hide();
-        summary_->setText(it == results_.constEnd() ? tr("Computing…") : it->message.toHtmlEscaped());
+        if (it == results_.constEnd())
+            summary_->setText(tr("Computing…"));
+        else if (it->waiting)
+            summary_->setText(tr("<b>%1</b> on %2: waiting for its first close. Its account holds the %3 it started with.")
+                                  .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
+                                       ui::formatting::number(t.capital, 2)));
+        else if (it->short_history)
+            summary_->setText(tr("<b>%1</b> on %2: %3 (one price bar; a run needs two). Its account holds the %4 it "
+                                 "started with.")
+                                  .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
+                                       it->message.toHtmlEscaped(), ui::formatting::number(t.capital, 2)));
+        else
+            summary_->setText(it->message.toHtmlEscaped());
         update_rehearse_button();
         return;
     }
@@ -403,7 +464,7 @@ void PaperPanel::show_selected() {
         summary_->setText(tr("<b>%1</b> on %2: its first close is %3's. Nothing has filled yet: an order fills at the "
                              "next open, and the replay starts with the next session.")
                               .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
-                                   t.started.toString(Qt::ISODate)));
+                                   paper_last_bar(d.value(QStringLiteral("replay")).toObject()).toString(Qt::ISODate)));
         update_rehearse_button();
         return;
     }
@@ -471,11 +532,14 @@ void PaperPanel::on_rehearsed(const bt::BtOutcome& outcome) {
     const PaperAccount account = paper_account(rp, t.capital);
     const double hold = number(outcome.data.value(QStringLiteral("extendedStats")).toObject(), "buyAndHoldReturn");
     set_status(QString(), QStringLiteral("dim"));
-    summary_->setText(tr("<b>REHEARSAL, not paper results</b>: %1 on %2 over the past year. %3 would have become %4 "
-                         "(buy and hold %5). Past prices say nothing certain about the next year.")
-                          .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
-                               ui::formatting::number(account.start, 2), ui::formatting::number(account.value, 2),
-                               signed_pct(hold)));
+    QString text = tr("<b>REHEARSAL, not paper results</b>: %1 on %2 over the past year. %3 would have become %4 "
+                      "(buy and hold %5). Past prices say nothing certain about the next year.")
+                       .arg(t.strategy.name.toHtmlEscaped(), t.symbol.toHtmlEscaped(),
+                            ui::formatting::number(account.start, 2), ui::formatting::number(account.value, 2),
+                            signed_pct(hold));
+    if (const QString why = paper_no_fills(rp); !why.isEmpty())
+        text += QStringLiteral("<br><b>%1</b>").arg(why.toHtmlEscaped());
+    summary_->setText(text);
     replay_->set_replay(rp);
     replay_->show();
     if (isVisible())

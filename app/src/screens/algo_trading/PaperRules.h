@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMap>
 #include <QString>
 
 #include <cmath>
@@ -58,5 +59,34 @@ inline PaperAccount paper_account(const QJsonObject& replay, double capital) {
     const double value = last(QStringLiteral("equity"));
     return {capital, value, last(QStringLiteral("cash")), last(QStringLiteral("position")), value - capital};
 }
+
+/// The date of the last price bar in a replay block; invalid when it holds none.
+QDate paper_last_bar(const QJsonObject& replay);
+
+/// How far a paper trade is, by the price bars received on or after its start day: none, one, or more.
+enum class PaperStage { Waiting, FirstDay, Running };
+PaperStage paper_stage(const QJsonObject& replay, QDate started);
+
+/// What the engine says of the price bars when it refuses a run, from its reply.
+struct PaperRefusal {
+    int bars = -1; ///< bars in the period: 0, or 1 (at most one, when `bar` is invalid); -1: refused for another reason
+    QDate bar;     ///< the date of that one bar, when named
+
+    bool too_few() const { return bars >= 0; }
+    /// Certain that there is no bar on or after `started`, a day inside the period.
+    bool none_since(QDate started) const { return bars == 0 || (bars == 1 && bar.isValid() && bar < started); }
+};
+PaperRefusal paper_refusal(const QJsonObject& envelope);
+
+/// The day of a symbol's only price bar, from the refusal of a run of the day `asked` alone (no warm-up bars):
+/// `asked` when the bar is that day's, else the day the engine says the history ends; invalid when it says neither.
+QDate paper_only_bar(const QJsonObject& envelope, QDate asked);
+
+/// The status line once all is computed: the last bar received (by symbol; an invalid date when none came), and which
+/// symbols have no bar yet for `expected`, the clock's last closed session.
+QString paper_status(const QMap<QString, QDate>& last_bars, QDate expected);
+
+/// Why a replay bought nothing; empty when it has fills, or does not say.
+QString paper_no_fills(const QJsonObject& replay);
 
 } // namespace finterm::screens

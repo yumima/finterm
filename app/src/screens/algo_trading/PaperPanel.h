@@ -3,7 +3,7 @@
 //
 // ALGO › PAPER: strategies being paper traded. Each is a frozen copy of a strategy on one symbol from a
 // start date (AlgoTradingService::start_paper). Shown, it is recomputed with the BACKTEST engine from the
-// start date to the last completed session — the indicators warmed on the bars before, so the rules act
+// start date to the last price bar received — the indicators warmed on the bars before, so the rules act
 // from the first close — and the table says how it stands and what the rules ask for at the next open.
 // Selecting one opens its replay. Nothing is sent to a broker.
 // REPLAY LAST YEAR plays the selected one's strategy over the past year instead: a backtest, shown until another
@@ -14,6 +14,7 @@
 
 #include <QDate>
 #include <QHash>
+#include <QMap>
 #include <QSet>
 #include <QJsonObject>
 #include <QVector>
@@ -45,9 +46,11 @@ class PaperPanel : public QWidget {
         QJsonObject data;  ///< the run (performance, tradeStats, replay)
         QString message;   ///< why there is no run (waiting for the first close, or the error)
         bool waiting = false;
-        /// Its start day is the last close: no fill yet; `data` is a short run ENDING that day, read only for the
+        /// One price bar since its start: no fill yet; `data` is a short run ENDING with that bar, read only for the
         /// rules' decision at its close (the paper trade is flat then).
         bool first_day = false;
+        /// The symbol has one price bar in all, which the engine cannot run: no decision, and `message` says so.
+        bool short_history = false;
     };
 
     void build_ui();
@@ -70,8 +73,13 @@ class PaperPanel : public QWidget {
     QHash<QString, Result> results_;   ///< by paper trade id
     QVector<int> queue_;               ///< rows still to compute
     QString running_id_;
-    QSet<QString> one_bar_;            ///< ids whose period the engine found to hold one bar: run as a first day
-    bool running_first_day_ = false;
+    QSet<QString> enough_bars_;        ///< ids whose short run found two bars or more since the start: run from there
+    QHash<QString, int> lead_days_;    ///< by id, after a refusal for too few bars: days before its start to run from
+    QSet<QString> no_bar_;             ///< ids the engine said have no bar since their start
+    QSet<QString> only_bar_;           ///< ids whose symbol has one bar in all: their next run asks for its day
+    QDate running_end_;                ///< the last day the run asked for
+    bool running_probe_ = false;       ///< the run is a short one, whose dates say how far the trade is
+    QMap<QString, QDate> last_bars_;   ///< the last price bar received, by symbol; an invalid date when none came
     quint64 run_id_ = 0;
     quint64 rehearsal_run_id_ = 0;
     QString rehearsal_id_;             ///< the paper trade last rehearsed, until its paper results are shown again
