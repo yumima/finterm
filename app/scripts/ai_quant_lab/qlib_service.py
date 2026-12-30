@@ -125,7 +125,7 @@ _MODEL_SPECS = {
     'lstm': ('qlib.contrib.model.pytorch_lstm', 'LSTM', ('torch',)),
     'gru': ('qlib.contrib.model.pytorch_gru', 'GRU', ('torch',)),
     'alstm': ('qlib.contrib.model.pytorch_alstm', 'ALSTM', ('torch',)),
-    'transformer': ('qlib.contrib.model.pytorch_transformer', 'Transformer', ('torch',)),
+    'transformer': ('qlib.contrib.model.pytorch_transformer', 'TransformerModel', ('torch',)),
     'tcn': ('qlib.contrib.model.pytorch_tcn', 'TCN', ('torch',)),
     'adarnn': ('qlib.contrib.model.pytorch_adarnn', 'ADARNN', ('torch',)),
     'hist': ('qlib.contrib.model.pytorch_hist', 'HIST', ('torch',)),
@@ -135,6 +135,31 @@ _MODEL_SPECS = {
     'add': ('qlib.contrib.model.pytorch_add', 'ADD', ('torch',)),
     'densemble': ('qlib.contrib.model.double_ensemble', 'DEnsembleModel', ('lightgbm',)),
 }
+# Sequence models: they read Alpha360, 60 days of 6 values (d_feat 6), whatever handler was asked.
+_ALPHA360_MODELS = {'lstm', 'gru', 'alstm', 'transformer', 'adarnn', 'gats', 'add', 'sfm'}
+
+
+def _scales_inputs(model_type: str, handler_type: str) -> bool:
+    """Whether a model reads inputs scaled by what its training days looked like."""
+    return model_type == 'linear' or handler_type in ('Alpha360', 'Alpha360vwap')
+
+
+def _handler_config(model_type: str, handler_type: str, instruments, start: str, end: str,
+                    fit_start: Optional[str] = None, fit_end: Optional[str] = None) -> Dict[str, Any]:
+    """The qlib handler of a model over [start, end]. For training, fit_start and fit_end are the
+    training days: the scaling of the inputs is learnt from them. Predicting leaves them out and
+    reuses the scaling saved with the model (_build_test_dataset)."""
+    kwargs = {"instruments": instruments, "start_time": start, "end_time": end}
+    if fit_start and _scales_inputs(model_type, handler_type):
+        kwargs.update(fit_start_time=fit_start, fit_end_time=fit_end)
+        if handler_type not in ('Alpha360', 'Alpha360vwap'):      # those scale by default, Alpha158 does not
+            kwargs["infer_processors"] = [
+                {"class": "RobustZScoreNorm", "kwargs": {"fields_group": "feature", "clip_outlier": True}},
+                {"class": "Fillna", "kwargs": {}},
+            ]
+    return {"class": handler_type, "module_path": "qlib.contrib.data.handler", "kwargs": kwargs}
+
+
 MODEL_CLASSES: Dict[str, Any] = {}   # filled on demand by _model_class()
 
 
@@ -156,7 +181,12 @@ def _model_class(model_type: Optional[str]):
             cls = _sfm_wrapper_class()
         else:
             mod, cls_name, _deps = _MODEL_SPECS[name]
-            cls = getattr(importlib.import_module(mod), cls_name)
+            module = importlib.import_module(mod)
+            cls = getattr(module, cls_name)
+            if name == "catboost":
+                # qlib's fit() trains on the GPU whenever it counts one, whatever task_type is
+                # asked, and CatBoost aborts the whole process when that GPU's memory is taken.
+                module.get_gpu_device_count = lambda: 0
     except Exception as e:
         print(f"Model '{name}' is not importable: {e}", file=sys.stderr)
         return None
@@ -595,20 +625,26 @@ class QlibService:
         return D.list_instruments(D.instruments(pool), start_time=start, end_time=end, as_list=True)
 
     def _build_test_dataset(self, info: Dict[str, Any], start_date: str, end_date: str):
-        """DatasetH over [start_date, end_date] with the model's own handler / universe."""
+        """DatasetH over [start_date, end_date] with the model's own handler / universe. Inputs are
+        scaled as they were in training: learning the scaling again from the asked days or names
+        would give the same name another score, or 0 for every input without a training day."""
+        model_type, handler_type = str(info.get("type") or "").lower(), info.get("handler", "Alpha158")
+        handler = _handler_config(model_type, handler_type, self._instrument_arg(info.get("instruments")),
+                                  start_date, end_date)
+        if _scales_inputs(model_type, handler_type):
+            scaling = getattr(info["model"], "input_scaling", None)
+            if not scaling:
+                raise ValueError("this model was saved without the scaling of its inputs; train it again")
+            from qlib.data.dataset.handler import DataHandlerLP
+            # IT_LS: qlib applies the fitted processors as they are instead of fitting them again.
+            handler["kwargs"].update(infer_processors=scaling, init_data=False)
+            handler = init_instance_by_config(handler)
+            handler.setup_data(init_type=DataHandlerLP.IT_LS)
         dataset_config = {
             "class": "DatasetH",
             "module_path": "qlib.data.dataset",
             "kwargs": {
-                "handler": {
-                    "class": info.get("handler", "Alpha158"),
-                    "module_path": "qlib.contrib.data.handler",
-                    "kwargs": {
-                        "instruments": self._instrument_arg(info.get("instruments")),
-                        "start_time": start_date,
-                        "end_time": end_date,
-                    },
-                },
+                "handler": handler,
                 "segments": {"test": (start_date, end_date)},
             },
         }
@@ -1197,9 +1233,17 @@ class QlibService:
             return {"success": False, "error": "Enter at least one instrument"}
 
         try:
-            # Models that require Alpha360 handler (they reshape features as d_feat=6, len_seq=60)
-            ALPHA360_MODELS = {'adarnn', 'gats', 'add', 'sfm'}
-            if model_type_lower in ALPHA360_MODELS:
+            # Only names with prices in the training window count: a mistyped ticker has none.
+            priced = {str(s).lower() for s in self._pool_members(
+                "all" if isinstance(instruments, list) else instruments, train_start, train_end)}
+            if isinstance(instruments, list):
+                priced &= set(instruments)
+            if len(priced) < 2:
+                return {"success": False,
+                        "error": "Training needs at least two instruments: the model learns to rank them against "
+                                 "each other. Add more, or enter a market pool."}
+
+            if model_type_lower in _ALPHA360_MODELS:
                 handler_type = 'Alpha360'
 
             # HIST requires CSI300 stock2concept mapping (next to the public datasets; qlib's
@@ -1207,27 +1251,13 @@ class QlibService:
             stock2concept_path = str(qds.qlib_data_file('stock2concept.npy'))
             stock_index_path = str(qds.qlib_data_file('stock_index.npy'))
 
-            # Build handler kwargs
-            handler_kwargs = {
-                "instruments": instruments,
-                "start_time": train_start,
-                "end_time": valid_end
-            }
-            # Alpha360 requires fit_start_time and fit_end_time
-            if handler_type in ('Alpha360', 'Alpha360vwap'):
-                handler_kwargs["fit_start_time"] = train_start
-                handler_kwargs["fit_end_time"] = train_end
-
             # Create dataset
             dataset_config = {
                 "class": "DatasetH",
                 "module_path": "qlib.data.dataset",
                 "kwargs": {
-                    "handler": {
-                        "class": handler_type,
-                        "module_path": "qlib.contrib.data.handler",
-                        "kwargs": handler_kwargs
-                    },
+                    "handler": _handler_config(model_type_lower, handler_type, instruments,
+                                               train_start, valid_end, train_start, train_end),
                     "segments": {
                         "train": (train_start, train_end),
                         "valid": (valid_start, valid_end),
@@ -1241,7 +1271,7 @@ class QlibService:
             # Initialize model
             model_class = _model_class(model_type_lower)
             # d_feat must match handler: Alpha158=158, Alpha360 time-series models use d_feat=6
-            if model_type_lower in ALPHA360_MODELS:
+            if model_type_lower in _ALPHA360_MODELS:
                 d_feat = 6
             elif handler_type in ('Alpha158', 'Alpha158vwap'):
                 d_feat = 158
@@ -1257,10 +1287,10 @@ class QlibService:
                 # LinearModel defaults to estimator='ols', which rejects an alpha; the old
                 # {'alpha': 0.001} alone made every 'linear' training run fail.
                 'linear': {'estimator': 'ridge', 'alpha': 0.001},
-                'lstm': {'d_feat': d_feat, 'hidden_size': 64, 'num_layers': 2, 'batch_size': 2048, 'n_epochs': 50},
-                'gru': {'d_feat': d_feat, 'hidden_size': 64, 'num_layers': 2, 'batch_size': 2048, 'n_epochs': 50},
-                'alstm': {'d_feat': d_feat, 'hidden_size': 64, 'num_layers': 2, 'batch_size': 2048, 'n_epochs': 50},
-                'transformer': {'d_feat': d_feat, 'd_model': 64, 'nhead': 4, 'batch_size': 2048, 'n_epochs': 50},
+                'lstm': {'d_feat': d_feat, 'hidden_size': 64, 'num_layers': 2, 'batch_size': 2048, 'n_epochs': 10},
+                'gru': {'d_feat': d_feat, 'hidden_size': 64, 'num_layers': 2, 'batch_size': 2048, 'n_epochs': 10},
+                'alstm': {'d_feat': d_feat, 'hidden_size': 64, 'num_layers': 2, 'batch_size': 2048, 'n_epochs': 10},
+                'transformer': {'d_feat': d_feat, 'd_model': 32, 'nhead': 4, 'batch_size': 2048, 'n_epochs': 10},
                 'tcn': {'num_input': d_feat, 'output_size': 1},
                 'adarnn': {'d_feat': 6, 'hidden_size': 64, 'num_layers': 2, 'n_epochs': 50, 'batch_size': 2048, 'len_seq': 60},
                 'hist': {'d_feat': d_feat, 'hidden_size': 64, 'num_layers': 2, 'n_epochs': 50, 'base_model': 'GRU',
@@ -1280,10 +1310,28 @@ class QlibService:
             if model_type_lower in thread_keys:
                 config.setdefault(thread_keys[model_type_lower], _MAX_THREADS)
 
+            # qlib's networks skip a batch that is not full: with few names nothing was trained.
+            if "batch_size" in config:
+                from qlib.data.dataset.handler import DataHandlerLP
+                labels = [dataset.prepare(seg, col_set="label", data_key=DataHandlerLP.DK_L)
+                          for seg in ("train", "valid")]
+                # The dataset's last days have rows but no label: their return is not known yet.
+                if min(len(rows.dropna()) for rows in labels) == 0:
+                    return {"success": False, "error": "No bars to train on in these windows"}
+                # Every row counts here: a smaller batch could hold only rows without a label,
+                # which makes the score of the whole window NaN.
+                config["batch_size"] = min(config["batch_size"], *(len(rows) for rows in labels))
+
             model = model_class(**config)
 
-            # Train the model
-            model.fit(dataset)
+            # Train the model, inside a run: qlib's GRU logs to the current one when it is done
+            # and fails when there is none, as in a user folder where nothing was trained yet.
+            from qlib.workflow import R
+            with R.start():
+                model.fit(dataset)
+            if _scales_inputs(model_type_lower, handler_type):
+                # Pickled with the model, for _build_test_dataset.
+                model.input_scaling = dataset.handler.infer_processors
 
             # Generate predictions on test set
             predictions = model.predict(dataset)
