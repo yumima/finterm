@@ -81,7 +81,7 @@ void PortfolioOptimizationView::build_ui() {
                                  "  letter-spacing:0.5px; }"
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
                                  "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     tabs_->addTab(build_optimize_tab(), "OPTIMIZE");
@@ -138,7 +138,7 @@ QWidget* PortfolioOptimizationView::build_optimize_tab() {
                                     "QPushButton:hover { background:%2; }"
                                     "QPushButton:disabled { background:%3; color:%4; }")
                                 .arg(ui::colors::AMBER(), ui::colors::WARNING(), ui::colors::BG_RAISED(),
-                                     ui::colors::TEXT_SECONDARY(), ui::colors::BG_BASE()));
+                                     ui::colors::TEXT_DIM(), ui::colors::BG_BASE()));
     connect(run_btn_, &QPushButton::clicked, this, &PortfolioOptimizationView::run_optimization);
     config->addWidget(run_btn_);
 
@@ -164,7 +164,7 @@ QWidget* PortfolioOptimizationView::build_frontier_tab() {
 
     auto* title = new QLabel("EFFICIENT FRONTIER");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     frontier_stack_ = new QStackedWidget;
@@ -226,7 +226,7 @@ QWidget* PortfolioOptimizationView::build_strategies_tab() {
 
     auto* title = new QLabel("STRATEGY COMPARISON  (populated after optimization)");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     strategies_stack_ = new QStackedWidget;
@@ -251,7 +251,7 @@ QWidget* PortfolioOptimizationView::build_compare_tab() {
 
     auto* title = new QLabel("WEIGHT COMPARISON  (all methods, per symbol)");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     compare_stack_ = new QStackedWidget;
@@ -273,7 +273,7 @@ QWidget* PortfolioOptimizationView::build_backtest_tab() {
 
     auto* title = new QLabel("BACKTEST RESULTS");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
 
@@ -289,7 +289,7 @@ QWidget* PortfolioOptimizationView::build_risk_tab() {
 
     auto* title = new QLabel("RISK DECOMPOSITION");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     layout->addWidget(
@@ -305,7 +305,7 @@ QWidget* PortfolioOptimizationView::build_stress_tab() {
 
     auto* title = new QLabel("OPTIMIZATION STRESS SCENARIOS");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     layout->addWidget(make_placeholder("Test how different optimization methods perform under stress conditions.\n"
@@ -320,7 +320,7 @@ QWidget* PortfolioOptimizationView::build_black_litterman_tab() {
 
     auto* title = new QLabel("BLACK-LITTERMAN MODEL");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     layout->addWidget(

@@ -53,7 +53,7 @@ void PortfolioHeatmap::build_ui() {
     title->setStyleSheet(QString("QPushButton { color:%1; font-size:12px; font-weight:700; letter-spacing:1.5px;"
                                  "  background:transparent; border:0; padding:0; text-align:left; }"
                                  "QPushButton:hover { color:%2; }")
-                             .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
     connect(title, &QPushButton::clicked, this, [this]() {
         if (!selected_symbol_.isEmpty()) {
             const QString prev = selected_symbol_;
@@ -76,10 +76,10 @@ void PortfolioHeatmap::build_ui() {
         btn->setCursor(Qt::PointingHandCursor);
         btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                    "  font-size:12px; font-weight:700; border-radius:2px; }"
-                                   "QPushButton:checked { background:%3; color:%4; border-color:%3; }"
+                                   "QPushButton:checked { background:%6; color:%4; border-color:%3; }"
                                    "QPushButton:hover:!checked { color:%5; border-color:%5; }")
-                               .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(),
-                                    ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY()));
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), finterm::ui::colors::AMBER(), ui::colors::TEXT_PRIMARY())
+                               .arg(finterm::ui::colors::ACCENT_BG()));
         mode_row->addWidget(btn);
         return btn;
     };
@@ -405,13 +405,14 @@ QPushButton* PortfolioHeatmap::create_block_widget(const QString& symbol) {
                 // behind it.
                 menu.setStyleSheet(QString("QMenu { background:%1; color:%2; border:1px solid %3; padding:4px; }"
                                            "QMenu::item { padding:6px 20px 6px 12px; font-size:12px; }"
-                                           "QMenu::item:selected { background:%4; color:%5; }"
-                                           "QMenu::item:disabled { color:%6; }"
-                                           "QMenu::item[data='danger'] { color:%7; }"
+                                           "QMenu::item:selected { background:%7; color:%4; }"
+                                           "QMenu::item:disabled { color:%5; }"
+                                           "QMenu::item[data='danger'] { color:%6; }"
                                            "QMenu::separator { height:1px; background:%3; margin:3px 0; }")
                                        .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(),
-                                            ui::colors::BORDER_MED(), ui::colors::AMBER_DIM(), ui::colors::AMBER(),
-                                            ui::colors::AMBER(), ui::colors::NEGATIVE()));
+                                            ui::colors::BORDER_MED(), ui::colors::AMBER(),
+                                            ui::colors::AMBER(), ui::colors::NEGATIVE())
+                                                .arg(finterm::ui::colors::ACCENT_BG()));
 
                 auto* sym_label = menu.addAction(symbol);
                 sym_label->setEnabled(false);

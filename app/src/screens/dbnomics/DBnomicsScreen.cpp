@@ -149,8 +149,8 @@ void DBnomicsScreen::build_ui() {
         QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                 " font-family:%3; font-size:12px; font-weight:700; padding:0 12px; height:26px; }"
                 "QPushButton:hover { background:%4; }")
-            .arg(ui::colors::TEXT_SECONDARY())
-            .arg(ui::colors::BORDER_DIM())
+            .arg(ui::colors::TEXT_ACTION())
+            .arg(ui::colors::BORDER_BRIGHT())
             .arg(ui::fonts::DATA_FAMILY)
             .arg(ui::colors::BG_HOVER());
 
@@ -331,9 +331,9 @@ QWidget* DBnomicsScreen::build_toolbar() {
     hl->setSpacing(8);
 
     auto* title = new QLabel("DBNOMICS TERMINAL", toolbar);
-    title->setStyleSheet(QString("color:%1; font-family:%2; font-size:14px; font-weight:700;")
-                             .arg(ui::colors::AMBER())
-                             .arg(ui::fonts::DATA_FAMILY));
+    title->setStyleSheet(QString("color:%1; font-family:%2; font-size:14px; font-weight:700;%3")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY())
+                             .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::HEADING_MARK));
 
     hl->addWidget(title);
     hl->addStretch();

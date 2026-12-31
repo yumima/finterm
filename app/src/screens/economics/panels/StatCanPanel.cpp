@@ -18,7 +18,6 @@ namespace {
 
 static constexpr const char* kStatCanScript = "statcan_data.py";
 static constexpr const char* kStatCanSourceId = "statcan";
-static constexpr const char* kStatCanColor = "#EF4444"; // Canada red
 
 struct StatCanSeries {
     QString label;
@@ -38,7 +37,7 @@ static const QList<StatCanSeries> kStatCanSeries = {
 
 } // namespace
 
-StatCanPanel::StatCanPanel(QWidget* parent) : EconPanelBase(kStatCanSourceId, kStatCanColor, parent) {
+StatCanPanel::StatCanPanel(QWidget* parent) : EconPanelBase(kStatCanSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &StatCanPanel::on_result);

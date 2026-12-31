@@ -433,7 +433,7 @@ static QPushButton* make_cta_card(const QString& glyph, const QString& title, co
         QString("QPushButton#pfCtaCard { background:%1; color:%2; border:1px solid %3; border-radius:4px;"
                 "  text-align:left; padding:16px; }"
                 "QPushButton#pfCtaCard:hover { border-color:%4; background:%5; }")
-            .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_DIM(), accent_hex,
+            .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), accent_hex,
                  ui::colors::BG_HOVER()));
 
     auto* v = new QVBoxLayout(btn);

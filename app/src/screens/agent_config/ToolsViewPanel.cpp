@@ -32,7 +32,7 @@ static QString panel_style(const QString& border_side = "right") {
 }
 
 static QString section_title_style() {
-    return QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER());
+    return QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK);
 }
 
 static QString badge_style(const QString& color = ui::colors::CYAN) {
@@ -66,7 +66,7 @@ static QString btn_primary_style() {
                    "QPushButton:hover{background:%3;}"
                    "QPushButton:disabled{background:%4;color:%5;}")
         .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::ORANGE(), ui::colors::BG_RAISED(),
-             ui::colors::TEXT_SECONDARY());
+             ui::colors::TEXT_DIM());
 }
 
 static QString btn_secondary_style() {
@@ -74,15 +74,15 @@ static QString btn_secondary_style() {
                    "padding:5px 10px;font-size:12px;font-weight:600;}"
                    "QPushButton:hover{background:%3;color:%4;}"
                    "QPushButton:disabled{color:%5;border-color:%6;}")
-        .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY(),
-             ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM());
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY(),
+             ui::colors::TEXT_DIM(), ui::colors::BORDER_DIM());
 }
 
 static QString btn_danger_style() {
     return QString("QPushButton{background:transparent;color:%1;border:1px solid %1;"
                    "padding:5px 10px;font-size:12px;font-weight:600;}"
                    "QPushButton:hover{background:%1;color:%2;}")
-        .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY());
+        .arg(ui::colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT());
 }
 
 static QString input_style() {

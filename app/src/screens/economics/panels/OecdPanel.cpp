@@ -15,7 +15,6 @@ namespace {
 
 static constexpr const char* kOecdScript = "oecd_data.py";
 static constexpr const char* kOecdSourceId = "oecd";
-static constexpr const char* kOecdColor = "#F59E0B"; // amber
 
 static const QList<QPair<QString, QString>> kOecdDatasets = {
     {"GDP (Real)", "gdp_real"},
@@ -34,7 +33,7 @@ static const QList<QPair<QString, QString>> kOecdCountries = {
 
 } // namespace
 
-OecdPanel::OecdPanel(QWidget* parent) : EconPanelBase(kOecdSourceId, kOecdColor, parent) {
+OecdPanel::OecdPanel(QWidget* parent) : EconPanelBase(kOecdSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &OecdPanel::on_result);

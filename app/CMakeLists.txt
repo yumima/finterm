@@ -2571,6 +2571,10 @@ qt_add_resources(finterm "updater_scripts"
         src/services/updater/scripts/remove-program.ps1)
 
 # ── ALGO strategy library (the builder's START FROM examples; ctest algo_rules validates it) ──
+qt_add_resources(finterm "ui_images"
+    PREFIX "/ui"
+    BASE "resources/ui"
+    FILES "resources/ui/heading_mark.png")
 qt_add_resources(finterm "algo_library"
     PREFIX "/algo"
     BASE "resources/algo"

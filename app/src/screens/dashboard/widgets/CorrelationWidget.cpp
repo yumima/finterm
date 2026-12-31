@@ -290,9 +290,9 @@ void CorrelationWidget::rebuild_chips() {
     const QString chip_ss =
         QString("QPushButton{background:transparent;color:%1;border:1px solid %2;padding:1px 6px;font-size:11px;}"
                 "QPushButton:hover{color:%3;border-color:%3;}")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::NEGATIVE());
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::NEGATIVE());
     for (int i = 0; i < rows_.size(); ++i) {
-        auto* b = new QPushButton(label_of(rows_[i]) + QStringLiteral("  ×"));
+        auto* b = new QPushButton(label_of(rows_[i]).replace("&", "&&") + QStringLiteral("  ×"));
         b->setCursor(Qt::PointingHandCursor);
         b->setStyleSheet(chip_ss);
         b->setToolTip(QStringLiteral("Remove %1 (%2) from the matrix").arg(label_of(rows_[i]), rows_[i].symbol));

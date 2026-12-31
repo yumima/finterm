@@ -25,10 +25,6 @@ namespace finterm::screens {
 
 using namespace finterm::ui;
 
-static QString kAccent() {
-    return QString("#ea580c");
-} // Orange accent
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Constructor
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,15 +66,16 @@ void ExcelScreen::build_ui() {
     sheet_tabs_->setTabPosition(QTabWidget::South);
     sheet_tabs_->setMovable(true);
     sheet_tabs_->setTabsClosable(false); // We handle close via button
-    sheet_tabs_->setStyleSheet(QString("QTabWidget::pane { border:none; background:%3; }"
-                                       "QTabBar { background:%4; }"
-                                       "QTabBar::tab { background:%5; color:%6; border:1px solid %7;"
-                                       "  padding:4px 14px; font-family:%1; font-size:12px; margin-right:2px; }"
-                                       "QTabBar::tab:selected { background:%2; color:%8; border-color:%2; }"
-                                       "QTabBar::tab:hover { background:%7; }")
-                                   .arg(fonts::DATA_FAMILY, kAccent(), colors::BG_HOVER(), colors::BORDER_MED(),
-                                        colors::TEXT_SECONDARY(), colors::TEXT_SECONDARY(), colors::TEXT_SECONDARY(),
-                                        colors::TEXT_PRIMARY()));
+    sheet_tabs_->setStyleSheet(QString("QTabWidget::pane { border:none; background:%1; }"
+                                       "QTabBar { background:%2; }"
+                                       "QTabBar::tab { background:transparent; color:%3; border:none;"
+                                       "  border-top:2px solid transparent; padding:4px 14px; font-family:%4;"
+                                       "  font-size:12px; margin-right:2px; }"
+                                       "QTabBar::tab:hover:!selected { background:%5; color:%6; }"
+                                       "QTabBar::tab:selected { color:%7; border-top:2px solid %7; font-weight:700; }")
+                                   .arg(colors::BG_BASE(), colors::BG_RAISED(), colors::TEXT_ACTION(),
+                                        fonts::DATA_FAMILY, colors::BG_HOVER(), colors::TEXT_PRIMARY(),
+                                        colors::AMBER()));
 
     // Add initial sheet
     auto* sheet1 = new SpreadsheetWidget("Sheet1", 100, 26, sheet_tabs_);
@@ -113,7 +110,7 @@ QWidget* ExcelScreen::build_toolbar() {
     auto* bar = new QWidget(this);
     bar->setFixedHeight(40);
     bar->setStyleSheet(
-        QString("background:%1; border-bottom:1px solid %2;").arg(colors::BORDER_MED(), colors::TEXT_DIM()));
+        QString("background:%1; border-bottom:1px solid %2;").arg(colors::BG_RAISED(), colors::BORDER_MED()));
 
     auto* hl = new QHBoxLayout(bar);
     hl->setContentsMargins(12, 0, 12, 0);
@@ -121,20 +118,19 @@ QWidget* ExcelScreen::build_toolbar() {
 
     // Title
     auto* title = new QLabel("EXCEL SPREADSHEET", bar);
-    title->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; font-weight:700; margin-right:12px;")
-                             .arg(kAccent(), fonts::DATA_FAMILY));
+    title->setStyleSheet(QString("color:%1; font-family:%2; font-size:12px; font-weight:700; margin-right:12px;%3")
+                             .arg(colors::TEXT_PRIMARY(), fonts::DATA_FAMILY, colors::HEADING_MARK));
     hl->addWidget(title);
 
     // Button factory
     auto make_btn = [&](const QString& text, const QString& tooltip = {}) -> QPushButton* {
         auto* btn = new QPushButton(text, bar);
         btn->setToolTip(tooltip);
-        btn->setStyleSheet(QString("QPushButton { background:%3; color:%4; border:none;"
-                                   " font-family:%1; font-size:12px; font-weight:600; padding:6px 12px; }"
-                                   "QPushButton:hover { background:%5; }"
-                                   "QPushButton:pressed { background:%2; }")
-                               .arg(fonts::DATA_FAMILY, kAccent(), colors::TEXT_SECONDARY(), colors::TEXT_PRIMARY(),
-                                    colors::TEXT_SECONDARY()));
+        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%2; border:1px solid %3;"
+                                   " font-family:%1; font-size:12px; font-weight:600; padding:5px 12px; }"
+                                   "QPushButton:hover { background:%4; color:%5; }")
+                               .arg(fonts::DATA_FAMILY, colors::TEXT_ACTION(), colors::BORDER_BRIGHT(),
+                                    colors::BG_HOVER(), colors::TEXT_PRIMARY()));
         return btn;
     };
 
@@ -165,11 +161,10 @@ QWidget* ExcelScreen::build_toolbar() {
     hl->addWidget(rename_btn);
 
     auto* del_btn = make_btn("DELETE", "Delete current sheet");
-    del_btn->setStyleSheet(
-        QString("QPushButton { background:%2; color:%3; border:none;"
-                " font-family:%1; font-size:12px; font-weight:600; padding:6px 12px; }"
-                "QPushButton:hover { background:%4; }")
-            .arg(fonts::DATA_FAMILY, colors::TEXT_SECONDARY(), colors::TEXT_PRIMARY(), colors::NEGATIVE()));
+    del_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%2; border:1px solid %2;"
+                                   " font-family:%1; font-size:12px; font-weight:600; padding:5px 12px; }"
+                                   "QPushButton:hover { background:%3; }")
+                               .arg(fonts::DATA_FAMILY, colors::NEGATIVE(), colors::NEGATIVE_BG()));
     connect(del_btn, &QPushButton::clicked, this, &ExcelScreen::on_delete_sheet);
     hl->addWidget(del_btn);
 

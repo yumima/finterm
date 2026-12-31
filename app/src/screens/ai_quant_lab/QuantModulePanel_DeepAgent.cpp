@@ -261,13 +261,13 @@ QWidget* QuantModulePanel::build_rd_agent_tab(QComboBox* llm_combo) {
     sbl->addWidget(status_txt, 1);
     auto* check_btn = new QPushButton("CHECK STATUS", status_bar);
     check_btn->setCursor(Qt::PointingHandCursor);
-    check_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %1;"
+    check_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %5;"
                                      "font-family:%2; font-size:%3px; padding:2px 8px; border-radius:2px; }"
-                                     "QPushButton:hover { background:%1; color:%4; }")
-                                 .arg(module_.color.name())
+                                     "QPushButton:hover { background:%4; }")
+                                 .arg(ui::colors::TEXT_ACTION())
                                  .arg(ui::fonts::DATA_FAMILY)
                                  .arg(ui::fonts::TINY)
-                                 .arg(ui::colors::BG_BASE()));
+                                 .arg(ui::colors::BG_HOVER(), ui::colors::BORDER_BRIGHT()));
     connect(check_btn, &QPushButton::clicked, this, [status_txt]() {
         status_txt->setText("Checking...");
         AIQuantLabService::instance().rd_agent_check_status();
@@ -276,13 +276,13 @@ QWidget* QuantModulePanel::build_rd_agent_tab(QComboBox* llm_combo) {
 
     auto* ui_btn = new QPushButton("OPEN LOG VIEWER", status_bar);
     ui_btn->setCursor(Qt::PointingHandCursor);
-    ui_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %1;"
+    ui_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%5; border:1px solid %1;"
                                   "font-family:%2; font-size:%3px; padding:2px 8px; border-radius:2px; }"
-                                  "QPushButton:hover { background:%1; color:%4; }")
-                              .arg(ui::colors::TEXT_SECONDARY())
+                                  "QPushButton:hover { background:%4; }")
+                              .arg(ui::colors::BORDER_BRIGHT())
                               .arg(ui::fonts::DATA_FAMILY)
                               .arg(ui::fonts::TINY)
-                              .arg(ui::colors::BG_BASE()));
+                              .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_ACTION()));
     connect(ui_btn, &QPushButton::clicked, this, [status_txt]() {
         status_txt->setText("Starting log viewer...");
         AIQuantLabService::instance().rd_agent_start_ui();
@@ -293,15 +293,15 @@ QWidget* QuantModulePanel::build_rd_agent_tab(QComboBox* llm_combo) {
     mcp_btn->setCursor(Qt::PointingHandCursor);
     mcp_btn->setCheckable(true);
     mcp_btn->setToolTip("Serve finterm's read-only tools to an MCP client on this computer");
-    mcp_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %1;"
+    mcp_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%6; border:1px solid %1;"
                                    "font-family:%2; font-size:%3px; padding:2px 8px; border-radius:2px; }"
-                                   "QPushButton:checked { background:%4; color:%5; border-color:%4; }"
-                                   "QPushButton:hover { background:%1; color:%5; }")
-                               .arg(ui::colors::TEXT_SECONDARY())
+                                   "QPushButton:hover { background:%7; }"
+                                   "QPushButton:checked { background:%5; color:%4; border-color:%4; }")
+                               .arg(ui::colors::BORDER_BRIGHT())
                                .arg(ui::fonts::DATA_FAMILY)
                                .arg(ui::fonts::TINY)
                                .arg(module_.color.name())
-                               .arg(ui::colors::BG_BASE()));
+                               .arg(ui::colors::ACCENT_BG(), ui::colors::TEXT_ACTION(), ui::colors::BG_HOVER()));
     connect(mcp_btn, &QPushButton::toggled, this, [status_txt](bool checked) {
         status_txt->setText(checked ? "Starting MCP tool server..." : "Stopping MCP tool server...");
         if (checked)
@@ -543,12 +543,12 @@ QWidget* QuantModulePanel::build_rd_agent_tab(QComboBox* llm_combo) {
     auto* resume_btn = new QPushButton("RESUME", tm_toolbar);
     resume_btn->setCursor(Qt::PointingHandCursor);
     resume_btn->setStyleSheet(
-        QString("QPushButton { background:" + QString(ui::colors::POSITIVE()) +
-                "; color:" + QString(ui::colors::TEXT_PRIMARY()) +
-                "; border:none;"
+        QString("QPushButton { background:transparent; color:" + QString(ui::colors::TEXT_ACTION()) +
+                "; border:1px solid " + QString(ui::colors::BORDER_BRIGHT()) +
+                ";"
                 "font-family:%1; font-size:%2px; font-weight:700; padding:5px 12px; border-radius:2px; }"
                 "QPushButton:hover { background:" +
-                QString(ui::colors::POSITIVE()) + "; }")
+                QString(ui::colors::BG_HOVER()) + "; }")
             .arg(ui::fonts::DATA_FAMILY)
             .arg(ui::fonts::TINY));
     tm_hl->addWidget(resume_btn);
@@ -556,13 +556,13 @@ QWidget* QuantModulePanel::build_rd_agent_tab(QComboBox* llm_combo) {
     auto* factors_btn = new QPushButton("GET FACTORS", tm_toolbar);
     factors_btn->setCursor(Qt::PointingHandCursor);
     factors_btn->setStyleSheet(
-        QString("QPushButton { background:transparent; color:%1; border:1px solid %1;"
+        QString("QPushButton { background:transparent; color:%1; border:1px solid %5;"
                 "font-family:%2; font-size:%3px; font-weight:700; padding:5px 10px; border-radius:2px; }"
-                "QPushButton:hover { background:%1; color:%4; }")
-            .arg(module_.color.name())
+                "QPushButton:hover { background:%4; }")
+            .arg(ui::colors::TEXT_ACTION())
             .arg(ui::fonts::DATA_FAMILY)
             .arg(ui::fonts::TINY)
-            .arg(ui::colors::BG_BASE()));
+            .arg(ui::colors::BG_HOVER(), ui::colors::BORDER_BRIGHT()));
     tm_hl->addWidget(factors_btn);
     tm_hl->addStretch();
     tm_vl->addWidget(tm_toolbar);

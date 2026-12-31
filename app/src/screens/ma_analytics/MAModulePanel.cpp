@@ -70,7 +70,7 @@ QPushButton* MAModulePanel::make_run_button(const QString& text, QWidget* parent
                                "QPushButton:hover { background:%5; }"
                                "QPushButton:pressed { background:%6; }")
                            .arg(module_.color.name())
-                           .arg(ui::colors::BG_BASE())
+                           .arg(ui::colors::TEXT_ON_ACCENT())
                            .arg(ui::fonts::DATA_FAMILY)
                            .arg(ui::fonts::SMALL)
                            .arg(module_.color.lighter(120).name())
@@ -217,11 +217,11 @@ QWidget* MAModulePanel::new_tab(QVBoxLayout*& vl) {
 
 void MAModulePanel::finish_tab(QWidget* tab, QVBoxLayout* vl, const QString& run_text, const QString& title,
                                std::function<void()> on_run) {
-    auto* run = make_run_button(run_text, tab);
+    auto* run = make_run_button(QString(run_text).replace("&", "&&"), tab);
     connect(run, &QPushButton::clicked, this, [on_run = std::move(on_run)]() { on_run(); });
     vl->addWidget(run);
     vl->addStretch();
-    sub_tabs_->addTab(tab, title);
+    sub_tabs_->addTab(tab, QString(title).replace("&", "&&"));
 }
 
 QDoubleSpinBox* MAModulePanel::add_field(QWidget* tab, QVBoxLayout* vl, const QString& key, const QString& label,
@@ -300,9 +300,10 @@ QTextEdit* MAModulePanel::add_json_field(QWidget* tab, QVBoxLayout* vl, const QS
 void MAModulePanel::add_section(QWidget* tab, QVBoxLayout* vl, const QString& title) {
     auto* lbl = new QLabel(title.toUpper(), tab);
     lbl->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2;"
-                               "letter-spacing:1px; padding-top:6px;")
-                           .arg(module_.color.name())
-                           .arg(ui::fonts::DATA_FAMILY));
+                               "letter-spacing:1px; padding-top:6px;%3")
+                           .arg(ui::colors::TEXT_PRIMARY())
+                           .arg(ui::fonts::DATA_FAMILY)
+                           .arg(ui::colors::HEADING_MARK));
     vl->addWidget(lbl);
 }
 
@@ -1783,10 +1784,10 @@ void MAModulePanel::display_result(const QJsonObject& payload) {
     raw_btn->setStyleSheet(QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
                                    "background:transparent; border:1px solid %4; padding:4px 12px; }"
                                    "QPushButton:hover { background:%5; }")
-                               .arg(ui::colors::TEXT_SECONDARY())
+                               .arg(ui::colors::TEXT_ACTION())
                                .arg(ui::fonts::TINY)
                                .arg(ui::fonts::DATA_FAMILY)
-                               .arg(ui::colors::BORDER_DIM())
+                               .arg(ui::colors::BORDER_BRIGHT())
                                .arg(ui::colors::BG_HOVER()));
 
     auto* raw_text = new QTextEdit;
@@ -1854,15 +1855,14 @@ void MAModulePanel::apply_tab_stylesheet() {
     if (!sub_tabs_)
         return;
     sub_tabs_->setStyleSheet(QString("QTabWidget::pane { border:1px solid %1; background:%2; }"
-                                     "QTabBar::tab { background:%3; color:%4; padding:6px 16px;"
-                                     "font-family:%5; font-size:%6px; border:1px solid %1; border-bottom:none; }"
-                                     "QTabBar::tab:selected { background:%2; color:%7; font-weight:700;"
-                                     "border-bottom:2px solid %7; }")
-                                 .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE(), ui::colors::BG_RAISED())
-                                 .arg(ui::colors::TEXT_SECONDARY())
+                                     "QTabBar::tab { background:transparent; color:%3; padding:6px 16px;"
+                                     "font-family:%4; font-size:%5px; border:none; border-bottom:2px solid transparent; }"
+                                     "QTabBar::tab:hover:!selected { color:%7; background:%8; }"
+                                     "QTabBar::tab:selected { color:%6; font-weight:700; border-bottom:2px solid %6; }")
+                                 .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION())
                                  .arg(ui::fonts::DATA_FAMILY())
                                  .arg(ui::fonts::SMALL)
-                                 .arg(module_.color.name()));
+                                 .arg(module_.color.name(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER()));
 }
 
 // ── Theme refresh ───────────────────────────────────────────────────────────
@@ -1875,10 +1875,11 @@ void MAModulePanel::refresh_theme() {
     // Header title
     if (header_title_)
         header_title_->setStyleSheet(
-            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                .arg(module_.color.name())
+            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                .arg(ui::colors::TEXT_PRIMARY())
                 .arg(ui::fonts::TINY)
-                .arg(ui::fonts::DATA_FAMILY()));
+                .arg(ui::fonts::DATA_FAMILY())
+                .arg(ui::colors::HEADING_MARK));
 
     // Header divider
     if (header_bar_) {

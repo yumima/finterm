@@ -77,7 +77,7 @@ static QString kSecondaryBtn() {
                    "padding: 0 10px; height: 24px; "
                    "font-size: 11px; font-weight: 700; font-family: 'Consolas','Courier New',monospace; }"
                    "QPushButton:hover { color: %4; background: %5; }")
-        .arg(BG_RAISED(), TEXT_SECONDARY(), BORDER_DIM(), TEXT_PRIMARY(), BG_HOVER());
+        .arg(BG_RAISED(), TEXT_ACTION(), BORDER_BRIGHT(), TEXT_PRIMARY(), BG_HOVER());
 }
 
 // §5.5 — Danger button (red): rgba bg + red text + dark red border
@@ -86,7 +86,7 @@ static QString kDangerBtn() {
                    "border: 1px solid #7f1d1d; padding: 0 10px; height: 24px; "
                    "font-size: 11px; font-weight: 700; font-family: 'Consolas','Courier New',monospace; }"
                    "QPushButton:hover { background: %1; color: %2; }")
-        .arg(NEGATIVE(), TEXT_PRIMARY());
+        .arg(NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT());
 }
 
 // ── Categories ───────────────────────────────────────────────────────────────
@@ -154,8 +154,9 @@ QWidget* NotesScreen::build_category_sidebar() {
     header->setFixedHeight(34);
     header->setStyleSheet(QString("background: %1; color: %2; font-size: 12px; font-weight: 700; "
                                   "letter-spacing: 0.5px; border-bottom: 1px solid %3; padding-left: 12px; "
-                                  "font-family: 'Consolas','Courier New',monospace;")
-                              .arg(BG_RAISED(), AMBER(), BORDER_DIM()));
+                                  "font-family: 'Consolas','Courier New',monospace;%4")
+                              .arg(BG_RAISED(), finterm::ui::colors::TEXT_PRIMARY(), BORDER_DIM())
+                              .arg(finterm::ui::colors::HEADING_MARK));
     lay->addWidget(header);
 
     // Category list

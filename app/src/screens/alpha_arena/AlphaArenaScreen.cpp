@@ -45,7 +45,7 @@ static const QString kStyle =
                    "#aaHeaderSub { color: %5; font-size: 9px; letter-spacing: 0.5px; background: transparent; }"
 
                    "#aaStatusBadge { font-size: 8px; font-weight: 700; padding: 2px 6px; }"
-                   "#aaCycleLabel { color: %12; font-size: 11px; font-weight: 700; background: transparent; }"
+                   "#aaCycleLabel { color: %11; font-size: 11px; font-weight: 700; background: transparent; }"
                    "#aaPriceLabel { color: %6; font-size: 11px; font-weight: 700; "
                    "  background: rgba(22,163,74,0.15); padding: 2px 8px; }"
 
@@ -70,17 +70,17 @@ static const QString kStyle =
                    "#aaCreateBtn { background: %3; color: %1; border: none; padding: 6px 16px; "
                    "  font-size: 10px; font-weight: 700; }"
                    "#aaCreateBtn:hover { background: #FF8800; }"
-                   "#aaCreateBtn:disabled { background: %9; color: %10; }"
+                   "#aaCreateBtn:disabled { background: %15; color: %9; }"
 
                    "#aaControlsBar { background: %2; border-bottom: 1px solid %8; }"
                    "#aaRunBtn { background: %3; color: %1; border: none; padding: 5px 14px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#aaRunBtn:hover { background: #FF8800; }"
-                   "#aaRunBtn:disabled { background: %9; color: %10; }"
-                   "#aaAutoBtn { background: %7; color: %5; border: 1px solid %8; "
+                   "#aaRunBtn:disabled { background: %15; color: %9; }"
+                   "#aaAutoBtn { background: %7; color: %13; border: 1px solid %14; "
                    "  padding: 5px 14px; font-size: 9px; font-weight: 700; }"
-                   "#aaAutoBtn[running=\"true\"] { color: %13; border-color: %13; }"
-                   "#aaResetBtn { background: %7; color: %5; border: 1px solid %8; "
+                   "#aaAutoBtn[running=\"true\"] { color: %12; border-color: %12; }"
+                   "#aaResetBtn { background: %7; color: %13; border: 1px solid %14; "
                    "  padding: 5px 14px; font-size: 9px; font-weight: 700; }"
                    "#aaIntervalLabel { color: %5; font-size: 9px; background: transparent; }"
 
@@ -96,11 +96,11 @@ static const QString kStyle =
                    "  padding: 4px 6px; font-size: 10px; font-weight: 700; }"
 
                    "#aaRightPanel { background: %7; border-left: 1px solid %8; }"
-                   "#aaRightTabBtn { background: transparent; color: %5; border: none; "
+                   "#aaRightTabBtn { background: transparent; color: %13; border: none; "
                    "  font-size: 9px; font-weight: 700; padding: 6px 10px; "
                    "  border-bottom: 2px solid transparent; }"
                    "#aaRightTabBtn:hover { color: %4; }"
-                   "#aaRightTabBtn[active=\"true\"] { color: %4; border-bottom-color: %3; }"
+                   "#aaRightTabBtn[active=\"true\"] { color: %3; border-bottom-color: %3; }"
 
                    // No colour on ::item: it would win over the items' own.
                    "#aaDecisionList { background: %1; color: %5; border: none; outline: none; font-size: 11px; }"
@@ -108,18 +108,18 @@ static const QString kStyle =
                    "#aaDecisionList::item:selected { background: rgba(217,119,6,0.1); }"
 
                    "#aaModelList { background: %1; border: none; outline: none; font-size: 11px; }"
-                   "#aaModelList::item { color: %5; padding: 4px 8px; border-bottom: 1px solid %8; }"
+                   "#aaModelList::item { color: %13; padding: 4px 8px; border-bottom: 1px solid %8; }"
                    "#aaModelList::item:selected { color: %3; background: rgba(217,119,6,0.1); }"
-                   "#aaModelList::item:hover { color: %4; background: %11; }"
+                   "#aaModelList::item:hover { color: %4; background: %10; }"
 
                    "#aaPastPanel { background: %7; border: 1px solid %8; }"
                    "#aaPastList { background: %1; border: none; font-size: 11px; }"
-                   "#aaPastList::item { color: %5; padding: 6px 8px; border-bottom: 1px solid %8; }"
-                   "#aaPastList::item:hover { color: %4; background: %11; }"
+                   "#aaPastList::item { color: %13; padding: 6px 8px; border-bottom: 1px solid %8; }"
+                   "#aaPastList::item:hover { color: %4; background: %10; }"
 
                    "#aaStatusBar { background: %2; border-top: 1px solid %8; }"
                    "#aaStatusText { color: %5; font-size: 9px; background: transparent; }"
-                   "#aaStatusHighlight { color: %12; font-size: 9px; background: transparent; }"
+                   "#aaStatusHighlight { color: %11; font-size: 9px; background: transparent; }"
 
                    "QSplitter::handle { background: %8; }"
                    "QScrollBar:vertical { background: %1; width: 6px; }"
@@ -132,12 +132,11 @@ static const QString kStyle =
         .arg(colors::TEXT_SECONDARY()) // %5
         .arg(colors::POSITIVE())       // %6
         .arg(colors::BG_SURFACE())     // %7
-        .arg(colors::BORDER_DIM())     // %8
-        .arg(colors::AMBER_DIM())      // %9
-        .arg(colors::TEXT_SECONDARY()) // %10
+        .arg(colors::BORDER_DIM())      // %9
+        .arg(colors::TEXT_DIM()) // %10
         .arg(colors::BG_HOVER())       // %11
         .arg(colors::CYAN())           // %12
-        .arg(colors::NEGATIVE())       // %13
+        .arg(colors::NEGATIVE()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT()).arg(finterm::ui::colors::BG_RAISED())       // %13
     ;
 
 // ── Trading symbols ─────────────────────────────────────────────────────────

@@ -81,7 +81,7 @@ CryptoBottomPanel::CryptoBottomPanel(QWidget* parent) : QWidget(parent) {
 
     // Time & Sales
     time_sales_ = new CryptoTimeSales;
-    tabs_->addTab(time_sales_, "T&S");
+    tabs_->addTab(time_sales_, "T&&S");
 
     // Depth Chart
     depth_chart_ = new CryptoDepthChart;

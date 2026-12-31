@@ -17,8 +17,8 @@ static QString btn_style() {
                    "}"
                    "QPushButton:hover { color: %4; background: %5; }"
                    "QPushButton:disabled { color: %6; }")
-        .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::TEXT_PRIMARY(),
-             ui::colors::BG_HOVER(), ui::colors::TEXT_SECONDARY());
+        .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
+             ui::colors::BG_HOVER(), ui::colors::TEXT_DIM());
 }
 
 static QString accent_btn_style() {
@@ -74,7 +74,8 @@ void NodeEditorToolbar::set_executing(bool running) {
                                  "  font-size: 11px; font-weight: bold; padding: 0 12px; min-height: 22px;"
                                  "}"
                                  "QPushButton:hover { background: %2; color: %3; }")
-                             .arg(ui::colors::NEGATIVE_BG(), ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY());
+                             .arg(ui::colors::NEGATIVE_BG(), ui::colors::NEGATIVE())
+                             .arg(finterm::ui::colors::TEXT_ON_ACCENT());
 
     execute_btn_->setText(running ? "STOP" : "EXECUTE");
     execute_btn_->setStyleSheet(running ? stop_style : accent_btn_style());

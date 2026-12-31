@@ -23,7 +23,6 @@ namespace {
 
 static constexpr const char* kBlsScript = "bls_data.py";
 static constexpr const char* kBlsSourceId = "bls";
-static constexpr const char* kBlsColor = "#DC2626"; // BLS red
 
 struct BlsPreset {
     QString label;
@@ -49,7 +48,7 @@ static const QList<BlsPreset> kBlsPresets = {
 
 } // namespace
 
-BlsPanel::BlsPanel(QWidget* parent) : EconPanelBase(kBlsSourceId, kBlsColor, parent) {
+BlsPanel::BlsPanel(QWidget* parent) : EconPanelBase(kBlsSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &BlsPanel::on_result);

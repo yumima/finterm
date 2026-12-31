@@ -25,10 +25,12 @@ struct ThemeTokens {
     const char* text_secondary; // labels, captions
     const char* text_tertiary;  // disabled, placeholder
     const char* text_dim;       // near-invisible muted text
+    const char* text_action;    // a tab, menu entry or button that can be clicked and is not selected
 
     // --- Accent (theme-defining color) ---
     const char* accent;         // primary highlight (amber/green/blue/orange)
     const char* accent_dim;     // dimmed accent for backgrounds / fills
+    const char* accent_hover;   // filled accent button under the mouse
     const char* text_on_accent; // text color when accent is the background
 
     // --- Interactive chrome (close buttons, toolbar icons) ---

@@ -24,9 +24,9 @@ const ThemeTokens THEME_OBSIDIAN = {
     .bg_hover = "#161616",
     .border_dim = "#1a1a1a",
     .border_med = "#222222",
-    .border_bright = "#333333",
+    .border_bright = "#3a3a3a",
     .text_primary = "#e5e5e5",
-    .text_secondary = "#808080",
+    .text_secondary = "#8a8a8a",
     // Contrast floors, not aesthetic choices. Against the #0a0a0a ground the
     // previous values measured 2.53:1 and 1.91:1 — WCAG asks 4.5:1 for body
     // text and 3:1 even for large text, so both failed for ANY text. They were
@@ -35,22 +35,25 @@ const ThemeTokens THEME_OBSIDIAN = {
     //
     // Raised to clear 3:1 while keeping the hierarchy visible:
     //   primary   #e5e5e5  15.72:1
-    //   secondary #808080   5.01:1
-    //   tertiary  #767676   4.36:1
-    //   dim       #666666   3.45:1
-    .text_tertiary = "#767676",
+    //   action    #c8c8c8  11.8:1   (anything to click that is not selected)
+    //   secondary #8a8a8a   5.7:1   (captions, labels: only read)
+    //   tertiary  #7f7f7f   4.9:1
+    //   dim       #666666   3.45:1  (not available)
+    .text_tertiary = "#7f7f7f",
     .text_dim = "#666666",
+    .text_action = "#c8c8c8",
     .accent = "#d97706",
     .accent_dim = "#78350f",
-    .text_on_accent = "#ffffff",
+    .accent_hover = "#f28507",
+    .text_on_accent = "#0a0a0a", // 6.2:1 on the accent; white is 3.2:1
     .icon_dim = "#808080",
     .icon_hover = "#e5e5e5",
     .positive = "#16a34a",
     .positive_dim = "#14532d",
-    .negative = "#dc2626",
+    .negative = "#e5403f", // #dc2626 is 4.1:1 on black, under the 4.5:1 of small text
     .negative_dim = "#7f1d1d",
     .warning = "#ca8a04",
-    .info = "#2563eb",
+    .info = "#3b82f6",
     .cyan = "#0891b2",
     .accent_bg = "#1a1000",
     .positive_bg = "#0a1a0f",
@@ -60,7 +63,7 @@ const ThemeTokens THEME_OBSIDIAN = {
     .font_size_base = 14,
     .chart_colors = {"#d97706", "#0891b2", "#16a34a", "#dc2626", "#2563eb", "#ca8a04"},
     .success = "#16a34a",
-    .danger = "#dc2626",
+    .danger = "#e5403f",
     // amber, sky, purple, pink, blue, tan, periwinkle, magenta, cyan, orange, lavender,
     // yellow: twelve distinct hues on a near-black ground, none of them green or red.
     .chart_palette = {"#f5ae39", "#3fb1ea", "#9c51cc", "#ffb8df", "#4680f1", "#b98749", "#b7c9fc", "#e45cbe",
@@ -249,7 +252,7 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
             border: 1px solid %4;
         }
         QPushButton {
-            background: %5; color: %10; border: 1px solid %6;
+            background: %5; color: %21; border: 1px solid %4;
             padding: %7px %8px;
         }
         QPushButton:hover { background: %11; color: %2; }
@@ -282,19 +285,20 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
         QSplitter::handle { background: %6; }
         QSplitter::handle:hover { background: %4; }
         QTabBar::tab {
-            background: %5; color: %13; border: 1px solid %6;
+            background: transparent; color: %21; border: none;
+            border-bottom: 2px solid transparent;
             padding: %7px %8px;
         }
-        QTabBar::tab:selected {
-            background: %11; color: %2; border-bottom: 1px solid %9;
-        }
+        QTabBar::tab:hover { background: %11; color: %2; }
+        QTabBar::tab:selected { background: transparent; color: %9; border-bottom: 2px solid %9; }
+        QTabBar::tab:disabled { color: %13; }
         /* QToolTip is re-asserted after the QFrame transparent rule below
            — QToolTip's internal widget (QTipLabel) inherits from
            QLabel → QFrame, so the broad `QFrame { background: transparent }`
            cascades into it and the tooltip renders see-through. We declare
            the actual QToolTip rule after that broader rule (~line 245)
            so it wins at same specificity. */
-        QCheckBox { color: %10; }
+        QCheckBox { color: %21; }
         QCheckBox::indicator {
             width: 12px; height: 12px; border: 1px solid %4; background: %5;
         }
@@ -357,7 +361,7 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
             border-right: 1px solid %6;
         }
         ads--CDockWidgetTab QLabel {
-            color: %10;
+            color: %21;
             font-size: 11px;
             font-weight: 600;
             background: transparent;
@@ -391,14 +395,14 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
         }
 
         QToolButton {
-            background: transparent; color: %10; border: none;
+            background: transparent; color: %21; border: none;
             padding: %7px %8px;
         }
         QToolButton:hover { background: %11; color: %2; }
         QToolButton:pressed { background: %12; }
-        QToolButton:checked { background: %12; color: %2; border-bottom: 2px solid %9; }
+        QToolButton:checked { background: %12; color: %9; border-bottom: 2px solid %9; }
 
-        QRadioButton { color: %10; }
+        QRadioButton { color: %21; }
         QRadioButton::indicator {
             width: 12px; height: 12px; border: 1px solid %4;
             border-radius: 6px; background: %5;
@@ -413,7 +417,7 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 8px;
-            padding: 0 4px; color: %9;
+            padding: 0 4px; color: %2;
         }
 
         QSlider::groove:horizontal {
@@ -556,7 +560,8 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
                                                       QString::fromUtf8(t.text_on_accent), // %17 text_on_accent
                                                       QString::fromUtf8(t.positive),       // %18 positive
                                                       QString::fromUtf8(t.negative),       // %19 negative
-                                                      QString::fromUtf8(t.warning)         // %20 warning
+                                                      QString::fromUtf8(t.warning),        // %20 warning
+                                                      QString::fromUtf8(t.text_action)     // %21 text_action
                                                   });
     QssSlotFill out = fill;
     QString& qss = out.text;

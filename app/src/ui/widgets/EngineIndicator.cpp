@@ -80,13 +80,13 @@ void EngineIndicator::refresh_theme() {
                           "#sbEngineSep { color:%2; background:transparent; }"
                           "QPushButton#sbEnginePrimary { background:transparent; color:%3; border:none; "
                           "  font-size:11px; font-weight:bold; padding:0 4px; }"
-                          "QPushButton#sbEngineSecondary { background:transparent; color:%1; border:none; "
+                          "QPushButton#sbEngineSecondary { background:transparent; color:%5; border:none; "
                           "  font-size:11px; padding:0 4px; }"
                           "QPushButton:hover { color:%4; text-decoration:underline; }")
                       .arg(colors::TEXT_SECONDARY())
                       .arg(colors::BORDER_DIM())
                       .arg(colors::AMBER())
-                      .arg(colors::TEXT_PRIMARY()));
+                      .arg(colors::TEXT_PRIMARY()).arg(colors::TEXT_ACTION()));
 }
 
 } // namespace finterm::ui

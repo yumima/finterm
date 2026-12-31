@@ -212,7 +212,7 @@ void PortfolioInsightsPanel::build_ui() {
     hl->setSpacing(8);
 
     auto* title = new QLabel("PORTFOLIO INSIGHTS");
-    title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:800; letter-spacing:2px;").arg(amber));
+    title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:800; letter-spacing:2px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
 
     header_status_ = new QLabel;
@@ -227,7 +227,7 @@ void PortfolioInsightsPanel::build_ui() {
     close_btn->setStyleSheet(QString("QPushButton { background:transparent; border:none; color:%1;"
                                      "  font-size:20px; font-weight:300; }"
                                      "QPushButton:hover { color:%2; background:%3; }")
-                                 .arg(text2, text1, hover));
+                                 .arg(finterm::ui::colors::TEXT_ACTION(), text1, hover));
     connect(close_btn, &QPushButton::clicked, this, [this]() {
         hide();
         emit close_requested();
@@ -253,7 +253,7 @@ void PortfolioInsightsPanel::build_ui() {
                                  "QPushButton:checked { color:%2; border-bottom:2px solid %2;"
                                  "  background:rgba(217,119,6,0.06); }"
                                  "QPushButton:hover:!checked { color:%3; }")
-                             .arg(text2, amber, text1));
+                             .arg(finterm::ui::colors::TEXT_ACTION(), amber, text1));
         return b;
     };
     tab_ai_btn_ = make_tab("AI ANALYSIS");
@@ -343,7 +343,7 @@ QWidget* PortfolioInsightsPanel::build_ai_page() {
                                  "QPushButton:checked { background:rgba(217,119,6,0.15); color:%4;"
                                  "  border:1px solid %4; }"
                                  "QPushButton:hover:!checked { color:%5; border:1px solid %5; }")
-                             .arg(bg, text2, border_dim, amber, text1));
+                             .arg(bg, finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT(), amber, text1));
         connect(p, &QPushButton::clicked, this, [this, id]() { set_ai_type(id); });
         pill_row->addWidget(p);
         return p;
@@ -361,9 +361,10 @@ QWidget* PortfolioInsightsPanel::build_ai_page() {
     ai_run_->setFixedHeight(36);
     ai_run_->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:none;"
                                    "  font-size:12px; font-weight:700; letter-spacing:2px; }"
-                                   "QPushButton:hover { background:%3; }"
-                                   "QPushButton:disabled { background:%4; color:%5; }")
-                               .arg(amber, bg, ui::colors::AMBER_DIM(), border_dim, text3));
+                                   "QPushButton:hover { background:%5; }"
+                                   "QPushButton:disabled { background:%3; color:%4; }")
+                               .arg(amber, bg, border_dim, finterm::ui::colors::TEXT_DIM())
+                               .arg(finterm::ui::colors::AMBER_HOVER()));
     connect(ai_run_, &QPushButton::clicked, this, [this]() { run_ai(true); });
     cl->addWidget(ai_run_);
 
@@ -443,9 +444,10 @@ QWidget* PortfolioInsightsPanel::build_agent_page() {
     agent_run_->setFixedHeight(36);
     agent_run_->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:none;"
                                       "  font-size:12px; font-weight:700; letter-spacing:2px; }"
-                                      "QPushButton:hover { background:%3; }"
-                                      "QPushButton:disabled { background:%4; color:%5; }")
-                                  .arg(amber, bg, ui::colors::AMBER_DIM(), border_dim, text3));
+                                      "QPushButton:hover { background:%5; }"
+                                      "QPushButton:disabled { background:%3; color:%4; }")
+                                  .arg(amber, bg, border_dim, finterm::ui::colors::TEXT_DIM())
+                                  .arg(finterm::ui::colors::AMBER_HOVER()));
     connect(agent_run_, &QPushButton::clicked, this, [this]() { run_agent(true); });
     cl->addWidget(agent_run_);
 

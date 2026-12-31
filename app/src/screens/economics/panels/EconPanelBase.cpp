@@ -32,7 +32,7 @@ QString EconPanelBase::panel_style() const {
                    "  font-size:12px; font-weight:700; padding:4px 14px; }"
                    "#econFetchBtn:hover { background:rgba(%2,%3,%4,0.75); }"
                    "#econFetchBtn:disabled { background:%6; color:%8; }"
-                   "#econCsvBtn { background:transparent; color:%9; border:1px solid %6;"
+                   "#econCsvBtn { background:transparent; color:%18; border:1px solid %17;"
                    "  font-size:12px; font-weight:700; padding:4px 10px; }"
                    "#econCsvBtn:hover { color:%10; background:%11; }"
                    "QComboBox, QSpinBox, QDateEdit, QLineEdit {"
@@ -86,7 +86,7 @@ QString EconPanelBase::panel_style() const {
         .arg(BORDER_BRIGHT())  // %13
         .arg(TEXT_TERTIARY())  // %14
         .arg(NEGATIVE())       // %15
-        .arg(POSITIVE());      // %16
+        .arg(POSITIVE()).arg(BORDER_BRIGHT()).arg(TEXT_ACTION());      // %16
 }
 
 // ── Reusable token-based style helpers ────────────────────────────────────────
@@ -130,7 +130,7 @@ QString EconPanelBase::list_style() const {
                    "QListWidget::item:hover { color:%3; background:%4; }"
                    "QListWidget::item:selected { color:%5; background:rgba(%6,0.1);"
                    "  border-left:2px solid %5; font-weight:700; }")
-        .arg(TEXT_SECONDARY(), BG_RAISED(), TEXT_PRIMARY(), BG_HOVER())
+        .arg(TEXT_ACTION(), BG_RAISED(), TEXT_PRIMARY(), BG_HOVER())
         .arg(color_, rgba);
 }
 
@@ -141,8 +141,8 @@ QString EconPanelBase::notice_style() {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-EconPanelBase::EconPanelBase(const QString& source_id, const QString& color, QWidget* parent)
-    : QWidget(parent), source_id_(source_id), color_(color) {
+EconPanelBase::EconPanelBase(const QString& source_id, QWidget* parent)
+    : QWidget(parent), source_id_(source_id), color_(ui::colors::AMBER()) {
     connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this, &EconPanelBase::refresh_panel_theme);
 }
 
@@ -364,7 +364,7 @@ void EconPanelBase::display(const QJsonArray& rows, const QString& title, const 
                 text = jv.toString();
             auto* item = new QTableWidgetItem(text);
             if (c == 0)
-                item->setForeground(QColor(color_));
+                item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
             table_->setItem(r, c, item);
         }
     }

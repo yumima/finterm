@@ -54,7 +54,7 @@ CreatePortfolioDialog::CreatePortfolioDialog(QWidget* parent) : QDialog(parent) 
     auto* title = new QLabel("CREATE NEW PORTFOLIO");
     title->setObjectName("pfDialogTitle"); // for_edit() rewords it
     title->setStyleSheet(
-        QString("color:%1; font-size:13px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:13px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     // Form
@@ -92,7 +92,7 @@ CreatePortfolioDialog::CreatePortfolioDialog(QWidget* parent) : QDialog(parent) 
     cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                       "  font-size:12px; font-weight:700; }"
                                       "QPushButton:hover { background:%3; color:%4; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER(),
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
                                        ui::colors::TEXT_PRIMARY()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
@@ -180,7 +180,7 @@ ConfirmDeleteDialog::ConfirmDeleteDialog(const QString& portfolio_name, QWidget*
     cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                       "  font-size:12px; font-weight:700; }"
                                       "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -189,8 +189,8 @@ ConfirmDeleteDialog::ConfirmDeleteDialog(const QString& portfolio_name, QWidget*
     delete_btn->setCursor(Qt::PointingHandCursor);
     delete_btn->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:none;"
                                       "  font-size:12px; font-weight:700; }"
-                                      "QPushButton:hover { background:%1; }")
-                                  .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY()));
+                                      "QPushButton:hover { color:%2; background:%1; }")
+                                  .arg(ui::colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     connect(delete_btn, &QPushButton::clicked, this, &QDialog::accept);
     btn_layout->addWidget(delete_btn);
 
@@ -255,7 +255,7 @@ AddAssetDialog::AddAssetDialog(QWidget* parent) : QDialog(parent) {
     cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                       "  font-size:12px; font-weight:700; }"
                                       "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -554,7 +554,7 @@ SellAssetDialog::SellAssetDialog(const QVector<portfolio::HoldingWithQuote>& hol
     cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                       "  font-size:12px; font-weight:700; }"
                                       "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -563,8 +563,8 @@ SellAssetDialog::SellAssetDialog(const QVector<portfolio::HoldingWithQuote>& hol
     sell_btn->setCursor(Qt::PointingHandCursor);
     sell_btn->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:none;"
                                     "  font-size:12px; font-weight:700; }"
-                                    "QPushButton:hover { background:%1; }")
-                                .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY()));
+                                    "QPushButton:hover { color:%2; background:%1; }")
+                                .arg(ui::colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     connect(sell_btn, &QPushButton::clicked, this, [this]() {
         if (quantity() > 0 && quantity() <= held_qty() && price() > 0)
             accept();
@@ -690,7 +690,7 @@ ImportPortfolioDialog::ImportPortfolioDialog(const QVector<portfolio::Portfolio>
     cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                       "  font-size:12px; font-weight:700; }"
                                       "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -752,7 +752,7 @@ EditTransactionDialog::EditTransactionDialog(const portfolio::Transaction& txn, 
 
     auto* title = new QLabel(QString("EDIT %1 — %2").arg(txn.transaction_type, txn.symbol));
     title->setStyleSheet(
-        QString("color:%1; font-size:13px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:13px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     // Say plainly which lot this is. "Edit Transaction" on a holding invites the
@@ -817,7 +817,7 @@ EditTransactionDialog::EditTransactionDialog(const portfolio::Transaction& txn, 
     cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                       "  font-size:12px; font-weight:700; }"
                                       "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -919,7 +919,7 @@ AddDividendDialog::AddDividendDialog(const QStringList& symbols, QWidget* parent
     cancel->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                   "  font-size:12px; font-weight:700; padding:0 16px; }"
                                   "QPushButton:hover { background:%3; }")
-                              .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                              .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     btn_row->addWidget(cancel);
 

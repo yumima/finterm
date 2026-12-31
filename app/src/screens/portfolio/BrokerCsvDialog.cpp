@@ -152,8 +152,9 @@ void BrokerCsvDialog::build_ui(const QString& file_path, bool new_portfolio) {
     buttons->addWidget(cancel);
     import_btn_ = new QPushButton(QStringLiteral("IMPORT"));
     import_btn_->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:none; padding:6px 16px;"
-                                       " font-weight:700; } QPushButton:disabled { background:%3; }")
-                                   .arg(ui::colors::CYAN(), ui::colors::BG_BASE(), ui::colors::BORDER_MED()));
+                                       " font-weight:700; } QPushButton:disabled { background:%3; color:%4; }")
+                                   .arg(ui::colors::AMBER(), ui::colors::TEXT_ON_ACCENT(), ui::colors::BG_RAISED(),
+                                        ui::colors::TEXT_DIM()));
     connect(import_btn_, &QPushButton::clicked, this, &QDialog::accept);
     buttons->addWidget(import_btn_);
     layout->addLayout(buttons);

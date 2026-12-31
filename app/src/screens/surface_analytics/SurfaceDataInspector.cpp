@@ -53,20 +53,20 @@ QString tab_qss() {
                    "border:1px solid %3; border-bottom:none; font-size:12px; }"
                    "QTabBar::tab:selected { background:%4; color:%5; }")
         .arg(colors::BG_BASE())
-        .arg(colors::TEXT_SECONDARY())
+        .arg(colors::TEXT_ACTION())
         .arg(colors::BORDER_DIM())
         .arg(colors::BG_SURFACE())
         .arg(colors::TEXT_PRIMARY());
 }
 
 QString small_btn_qss() {
-    return QString("QPushButton { background:%1; color:%2; border:1px solid %3; "
+    return QString("QPushButton { background:%1; color:%2; border:1px solid %5; "
                    "padding:3px 10px; font-size:12px; border-radius:2px; }"
                    "QPushButton:hover { background:%3; color:%4; }")
         .arg(colors::BG_RAISED())
-        .arg(colors::TEXT_SECONDARY())
+        .arg(colors::TEXT_ACTION())
         .arg(colors::BORDER_MED())
-        .arg(colors::TEXT_PRIMARY());
+        .arg(colors::TEXT_PRIMARY()).arg(colors::BORDER_BRIGHT());
 }
 
 } // namespace

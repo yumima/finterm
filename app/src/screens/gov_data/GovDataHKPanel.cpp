@@ -21,7 +21,6 @@
 namespace finterm::screens {
 namespace {
 static constexpr const char* kGovDataHKScript = "data_gov_hk_api.py";
-static constexpr const char* kGovDataHKColor = "#F43F5E";
 } // namespace
 
 using namespace finterm::ui;
@@ -29,12 +28,12 @@ using namespace finterm::ui;
 // ── Constructor ───────────────────────────────────────────────────────────────
 
 GovDataHKPanel::GovDataHKPanel(QWidget* parent) : QWidget(parent) {
-    setStyleSheet(make_gov_panel_style(kGovDataHKColor));
+    setStyleSheet(make_gov_panel_style());
     build_ui();
     connect(&services::GovDataService::instance(), &services::GovDataService::result_ready, this,
             &GovDataHKPanel::on_result);
     connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this,
-            [this]() { setStyleSheet(make_gov_panel_style(kGovDataHKColor)); });
+            [this]() { setStyleSheet(make_gov_panel_style()); });
 }
 
 // ── Build UI ──────────────────────────────────────────────────────────────────
@@ -433,7 +432,7 @@ void GovDataHKPanel::populate_categories(const QJsonArray& json) {
             name = obj["id"].toString();
 
         auto* name_item = new QTableWidgetItem(name);
-        name_item->setForeground(QColor(kGovDataHKColor));
+        name_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         name_item->setData(Qt::UserRole,
                            obj["id"].toString().isEmpty() ? obj["name"].toString() : obj["id"].toString());
         categories_table_->setItem(i, 0, name_item);
@@ -464,7 +463,7 @@ void GovDataHKPanel::populate_datasets(const QJsonArray& json) {
             num_res = obj["resources"].toArray().size();
         auto* res_item = new QTableWidgetItem(num_res > 0 ? QString::number(num_res) : "—");
         res_item->setTextAlignment(Qt::AlignCenter);
-        res_item->setForeground(QColor(kGovDataHKColor));
+        res_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         datasets_table_->setItem(i, 1, res_item);
 
         QString modified = obj["metadata_modified"].toString();
@@ -490,7 +489,7 @@ void GovDataHKPanel::populate_resources(const QJsonArray& json) {
 
         QString format = obj["format"].toString().toUpper();
         auto* fmt_item = new QTableWidgetItem(format.isEmpty() ? "—" : format);
-        fmt_item->setForeground(QColor(kGovDataHKColor));
+        fmt_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         fmt_item->setTextAlignment(Qt::AlignCenter);
         resources_table_->setItem(i, 1, fmt_item);
 
@@ -502,7 +501,7 @@ void GovDataHKPanel::populate_resources(const QJsonArray& json) {
         mod_item->setData(Qt::UserRole, url);
         if (!url.isEmpty()) {
             mod_item->setText("↗ OPEN");
-            mod_item->setForeground(QColor(kGovDataHKColor));
+            mod_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
             mod_item->setTextAlignment(Qt::AlignCenter);
         }
         resources_table_->setItem(i, 2, mod_item);
@@ -514,7 +513,7 @@ void GovDataHKPanel::populate_resources(const QJsonArray& json) {
 // ── Status helpers ────────────────────────────────────────────────────────────
 
 void GovDataHKPanel::show_loading(const QString& message) {
-    status_label_->setStyleSheet(QString("color:%1; font-size:13px; background:transparent;").arg(kGovDataHKColor));
+    status_label_->setStyleSheet(QString("color:%1; font-size:13px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     status_label_->setText(message);
     content_stack_->setCurrentIndex(Status);
 }

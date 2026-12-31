@@ -26,8 +26,8 @@ static QString kDialogStyle() {
                "           font-size: 13px; font-family: %13; }"
                "QLineEdit:focus { border-color: %5; }"
                // Labels by role
-               "QLabel#credTitle { color: %6; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-family: "
-               "%13; }"
+               "QLabel#credTitle { color: %15; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; font-family: "
+               "%13;%16 }"
                "QLabel#credInfo { color: %7; font-size: 12px; font-family: %13; }"
                "QLabel#credFieldLabel { color: %7; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; "
                "font-family: %13; }"
@@ -57,7 +57,7 @@ static QString kDialogStyle() {
              colors::WARNING(),        // %11
              colors::NEGATIVE_DIM(),   // %12
              mono)                     // %13
-        .arg(colors::AMBER_DIM());     // %14
+        .arg(colors::AMBER_DIM()).arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK);     // %14
 }
 } // namespace
 
@@ -170,7 +170,7 @@ CryptoCredentials::CryptoCredentials(const QString& exchange_id, QWidget* parent
 
     btn_row->addStretch();
 
-    auto* save_btn = new QPushButton("SAVE & CONNECT");
+    auto* save_btn = new QPushButton("SAVE && CONNECT");
     save_btn->setObjectName("credSaveBtn");
     connect(save_btn, &QPushButton::clicked, this, &CryptoCredentials::on_save);
     btn_row->addWidget(save_btn);

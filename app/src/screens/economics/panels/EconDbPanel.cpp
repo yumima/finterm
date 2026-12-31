@@ -20,7 +20,6 @@ namespace {
 
 static constexpr const char* kEconDbScript = "econdb_data.py";
 static constexpr const char* kEconDbSourceId = "econdb";
-static constexpr const char* kEconDbColor = "#059669"; // green
 } // namespace
 
 static const QList<QPair<QString, QString>> kEconDbIndicators = {
@@ -64,7 +63,7 @@ static const QList<QPair<QString, QString>> kEconDbCountries = {
     {"Ukraine", "UA"},        {"Vietnam", "VN"},
 };
 
-EconDbPanel::EconDbPanel(QWidget* parent) : EconPanelBase(kEconDbSourceId, kEconDbColor, parent) {
+EconDbPanel::EconDbPanel(QWidget* parent) : EconPanelBase(kEconDbSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &EconDbPanel::on_result);

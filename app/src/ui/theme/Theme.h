@@ -55,9 +55,13 @@ inline constexpr ColorToken TEXT_PRIMARY{&ThemeTokens::text_primary};
 inline constexpr ColorToken TEXT_SECONDARY{&ThemeTokens::text_secondary};
 inline constexpr ColorToken TEXT_TERTIARY{&ThemeTokens::text_tertiary};
 inline constexpr ColorToken TEXT_DIM{&ThemeTokens::text_dim};
+/// Something to click (tab, side-menu entry, quiet button). Not for captions: those are TEXT_SECONDARY.
+inline constexpr ColorToken TEXT_ACTION{&ThemeTokens::text_action};
 
 inline constexpr ColorToken AMBER{&ThemeTokens::accent};
 inline constexpr ColorToken AMBER_DIM{&ThemeTokens::accent_dim};
+/// A filled amber button under the mouse. Not AMBER_DIM: dark text cannot be read on it.
+inline constexpr ColorToken AMBER_HOVER{&ThemeTokens::accent_hover};
 inline constexpr ColorToken ORANGE{&ThemeTokens::accent};
 inline constexpr ColorToken TEXT_ON_ACCENT{&ThemeTokens::text_on_accent};
 
@@ -88,6 +92,10 @@ inline constexpr ColorToken ROW_ALT{&ThemeTokens::row_alt};
 // Status (not price direction): connected / failed, valid / invalid, passed / error.
 inline constexpr ColorToken SUCCESS{&ThemeTokens::success};
 inline constexpr ColorToken DANGER{&ThemeTokens::danger};
+/// Stylesheet rules a section heading adds to TEXT_PRIMARY: the small amber mark on its left. Amber
+/// text is kept for what is selected.
+inline constexpr const char* HEADING_MARK = "background-image:url(:/ui/heading_mark.png);background-repeat:no-repeat;"
+                                            "background-position:left center;padding-left:9px;";
 /// Diverging-scale midpoint and "no change" fill for charts.
 inline constexpr ColorToken CHART_NEUTRAL{&ThemeTokens::chart_neutral};
 

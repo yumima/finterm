@@ -76,7 +76,7 @@ AddWidgetDialog::AddWidgetDialog(QWidget* parent) : QDialog(parent) {
     auto* title_row = new QHBoxLayout;
     auto* title = new QLabel("ADD WIDGET");
     title->setStyleSheet(
-        QString("color: %1; font-size: 12px; font-weight: bold; letter-spacing: 1px;").arg(ui::colors::AMBER()));
+        QString("color: %1; font-size: 12px; font-weight: bold; letter-spacing: 1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     title_row->addWidget(title);
     title_row->addStretch();
 
@@ -131,7 +131,7 @@ AddWidgetDialog::AddWidgetDialog(QWidget* parent) : QDialog(parent) {
         QString("QPushButton { background: %1; border: 1px solid %2; color: %3; "
                 "font-size: 10px; font-weight: bold; border-radius: 2px; }"
                 "QPushButton:hover { border-color: %4; color: %4; }")
-            .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_MED(), ui::colors::TEXT_PRIMARY(), ui::colors::AMBER()));
+            .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(), ui::colors::AMBER()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     bot->addWidget(cancel_btn);
 
@@ -143,7 +143,7 @@ AddWidgetDialog::AddWidgetDialog(QWidget* parent) : QDialog(parent) {
                                     "font-size: 10px; font-weight: bold; border-radius: 2px; letter-spacing: 0.5px; }"
                                     "QPushButton:hover { background: %5; }"
                                     "QPushButton:disabled { background: %2; color: %3; }")
-                                .arg(ui::colors::AMBER(), ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY(),
+                                .arg(ui::colors::AMBER(), ui::colors::BG_RAISED(), ui::colors::TEXT_DIM(),
                                      ui::colors::BG_BASE(), ui::colors::WARNING()));
     connect(add_btn_, &QPushButton::clicked, this, &AddWidgetDialog::confirm);
     bot->addWidget(add_btn_);
@@ -185,7 +185,7 @@ void AddWidgetDialog::build_category_bar(QVBoxLayout* root) {
                                    "letter-spacing: 0.5px; border-radius: 2px; }"
                                    "QPushButton:hover { border-color: %4; color: %4; }"
                                    "QPushButton:checked { background: %4; color: %5; border-color: %4; }")
-                               .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_MED(), ui::colors::TEXT_PRIMARY(),
+                               .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
                                     accent, ui::colors::BG_BASE()));
 
         if (cat == "All")

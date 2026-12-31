@@ -18,7 +18,6 @@ namespace {
 
 static constexpr const char* kOwIdScript = "owid_data.py";
 static constexpr const char* kOwIdSourceId = "owid";
-static constexpr const char* kOwIdColor = "#10B981"; // OWID green
 
 struct OwIdSeries {
     QString label;
@@ -37,7 +36,7 @@ static const QList<OwIdSeries> kOwIdSeries = {
 
 } // namespace
 
-OwIdPanel::OwIdPanel(QWidget* parent) : EconPanelBase(kOwIdSourceId, kOwIdColor, parent) {
+OwIdPanel::OwIdPanel(QWidget* parent) : EconPanelBase(kOwIdSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &OwIdPanel::on_result);

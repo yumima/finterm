@@ -48,7 +48,6 @@ class GovDataScreen : public QWidget, public IStatefulScreen {
     QLabel* provider_badge_ = nullptr;
     QLabel* sidebar_count_ = nullptr;
 
-    QString active_provider_color_;
     int active_index_ = -1;
     bool initial_load_done_ = false;
 };

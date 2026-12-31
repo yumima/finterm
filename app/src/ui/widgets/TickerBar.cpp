@@ -127,7 +127,7 @@ TickerBar::TickerBar(QWidget* parent) : QWidget(parent) {
     edit_cancel_->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:none;"
                                         " font-size:12px; padding:2px; }"
                                         "QPushButton:hover { color:%2; }")
-                                    .arg(ui::colors::TEXT_SECONDARY(), ui::colors::RED()));
+                                    .arg(ui::colors::TEXT_ACTION(), ui::colors::RED()));
     connect(edit_cancel_, &QPushButton::clicked, this, &TickerBar::hide_edit_bar);
     hl->addWidget(edit_cancel_);
 

@@ -23,13 +23,13 @@ BroadcastOrderDialog::BroadcastOrderDialog(const trading::UnifiedOrder& order, Q
     setStyleSheet(QString("QDialog { background: %1; color: %2; }"
                           "QCheckBox { color: %2; font-size: 12px; spacing: 6px; }"
                           "QCheckBox::indicator { width: 14px; height: 14px; }"
-                          "QLabel#header { color: %3; font-size: 14px; font-weight: 700; }"
+                          "QLabel#header { color: %3; font-size: 14px; font-weight: 700;%7 }"
                           "QLabel#orderInfo { color: %4; font-size: 11px; }"
                           "QLabel#resultOk { color: %5; font-size: 11px; }"
                           "QLabel#resultErr { color: %6; font-size: 11px; }"
                           "QPushButton { padding: 8px 16px; font-weight: 700; font-size: 12px; border-radius: 2px; }")
-                      .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), colors::AMBER(), colors::TEXT_SECONDARY(),
-                           colors::POSITIVE(), colors::NEGATIVE()));
+                      .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), finterm::ui::colors::TEXT_PRIMARY(), colors::TEXT_SECONDARY(),
+                           colors::POSITIVE(), colors::NEGATIVE()).arg(finterm::ui::colors::HEADING_MARK));
     setup_ui();
 }
 

@@ -54,8 +54,8 @@ void EquityNewsTab::build_ui() {
 
     auto* title = new QLabel("LATEST NEWS");
     title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; letter-spacing:2px; "
-                                 "background:transparent; border:0;")
-                             .arg(ui::colors::AMBER()));
+                                 "background:transparent; border:0;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
 
     count_label_ = new QLabel("");
@@ -74,7 +74,7 @@ void EquityNewsTab::build_ui() {
     refresh_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2; "
                                        "border-radius:3px; padding:4px 12px; font-size:12px; font-weight:700; }"
                                        "QPushButton:hover { border-color:%3; color:%3; }")
-                                   .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER()));
+                                   .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
     connect(refresh_btn, &QPushButton::clicked, this, [this]() {
         if (!current_symbol_.isEmpty()) {
             clear_cards();

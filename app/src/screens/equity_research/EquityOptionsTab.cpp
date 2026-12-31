@@ -63,7 +63,7 @@ void EquityOptionsTab::build_ui() {
                 "font-size:12px; font-weight:700; }"
                 "QPushButton:hover { border-color:%3; color:%3; }"
                 "QPushButton:checked { border-color:%3; color:%3; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER());
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER());
     const QStringList names = {QStringLiteral("SURFACE"), QStringLiteral("SMILE"), QStringLiteral("TERM"),
                                QStringLiteral("TABLE")};
     for (int i = 0; i < names.size(); ++i) {

@@ -88,8 +88,8 @@ PolymarketOrderBlotter::PolymarketOrderBlotter(QWidget* parent) : QWidget(parent
         QString("QPushButton { background: transparent; color: %1; "
                 "  border: 1px solid %1; padding: 2px 8px; font-size: 9px; font-weight: 700; }"
                 "QPushButton:hover { background: rgba(239,68,68,0.15); }"
-                "QPushButton:disabled { color: %2; border-color: %2; }")
-            .arg(colors::NEGATIVE(), colors::TEXT_SECONDARY()));
+                "QPushButton:disabled { color: %3; border-color: %2; }")
+            .arg(colors::NEGATIVE(), colors::TEXT_SECONDARY()).arg(colors::TEXT_DIM()));
     connect(cancel_all_btn, &QPushButton::clicked, this, &PolymarketOrderBlotter::on_cancel_all_clicked);
     hhl->addWidget(cancel_all_btn);
     vl->addWidget(header_bar);
@@ -220,7 +220,7 @@ void PolymarketOrderBlotter::install_row_controls(int row, const OpenOrder& orde
     refresh_btn->setToolTip(QStringLiteral("Refresh order state"));
     refresh_btn->setStyleSheet(QString("QPushButton { background: transparent; color: %1; border: 1px solid %2; "
                                        "font-size: 11px; } QPushButton:hover { color: %3; border-color: %3; }")
-                                   .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), presentation_.accent.name()));
+                                   .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), presentation_.accent.name()));
     const QString oid = order.order_id;
     connect(refresh_btn, &QPushButton::clicked, this, [this, oid]() { emit refresh_order(oid); });
     rhl->addWidget(refresh_btn);

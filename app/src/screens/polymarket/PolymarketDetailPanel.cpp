@@ -389,7 +389,7 @@ void PolymarketDetailPanel::refresh_ticket_side_style() {
     const QString active_bg = is_buy ? colors::POSITIVE() : colors::NEGATIVE();
     const QString inactive_bg = colors::BG_RAISED();
     const QString active_text = "#0A0A0A";
-    const QString inactive_text = colors::TEXT_SECONDARY();
+    const QString inactive_text = colors::TEXT_ACTION();
 
     ticket_buy_btn_->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: none; "
                                            "font-size: 11px; font-weight: 700; }"
@@ -404,7 +404,7 @@ void PolymarketDetailPanel::refresh_ticket_side_style() {
                                               "QPushButton:hover { background: %3; }"
                                               "QPushButton:disabled { background: %4; color: %5; }")
                                           .arg(active_bg, active_text, QColor(active_bg).lighter(115).name(),
-                                               colors::BG_RAISED(), colors::TEXT_SECONDARY()));
+                                               colors::BG_RAISED(), colors::TEXT_DIM()));
 }
 
 void PolymarketDetailPanel::on_submit_clicked() {
@@ -810,7 +810,7 @@ void PolymarketDetailPanel::set_related_markets(const QVector<PredictionMarket>&
                                         "  font-weight: 600;"
                                         "}"
                                         "QPushButton:hover { background: %4; color: %5; border-color: %6; }")
-                                    .arg(colors::BG_SURFACE(), colors::TEXT_SECONDARY(), colors::BORDER_DIM(),
+                                    .arg(colors::BG_SURFACE(), colors::TEXT_ACTION(), colors::BORDER_BRIGHT(),
                                          colors::BG_HOVER(), colors::TEXT_PRIMARY(), colors::BORDER_BRIGHT()));
             card->setText(m.question.left(70) + (m.question.size() > 70 ? "…" : ""));
             card->setCursor(Qt::PointingHandCursor);
@@ -936,7 +936,7 @@ void PolymarketDetailPanel::apply_accent_to_tabs() {
                                        "  border-bottom-color: %4;"
                                        "  background: %5;"
                                        "}")
-                            .arg(colors::TEXT_SECONDARY()) // inactive text
+                            .arg(colors::TEXT_ACTION()) // inactive text
                             .arg(colors::TEXT_PRIMARY())   // hover text
                             .arg(colors::BORDER_BRIGHT())  // hover underline
                             .arg(accent_str)               // active text + underline

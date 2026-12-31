@@ -25,13 +25,13 @@ OwnershipScreen::OwnershipScreen(QWidget* parent) : QWidget(parent) {
     build_ui();
     setStyleSheet(table_stylesheet() +
                   QString("QTabBar::tab{color:%1;background:%2;padding:6px 16px;font-size:12px;"
-                          "letter-spacing:1px;border:1px solid %3;margin-right:2px;}"
-                          "QTabBar::tab:selected{color:%4;background:%5;}"
+                          "letter-spacing:1px;border:none;border-bottom:2px solid transparent;margin-right:2px;}"
+                          "QTabBar::tab:selected{color:%6;background:%5;border-bottom-color:%6;}"
                           "QTabWidget::pane{border:0;}"
                           "QLineEdit{color:%4;background:%2;border:1px solid %3;padding:4px 8px;font-size:12px;}"
                           "QListWidget{background:%2;border:1px solid %3;font-size:12px;}")
-                      .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BG_RAISED(), ui::colors::BORDER_DIM(),
-                           ui::colors::TEXT_PRIMARY(), ui::colors::BG_SURFACE()));
+                      .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_RAISED(), ui::colors::BORDER_DIM(),
+                           ui::colors::TEXT_PRIMARY(), ui::colors::BG_SURFACE(), ui::colors::AMBER()));
     connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this,
             [this]() { setStyleSheet(table_stylesheet()); });
 
@@ -64,7 +64,7 @@ void OwnershipScreen::build_ui() {
     bar->setSpacing(10);
     auto* title = new QLabel(QStringLiteral("INSIDER"));
     title->setStyleSheet(
-        QString("color:%1;font-size:14px;font-weight:700;letter-spacing:2px;").arg(ui::colors::ORANGE()));
+        QString("color:%1;font-size:14px;font-weight:700;letter-spacing:2px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     bar->addWidget(title);
     auto* sub = new QLabel(QStringLiteral("Where the informed parties are acting. Every row is a stock; "
                                           "click one to open it in Equity Research."));

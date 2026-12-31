@@ -53,7 +53,7 @@ void RiskManagementView::build_ui() {
                                  "  letter-spacing:1px; }"
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
                                  "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     // ── Risk Overview tab ────────────────────────────────────────────────────
@@ -68,7 +68,7 @@ void RiskManagementView::build_ui() {
 
     auto* stress_title = new QLabel("PORTFOLIO STRESS TESTING");
     stress_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     stress_layout->addWidget(stress_title);
 
     // Name the assumption. The shocks below are FIXED editorial numbers,
@@ -110,7 +110,7 @@ void RiskManagementView::build_ui() {
 
     auto* contrib_title = new QLabel("TODAY'S MOVE — CONTRIBUTION BY HOLDING");
     contrib_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     contrib_layout->addWidget(contrib_title);
 
     contrib_table_ = new QTableWidget;
@@ -176,7 +176,7 @@ void RiskManagementView::update_overview() {
 
     auto* title = new QLabel("PORTFOLIO RISK OVERVIEW");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     // Series-based metrics come from the single engine or not at all. The

@@ -190,7 +190,7 @@ QPushButton* flat_button(const QString& text, const QString& tip) {
     b->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid transparent;"
                              "padding:2px 8px;font-size:12px;}"
                              "QPushButton:hover{color:%2;border-color:%3;}")
-                         .arg(col::TEXT_SECONDARY(), col::TEXT_PRIMARY(), col::BORDER_MED()));
+                         .arg(col::TEXT_ACTION(), col::TEXT_PRIMARY(), col::BORDER_MED()));
     return b;
 }
 } // namespace
@@ -288,13 +288,14 @@ void AiChatBubble::refresh_theme() {
     if (send_btn_)
         send_btn_->setStyleSheet(
             QString("QPushButton{background:%1;color:%2;border:none;font-size:20px;font-weight:700;}"
-                    "QPushButton:hover:enabled{background:%3;}"
-                    "QPushButton:disabled{background:%4;color:%5;}")
-                .arg(col::AMBER(), col::BG_BASE(), col::AMBER_DIM(), col::BG_RAISED(), col::TEXT_TERTIARY()));
+                    "QPushButton:hover:enabled{background:%5;}"
+                    "QPushButton:disabled{background:%3;color:%4;}")
+                .arg(col::AMBER(), col::BG_BASE(), col::BG_RAISED(), col::TEXT_DIM())
+                .arg(finterm::ui::colors::AMBER_HOVER()));
     const QString tool_qss = QString("QPushButton{background:transparent;color:%1;border:1px solid %2;font-size:16px;}"
                                      "QPushButton:hover{border-color:%3;}"
                                      "QPushButton:checked{background:%4;border-color:%4;}")
-                                 .arg(col::TEXT_PRIMARY(), col::BORDER_MED(), col::AMBER(), col::AMBER_DIM());
+                                 .arg(col::TEXT_PRIMARY(), col::BORDER_BRIGHT(), col::AMBER(), col::AMBER_DIM());
     for (auto* b : {mic_btn_, live_btn_})
         if (b)
             b->setStyleSheet(tool_qss);
@@ -497,7 +498,7 @@ QWidget* AiChatBubble::build_panel_header() {
     const QString head_qss = QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                      "font-size:15px;font-weight:700;}"
                                      "QPushButton:hover{background:%3;}")
-                                 .arg(col::TEXT_PRIMARY(), col::BORDER_MED(), col::BG_HOVER());
+                                 .arg(col::TEXT_PRIMARY(), col::BORDER_BRIGHT(), col::BG_HOVER());
     new_btn_ = new QPushButton("＋");
     new_btn_->setFixedSize(30, 26);
     new_btn_->setCursor(Qt::PointingHandCursor);
@@ -637,8 +638,9 @@ QWidget* AiChatBubble::build_live_page() {
     live_mute_btn_->setFixedHeight(34);
     live_mute_btn_->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                           "padding:0 16px;font-size:13px;}"
-                                          "QPushButton:checked{background:%3;color:%4;border-color:%3;}")
-                                      .arg(col::TEXT_PRIMARY(), col::BORDER_MED(), col::AMBER(), col::BG_BASE()));
+                                          "QPushButton:checked{background:%5;color:%4;border-color:%3;}")
+                                      .arg(col::TEXT_PRIMARY(), col::BORDER_BRIGHT(), col::AMBER(), finterm::ui::colors::AMBER())
+                                      .arg(finterm::ui::colors::ACCENT_BG()));
     connect(live_mute_btn_, &QPushButton::toggled, this, [this](bool on) {
         live_muted_ = on;
         if (on)

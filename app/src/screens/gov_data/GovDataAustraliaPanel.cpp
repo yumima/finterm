@@ -18,7 +18,6 @@
 namespace finterm::screens {
 namespace {
 static constexpr const char* kGovDataAustraliaScript = "datagov_au_api.py";
-static constexpr const char* kGovDataAustraliaColor = "#0EA5E9";
 } // namespace
 
 using namespace finterm::ui;
@@ -26,12 +25,12 @@ using namespace finterm::ui;
 // ── Constructor ──────────────────────────────────────────────────────────────
 
 GovDataAustraliaPanel::GovDataAustraliaPanel(QWidget* parent) : QWidget(parent) {
-    setStyleSheet(make_gov_panel_style(kGovDataAustraliaColor));
+    setStyleSheet(make_gov_panel_style());
     build_ui();
     connect(&services::GovDataService::instance(), &services::GovDataService::result_ready, this,
             &GovDataAustraliaPanel::on_result);
     connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this,
-            [this]() { setStyleSheet(make_gov_panel_style(kGovDataAustraliaColor)); });
+            [this]() { setStyleSheet(make_gov_panel_style()); });
 }
 
 // ── UI Construction ──────────────────────────────────────────────────────────
@@ -334,7 +333,7 @@ void GovDataAustraliaPanel::populate_agencies(const QJsonArray& json) {
         auto* name_item = new QTableWidgetItem(name);
         name_item->setData(Qt::UserRole, id);
         name_item->setData(Qt::UserRole + 1, name); // for breadcrumb
-        name_item->setForeground(QColor(kGovDataAustraliaColor));
+        name_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         agencies_table_->setItem(i, 0, name_item);
 
         // Description — truncate at 80 chars
@@ -402,7 +401,7 @@ void GovDataAustraliaPanel::populate_datasets(const QJsonArray& json, int total_
             res_count = obj["resources"].toArray().size();
         auto* res_item = new QTableWidgetItem(QString::number(res_count));
         res_item->setTextAlignment(Qt::AlignCenter);
-        res_item->setForeground(QColor(kGovDataAustraliaColor));
+        res_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         datasets_table_->setItem(i, 3, res_item);
 
         // Modified date — try "modified" then "metadata_modified"
@@ -435,7 +434,7 @@ void GovDataAustraliaPanel::populate_resources(const QJsonArray& resources) {
 
         const QString format = obj["format"].toString().toUpper();
         auto* fmt_item = new QTableWidgetItem(format.isEmpty() ? "—" : format);
-        fmt_item->setForeground(QColor(kGovDataAustraliaColor));
+        fmt_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         fmt_item->setTextAlignment(Qt::AlignCenter);
         resources_table_->setItem(i, 1, fmt_item);
 
@@ -457,7 +456,7 @@ void GovDataAustraliaPanel::populate_resources(const QJsonArray& resources) {
         auto* url_item = new QTableWidgetItem(url.isEmpty() ? "—" : "↗ OPEN");
         url_item->setData(Qt::UserRole, url);
         if (!url.isEmpty())
-            url_item->setForeground(QColor(kGovDataAustraliaColor));
+            url_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         url_item->setTextAlignment(Qt::AlignCenter);
         resources_table_->setItem(i, 3, url_item);
     }
@@ -601,7 +600,7 @@ void GovDataAustraliaPanel::update_breadcrumb() {
 
 void GovDataAustraliaPanel::show_loading(const QString& message) {
     status_label_->setStyleSheet(
-        QString("color:%1; font-size:13px; background:transparent;").arg(kGovDataAustraliaColor));
+        QString("color:%1; font-size:13px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     status_label_->setText(message);
     content_stack_->setCurrentIndex(Status);
 }

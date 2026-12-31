@@ -57,8 +57,8 @@ GroupedPane::GroupedPane(const QString& group_id, const QString& title, QWidget*
 
     auto* lbl = new QLabel(title, header_container);
     lbl->setStyleSheet(QString("color: %1; background: transparent; font-size: 11px; font-weight: bold;"
-                               " letter-spacing: 1.6px; %2")
-                           .arg(ui::colors::AMBER(), MONO));
+                               " letter-spacing: 1.6px; %2;%3")
+                           .arg(finterm::ui::colors::TEXT_PRIMARY(), MONO).arg(finterm::ui::colors::HEADING_MARK));
     hc_layout->addWidget(lbl);
 
     auto* sep = new QLabel("\xc2\xb7", header_container);
@@ -101,7 +101,7 @@ void GroupedPane::addSubPane(const QString& tab_label, QWidget* widget) {
     const int idx = stack_->addWidget(widget);
 
     auto* btn = new QToolButton(btn_row_);
-    btn->setText(tab_label);
+    btn->setText(QString(tab_label).replace("&", "&&"));
     btn->setCheckable(true);
     btn->setCursor(Qt::PointingHandCursor);
     btn->setStyleSheet(tab_button_ss(false));

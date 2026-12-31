@@ -16,10 +16,9 @@ namespace {
 
 static constexpr const char* kFredScript = "fred_data.py";
 static constexpr const char* kFredSourceId = "fred";
-static constexpr const char* kFredColor = "#EF4444"; // red
 } // namespace
 
-FredPanel::FredPanel(QWidget* parent) : EconPanelBase(kFredSourceId, kFredColor, parent) {
+FredPanel::FredPanel(QWidget* parent) : EconPanelBase(kFredSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &FredPanel::on_result);

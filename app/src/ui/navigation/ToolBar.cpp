@@ -209,8 +209,7 @@ void ToolBar::refresh_theme() {
         logout_btn_->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %1;"
                                            "padding:0 8px;font-weight:700;}"
                                            "QPushButton:hover{background:%1;color:%2;border-color:%1;}")
-                                       .arg(colors::NEGATIVE())
-                                       .arg(colors::TEXT_PRIMARY()));
+                                       .arg(colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
 }
 
 void ToolBar::resizeEvent(QResizeEvent* e) {

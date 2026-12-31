@@ -239,9 +239,9 @@ QWidget* RelationshipPanel::build_node_card(const RelationshipNode& node, QWidge
             pill->setStyleSheet(QString("color:%1; font-size:%2px; padding:1px 6px;"
                                         "background:rgba(255,255,255,0.05); border:1px solid %3;"
                                         "border-radius:8px; font-family:%4;")
-                                    .arg(ui::colors::TEXT_SECONDARY())
+                                    .arg(ui::colors::TEXT_ACTION())
                                     .arg(ui::fonts::TINY)
-                                    .arg(ui::colors::BORDER_DIM())
+                                    .arg(ui::colors::BORDER_BRIGHT())
                                     .arg(ui::fonts::DATA_FAMILY));
             pills_hl->addWidget(pill);
         }

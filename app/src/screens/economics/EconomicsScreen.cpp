@@ -51,42 +51,41 @@
 namespace finterm::screens {
 
 // ── Source registry ───────────────────────────────────────────────────────────
-// { id, display label, accent color }
+// { id, display label }
 static const struct {
     const char* id;
     const char* label;
-    const char* color;
 } kSources[] = {
-    {"worldbank", "World Bank", "#2563EB"},
-    {"imf", "IMF", "#1B5E20"},
-    {"fred", "FRED", "#B22222"},
-    {"fred_analytics", "FRED Analytics", "#C0392B"},
-    {"oecd", "OECD", "#00518A"},
-    {"ecb", "ECB", "#003F8C"},
-    {"eurostat", "Eurostat", "#003399"},
-    {"bls", "BLS", "#1565C0"},
-    {"census", "US Census", "#4527A0"},
-    {"econdb", "EconDB", "#00695C"},
-    {"trading_economics", "Trading Econ", "#FF6F00"},
-    {"econ_calendar", "Econ Calendar", "#E65100"},
-    {"bcb", "BCB Brazil", "#1B5E20"},
-    {"akshare_cn", "AkShare China", "#C62828"},
-    {"ons", "ONS UK", "#0277BD"},
-    {"global_cb", "Central Banks", "#4A148C"},
-    {"federal_reserve", "Federal Reserve", "#1A237E"},
-    {"fiscal_data", "Fiscal Data", "#006064"},
-    {"owid", "Our World In Data", "#6D28D9"},
-    {"statcan", "StatCan", "#B71C1C"},
-    {"ilostat", "ILO", "#0D47A1"},
-    {"un_comtrade", "UN Comtrade", "#1565C0"},
-    {"wb_health", "WB Health", "#0288D1"},
-    {"bis", "BIS", "#9D4EDD"},
-    {"adb", "ADB", "#0072BC"},
-    {"cftc", "CFTC", "#FF5722"},
-    {"eia", "EIA", "#4CAF50"},
-    {"wto", "WTO", "#E91E63"},
-    {"unesco", "UNESCO", "#00ACC1"},
-    {"bea", "BEA", "#E65100"},
+    {"worldbank", "World Bank"},
+    {"imf", "IMF"},
+    {"fred", "FRED"},
+    {"fred_analytics", "FRED Analytics"},
+    {"oecd", "OECD"},
+    {"ecb", "ECB"},
+    {"eurostat", "Eurostat"},
+    {"bls", "BLS"},
+    {"census", "US Census"},
+    {"econdb", "EconDB"},
+    {"trading_economics", "Trading Econ"},
+    {"econ_calendar", "Econ Calendar"},
+    {"bcb", "BCB Brazil"},
+    {"akshare_cn", "AkShare China"},
+    {"ons", "ONS UK"},
+    {"global_cb", "Central Banks"},
+    {"federal_reserve", "Federal Reserve"},
+    {"fiscal_data", "Fiscal Data"},
+    {"owid", "Our World In Data"},
+    {"statcan", "StatCan"},
+    {"ilostat", "ILO"},
+    {"un_comtrade", "UN Comtrade"},
+    {"wb_health", "WB Health"},
+    {"bis", "BIS"},
+    {"adb", "ADB"},
+    {"cftc", "CFTC"},
+    {"eia", "EIA"},
+    {"wto", "WTO"},
+    {"unesco", "UNESCO"},
+    {"bea", "BEA"},
 };
 
 // ── Panel factory ─────────────────────────────────────────────────────────────
@@ -204,7 +203,6 @@ void EconomicsScreen::build_ui() {
         SourceEntry entry;
         entry.id = src.id;
         entry.label = src.label;
-        entry.color = src.color;
 
         auto* btn = new QPushButton(src.label);
         btn->setCheckable(true);
@@ -251,7 +249,7 @@ void EconomicsScreen::refresh_theme() {
     for (const auto& entry : sources_) {
         if (!entry.badge)
             continue;
-        QColor c(entry.color);
+        const QColor c(AMBER());
         QString rgba = QString("%1,%2,%3").arg(c.red()).arg(c.green()).arg(c.blue());
         static_cast<QPushButton*>(entry.badge)
             ->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:1px solid %3;"
@@ -259,8 +257,8 @@ void EconomicsScreen::refresh_theme() {
                                     "QPushButton:hover { color:%4; border-color:%5; }"
                                     "QPushButton:checked { background:rgba(%6,0.12); color:%7;"
                                     "  border-color:%7; }")
-                                .arg(BG_SURFACE(), TEXT_TERTIARY(), BORDER_DIM(), TEXT_PRIMARY(), BORDER_BRIGHT())
-                                .arg(rgba, entry.color));
+                                .arg(BG_SURFACE(), TEXT_ACTION(), BORDER_BRIGHT(), TEXT_PRIMARY(), BORDER_BRIGHT())
+                                .arg(rgba, AMBER()));
     }
 
     stack_->setStyleSheet(QString("background:%1;").arg(BG_BASE()));

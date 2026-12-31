@@ -20,8 +20,8 @@ namespace finterm::screens {
 
 static QLabel* section_hdr(const QString& text) {
     auto* lbl = new QLabel(text);
-    lbl->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;padding:6px 0 2px 0;")
-                           .arg(ui::colors::AMBER()));
+    lbl->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;padding:6px 0 2px 0;%2")
+                           .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     return lbl;
 }
 
@@ -72,7 +72,7 @@ QWidget* AgentsViewPanel::build_agent_list_panel() {
     auto* hdr = new QHBoxLayout;
     auto* title = new QLabel("AGENTS");
     title->setStyleSheet(
-        QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hdr->addWidget(title);
     list_count_label_ = new QLabel("0");
     list_count_label_->setStyleSheet(QString("color:%1;font-size:12px;background:%2;padding:1px 6px;border-radius:2px;")
@@ -102,8 +102,9 @@ QWidget* AgentsViewPanel::build_agent_list_panel() {
     refresh_btn->setCursor(Qt::PointingHandCursor);
     refresh_btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:6px;"
                                        "font-size:12px;font-weight:600;letter-spacing:1px;}"
-                                       "QPushButton:hover{background:%3;}")
-                                   .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::AMBER_DIM()));
+                                       "QPushButton:hover{background:%4;}")
+                                   .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::AMBER_DIM())
+                                   .arg(finterm::ui::colors::ACCENT_BG()));
     connect(refresh_btn, &QPushButton::clicked, this, []() {
         services::AgentService::instance().clear_cache();
         services::AgentService::instance().discover_agents();
@@ -135,16 +136,17 @@ QWidget* AgentsViewPanel::build_config_panel() {
         QString(
             "QPushButton{background:transparent;color:%1;border:none;font-size:12px;font-weight:600;padding:4px 8px;}"
             "QPushButton:checked{color:%2;}")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
     tbl->addWidget(json_toggle_btn_);
     tbl->addStretch();
 
     add_team_btn_ = new QPushButton("+ ADD TO TEAM");
     add_team_btn_->setCursor(Qt::PointingHandCursor);
     add_team_btn_->setStyleSheet(
-        QString("QPushButton{background:transparent;color:%1;border:1px solid %1;font-size:12px;"
-                "font-weight:600;padding:3px 8px;}QPushButton:hover{background:%2;}")
-            .arg(ui::colors::CYAN(), ui::colors::BG_HOVER()));
+        QString("QPushButton{background:transparent;color:%1;border:1px solid %3;font-size:12px;"
+                "font-weight:600;padding:3px 8px;}QPushButton:hover{background:%2;color:%4;}")
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_HOVER(), ui::colors::BORDER_BRIGHT(),
+                 ui::colors::TEXT_PRIMARY()));
     tbl->addWidget(add_team_btn_);
     wl->addWidget(toggle_bar);
 
@@ -344,7 +346,7 @@ QWidget* AgentsViewPanel::build_query_panel() {
                                     "font-weight:700;letter-spacing:1px;}QPushButton:hover{background:%3;}"
                                     "QPushButton:disabled{background:%4;color:%5;}")
                                 .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::ORANGE(),
-                                     ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY()));
+                                     ui::colors::BG_RAISED(), ui::colors::TEXT_DIM()));
     vl->addWidget(run_btn_);
 
     routing_info_label_ = new QLabel;

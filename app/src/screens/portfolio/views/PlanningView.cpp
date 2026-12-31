@@ -28,7 +28,7 @@ void PlanningView::build_ui() {
                                  "  letter-spacing:0.5px; }"
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
                                  "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     tabs_->addTab(build_retirement_tab(), "RETIREMENT");
@@ -55,7 +55,7 @@ QWidget* PlanningView::build_retirement_tab() {
 
     auto* input_title = new QLabel("RETIREMENT CALCULATOR");
     input_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     input_layout->addWidget(input_title);
 
     auto* form = new QFormLayout;
@@ -164,7 +164,7 @@ QWidget* PlanningView::build_retirement_tab() {
 
     auto* res_title = new QLabel("PROJECTION RESULTS");
     res_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     res_layout->addWidget(res_title);
 
     auto* grid = new QGridLayout;
@@ -217,7 +217,7 @@ QWidget* PlanningView::build_goals_tab() {
     auto* title = new QLabel("GOAL-BASED PLANNING");
     title->setAlignment(Qt::AlignCenter);
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     auto* desc = new QLabel("Define financial goals (house, education, emergency fund)\n"
@@ -239,7 +239,7 @@ QWidget* PlanningView::build_savings_tab() {
     auto* title = new QLabel("SAVINGS RATE ANALYSIS");
     title->setAlignment(Qt::AlignCenter);
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     auto* desc = new QLabel("Analyze how different savings rates and contribution schedules\n"

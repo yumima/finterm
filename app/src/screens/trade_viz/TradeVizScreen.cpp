@@ -323,7 +323,7 @@ QWidget* TradeVizScreen::build_tab_bar() {
     auto* title = new QLabel("Trade Flow");
     title->setStyleSheet(QString("color: %1; font-size: 16px; font-weight: bold; background: transparent;"
                                  " padding-right: 14px; font-family: 'Consolas','Courier New',monospace;")
-                             .arg(ui::colors::AMBER()));
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()));
     hl->addWidget(title);
 
     return bar;
@@ -392,7 +392,7 @@ QWidget* TradeVizScreen::build_filter_bar() {
     auto* prev_btn = new QLabel("<<");
     prev_btn->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold; background: transparent;"
                                     " font-family: 'Consolas','Courier New',monospace;")
-                                .arg(ui::colors::TEXT_SECONDARY()));
+                                .arg(ui::colors::TEXT_ACTION()));
     hl->addWidget(prev_btn);
 
     year_combo_ = new QComboBox;
@@ -406,7 +406,7 @@ QWidget* TradeVizScreen::build_filter_bar() {
     auto* next_btn = new QLabel(">>");
     next_btn->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold; background: transparent;"
                                     " font-family: 'Consolas','Courier New',monospace;")
-                                .arg(ui::colors::TEXT_SECONDARY()));
+                                .arg(ui::colors::TEXT_ACTION()));
     hl->addWidget(next_btn);
 
     hl->addStretch();

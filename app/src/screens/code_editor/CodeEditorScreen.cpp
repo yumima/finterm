@@ -293,9 +293,10 @@ void CellWidget::build_ui() {
     insert_btn->setObjectName("insertBtn");
     insert_btn->setStyleSheet(QString("QPushButton { color:%1; font-family:%2; font-size:12px; font-weight:700;"
                                       " background:%3; border:1px solid %4; }"
-                                      "QPushButton:hover { background:%5; color:%6; border-color:%5; }")
-                                  .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY, colors::BG_SURFACE(),
-                                       colors::BORDER_DIM(), colors::AMBER_DIM(), colors::AMBER()));
+                                      "QPushButton:hover { background:%7; color:%6; border-color:%5; }")
+                                  .arg(colors::TEXT_ACTION(), fonts::DATA_FAMILY, colors::BG_SURFACE(),
+                                       colors::BORDER_BRIGHT(), colors::AMBER_DIM(), colors::AMBER())
+                                           .arg(finterm::ui::colors::ACCENT_BG()));
     connect(insert_btn, &QPushButton::clicked, this, [this]() { emit insert_below_requested(cell_id_); });
     insert_layout->addWidget(insert_btn);
 
@@ -750,9 +751,9 @@ CellNavigator::CellNavigator(QWidget* parent) : QWidget(parent) {
     header_layout->setContentsMargins(10, 0, 10, 0);
 
     auto* title = new QLabel("CELLS", header);
-    title->setStyleSheet(QString("color:%1; font-family:%2; font-size:%3px; font-weight:700; letter-spacing:1px;")
-                             .arg(colors::AMBER(), fonts::DATA_FAMILY)
-                             .arg(fonts::TINY));
+    title->setStyleSheet(QString("color:%1; font-family:%2; font-size:%3px; font-weight:700; letter-spacing:1px;%4")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), fonts::DATA_FAMILY)
+                             .arg(fonts::TINY).arg(finterm::ui::colors::HEADING_MARK));
     header_layout->addWidget(title);
     layout->addWidget(header);
 
@@ -766,7 +767,7 @@ CellNavigator::CellNavigator(QWidget* parent) : QWidget(parent) {
                                  "QListWidget::item:hover { background:%8; }")
                              .arg(colors::BG_SURFACE(), fonts::DATA_FAMILY)
                              .arg(fonts::TINY)
-                             .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), colors::BG_HOVER(), colors::AMBER(),
+                             .arg(colors::TEXT_ACTION(), colors::BORDER_DIM(), colors::BG_HOVER(), colors::AMBER(),
                                   colors::BG_HOVER()));
     list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     list_->setTextElideMode(Qt::ElideRight);
@@ -926,9 +927,9 @@ QWidget* CodeEditorScreen::build_toolbar() {
 
     auto* title = new QLabel("PYTHON NOTEBOOK", bar);
     title->setStyleSheet(QString("color:%1; font-family:%2; font-size:%3px; font-weight:700;"
-                                 " letter-spacing:1px; padding-right:16px;")
-                             .arg(colors::AMBER(), fonts::DATA_FAMILY)
-                             .arg(fonts::SMALL));
+                                 " letter-spacing:1px; padding-right:16px;%4")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), fonts::DATA_FAMILY)
+                             .arg(fonts::SMALL).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
 
     auto add_sep = [&]() {
@@ -941,7 +942,7 @@ QWidget* CodeEditorScreen::build_toolbar() {
     auto make_btn = [&](const QString& text, const QString& fg = QString()) -> QPushButton* {
         auto* btn = new QPushButton(text, bar);
         btn->setCursor(Qt::PointingHandCursor);
-        QString color = fg.isEmpty() ? colors::TEXT_SECONDARY : fg;
+        QString color = fg.isEmpty() ? colors::TEXT_ACTION : fg;
         btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:none;"
                                    " font-family:%2; font-size:%3px; font-weight:600; padding:0 10px;"
                                    " letter-spacing:0.5px; }"
@@ -966,7 +967,7 @@ QWidget* CodeEditorScreen::build_toolbar() {
 
     add_sep();
 
-    auto* add_btn = make_btn("+ CELL", colors::CYAN);
+    auto* add_btn = make_btn("+ CELL");
     connect(add_btn, &QPushButton::clicked, this, &CodeEditorScreen::on_add_cell);
     hl->addWidget(add_btn);
 

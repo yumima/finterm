@@ -23,7 +23,7 @@ namespace finterm::screens {
 class EconPanelBase : public QWidget {
     Q_OBJECT
   public:
-    explicit EconPanelBase(const QString& source_id, const QString& color, QWidget* parent = nullptr);
+    explicit EconPanelBase(const QString& source_id, QWidget* parent = nullptr);
 
     /// Called by EconomicsScreen when user switches to this panel.
     virtual void activate() = 0;

@@ -44,8 +44,8 @@ QWidget* ProfileScreen::make_panel(const QString& title) {
     auto* hl = new QHBoxLayout(hdr);
     hl->setContentsMargins(12, 0, 12, 0);
     auto* t = new QLabel(title);
-    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;background:transparent;letter-spacing:0.5px;%2")
-                         .arg(ui::colors::AMBER(), MF));
+    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;background:transparent;letter-spacing:0.5px;%2;%3")
+                         .arg(finterm::ui::colors::TEXT_PRIMARY(), MF).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(t);
     hl->addStretch();
     vl->addWidget(hdr);
@@ -72,15 +72,15 @@ QWidget* ProfileScreen::make_data_row(const QString& label, QLabel*& value_out) 
 static QString button_ss() {
     return QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 10px;"
                    "font-size:12px;font-weight:700;font-family:'Consolas',monospace;}QPushButton:hover{color:%4;}")
-        .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(),
+        .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
              ui::colors::TEXT_PRIMARY());
 }
 
 static QString danger_button_ss(const char* bg_alpha) {
-    return QString("QPushButton{background:rgba(220,38,38,%3);color:%1;border:1px solid #7f1d1d;padding:0 12px;"
+    return QString("QPushButton{background:rgba(220,38,38,%2);color:%1;border:1px solid #7f1d1d;padding:0 12px;"
                    "font-size:12px;font-weight:700;font-family:'Consolas',monospace;}QPushButton:hover{background:%1;"
-                   "color:%2;}")
-        .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY(), QString::fromLatin1(bg_alpha));
+                   "color:%3;}")
+        .arg(ui::colors::NEGATIVE(), QString::fromLatin1(bg_alpha)).arg(finterm::ui::colors::TEXT_ON_ACCENT());
 }
 
 static QLabel* make_note(const QString& text) {
@@ -119,7 +119,7 @@ void ProfileScreen::build_header(QVBoxLayout* root) {
     hl->setSpacing(8);
     auto* title = new QLabel("ACCOUNT");
     title->setStyleSheet(
-        QString("color:%1;font-size:14px;font-weight:700;background:transparent;%2").arg(ui::colors::AMBER(), MF));
+        QString("color:%1;font-size:14px;font-weight:700;background:transparent;%2;%3").arg(finterm::ui::colors::TEXT_PRIMARY(), MF).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
     username_header_ = new QLabel;
     username_header_->setStyleSheet(
@@ -168,7 +168,7 @@ void ProfileScreen::on_section_changed(int index) {
                 : QString("QPushButton{background:transparent;color:%1;border:none;padding:0 14px;"
                           "font-size:12px;font-weight:700;letter-spacing:0.5px;font-family:'Consolas',monospace;}"
                           "QPushButton:hover{color:%2;}")
-                      .arg(ui::colors::TEXT_SECONDARY(), ui::colors::TEXT_SECONDARY()));
+                      .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::TEXT_PRIMARY()));
     }
     // The PIN can change from Settings → Security & Lock without an auth
     // event, so re-read on every tab switch.
@@ -448,7 +448,7 @@ void ProfileScreen::show_delete_account_dialog() {
     confirm->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:none;padding:0 14px;"
                                    "font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
                                    "QPushButton:disabled{background:#3f1515;color:#7f3333;}")
-                               .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY()));
+                               .arg(ui::colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     connect(input, &QLineEdit::textChanged, this,
             [confirm, username](const QString& text) { confirm->setEnabled(text.trimmed() == username); });
     connect(confirm, &QPushButton::clicked, dlg, &QDialog::accept);

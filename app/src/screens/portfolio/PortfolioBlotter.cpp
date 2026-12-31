@@ -476,10 +476,10 @@ void PortfolioBlotter::on_context_menu(const QPoint& pos) {
     QMenu menu(this);
     menu.setStyleSheet(QString("QMenu { background:%1; color:%2; border:1px solid %3; padding:4px; }"
                                "QMenu::item { padding:6px 20px 6px 12px; font-size:12px; }"
-                               "QMenu::item:selected { background:%4; color:%5; }"
+                               "QMenu::item:selected { background:%5; color:%4; }"
                                "QMenu::separator { height:1px; background:%3; margin:3px 0; }")
-                           .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED(),
-                                ui::colors::AMBER_DIM(), ui::colors::AMBER()));
+                           .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED(), ui::colors::AMBER())
+                           .arg(finterm::ui::colors::ACCENT_BG()));
 
     auto* sym_label = menu.addAction(symbol);
     sym_label->setEnabled(false);

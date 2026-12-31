@@ -21,25 +21,24 @@ namespace finterm::screens {
 
 using namespace finterm::ui;
 
-static const QString kGovDataTreasuryColor = "#3B82F6";
 static const QString kGovDataTreasuryScript = "government_us_data.py";
 
 // ── Dynamic stylesheet ──────────────────────────────────────────────────────
 
 static QString build_treasury_style() {
     const auto& t = ThemeManager::instance().tokens();
-    const auto cc = QColor(kGovDataTreasuryColor);
+    const auto cc = QColor(ui::colors::AMBER());
     const QString cr = QString::number(cc.red());
     const QString cg = QString::number(cc.green());
     const QString cb = QString::number(cc.blue());
-    const QString c = kGovDataTreasuryColor;
+    const QString c = ui::colors::AMBER();
 
     QString s;
     s += QString("#govTreasuryToolbar { background:%1; border-bottom:1px solid %2; }").arg(t.bg_raised, t.border_dim);
 
     s += QString("#govTreasTab { background:transparent; color:%1; border:1px solid %2;"
                  "  font-size:12px; font-weight:700; padding:4px 12px; letter-spacing:0.5px; }")
-             .arg(t.text_secondary, t.border_dim);
+             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
     s += QString("#govTreasTab:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
     s += QString("#govTreasTab:checked { background:rgba(%1,%2,%3,0.12); color:%4;"
                  "  border:1px solid %4; }")
@@ -52,7 +51,7 @@ static QString build_treasury_style() {
     s += QString("#govFetchBtn:disabled { background:%1; color:%2; }").arg(t.border_dim, t.text_dim);
     s += QString("#govCsvBtn { background:transparent; color:%1; border:1px solid %2;"
                  "  font-size:12px; font-weight:700; padding:4px 10px; }")
-             .arg(t.text_secondary, t.border_dim);
+             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
     s += QString("#govCsvBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
 
     // Filter bar
@@ -195,7 +194,7 @@ void GovDataTreasuryPanel::build_ui() {
     auto* breakdown_hdr = new QLabel("SECURITY TYPE BREAKDOWN");
     breakdown_hdr->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;"
                                          " background:transparent; margin-top:8px;")
-                                     .arg(kGovDataTreasuryColor));
+                                     .arg(ui::colors::AMBER()));
     svl->addWidget(breakdown_hdr);
 
     type_breakdown_table_ = new QTableWidget;
@@ -410,7 +409,7 @@ void GovDataTreasuryPanel::populate_prices(const QJsonObject& json) {
         prices_table_->setItem(i, 0, new QTableWidgetItem(r["cusip"].toString()));
 
         auto* type_item = new QTableWidgetItem(r["security_type"].toString());
-        type_item->setForeground(QColor(kGovDataTreasuryColor));
+        type_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         prices_table_->setItem(i, 1, type_item);
 
         prices_table_->setItem(i, 2, new QTableWidgetItem(fmt(r["rate"])));
@@ -442,7 +441,7 @@ void GovDataTreasuryPanel::populate_auctions(const QJsonObject& json) {
         auctions_table_->setItem(i, 0, new QTableWidgetItem(r["cusip"].toString()));
 
         auto* type_item = new QTableWidgetItem(r["securityType"].toString());
-        type_item->setForeground(QColor(kGovDataTreasuryColor));
+        type_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         auctions_table_->setItem(i, 1, type_item);
 
         auctions_table_->setItem(i, 2, new QTableWidgetItem(r["securityTerm"].toString()));
@@ -503,7 +502,7 @@ void GovDataTreasuryPanel::populate_summary(const QJsonObject& json) {
     int row = 0;
     for (auto it = types.begin(); it != types.end(); ++it, ++row) {
         auto* name_item = new QTableWidgetItem(it.key());
-        name_item->setForeground(QColor(kGovDataTreasuryColor));
+        name_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         type_breakdown_table_->setItem(row, 0, name_item);
         type_breakdown_table_->setItem(row, 1, new QTableWidgetItem(QString::number(it.value().toInt())));
     }
@@ -514,7 +513,7 @@ void GovDataTreasuryPanel::populate_summary(const QJsonObject& json) {
 
 void GovDataTreasuryPanel::show_loading(const QString& message) {
     status_label_->setStyleSheet(
-        QString("color:%1; font-size:13px; background:transparent;").arg(kGovDataTreasuryColor));
+        QString("color:%1; font-size:13px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     status_label_->setText(message);
     content_stack_->setCurrentIndex(3);
 }

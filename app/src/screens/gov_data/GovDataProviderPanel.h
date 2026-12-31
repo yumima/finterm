@@ -27,7 +27,7 @@ struct GovProviderOptions {
 class GovDataProviderPanel : public QWidget {
     Q_OBJECT
   public:
-    explicit GovDataProviderPanel(const QString& script, const QString& provider_color,
+    explicit GovDataProviderPanel(const QString& script,
                                   const QString& org_label = "Publishers", const GovProviderOptions& options = {},
                                   QWidget* parent = nullptr);
 
@@ -56,7 +56,6 @@ class GovDataProviderPanel : public QWidget {
     void update_breadcrumb();
 
     QString script_;
-    QString color_;
     QString org_label_;
     GovProviderOptions options_;
 
@@ -114,6 +113,6 @@ bool export_table_to_csv(QTableWidget* table, const QString& default_name, QWidg
 // Pass the provider accent color (hex string, e.g. "#2563EB").
 // Optional extra_qss is appended verbatim — use it for panel-specific widgets
 // (QSpinBox, QComboBox, QTextBrowser, etc.) that are not in the shared set.
-QString make_gov_panel_style(const QString& provider_color, const QString& extra_qss = {});
+QString make_gov_panel_style(const QString& extra_qss = {});
 
 } // namespace finterm::screens

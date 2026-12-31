@@ -36,14 +36,14 @@ QString primary_btn_style() {
                    "QPushButton:hover { background:%2; }"
                    "QPushButton:disabled { background:%3; color:%4; }")
         .arg(finterm::ui::colors::AMBER(), finterm::ui::colors::AMBER_DIM(), finterm::ui::colors::BG_RAISED(),
-             finterm::ui::colors::TEXT_TERTIARY());
+             finterm::ui::colors::TEXT_DIM());
 }
 
 QString link_btn_style() {
     return QString("QPushButton { background:transparent; color:%1; border:none;"
                    "  padding:8px; font-size:12px; }"
                    "QPushButton:hover { color:%2; text-decoration:underline; }")
-        .arg(finterm::ui::colors::TEXT_SECONDARY(), finterm::ui::colors::AMBER());
+        .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::AMBER());
 }
 
 } // namespace

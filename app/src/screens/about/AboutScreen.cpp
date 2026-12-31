@@ -40,7 +40,7 @@ static QString LINK_BTN() {
                    "border-radius: 2px; padding: 8px 12px; font-size: 12px; text-align: left; "
                    "font-family: 'Consolas','Courier New',monospace; }"
                    "QPushButton:hover { background: %4; color: #38bdf8; }")
-        .arg(ui::colors::BG_RAISED(), ui::colors::CYAN(), ui::colors::BORDER_DIM(), ui::colors::BG_HOVER());
+        .arg(ui::colors::BG_RAISED(), ui::colors::CYAN(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER());
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

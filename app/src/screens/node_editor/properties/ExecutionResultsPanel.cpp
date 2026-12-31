@@ -214,15 +214,15 @@ void ExecutionResultsPanel::build_ui() {
     collapse_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
                                          "  border: none; font-size: 10px; }"
                                          "QPushButton:hover { color: %2; }")
-                                     .arg(ui::colors::TEXT_SECONDARY(), ui::colors::TEXT_PRIMARY()));
+                                     .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()));
     collapse_btn_->setToolTip("Expand / Collapse");
     connect(collapse_btn_, &QPushButton::clicked, this, [this]() { set_collapsed(!collapsed_); });
     hl->addWidget(collapse_btn_);
 
     auto* title = new QLabel("EXECUTION RESULTS");
     title->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 10px;"
-                                 " font-weight: bold; letter-spacing: 0.5px;")
-                             .arg(ui::colors::AMBER()));
+                                 " font-weight: bold; letter-spacing: 0.5px;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
 
     // Node counter badge
@@ -252,7 +252,7 @@ void ExecutionResultsPanel::build_ui() {
     clear_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
                                       "  border: none; font-family: Consolas; font-size: 10px; }"
                                       "QPushButton:hover { color: %2; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::TEXT_PRIMARY()));
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()));
     connect(clear_btn_, &QPushButton::clicked, this, &ExecutionResultsPanel::clear);
     hl->addWidget(clear_btn_);
 
@@ -262,7 +262,7 @@ void ExecutionResultsPanel::build_ui() {
     copy_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
                                      "  border: none; font-family: Consolas; font-size: 10px; }"
                                      "QPushButton:hover { color: %2; }")
-                                 .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+                                 .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
     copy_btn_->setToolTip("Copy all results to clipboard");
     connect(copy_btn_, &QPushButton::clicked, this, [this]() {
         QGuiApplication::clipboard()->setText(copy_buffer_);
@@ -275,7 +275,7 @@ void ExecutionResultsPanel::build_ui() {
             copy_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
                                              "  border: none; font-family: Consolas; font-size: 10px; }"
                                              "QPushButton:hover { color: %2; }")
-                                         .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+                                         .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
         });
     });
     hl->addWidget(copy_btn_);

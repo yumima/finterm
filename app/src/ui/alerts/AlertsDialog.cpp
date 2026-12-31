@@ -44,12 +44,14 @@ QString dialog_ss() {
                           "selection-background-color:%6;selection-color:%2;}"
                           "QHeaderView::section{background:%1;color:%7;border:none;border-bottom:1px solid %4;"
                           "padding:4px 6px;font-size:11px;font-weight:700;}"
-                          "QPushButton{background:%3;color:%2;border:1px solid %4;border-radius:3px;padding:5px 14px;}"
+                          "QPushButton{background:%3;color:%2;border:1px solid %9;border-radius:3px;padding:5px 14px;}"
                           "QPushButton:hover{border-color:%5;}"
-                          "QPushButton:disabled{color:%7;}"
+                          "QPushButton:disabled{color:%10;}"
                           "QPushButton#primary{background:%5;color:%8;font-weight:700;border:none;}")
         .arg(colors::BG_BASE(), colors::TEXT_PRIMARY(), colors::BG_SURFACE(), colors::BORDER_MED(), colors::AMBER(),
-             colors::BG_HOVER(), colors::TEXT_SECONDARY(), colors::TEXT_ON_ACCENT());
+             colors::BG_HOVER(), colors::TEXT_SECONDARY(), colors::TEXT_ON_ACCENT())
+                 .arg(colors::BORDER_BRIGHT())
+                 .arg(colors::TEXT_DIM());
 }
 
 QString kind_label(Kind k) {
@@ -317,7 +319,7 @@ AlertsDialog::AlertsDialog(QWidget* parent) : QDialog(parent) {
     root->setSpacing(10);
 
     auto* title = new QLabel(QStringLiteral("ALERTS"));
-    title->setStyleSheet(QStringLiteral("color:%1;font-size:13px;font-weight:700;").arg(colors::AMBER()));
+    title->setStyleSheet(QStringLiteral("color:%1;font-size:13px;font-weight:700;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     root->addWidget(title);
 
     notes_ = new QLabel;

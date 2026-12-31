@@ -264,8 +264,8 @@ void NewsCommandBar::build_intel_row(QVBoxLayout* root) {
     // TL;DR — clickable label rendered as the first token in the strip.
     // Sits at the head of the row so it reads as a leading affordance for
     // the inline live counters that follow ("X WATCHES Y HIT"). Styled
-    // via the dedicated #newsIntelTldr object name so the cyan accent
-    // pulls from the theme tokens, not a hard-coded hex.
+    // via the dedicated #newsIntelTldr object name so its
+    // colour comes from the theme tokens, not a hard-coded hex.
     tldr_btn_ = new QPushButton("DIGEST", row);
     tldr_btn_->setObjectName("newsIntelTldr");
     tldr_btn_->setFlat(true);

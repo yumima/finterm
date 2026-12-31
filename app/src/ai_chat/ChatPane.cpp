@@ -108,7 +108,7 @@ void ChatPane::build_ui() {
         return QStringLiteral("QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:4px;"
                               "padding:7px 10px;font-size:14px;}QPushButton:hover{border-color:%4;}")
             .arg(on ? QString(col::AMBER()) : QString(col::BG_SURFACE()),
-                 on ? QString(col::BG_BASE()) : QString(col::TEXT_PRIMARY()), col::BORDER_MED(), col::AMBER());
+                 on ? QString(col::BG_BASE()) : QString(col::TEXT_PRIMARY()), col::BORDER_BRIGHT(), col::AMBER());
     };
 
     if (cfg_.voice) {
@@ -144,7 +144,7 @@ void ChatPane::build_ui() {
                        "padding:7px 14px;font-weight:700;}"
                        "QPushButton:hover:enabled{background:%4;border-color:%2;}"
                        "QPushButton:disabled{color:%5;}")
-            .arg(col::BG_SURFACE(), col::AMBER(), col::BORDER_MED(), col::BG_RAISED(), col::TEXT_DIM()));
+            .arg(col::BG_SURFACE(), col::AMBER(), col::BORDER_BRIGHT(), col::BG_RAISED(), col::TEXT_DIM()));
     connect(send_btn_, &QPushButton::clicked, this, &ChatPane::on_send);
     row->addWidget(send_btn_);
 
@@ -591,12 +591,12 @@ QLabel* ChatPane::add_streaming_bubble() {
     auto* copy_btn = new QPushButton(QStringLiteral("Copy"));
     copy_btn->setFixedHeight(18);
     copy_btn->setCursor(Qt::PointingHandCursor);
-    copy_btn->setStyleSheet(QStringLiteral("QPushButton{background:transparent;color:%1;border:1px solid %2;"
+    copy_btn->setStyleSheet(QStringLiteral("QPushButton{background:transparent;color:%1;border:1px solid %5;"
                                            "border-radius:0px;padding:0 8px;font-size:%3px;}"
                                            "QPushButton:hover{background:%2;color:%4;}")
-                                .arg(col::TEXT_DIM(), col::BORDER_MED())
+                                .arg(col::TEXT_ACTION(), col::BORDER_MED())
                                 .arg(fnt::TINY)
-                                .arg(col::TEXT_PRIMARY()));
+                                .arg(col::TEXT_PRIMARY()).arg(col::BORDER_BRIGHT()));
     copy_btn->hide();
     connect(copy_btn, &QPushButton::clicked, this, [body, copy_btn]() {
         QApplication::clipboard()->setText(body->property("acc").toString());

@@ -12,9 +12,9 @@ namespace finterm::screens {
 
 using namespace finterm::services::geo;
 
-// Helper: get cyan accent RGB string for rgba() usage
-static QString cyan_rgb() {
-    QColor c(ui::colors::CYAN());
+// Helper: the accent as an RGB string for rgba() usage
+static QString accent_rgb() {
+    QColor c(ui::colors::AMBER());
     return QString("%1,%2,%3").arg(c.red()).arg(c.green()).arg(c.blue());
 }
 
@@ -43,10 +43,11 @@ void HDXDataPanel::build_ui() {
     hhl->setSpacing(8);
 
     auto* title = new QLabel("HDX HUMANITARIAN DATA", header);
-    title->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                             .arg(ui::colors::CYAN())
+    title->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                             .arg(ui::colors::TEXT_PRIMARY())
                              .arg(ui::fonts::TINY)
-                             .arg(ui::fonts::DATA_FAMILY()));
+                             .arg(ui::fonts::DATA_FAMILY())
+                             .arg(ui::colors::HEADING_MARK));
     hhl->addWidget(title);
 
     auto* div = new QWidget(header);
@@ -54,7 +55,7 @@ void HDXDataPanel::build_ui() {
     div->setStyleSheet(QString("background:%1;").arg(ui::colors::BORDER_DIM()));
     hhl->addWidget(div);
 
-    auto rgb = cyan_rgb();
+    auto rgb = accent_rgb();
     const QStringList views = {"Conflicts", "Humanitarian", "Explorer", "Datasets"};
     for (int i = 0; i < views.size(); ++i) {
         auto* btn = new QPushButton(views[i].toUpper(), header);
@@ -63,10 +64,10 @@ void HDXDataPanel::build_ui() {
                                    "padding:4px 12px; border:none; background:transparent;"
                                    "font-weight:400; }"
                                    "QPushButton:hover { color:%4; background:rgba(%5,0.04); }")
-                               .arg(ui::colors::TEXT_SECONDARY())
+                               .arg(ui::colors::TEXT_ACTION())
                                .arg(ui::fonts::TINY)
                                .arg(ui::fonts::DATA_FAMILY)
-                               .arg(ui::colors::CYAN())
+                               .arg(ui::colors::AMBER())
                                .arg(rgb));
         connect(btn, &QPushButton::clicked, this, [this, i]() { on_view_changed(i); });
         hhl->addWidget(btn);
@@ -84,7 +85,7 @@ void HDXDataPanel::build_ui() {
                                     .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED())
                                     .arg(ui::fonts::DATA_FAMILY)
                                     .arg(ui::fonts::SMALL)
-                                    .arg(ui::colors::CYAN()));
+                                    .arg(ui::colors::AMBER()));
     connect(search_edit_, &QLineEdit::returnPressed, this, [this]() {
         auto q = search_edit_->text().trimmed();
         if (!q.isEmpty()) {
@@ -98,7 +99,7 @@ void HDXDataPanel::build_ui() {
     dataset_count_->setFixedHeight(22);
     dataset_count_->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3; padding:2px 6px;"
                                           "background:rgba(%4,0.08); border:1px solid rgba(%4,0.25); font-weight:700;")
-                                      .arg(ui::colors::CYAN())
+                                      .arg(ui::colors::AMBER())
                                       .arg(ui::fonts::TINY)
                                       .arg(ui::fonts::DATA_FAMILY())
                                       .arg(rgb));
@@ -144,7 +145,7 @@ void HDXDataPanel::build_ui() {
     loading_label_ = new QLabel("Loading HDX data...", this);
     loading_label_->setAlignment(Qt::AlignCenter);
     loading_label_->setStyleSheet(QString("color:%1; font-size:%2px; font-family:%3; background:%4;")
-                                      .arg(ui::colors::CYAN())
+                                      .arg(ui::colors::AMBER())
                                       .arg(ui::fonts::DATA)
                                       .arg(ui::fonts::DATA_FAMILY)
                                       .arg(ui::colors::BG_SURFACE()));
@@ -195,11 +196,11 @@ void HDXDataPanel::build_ui() {
     auto* explore_btn = new QPushButton("SEARCH", explorer_bar_);
     explore_btn->setCursor(Qt::PointingHandCursor);
     {
-        QColor cy(ui::colors::CYAN());
+        QColor cy(ui::colors::AMBER());
         explore_btn->setStyleSheet(QString("QPushButton { background:%1; color:%2; font-family:%3;"
                                            "font-size:%4px; font-weight:700; border:none; padding:6px 16px; }"
                                            "QPushButton:hover { background:%5; }")
-                                       .arg(ui::colors::CYAN())
+                                       .arg(ui::colors::AMBER())
                                        .arg(ui::colors::BG_BASE())
                                        .arg(ui::fonts::DATA_FAMILY())
                                        .arg(ui::fonts::SMALL)
@@ -227,7 +228,7 @@ void HDXDataPanel::build_ui() {
 
 void HDXDataPanel::on_view_changed(int index) {
     active_view_ = index;
-    auto rgb = cyan_rgb();
+    auto rgb = accent_rgb();
     for (int i = 0; i < view_buttons_.size(); ++i) {
         const bool active = (i == index);
         if (active) {
@@ -237,7 +238,7 @@ void HDXDataPanel::on_view_changed(int index) {
                         "border-bottom:2px solid %1; border-top:none; border-left:none; border-right:none;"
                         "background:rgba(%4,0.06); font-weight:700; }"
                         "QPushButton:hover { background:rgba(%4,0.10); }")
-                    .arg(ui::colors::CYAN())
+                    .arg(ui::colors::AMBER())
                     .arg(ui::fonts::TINY)
                     .arg(ui::fonts::DATA_FAMILY)
                     .arg(rgb));
@@ -246,10 +247,10 @@ void HDXDataPanel::on_view_changed(int index) {
                                                     "padding:4px 12px; border:none; background:transparent;"
                                                     "font-weight:400; }"
                                                     "QPushButton:hover { color:%4; background:rgba(%5,0.04); }")
-                                                .arg(ui::colors::TEXT_SECONDARY())
+                                                .arg(ui::colors::TEXT_ACTION())
                                                 .arg(ui::fonts::TINY)
                                                 .arg(ui::fonts::DATA_FAMILY)
-                                                .arg(ui::colors::CYAN())
+                                                .arg(ui::colors::AMBER())
                                                 .arg(rgb));
         }
     }

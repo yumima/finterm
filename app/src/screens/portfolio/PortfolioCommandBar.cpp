@@ -28,7 +28,7 @@ static const DetailBtnDef kDetailButtons[] = {
     {"RISK", portfolio::DetailView::RiskMgmt},
     {"PLANNING", portfolio::DetailView::Planning},
     {"ECONOMICS", portfolio::DetailView::Economics},
-    {"FUTURES & EXT", portfolio::DetailView::FuturesExtHours},
+    {"FUTURES && EXT", portfolio::DetailView::FuturesExtHours},
 };
 
 PortfolioCommandBar::PortfolioCommandBar(QWidget* parent) : QWidget(parent) {
@@ -345,19 +345,18 @@ void PortfolioCommandBar::build_detail_tabs(QHBoxLayout* layout) {
 }
 
 void PortfolioCommandBar::build_tools_cluster(QHBoxLayout* layout) {
-    auto make_tool_btn = [&](QPushButton*& out, const QString& text, const char* accent, auto signal) {
+    auto make_tool_btn = [&](QPushButton*& out, const QString& text, auto signal) {
         out = new QPushButton(text);
         out->setFixedHeight(22);
         out->setMinimumWidth(52);
         out->setCursor(Qt::PointingHandCursor);
-        out->setProperty("accent", QString(accent));
         out->setObjectName("pfToolBtn");
         connect(out, &QPushButton::clicked, this, signal);
         layout->addWidget(out);
     };
 
-    make_tool_btn(ai_btn_, "AI", "#9D4EDD", &PortfolioCommandBar::ai_analyze_requested);
-    make_tool_btn(agent_btn_, "AGENT", "#00D4AA", &PortfolioCommandBar::agent_run_requested);
+    make_tool_btn(ai_btn_, "AI", &PortfolioCommandBar::ai_analyze_requested);
+    make_tool_btn(agent_btn_, "AGENT", &PortfolioCommandBar::agent_run_requested);
 }
 
 // ── Styling ──────────────────────────────────────────────────────────────────
@@ -367,13 +366,13 @@ void PortfolioCommandBar::apply_row1_styles() {
         QString("QPushButton { background:%1; color:%2; border:1px solid %3; border-radius:2px;"
                 "  padding:0 12px; font-size:12px; font-weight:700; letter-spacing:0.5px; text-align:left; }"
                 "QPushButton:hover { border-color:%4; color:%4; }")
-            .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED(), ui::colors::AMBER()));
+            .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
 
     refresh_btn_->setStyleSheet(QString("QPushButton#pfIconBtn { background:transparent; color:%1;"
                                         "  border:1px solid %2; border-radius:2px; font-size:13px; }"
                                         "QPushButton#pfIconBtn:hover { border-color:%1; color:%1; }"
                                         "QPushButton#pfIconBtn:disabled { color:%3; }")
-                                    .arg(ui::colors::AMBER(), ui::colors::BORDER_MED(), ui::colors::TEXT_SECONDARY()));
+                                    .arg(ui::colors::AMBER(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_DIM()));
 
     interval_cb_->setStyleSheet(
         QString("QComboBox { background:%1; color:%2; border:1px solid %3; border-radius:2px;"
@@ -401,21 +400,22 @@ void PortfolioCommandBar::apply_row2_styles() {
                 "  border-radius:11px; padding:0 10px; font-size:12px; font-weight:600; letter-spacing:0.4px; }"
                 "QPushButton#pfTab:hover { color:%2; background:%3; }"
                 "QPushButton#pfTab[active=\"true\"] { color:%4; background:%5; border-color:%4; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER(), ui::colors::AMBER(),
-                 ui::colors::AMBER_DIM());
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER(), ui::colors::AMBER(),
+                 ui::colors::ACCENT_BG());
     for (auto* btn : detail_btns_) {
         btn->setStyleSheet(tab_qss);
     }
 
-    auto tool_style = [](QPushButton* btn, const char* accent) {
-        btn->setStyleSheet(QString("QPushButton#pfToolBtn { background:transparent; color:%1; border:1px solid %1;"
+    auto tool_style = [](QPushButton* btn) {
+        btn->setStyleSheet(QString("QPushButton#pfToolBtn { background:transparent; color:%1; border:1px solid %2;"
                                    "  border-radius:2px; padding:0 10px; font-size:12px; font-weight:700;"
                                    "  letter-spacing:0.5px; }"
-                                   "QPushButton#pfToolBtn:hover { background:%1; color:#000; }")
-                               .arg(accent));
+                                   "QPushButton#pfToolBtn:hover { background:%3; color:%4; }")
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
+                                    ui::colors::TEXT_PRIMARY()));
     };
-    tool_style(ai_btn_, "#9D4EDD");
-    tool_style(agent_btn_, "#00D4AA");
+    tool_style(ai_btn_);
+    tool_style(agent_btn_);
 }
 
 // ── Dropdown ─────────────────────────────────────────────────────────────────
@@ -581,10 +581,10 @@ void PortfolioCommandBar::apply_dropdown_styles() {
     if (portfolio_list_) {
         portfolio_list_->setStyleSheet(QString("QListWidget { background:%1; color:%2; border:none; font-size:12px; }"
                                                "QListWidget::item { padding:5px 8px; }"
-                                               "QListWidget::item:selected { background:%3; color:%4; }"
-                                               "QListWidget::item:hover { background:%5; }")
-                                           .arg(ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY(),
-                                                ui::colors::AMBER_DIM(), ui::colors::AMBER(), ui::colors::BG_HOVER()));
+                                               "QListWidget::item:selected { background:%5; color:%3; }"
+                                               "QListWidget::item:hover { background:%4; }")
+                                           .arg(ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY(), ui::colors::AMBER(), ui::colors::BG_HOVER())
+                                           .arg(finterm::ui::colors::ACCENT_BG()));
     }
     if (dd_create_btn_) {
         dd_create_btn_->setStyleSheet(QString("QPushButton { background:%1; color:%3; border:none;"
@@ -612,12 +612,9 @@ void PortfolioCommandBar::apply_dropdown_styles() {
     };
     outline_lg(dd_rename_btn_, ui::colors::AMBER());
     outline_lg(dd_delete_btn_, ui::colors::NEGATIVE());
-    // Exports share CYAN — paired data-OUT operations. Import gets the
-    // amber accent (paired with the CREATE NEW above): both bring new
-    // portfolio state into the app, so they share the constructive cue.
-    outline_sm(dd_export_csv_btn_, ui::colors::CYAN());
-    outline_sm(dd_export_json_btn_, ui::colors::CYAN());
-    outline_sm(dd_import_json_btn_, ui::colors::AMBER());
+    outline_sm(dd_export_csv_btn_, ui::colors::TEXT_ACTION());
+    outline_sm(dd_export_json_btn_, ui::colors::TEXT_ACTION());
+    outline_sm(dd_import_json_btn_, ui::colors::TEXT_ACTION());
 }
 
 } // namespace finterm::screens

@@ -35,7 +35,7 @@ void ReportsView::build_ui() {
                                  "  letter-spacing:0.5px; }"
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
                                  "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     // ── Portfolio Summary Report ─────────────────────────────────────────────
@@ -50,7 +50,7 @@ void ReportsView::build_ui() {
 
     auto* txn_title = new QLabel("TRANSACTION HISTORY");
     txn_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     txn_layout->addWidget(txn_title);
 
     txn_table_ = new QTableWidget;
@@ -84,7 +84,7 @@ void ReportsView::build_ui() {
 
     auto* attr_title = new QLabel("PERFORMANCE ATTRIBUTION");
     attr_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     attr_layout->addWidget(attr_title);
 
     attr_table_ = new QTableWidget;
@@ -146,7 +146,7 @@ void ReportsView::update_summary() {
 
     auto* title = new QLabel("PORTFOLIO SUMMARY REPORT");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     auto* grid = new QGridLayout;

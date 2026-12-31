@@ -27,7 +27,7 @@ namespace finterm::screens {
 // ── Style helpers (live — read active theme tokens) ───────────────────────────
 
 static QString section_title_ss() {
-    return QString("color:%1;font-weight:bold;letter-spacing:0.5px;background:transparent;").arg(ui::colors::AMBER());
+    return QString("color:%1;font-weight:bold;letter-spacing:0.5px;background:transparent;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK);
 }
 static QString label_ss() {
     return QString("color:%1;background:transparent;").arg(ui::colors::TEXT_SECONDARY());
@@ -49,10 +49,10 @@ static QString combo_ss() {
 static QString btn_primary_ss() {
     return QString("QPushButton{background:%1;color:%2;border:none;font-weight:700;"
                    "padding:0 14px;height:30px;}"
-                   "QPushButton:hover{background:%3;}"
-                   "QPushButton:disabled{background:%4;color:%5;}")
-        .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::AMBER_DIM(), ui::colors::BG_RAISED(),
-             ui::colors::TEXT_SECONDARY());
+                   "QPushButton:hover{background:%5;}"
+                   "QPushButton:disabled{background:%3;color:%4;}")
+        .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::BG_RAISED(),
+             ui::colors::TEXT_DIM()).arg(finterm::ui::colors::AMBER_HOVER());
 }
 static QString btn_secondary_ss() {
     return QString("QPushButton{background:%1;color:%2;border:1px solid %3;"
@@ -60,7 +60,7 @@ static QString btn_secondary_ss() {
                    "QPushButton:hover{background:%4;}"
                    "QPushButton:disabled{color:%5;border-color:%6;}")
         .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
-             ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM());
+             ui::colors::TEXT_DIM(), ui::colors::BORDER_DIM());
 }
 static QString table_ss() {
     return QString("QTableWidget{background:%1;color:%2;border:1px solid %3;"
@@ -574,11 +574,11 @@ void PythonEnvSection::merge_and_populate_table() {
             row.missing ? QString("QPushButton{background:%1;color:%2;border:none;font-size:12px;"
                                   "font-weight:700;}"
                                   "QPushButton:hover{background:%3;}")
-                              .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::AMBER_DIM())
+                              .arg(ui::colors::AMBER(), ui::colors::BG_BASE()).arg(finterm::ui::colors::AMBER_HOVER())
                         : QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                   "font-size:12px;}"
                                   "QPushButton:hover{background:%3;}")
-                              .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::BG_RAISED()));
+                              .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_RAISED()));
         btn->setCursor(Qt::PointingHandCursor);
         connect(btn, &QPushButton::clicked, this, [this, i]() { on_row_action_clicked(i); });
         pkg_table_->setCellWidget(i, 6, btn);

@@ -124,9 +124,9 @@ inline QString format_val(const QJsonValue& val) {
 // foreground colour readable on BG_RAISED: a token or a ui::colors::legible() value.
 inline QLabel* gs_section_header(const QString& text, const QString& accent) {
     auto* lbl = new QLabel(text);
-    lbl->setStyleSheet(QString("color:%1; font-weight:700; font-size:" + finterm::ui::fonts::px(-4) + "px; letter-spacing:1px;"
+    lbl->setStyleSheet(QString("color:%3; font-weight:700; font-size:" + finterm::ui::fonts::px(-4) + "px; letter-spacing:1px;"
                                "padding:6px 10px; background:%2; border-left:3px solid %1;")
-                           .arg(accent, ui::colors::BG_RAISED()));
+                           .arg(accent, ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY()));
     return lbl;
 }
 

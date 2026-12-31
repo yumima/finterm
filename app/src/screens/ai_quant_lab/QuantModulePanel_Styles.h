@@ -141,42 +141,30 @@ inline QString dateedit_ss() {
         .arg(ui::colors::BG_HOVER());
 }
 
-inline QString tab_ss(const QString& accent) {
-    return QString("QTabWidget::pane { border:1px solid %1; background:%2; }"
-                   "QTabBar::tab { background:%3; color:%4; padding:6px 14px;"
-                   "border:1px solid %1; border-bottom:none; margin-right:1px; }"
-                   "QTabBar::tab:selected { background:%2; color:%5; font-weight:700;"
-                   "border-bottom:2px solid %5; }"
-                   "QTabBar::tab:hover { color:%4; background:%6; }"
+/// Tab rows inside a module: light text, the selected one amber and underlined.
+inline QString tab_rules(const QString& accent, const QString& padding) {
+    return QString("QTabBar::tab { background:transparent; color:%1; padding:%2; border:none;"
+                   "border-bottom:2px solid transparent; }"
+                   "QTabBar::tab:hover:!selected { color:%3; background:%4; }"
+                   "QTabBar::tab:selected { color:%5; font-weight:700; border-bottom:2px solid %5; }"
                    // Scroll arrows for a tab row wider than the panel (Statsmodels has 11 tabs): the
                    // default buttons are drawn dark on dark and cannot be seen.
                    "QTabBar::scroller { width:44px; }"
-                   "QTabBar QToolButton { background:%3; color:%7; border:1px solid %8; }"
+                   "QTabBar QToolButton { background:%6; color:%3; border:1px solid %7; }"
                    "QTabBar QToolButton:hover { border-color:%5; }")
-        .arg(ui::colors::BORDER_DIM())
-        .arg(ui::colors::BG_SURFACE())
-        .arg(ui::colors::BG_RAISED())
-        .arg(ui::colors::TEXT_SECONDARY())
-        .arg(accent)
-        .arg(ui::colors::BG_HOVER())
-        .arg(ui::colors::TEXT_PRIMARY())
-        .arg(ui::colors::BORDER_MED());
+        .arg(ui::colors::TEXT_ACTION(), padding, ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER(), accent,
+             ui::colors::BG_RAISED(), ui::colors::BORDER_BRIGHT());
+}
+
+inline QString tab_ss(const QString& accent) {
+    return QString("QTabWidget::pane { border:1px solid %1; background:%2; }")
+               .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE()) +
+           tab_rules(accent, QStringLiteral("6px 14px"));
 }
 
 inline QString sub_tab_ss(const QString& accent) {
-    return QString("QTabWidget::pane { border:none; background:%1; }"
-                   "QTabBar::tab { background:%2; color:%3; padding:5px 12px;"
-                   "border:1px solid %4; border-bottom:none; margin-right:1px; }"
-                   "QTabBar::tab:selected { background:%1; color:%5; font-weight:700; }"
-                   "QTabBar { background:%2; }"
-                   "QTabBar::scroller { width:44px; }"
-                   "QTabBar QToolButton { background:%2; color:%3; border:1px solid %4; }"
-                   "QTabBar QToolButton:hover { border-color:%5; }")
-        .arg(ui::colors::BG_SURFACE())
-        .arg(ui::colors::BG_RAISED())
-        .arg(ui::colors::TEXT_SECONDARY())
-        .arg(ui::colors::BORDER_DIM())
-        .arg(accent);
+    return QString("QTabWidget::pane { border:none; background:%1; }").arg(ui::colors::BG_SURFACE()) +
+           tab_rules(accent, QStringLiteral("5px 12px"));
 }
 
 inline QString output_ss() {

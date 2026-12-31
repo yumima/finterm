@@ -27,9 +27,9 @@ QString user_list_style() {
                    "  font-size:14px; outline:none; }"
                    "QListWidget::item { padding:10px 14px; border-bottom:1px solid %3; }"
                    "QListWidget::item:hover { background:%4; }"
-                   "QListWidget::item:selected { background:%5; color:%6; }")
+                   "QListWidget::item:selected { background:%6; color:%5; }")
         .arg(finterm::ui::colors::BG_BASE(), finterm::ui::colors::TEXT_PRIMARY(), finterm::ui::colors::BORDER_DIM(),
-             finterm::ui::colors::BG_HOVER(), finterm::ui::colors::AMBER_DIM(), finterm::ui::colors::AMBER());
+             finterm::ui::colors::BG_HOVER(), finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG());
 }
 
 QString pin_input_style() {
@@ -47,21 +47,21 @@ QString primary_btn_style() {
                    "QPushButton:hover { background:%2; }"
                    "QPushButton:disabled { background:%3; color:%4; }")
         .arg(finterm::ui::colors::AMBER(), finterm::ui::colors::AMBER_DIM(), finterm::ui::colors::BG_RAISED(),
-             finterm::ui::colors::TEXT_TERTIARY());
+             finterm::ui::colors::TEXT_DIM());
 }
 
 QString secondary_btn_style() {
     return QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                    "  border-radius:3px; padding:8px 16px; font-size:12px; }"
                    "QPushButton:hover { color:%3; border-color:%3; }")
-        .arg(finterm::ui::colors::TEXT_SECONDARY(), finterm::ui::colors::BORDER_MED(), finterm::ui::colors::AMBER());
+        .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT(), finterm::ui::colors::AMBER());
 }
 
 QString link_btn_style() {
     return QString("QPushButton { background:transparent; color:%1; border:none;"
                    "  padding:6px 10px; font-size:12px; }"
                    "QPushButton:hover { color:%2; text-decoration:underline; }")
-        .arg(finterm::ui::colors::TEXT_SECONDARY(), finterm::ui::colors::AMBER());
+        .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::AMBER());
 }
 
 } // namespace

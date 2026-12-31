@@ -76,8 +76,8 @@ void AgentConfigScreen::build_nav_bar(QVBoxLayout* root) {
     hl->setSpacing(0);
 
     auto* title = new QLabel("AGENT STUDIO");
-    title->setStyleSheet(QString("color:%1;font-size:13px;font-weight:700;letter-spacing:2px;padding-right:16px;")
-                             .arg(ui::colors::AMBER()));
+    title->setStyleSheet(QString("color:%1;font-size:13px;font-weight:700;letter-spacing:2px;padding-right:16px;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
 
     auto* sep = new QFrame;
@@ -142,7 +142,7 @@ QPushButton* AgentConfigScreen::make_nav_btn(const QString& text, services::Agen
                 "letter-spacing: 1px; padding: 8px 12px; border: none; border-bottom: 2px solid transparent; }"
                 "QPushButton:hover { color: %2; }"
                 "QPushButton:checked { color: %2; border-bottom: 2px solid %2; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
 
     connect(btn, &QPushButton::clicked, this, [this, mode]() { set_view(mode); });
     return btn;

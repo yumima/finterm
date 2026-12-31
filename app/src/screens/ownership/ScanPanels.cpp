@@ -908,9 +908,9 @@ LargestFundsPanel::LargestFundsPanel(QWidget* parent) : QWidget(parent) {
     pull_btn_->setStyleSheet(QString("QPushButton{color:%1;background:transparent;border:1px solid %2;"
                                      "padding:3px 10px;font-size:12px;font-weight:700;}"
                                      "QPushButton:hover{color:%3;border-color:%3;}"
-                                     "QPushButton:disabled{color:%4;border-color:%4;}")
-                                 .arg(ui::colors::AMBER(), ui::colors::BORDER_DIM(), ui::colors::TEXT_PRIMARY(),
-                                      ui::colors::TEXT_TERTIARY()));
+                                     "QPushButton:disabled{color:%5;border-color:%4;}")
+                                 .arg(ui::colors::AMBER(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
+                                      ui::colors::TEXT_TERTIARY()).arg(ui::colors::TEXT_DIM()));
     pull_btn_->setToolTip(ui::tooltip_wrap(QStringLiteral("Read the newest filings for the 100 largest filers")));
     connect(pull_btn_, &QPushButton::clicked, this,
             []() { services::OwnershipService::instance().pull_latest_filings(100); });

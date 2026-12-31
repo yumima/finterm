@@ -547,9 +547,9 @@ void EquityTechnicalsTab::switch_interval(QPushButton* btn, const QString& inter
 // static
 QString EquityTechnicalsTab::period_btn_style_active() {
     return QString(
-               "QPushButton{background:%1;color:%2;border:1px solid %1;"
+               "QPushButton{background:%1;color:%2;border:1px solid %2;"
                "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
-        .arg(ui::colors::AMBER(), ui::colors::BG_BASE());
+        .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
 }
 
 // static
@@ -558,7 +558,7 @@ QString EquityTechnicalsTab::period_btn_style_inactive() {
                "QPushButton{background:transparent;color:%1;border:1px solid %2;"
                "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
                "QPushButton:hover{border-color:%3;background:%4;}")
-        .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), ui::colors::BG_RAISED());
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), ui::colors::BG_RAISED());
 }
 
 // ── build_ui ─────────────────────────────────────────────────────────────────
@@ -674,8 +674,8 @@ void EquityTechnicalsTab::build_ui() {
 
     auto* rp_title = new QLabel("TECHNICAL RATING");
     rp_title->setStyleSheet(
-        QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;background:transparent;border:0;")
-            .arg(ui::colors::AMBER()));
+        QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;background:transparent;border:0;%2")
+            .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     rp_vl->addWidget(rp_title);
 
     auto* sep = new QFrame;

@@ -220,8 +220,9 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
             QString("QPushButton { background: %1; color: %2;"
                     " border: 1px solid %3; font-family: Consolas;"
                     " font-size: 10px; padding: 0 6px; }"
-                    "QPushButton:hover { background: %3; }")
-                .arg(ui::colors::BORDER_MED(), ui::colors::AMBER(), ui::colors::TEXT_SECONDARY()));
+                    "QPushButton:hover { background: %4; }")
+                .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
+                     ui::colors::BG_HOVER()));
         rl->addWidget(import_btn);
 
         layout->addWidget(row);
@@ -268,7 +269,7 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
             QString("QComboBox { %1 }"
                     "QComboBox::drop-down { background:%2; border:1px solid %2; width:18px; }"
                     "QComboBox QAbstractItemView { background:%3; color:%4;"
-                    "  border:1px solid %2; selection-background-color:#7c3aed;"
+                    "  border:1px solid %2; selection-background-color:%4;"
                     "  font-family:Consolas; }")
                 .arg(input_style(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY()));
 
@@ -324,10 +325,11 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
         auto* refresh_btn = new QPushButton("↻");
         refresh_btn->setFixedSize(24, 24);
         refresh_btn->setToolTip("Refresh agent list");
-        refresh_btn->setStyleSheet(QString("QPushButton { background:%1; color:#7c3aed;"
-                                           " border:1px solid %1; font-size:13px; }"
+        refresh_btn->setStyleSheet(QString("QPushButton { background:%1; color:%4;"
+                                           " border:1px solid %3; font-size:13px; }"
                                            "QPushButton:hover { background:%2; }")
-                                       .arg(ui::colors::BORDER_MED(), ui::colors::TEXT_SECONDARY()));
+                                       .arg(ui::colors::BG_RAISED(), ui::colors::BG_HOVER())
+                                       .arg(ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_ACTION()));
         rl->addWidget(refresh_btn);
         layout->addWidget(row);
 
@@ -345,7 +347,7 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
             QString("QComboBox { %1 }"
                     "QComboBox::drop-down { background:%2; border:1px solid %2; width:18px; }"
                     "QComboBox QAbstractItemView { background:%3; color:%4;"
-                    "  border:1px solid %2; selection-background-color:#7c3aed;"
+                    "  border:1px solid %2; selection-background-color:%4;"
                     "  font-family:Consolas; }")
                 .arg(input_style(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY()));
         combo->addItem("— agent default —", QString());
@@ -386,7 +388,7 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
             QString("QComboBox { %1 }"
                     "QComboBox::drop-down { background:%2; border:1px solid %2; width:18px; }"
                     "QComboBox QAbstractItemView { background:%3; color:%4;"
-                    "  border:1px solid %2; selection-background-color:#6366f1;"
+                    "  border:1px solid %2; selection-background-color:%4;"
                     "  font-family:Consolas; }")
                 .arg(input_style(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY()));
 
@@ -430,10 +432,11 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
         auto* refresh_btn = new QPushButton("↻");
         refresh_btn->setFixedSize(24, 24);
         refresh_btn->setToolTip("Refresh tool list");
-        refresh_btn->setStyleSheet(QString("QPushButton { background:%1; color:#6366f1;"
-                                           " border:1px solid %1; font-size:13px; }"
+        refresh_btn->setStyleSheet(QString("QPushButton { background:%1; color:%4;"
+                                           " border:1px solid %3; font-size:13px; }"
                                            "QPushButton:hover { background:%2; }")
-                                       .arg(ui::colors::BORDER_MED(), ui::colors::TEXT_SECONDARY()));
+                                       .arg(ui::colors::BG_RAISED(), ui::colors::BG_HOVER())
+                                       .arg(ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_ACTION()));
         rl->addWidget(refresh_btn);
         layout->addWidget(row);
 

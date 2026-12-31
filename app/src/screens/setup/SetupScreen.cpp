@@ -98,7 +98,7 @@ void SetupScreen::build_ui() {
     auto* title = new QLabel("FINTERM", center);
     title->setAlignment(Qt::AlignCenter);
     title->setStyleSheet(QString("color:%1; font-family:%2; font-size:24px; font-weight:700; letter-spacing:3px;")
-                             .arg(kAccent, fonts::DATA_FAMILY));
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), fonts::DATA_FAMILY));
     cl->addWidget(title);
 
     subtitle_lbl_ = new QLabel("Getting your workspace ready", center);
@@ -153,9 +153,10 @@ void SetupScreen::build_ui() {
     begin_btn_->setStyleSheet(
         QString("QPushButton { background:%1; color:%2; border:none;"
                 " font-family:%3; font-size:14px; font-weight:700; letter-spacing:2px; border-radius:3px; }"
-                "QPushButton:hover { background:#b45309; }"
+                "QPushButton:hover { background:%6; }"
                 "QPushButton:disabled { background:%4; color:%5; border-radius:3px; }")
-            .arg(kAccent, colors::TEXT_PRIMARY(), fonts::DATA_FAMILY, colors::BG_RAISED(), colors::TEXT_SECONDARY()));
+            .arg(kAccent, colors::TEXT_ON_ACCENT(), fonts::DATA_FAMILY, colors::BG_RAISED(), colors::TEXT_DIM())
+            .arg(finterm::ui::colors::AMBER_HOVER()));
     connect(begin_btn_, &QPushButton::clicked, this, &SetupScreen::on_begin_setup);
     cl->addWidget(begin_btn_);
 
@@ -211,15 +212,15 @@ void SetupScreen::build_ui() {
     cl->addWidget(summary_lbl_);
 
     // Skip button
-    skip_btn_ = new QPushButton("SKIP & CONTINUE", center);
+    skip_btn_ = new QPushButton("SKIP && CONTINUE", center);
     skip_btn_->setFixedHeight(36);
     skip_btn_->setCursor(Qt::PointingHandCursor);
     skip_btn_->setVisible(false);
     skip_btn_->setStyleSheet(
-        QString("QPushButton { background:transparent; color:%1; border:1px solid %1;"
+        QString("QPushButton { background:transparent; color:%4; border:1px solid %1;"
                 " font-family:%2; font-size:12px; font-weight:600; letter-spacing:1px; border-radius:3px; }"
                 "QPushButton:hover { background:%3; }")
-            .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY, colors::BG_RAISED()));
+            .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY, colors::BG_RAISED()).arg(colors::TEXT_ACTION()));
     connect(skip_btn_, &QPushButton::clicked, this, &SetupScreen::on_skip_clicked);
     cl->addWidget(skip_btn_);
 

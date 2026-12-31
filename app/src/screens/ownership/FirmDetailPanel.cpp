@@ -101,8 +101,8 @@ FirmDetailPanel::FirmDetailPanel(QWidget* parent) : QWidget(parent) {
 
     book_title_ = new QLabel;
     book_title_->setStyleSheet(QString("color:%1;font-size:12px;font-weight:600;"
-                                       "padding:3px 0 1px 0;")
-                                   .arg(ui::colors::AMBER()));
+                                       "padding:3px 0 1px 0;%2")
+                                   .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     book_title_->setWordWrap(true);
     // FOLLOW: an alert when this fund files its next 13F (Settings ›
     // Notifications' ownership switch delivers it).
@@ -112,7 +112,7 @@ FirmDetailPanel::FirmDetailPanel(QWidget* parent) : QWidget(parent) {
     follow_->setToolTip(QStringLiteral("Alert me when this fund files its next 13F, with its biggest buy and sell"));
     follow_->setStyleSheet(QString("QPushButton{color:%1;background:transparent;border:1px solid %2;padding:2px 8px;"
                                    "font-size:11px;font-weight:700;} QPushButton:checked{color:%3;border-color:%3;}")
-                               .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER()));
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
     follow_->hide();
     connect(follow_, &QPushButton::clicked, this, [this](bool on) {
         alerts::AlertService::instance().set_fund_followed(raw_cik_, manager_, on);

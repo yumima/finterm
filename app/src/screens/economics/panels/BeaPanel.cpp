@@ -35,7 +35,6 @@ namespace {
 
 static constexpr const char* kBeaScript = "bea_data.py";
 static constexpr const char* kBeaSourceId = "bea";
-static constexpr const char* kBeaColor = "#E65100"; // deep orange
 
 struct BeaIndicatorDef {
     QString name;
@@ -109,7 +108,7 @@ static const QList<BeaCategoryDef> kBeaCategories = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-BeaPanel::BeaPanel(QWidget* parent) : EconPanelBase(kBeaSourceId, kBeaColor, parent) {
+BeaPanel::BeaPanel(QWidget* parent) : EconPanelBase(kBeaSourceId, parent) {
 
     // Outer layout: left selector | right base UI
     auto* main = new QHBoxLayout(this);

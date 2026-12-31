@@ -30,10 +30,10 @@ static const QString kScreenStyle =
                    "#derivHeaderBadge { color: %6; font-size: 8px; font-weight: 700; background: rgba(22,163,74,0.2); "
                    "  padding: 2px 6px; }"
                    "#derivInstrBar { background: %1; }"
-                   "#derivInstrBtn { background: transparent; color: %5; border: none; font-size: 9px; "
+                   "#derivInstrBtn { background: transparent; color: %16; border: none; font-size: 9px; "
                    "  font-weight: 700; letter-spacing: 0.5px; padding: 6px 12px; }"
                    "#derivInstrBtn:hover { color: %4; background: %7; }"
-                   "#derivInstrBtn[active=\"true\"] { background: %3; color: %1; }"
+                   "#derivInstrBtn[active=\"true\"] { background: %15; color: %14; }"
                    "#derivPanel { background: %8; border: 1px solid %9; }"
                    "#derivPanelHeader { background: %2; border-bottom: 1px solid %9; }"
                    "#derivPanelTitle { color: %4; font-size: 11px; font-weight: 700; background: transparent; }"
@@ -60,25 +60,25 @@ static const QString kScreenStyle =
                    "#derivCalcBtn { background: %3; color: %1; border: none; padding: 6px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#derivCalcBtn:hover { background: #FF8800; }"
-                   "#derivCalcBtn:disabled { background: %11; color: %12; }"
-                   "#derivCalcBtnAlt { background: %13; color: %1; border: none; padding: 6px 16px; "
+                   "#derivCalcBtn:disabled { background: %17; color: %11; }"
+                   "#derivCalcBtnAlt { background: %12; color: %1; border: none; padding: 6px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#derivCalcBtnAlt:hover { background: #00F5FF; }"
-                   "#derivCalcBtnAlt:disabled { background: %11; color: %12; }"
+                   "#derivCalcBtnAlt:disabled { background: %17; color: %11; }"
                    "#derivResultsPanel { background: %8; border: 1px solid %9; }"
                    "#derivResultsHeader { background: %2; border-bottom: 1px solid %9; }"
                    "#derivResultsTitle { color: %4; font-size: 11px; font-weight: 700; background: transparent; }"
                    "#derivResultLabel { color: %5; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; "
                    "  background: transparent; }"
-                   "#derivResultValue { color: %13; font-size: 13px; font-weight: 700; background: transparent; }"
+                   "#derivResultValue { color: %12; font-size: 13px; font-weight: 700; background: transparent; }"
                    "#derivResultBigValue { color: %3; font-size: 16px; font-weight: 700; background: transparent; }"
                    "#derivResultCard { background: %2; padding: 8px; }"
-                   "#derivErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %14; }"
-                   "#derivErrorText { color: %14; font-size: 10px; background: transparent; }"
-                   "#derivErrorLabel { color: %14; font-size: 9px; font-weight: 700; background: transparent; }"
+                   "#derivErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %13; }"
+                   "#derivErrorText { color: %13; font-size: 10px; background: transparent; }"
+                   "#derivErrorLabel { color: %13; font-size: 9px; font-weight: 700; background: transparent; }"
                    "#derivStatusBar { background: %2; border-top: 1px solid %9; }"
                    "#derivStatusText { color: %5; font-size: 9px; background: transparent; }"
-                   "#derivStatusEngine { color: %13; font-size: 9px; background: transparent; }"
+                   "#derivStatusEngine { color: %12; font-size: 9px; background: transparent; }"
                    "QScrollArea { background: %1; border: none; }"
                    "QScrollBar:vertical { background: %1; width: 6px; }"
                    "QScrollBar::handle:vertical { background: %9; min-height: 20px; }"
@@ -92,11 +92,10 @@ static const QString kScreenStyle =
         .arg(colors::BG_HOVER())       // %7
         .arg(colors::BG_SURFACE())     // %8
         .arg(colors::BORDER_DIM())     // %9
-        .arg(colors::BORDER_BRIGHT())  // %10
-        .arg(colors::AMBER_DIM())      // %11
-        .arg(colors::TEXT_SECONDARY()) // %12
+        .arg(colors::BORDER_BRIGHT())      // %11
+        .arg(colors::TEXT_DIM()) // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE())       // %14
+        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG()).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_RAISED())       // %14
     ;
 
 // ── Constructor ─────────────────────────────────────────────────────────────
@@ -367,7 +366,7 @@ QWidget* DerivativesScreen::create_equity_options_panel() {
                                   create_input_row("DIVIDEND YIELD (%)", opt_div_)));
     bbl->addWidget(create_input_row("OPTION TYPE", opt_type_));
 
-    auto* bs_btn = create_calc_button("CALCULATE PRICE & GREEKS");
+    auto* bs_btn = create_calc_button("CALCULATE PRICE && GREEKS");
     connect(bs_btn, &QPushButton::clicked, this, &DerivativesScreen::on_calculate);
     bbl->addWidget(bs_btn);
 

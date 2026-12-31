@@ -23,7 +23,6 @@ namespace finterm::screens {
 namespace {
 
 static constexpr const char* kGlobalCentralBanksSourceId = "global_cb";
-static constexpr const char* kGlobalCentralBanksColor = "#6366F1"; // indigo
 } // namespace
 
 // ── Per-bank descriptor ──────────────────────────────────────────────────────
@@ -114,7 +113,7 @@ static QJsonArray extract_cb_rows(const QJsonObject& data) {
 // ── Panel ────────────────────────────────────────────────────────────────────
 
 GlobalCentralBanksPanel::GlobalCentralBanksPanel(QWidget* parent)
-    : EconPanelBase(kGlobalCentralBanksSourceId, kGlobalCentralBanksColor, parent) {
+    : EconPanelBase(kGlobalCentralBanksSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &GlobalCentralBanksPanel::on_result);

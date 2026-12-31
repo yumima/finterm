@@ -783,24 +783,24 @@ void MarketsScreen::refresh_theme() {
     using namespace ui::colors;
     header_bar_->setStyleSheet(
         QString("QWidget{background:%1;}"
-                "QPushButton#mkPage{background:transparent;color:%2;border:1px solid %3;font-size:%4px;"
+                "QPushButton#mkPage{background:transparent;color:%2;border:1px solid %14;font-size:%4px;"
                 "font-family:'%5';font-weight:700;padding:0 8px;}"
                 "QPushButton#mkPage:checked{background:%6;color:%7;border-color:%6;}"
                 "QPushButton#mkPage:hover:!checked{color:%8;}"
-                "QToolButton{background:transparent;color:%6;border:1px solid %3;font-weight:700;padding:0;}"
+                "QToolButton{background:transparent;color:%6;border:1px solid %14;font-weight:700;padding:0;}"
                 "QToolButton:hover{border-color:%6;}"
                 "QFrame#mkRule{background:%3;}"
-                "#dtBtn{background:%9;border:1px solid %3;color:%2;padding:0 10px;font-weight:bold;}"
+                "#dtBtn{background:%9;border:1px solid %14;color:%2;padding:0 10px;font-weight:bold;}"
                 "#dtBtn:hover{background:%10;color:%8;border-color:%11;}"
                 "#dtAddBtn{background:%9;border:1px solid %12;color:%6;padding:0 10px;font-weight:bold;}"
                 "#dtAddBtn:hover{background:%10;color:%8;border-color:%11;}"
                 "#dtResetBtn{background:%9;border:1px solid %13;color:%13;padding:0 10px;font-weight:bold;}"
                 "#dtResetBtn:hover{background:%10;color:%8;border-color:%11;}")
-            .arg(BG_RAISED(), TEXT_SECONDARY(), BORDER_MED())
+            .arg(BG_RAISED(), TEXT_ACTION(), BORDER_MED())
             .arg(ui::fonts::font_px(-3))
             .arg(ui::fonts::DATA_FAMILY())
             .arg(AMBER(), TEXT_ON_ACCENT(), TEXT_PRIMARY(), BG_RAISED(), BG_HOVER(), BORDER_BRIGHT(), AMBER_DIM(),
-                 NEGATIVE()));
+                 NEGATIVE()).arg(BORDER_BRIGHT()));
     header_bar_->setObjectName(QStringLiteral("mkHeader"));
 }
 

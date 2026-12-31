@@ -134,7 +134,7 @@ NewsSidePanel::NewsSidePanel(QWidget* parent) : QWidget(parent) {
                                      "border:none; border-bottom:1px solid %1; color:%2; font-weight:700; "
                                      "padding:4px 0 2px; }"
                                      "QPushButton#newsDrawerMoreBtn:hover { color:%3; }")
-                                 .arg(ui::colors::BORDER_DIM(), ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+                                 .arg(ui::colors::BORDER_DIM(), ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
     layout->addWidget(more_btn_);
     more_container_ = new QWidget(content);
     auto* more_layout = new QVBoxLayout(more_container_);

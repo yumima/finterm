@@ -17,7 +17,6 @@ namespace finterm::screens {
 
 using namespace finterm::ui;
 
-static const QString kGovDataCongressColor = "#8B5CF6";
 static const QString kGovDataCongressScript = "congress_gov_data.py";
 
 // ── Congress-specific extra styles (QSpinBox, QComboBox, QTextBrowser) ──────
@@ -43,12 +42,12 @@ static QString congress_extra_qss() {
 // ── Constructor ──────────────────────────────────────────────────────────────
 
 GovDataCongressPanel::GovDataCongressPanel(QWidget* parent) : QWidget(parent) {
-    setStyleSheet(make_gov_panel_style(kGovDataCongressColor, congress_extra_qss()));
+    setStyleSheet(make_gov_panel_style(congress_extra_qss()));
     build_ui();
     connect(&services::GovDataService::instance(), &services::GovDataService::result_ready, this,
             &GovDataCongressPanel::on_result);
     connect(&ThemeManager::instance(), &ThemeManager::theme_changed, this,
-            [this]() { setStyleSheet(make_gov_panel_style(kGovDataCongressColor, congress_extra_qss())); });
+            [this]() { setStyleSheet(make_gov_panel_style(congress_extra_qss())); });
 }
 
 // ── Build UI ─────────────────────────────────────────────────────────────────
@@ -286,7 +285,7 @@ void GovDataCongressPanel::populate_bills(const QJsonObject& json) {
         bills_table_->setItem(i, 0, new QTableWidgetItem(QString::number(b["congress"].toInt())));
 
         auto* type_item = new QTableWidgetItem(b["bill_type"].toString().toUpper());
-        type_item->setForeground(QColor(kGovDataCongressColor));
+        type_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         type_item->setData(Qt::UserRole, b["bill_type"].toString());
         bills_table_->setItem(i, 1, type_item);
 
@@ -323,9 +322,9 @@ void GovDataCongressPanel::populate_bill_detail(const QJsonObject& json) {
     QString html = md;
     html.replace("\n\n", "<br><br>");
     html.replace(QRegularExpression("^# (.+)$", QRegularExpression::MultilineOption),
-                 "<h2 style='color:" + kGovDataCongressColor + ";font-weight:700;'>\\1</h2>");
+                 "<h2 style='color:" + QString(ui::colors::TEXT_PRIMARY()) + ";font-weight:700;'>\\1</h2>");
     html.replace(QRegularExpression("^## (.+)$", QRegularExpression::MultilineOption),
-                 "<h3 style='color:" + kGovDataCongressColor + ";'>\\1</h3>");
+                 "<h3 style='color:" + QString(ui::colors::TEXT_PRIMARY()) + ";'>\\1</h3>");
     html.replace(QRegularExpression("\\*\\*(.+?)\\*\\*"), "<b>\\1</b>");
 
     const auto& tk = ThemeManager::instance().tokens();
@@ -345,7 +344,7 @@ void GovDataCongressPanel::populate_summary(const QJsonObject& json) {
     int row = 0;
     for (auto it = bill_types.begin(); it != bill_types.end(); ++it, ++row) {
         auto* name_item = new QTableWidgetItem(it.key().toUpper());
-        name_item->setForeground(QColor(kGovDataCongressColor));
+        name_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         summary_table_->setItem(row, 0, name_item);
         summary_table_->setItem(row, 1, new QTableWidgetItem(QString::number(it.value().toObject()["count"].toInt())));
     }
@@ -356,7 +355,7 @@ void GovDataCongressPanel::populate_summary(const QJsonObject& json) {
 
 void GovDataCongressPanel::show_loading(const QString& message) {
     status_label_->setStyleSheet(
-        QString("color:%1; font-size:13px; background:transparent;").arg(kGovDataCongressColor));
+        QString("color:%1; font-size:13px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     status_label_->setText(message);
     content_stack_->setCurrentIndex(3);
 }

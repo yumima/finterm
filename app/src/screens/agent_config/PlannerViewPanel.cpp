@@ -70,7 +70,7 @@ QWidget* PlannerViewPanel::build_templates_panel() {
     vl->setSpacing(6);
 
     auto* t = new QLabel("PLAN TEMPLATES");
-    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER()));
+    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(t);
 
     // ── LLM Profile picker ───────────────────────────────────────────────────
@@ -145,7 +145,7 @@ QWidget* PlannerViewPanel::build_templates_panel() {
                 "font-size:12px;font-weight:700;letter-spacing:1px;}QPushButton:hover{background:%3;}"
                 "QPushButton:disabled{background:%4;color:%5;}")
             .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::ORANGE(), ui::colors::BG_RAISED(),
-                 ui::colors::TEXT_SECONDARY()));
+                 ui::colors::TEXT_DIM()));
     vl->addWidget(generate_btn_);
 
     // History section
@@ -185,7 +185,7 @@ QWidget* PlannerViewPanel::build_plan_editor() {
     // Header
     auto* hdr = new QHBoxLayout;
     auto* t = new QLabel("EXECUTION PLAN");
-    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER()));
+    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hdr->addWidget(t);
     plan_status_ = new QLabel;
     plan_status_->setStyleSheet(QString("color:%1;font-size:12px;background:%2;padding:1px 6px;border-radius:2px;")
@@ -236,14 +236,14 @@ QWidget* PlannerViewPanel::build_plan_editor() {
         b->setCursor(Qt::PointingHandCursor);
         b->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;padding:4px 8px;"
                                  "font-size:12px;font-weight:600;}QPushButton:hover{background:%3;}")
-                             .arg(color, ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                             .arg(color, ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
         return b;
     };
 
     add_step_btn_ = small_btn("+ ADD", ui::colors::POSITIVE);
     remove_step_btn_ = small_btn("- REMOVE", ui::colors::NEGATIVE);
-    move_up_btn_ = small_btn("UP", ui::colors::TEXT_SECONDARY);
-    move_down_btn_ = small_btn("DOWN", ui::colors::TEXT_SECONDARY);
+    move_up_btn_ = small_btn("UP", ui::colors::TEXT_ACTION);
+    move_down_btn_ = small_btn("DOWN", ui::colors::TEXT_ACTION);
     step_btns->addWidget(add_step_btn_);
     step_btns->addWidget(remove_step_btn_);
     step_btns->addWidget(move_up_btn_);
@@ -256,11 +256,11 @@ QWidget* PlannerViewPanel::build_plan_editor() {
     execute_btn_->setCursor(Qt::PointingHandCursor);
     execute_btn_->setEnabled(false);
     execute_btn_->setStyleSheet(
-        QString("QPushButton{background:%1;color:%2;border:none;padding:10px;"
-                "font-size:12px;font-weight:700;letter-spacing:1px;}QPushButton:hover{background:%1;}"
-                "QPushButton:disabled{background:%3;color:%4;}")
-            .arg(ui::colors::POSITIVE(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(),
-                 ui::colors::TEXT_SECONDARY()));
+        QString("QPushButton{background:%1;color:%4;border:none;padding:10px;"
+                "font-size:12px;font-weight:700;letter-spacing:1px;}QPushButton:hover{color:%4;background:%1;}"
+                "QPushButton:disabled{background:%2;color:%3;}")
+            .arg(ui::colors::POSITIVE(), ui::colors::BG_RAISED(),
+                 ui::colors::TEXT_DIM()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     vl->addWidget(execute_btn_);
     return p;
 }
@@ -287,7 +287,7 @@ QWidget* PlannerViewPanel::build_results_panel() {
     copy_btn_->setCursor(Qt::PointingHandCursor);
     copy_btn_->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;padding:2px 8px;"
                                      "font-size:12px;font-weight:600;}QPushButton:hover{background:%3;}")
-                                 .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                                 .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     hdr->addWidget(copy_btn_);
     vl->addLayout(hdr);
 

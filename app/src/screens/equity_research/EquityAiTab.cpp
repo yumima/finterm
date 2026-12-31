@@ -654,7 +654,7 @@ void EquityAiTab::build_ui() {
     auto* ctl = new QHBoxLayout;
     ctl->setSpacing(8);
     auto* title = new QLabel(QStringLiteral("FINGPT"));
-    title->setStyleSheet(QString("font-size:13px;font-weight:700;letter-spacing:1px;color:%1;").arg(colors::AMBER()));
+    title->setStyleSheet(QString("font-size:13px;font-weight:700;letter-spacing:1px;color:%1;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     ctl->addWidget(title);
     ctl->addSpacing(14);
 
@@ -673,7 +673,7 @@ void EquityAiTab::build_ui() {
                                     "padding:6px 14px;font-weight:700;}"
                                     "QPushButton:hover{background:%4;border-color:%2;}"
                                     "QPushButton:disabled{color:%5;border-color:%6;}")
-                                .arg(colors::BG_SURFACE(), colors::AMBER(), colors::BORDER_MED(), colors::BG_RAISED(),
+                                .arg(colors::BG_SURFACE(), colors::AMBER(), colors::BORDER_BRIGHT(), colors::BG_RAISED(),
                                      colors::TEXT_DIM(), colors::BORDER_DIM()));
     connect(run_btn_, &QPushButton::clicked, this, [this]() { run_all(false); });
     ctl->addWidget(run_btn_);
@@ -735,7 +735,7 @@ void EquityAiTab::build_ui() {
     cw->setSpacing(4);
     auto* chat_hdr = new QLabel(QStringLiteral("ASK ABOUT THIS STOCK"));
     chat_hdr->setStyleSheet(
-        QString("color:%1;font-size:11px;font-weight:700;letter-spacing:1px;").arg(colors::AMBER()));
+        QString("color:%1;font-size:11px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     cw->addWidget(chat_hdr);
     ai_chat::ChatPaneConfig cc;
     cc.persona_id = QStringLiteral("equity");
@@ -851,7 +851,7 @@ QWidget* EquityAiTab::build_analysis_pane() {
                     "padding:4px 12px;font-size:10px;font-weight:700;letter-spacing:0.5px;}"
                     "QPushButton:hover{color:%2;}"
                     "QPushButton[active=\"true\"]{color:%3;border-bottom:2px solid %3;}")
-                .arg(colors::TEXT_SECONDARY(), colors::TEXT_PRIMARY(), colors::AMBER()));
+                .arg(colors::TEXT_ACTION(), colors::TEXT_PRIMARY(), colors::AMBER()));
         connect(btn, &QPushButton::clicked, this, [this, i]() { set_lens(Lens(i)); });
         lens_row->addWidget(btn);
         lens_btns_.append(btn);

@@ -20,7 +20,6 @@ namespace {
 
 static constexpr const char* kBcbScript = "bcb_data.py";
 static constexpr const char* kBcbSourceId = "bcb";
-static constexpr const char* kBcbColor = "#16A34A"; // green (Brazil flag)
 } // namespace
 
 struct BcbSeries {
@@ -48,7 +47,7 @@ static QString bcb_date_to_iso(const QString& d) {
     return d;
 }
 
-BcbPanel::BcbPanel(QWidget* parent) : EconPanelBase(kBcbSourceId, kBcbColor, parent) {
+BcbPanel::BcbPanel(QWidget* parent) : EconPanelBase(kBcbSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &BcbPanel::on_result);

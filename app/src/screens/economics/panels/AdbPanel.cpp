@@ -21,7 +21,6 @@ namespace {
 
 static constexpr const char* kAdbScript = "adb_data.py";
 static constexpr const char* kAdbSourceId = "adb";
-static constexpr const char* kAdbColor = "#0072BC"; // ADB blue
 } // namespace
 
 struct AdbCategory {
@@ -56,7 +55,7 @@ static const QList<QPair<QString, QString>> kGdpIndicators = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-AdbPanel::AdbPanel(QWidget* parent) : EconPanelBase(kAdbSourceId, kAdbColor, parent) {
+AdbPanel::AdbPanel(QWidget* parent) : EconPanelBase(kAdbSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &AdbPanel::on_result);

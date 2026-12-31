@@ -26,8 +26,9 @@ using namespace finterm::ui;
 
 // ── Shared panel stylesheet ──────────────────────────────────────────────────
 
-QString make_gov_panel_style(const QString& color, const QString& extra_qss) {
+QString make_gov_panel_style(const QString& extra_qss) {
     const auto& t = ThemeManager::instance().tokens();
+    const QString color = QString::fromLatin1(t.accent);
     const auto cc = QColor(color);
     const QString cr = QString::number(cc.red());
     const QString cg = QString::number(cc.green());
@@ -40,7 +41,7 @@ QString make_gov_panel_style(const QString& color, const QString& extra_qss) {
     // Tab buttons
     s += QString("#govTabBtn { background:transparent; color:%1; border:1px solid %2;"
                  "  font-size:12px; font-weight:700; padding:4px 12px; letter-spacing:0.5px; }")
-             .arg(t.text_secondary, t.border_dim);
+             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
     s += QString("#govTabBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
     s += QString("#govTabBtn:checked { background:rgba(%1,%2,%3,0.12); color:%4;"
                  "  border:1px solid %4; }")
@@ -49,7 +50,7 @@ QString make_gov_panel_style(const QString& color, const QString& extra_qss) {
     // Back button
     s += QString("#govBackBtn { background:transparent; color:%1; border:1px solid %2;"
                  "  font-size:12px; font-weight:700; padding:4px 10px; }")
-             .arg(t.text_secondary, t.border_dim);
+             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
     s += QString("#govBackBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
 
     // Fetch / action buttons
@@ -60,7 +61,7 @@ QString make_gov_panel_style(const QString& color, const QString& extra_qss) {
     s += QString("#govFetchBtn:disabled { background:%1; color:%2; }").arg(t.border_dim, t.text_dim);
     s += QString("#govCsvBtn { background:transparent; color:%1; border:1px solid %2;"
                  "  font-size:12px; font-weight:700; padding:4px 10px; }")
-             .arg(t.text_secondary, t.border_dim);
+             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
     s += QString("#govCsvBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
 
     // Search
@@ -102,10 +103,10 @@ QString make_gov_panel_style(const QString& color, const QString& extra_qss) {
 
 // ── Constructor ──────────────────────────────────────────────────────────────
 
-GovDataProviderPanel::GovDataProviderPanel(const QString& script, const QString& provider_color,
-                                           const QString& org_label, const GovProviderOptions& options, QWidget* parent)
-    : QWidget(parent), script_(script), color_(provider_color), org_label_(org_label), options_(options) {
-    setStyleSheet(make_gov_panel_style(color_));
+GovDataProviderPanel::GovDataProviderPanel(const QString& script, const QString& org_label,
+                                           const GovProviderOptions& options, QWidget* parent)
+    : QWidget(parent), script_(script), org_label_(org_label), options_(options) {
+    setStyleSheet(make_gov_panel_style());
     build_ui();
 
     // Animated loading dots timer (500ms tick)
@@ -120,7 +121,7 @@ GovDataProviderPanel::GovDataProviderPanel(const QString& script, const QString&
     connect(&services::GovDataService::instance(), &services::GovDataService::result_ready, this,
             &GovDataProviderPanel::on_result);
     connect(&ThemeManager::instance(), &ThemeManager::theme_changed, this,
-            [this]() { setStyleSheet(make_gov_panel_style(color_)); });
+            [this]() { setStyleSheet(make_gov_panel_style()); });
 }
 
 // ── Build UI ─────────────────────────────────────────────────────────────────
@@ -138,7 +139,7 @@ void GovDataProviderPanel::build_ui() {
         const QString border_dim = QString::fromLatin1(t.border_dim);
         const QString text_sec = QString::fromLatin1(t.text_secondary);
         const QString text_pri = QString::fromLatin1(t.text_primary);
-        const auto cc = QColor(color_);
+        const auto cc = QColor(ui::colors::AMBER());
 
         auto* portal_bar = new QWidget(this);
         portal_bar->setObjectName("govPortalBar");
@@ -163,7 +164,7 @@ void GovDataProviderPanel::build_ui() {
                                      "QComboBox::drop-down { border:none; width:18px; }"
                                      "QComboBox QAbstractItemView { background:%1; color:%4;"
                                      " selection-background-color:rgba(%5,%6,%7,0.12); border:1px solid %3; }")
-                                 .arg(bg_raised, color_, border_dim, text_pri)
+                                 .arg(bg_raised, ui::colors::AMBER(), border_dim, text_pri)
                                  .arg(cc.red())
                                  .arg(cc.green())
                                  .arg(cc.blue()));
@@ -430,7 +431,7 @@ void GovDataProviderPanel::populate_orgs(const QJsonArray& json) {
         auto* name_item = new QTableWidgetItem(name);
         name_item->setData(Qt::UserRole,
                            obj["id"].toString().isEmpty() ? obj["name"].toString() : obj["id"].toString());
-        name_item->setForeground(QColor(color_));
+        name_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         orgs_table_->setItem(i, 0, name_item);
 
         int count = obj["dataset_count"].toInt(-1);
@@ -460,7 +461,7 @@ void GovDataProviderPanel::populate_datasets(const QJsonArray& json, int total_c
         int num_res = obj["num_resources"].toInt(0);
         auto* res_item = new QTableWidgetItem(QString::number(num_res));
         res_item->setTextAlignment(Qt::AlignCenter);
-        res_item->setForeground(QColor(color_));
+        res_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         datasets_table_->setItem(i, 1, res_item);
 
         QString modified = obj["metadata_modified"].toString();
@@ -500,7 +501,7 @@ void GovDataProviderPanel::populate_resources(const QJsonArray& json) {
 
         QString format = obj["format"].toString().toUpper();
         auto* fmt_item = new QTableWidgetItem(format.isEmpty() ? "—" : format);
-        fmt_item->setForeground(QColor(color_));
+        fmt_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         fmt_item->setTextAlignment(Qt::AlignCenter);
         resources_table_->setItem(i, 1, fmt_item);
 
@@ -535,7 +536,7 @@ void GovDataProviderPanel::populate_resources(const QJsonArray& json) {
             open_btn->setStyleSheet(QString("QPushButton { color:%1; font-size:12px; font-weight:700;"
                                             "  background:transparent; border:none; padding:2px 6px; }"
                                             "QPushButton:hover { color:%1; text-decoration:underline; }")
-                                        .arg(color_));
+                                        .arg(ui::colors::CYAN()));
             connect(open_btn, &QPushButton::clicked, this, [url]() { QDesktopServices::openUrl(QUrl(url)); });
             resources_table_->setCellWidget(i, 4, open_btn);
         }
@@ -626,11 +627,11 @@ void GovDataProviderPanel::update_breadcrumb() {
         btn->setCursor(active ? Qt::ArrowCursor : Qt::PointingHandCursor);
         btn->setStyleSheet(active ? QString("QPushButton { color:%1; font-size:12px; font-weight:700;"
                                             "  background:transparent; border:none; padding:0 2px; }")
-                                        .arg(color_)
+                                        .arg(ui::colors::AMBER())
                                   : QString("QPushButton { color:%1; font-size:12px; background:transparent;"
                                             "  border:none; padding:0 2px; }"
                                             "QPushButton:hover { color:%2; text-decoration:underline; }")
-                                        .arg(dim, sec));
+                                        .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()));
         if (!active)
             connect(btn, &QPushButton::clicked, this, nav_fn);
         return btn;
@@ -706,7 +707,7 @@ void GovDataProviderPanel::update_breadcrumb() {
 void GovDataProviderPanel::show_loading(const QString& message) {
     loading_base_msg_ = message;
     loading_dots_ = 0;
-    status_label_->setStyleSheet(QString("color:%1; font-size:13px; background:transparent;").arg(color_));
+    status_label_->setStyleSheet(QString("color:%1; font-size:13px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     status_label_->setText(message);
     content_stack_->setCurrentIndex(3);
     if (loading_timer_)

@@ -44,7 +44,7 @@ QString screen_style() {
                           "#qlHeaderTitle { color: %4; font-weight: 700; background: transparent; }"
                           "#qlBadge { color: %5; background: transparent; }"
                           "#qlSidebar { background: %6; border-right: 1px solid %7; }"
-                          "QTreeWidget { background: %1; color: %5; border: none; }"
+                          "QTreeWidget { background: %1; color: %10; border: none; }"
                           "QTreeWidget::item { padding: 4px 8px; }"
                           "QTreeWidget::item:hover { color: %4; background: %8; }"
                           "QTreeWidget::item:selected { color: %3; background: %8; }"
@@ -68,7 +68,7 @@ QString screen_style() {
                           "QSplitter::handle { background: %7; }")
         .arg(colors::BG_BASE(), colors::BG_RAISED(), colors::AMBER(), colors::TEXT_PRIMARY(),
              colors::TEXT_SECONDARY(), colors::BG_SURFACE(), colors::BORDER_DIM(), colors::BG_HOVER(),
-             colors::NEGATIVE());
+             colors::NEGATIVE()).arg(colors::TEXT_ACTION());
 }
 
 /// A parameter's default as the text the form shows ("80, 90, 100" for a list).

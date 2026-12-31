@@ -38,7 +38,7 @@ namespace {
 
 /// `header_out`, when given, receives the title row so a panel can put a
 /// control or link after its title (NEXT REPORT's release/webcast links).
-QFrame* make_panel(const QString& title, const QString& accent_color, QVBoxLayout** body_out,
+QFrame* make_panel(const QString& title, QVBoxLayout** body_out,
                    QHBoxLayout** header_out = nullptr) {
     auto* f = new QFrame;
     f->setStyleSheet(QString("QFrame { background:%1; border:1px solid %2; border-radius:4px; }")
@@ -55,20 +55,20 @@ QFrame* make_panel(const QString& title, const QString& accent_color, QVBoxLayou
     // a full row's height on SIGNAL BREAKDOWN once that panel started sharing
     // a row with the quarters table.
     hdr->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    hdr->setStyleSheet(QString("background:transparent; border:0; border-bottom:2px solid %1;").arg(accent_color));
+    hdr->setStyleSheet(QString("background:transparent; border:0; border-bottom:1px solid %1;").arg(ui::colors::BORDER_BRIGHT()));
     auto* hl = new QHBoxLayout(hdr);
     hl->setContentsMargins(0, 0, 0, 8);
     hl->setSpacing(8);
 
     auto* bar = new QFrame;
-    bar->setFixedSize(4, 16);
-    bar->setStyleSheet(QString("background:%1; border:0; border-radius:0;").arg(accent_color));
+    bar->setFixedSize(3, 12);
+    bar->setStyleSheet(QString("background:%1; border:0; border-radius:0;").arg(ui::colors::AMBER()));
     hl->addWidget(bar);
 
     auto* lbl = new QLabel(title);
     lbl->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px; "
                                "background:transparent; border:0;")
-                           .arg(accent_color));
+                           .arg(ui::colors::TEXT_PRIMARY()));
     hl->addWidget(lbl);
     if (header_out)
         *header_out = hl;
@@ -554,7 +554,7 @@ void EquityEarningsTab::build_ui() {
 QWidget* EquityEarningsTab::build_next_report() {
     QVBoxLayout* body = nullptr;
     QHBoxLayout* header = nullptr;
-    auto* panel = make_panel("NEXT REPORT", ui::colors::AMBER(), &body, &header);
+    auto* panel = make_panel("NEXT REPORT", &body, &header);
 
     // Right after the title, for the print the links are about:
     //   ▶ LISTEN   play the call here (when it has a public stream)
@@ -577,7 +577,7 @@ QWidget* EquityEarningsTab::build_next_report() {
     refresh_btn_->setStyleSheet(
         QString("QPushButton { color:%1; font-size:14px; font-weight:700; background:transparent; "
                 "border:0; padding:0 4px; } QPushButton:hover { color:%2; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
     refresh_btn_->setToolTip(QStringLiteral("Update the earnings data now"));
     connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
         if (!current_symbol_.isEmpty())
@@ -674,7 +674,7 @@ QWidget* EquityEarningsTab::build_answers_row() {
 
     // ── 1 · Will they beat? ──────────────────────────────────────────────────
     QVBoxLayout* beat_body = nullptr;
-    auto* beat_panel = make_panel("1 · WILL THEY BEAT?", ui::colors::POSITIVE(), &beat_body);
+    auto* beat_panel = make_panel("1 · WILL THEY BEAT?", &beat_body);
     beat_body->addWidget(big_value(beat_value_, ui::colors::TEXT_PRIMARY()));
     beat_value_->setToolTip(QStringLiteral("Chance reported EPS beats consensus"));
     beat_body->addWidget(body_text(beat_sub_, ui::colors::TEXT_SECONDARY()));
@@ -692,7 +692,7 @@ QWidget* EquityEarningsTab::build_answers_row() {
 
     // ── 2 · How big a move? ──────────────────────────────────────────────────
     QVBoxLayout* size_body = nullptr;
-    auto* size_panel = make_panel("2 · HOW BIG A MOVE?", "#22d3ee", &size_body);
+    auto* size_panel = make_panel("2 · HOW BIG A MOVE?", &size_body);
     size_body->addWidget(big_value(size_value_, ui::colors::TEXT_PRIMARY()));
     size_value_->setToolTip(QStringLiteral("Expected size of the move after the print"));
     size_body->addWidget(body_text(size_dollars_, ui::colors::TEXT_SECONDARY()));
@@ -706,7 +706,7 @@ QWidget* EquityEarningsTab::build_answers_row() {
 
     // ── 3 · Which way? ───────────────────────────────────────────────────────
     QVBoxLayout* dir_body = nullptr;
-    auto* dir_panel = make_panel("3 · WHICH WAY?", "#a855f7", &dir_body);
+    auto* dir_panel = make_panel("3 · WHICH WAY?", &dir_body);
     auto* no_call = new QLabel(QStringLiteral("NO RELIABLE CALL"));
     no_call->setStyleSheet(QString("color:%1; font-size:20px; font-weight:700; letter-spacing:1px; "
                                    "background:transparent; border:0;")
@@ -744,7 +744,7 @@ QWidget* EquityEarningsTab::build_answers_row() {
 /// the wider it gets.
 QWidget* EquityEarningsTab::build_chart_panel() {
     QVBoxLayout* chart_body = nullptr;
-    auto* chart_panel = make_panel("PAST PRINTS · WHAT LANDED AND HOW IT TRADED", ui::colors::POSITIVE(), &chart_body);
+    auto* chart_panel = make_panel("PAST PRINTS · WHAT LANDED AND HOW IT TRADED", &chart_body);
 
     auto* switch_row = new QHBoxLayout;
     switch_row->setSpacing(4);
@@ -757,10 +757,10 @@ QWidget* EquityEarningsTab::build_chart_panel() {
         btn->setCursor(Qt::PointingHandCursor);
         btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                    "  font-size:12px; font-weight:700; border-radius:2px; padding:2px 8px; }"
-                                   "QPushButton:checked { background:%3; color:%4; border-color:%3; }"
+                                   "QPushButton:checked { background:%6; color:%4; border-color:%3; }"
                                    "QPushButton:hover:!checked { color:%5; border-color:%5; }")
-                               .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(),
-                                    ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY()));
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), finterm::ui::colors::AMBER(), ui::colors::TEXT_PRIMARY())
+                               .arg(finterm::ui::colors::ACCENT_BG()));
         connect(btn, &QPushButton::clicked, this, [this, m]() { set_metric(m); });
         metric_buttons_.insert(m, btn);
         switch_row->addWidget(btn);
@@ -787,7 +787,7 @@ QWidget* EquityEarningsTab::build_history_panel() {
     hl->setSpacing(10);
 
     QVBoxLayout* body = nullptr;
-    auto* panel = make_panel("PAST · REPORTED QUARTERS", ui::colors::POSITIVE(), &body);
+    auto* panel = make_panel("PAST · REPORTED QUARTERS", &body);
     history_summary_ = new QLabel;
     history_summary_->setWordWrap(true);
     history_summary_->setStyleSheet(
@@ -801,7 +801,7 @@ QWidget* EquityEarningsTab::build_history_panel() {
 
     // ── Forecast record: how the two forecasts have done on THIS name ────────
     QVBoxLayout* rec_body = nullptr;
-    auto* rec_panel = make_panel("FORECAST RECORD · THIS NAME", "#a855f7", &rec_body);
+    auto* rec_panel = make_panel("FORECAST RECORD · THIS NAME", &rec_body);
     auto add_block = [&](const QString& caption, QLabel*& out) {
         rec_body->addWidget(make_caption(caption));
         out = new QLabel;
@@ -851,7 +851,7 @@ QWidget* EquityEarningsTab::build_current_panel() {
     hl->setSpacing(10);
 
     QVBoxLayout* trend_body = nullptr;
-    auto* trend_panel = make_panel("CURRENT · WHERE CONSENSUS HAS MOVED", "#eab308", &trend_body);
+    auto* trend_panel = make_panel("CURRENT · WHERE CONSENSUS HAS MOVED", &trend_body);
     trend_body->addWidget(make_caption("CONSENSUS EPS, NOW VS EARLIER"));
     trend_table_ = new QTableWidget;
     style_table(trend_table_, {"PERIOD", "CURRENT", "7D AGO", "30D AGO", "60D AGO", "90D AGO", "Δ 90D"});
@@ -859,7 +859,7 @@ QWidget* EquityEarningsTab::build_current_panel() {
     hl->addWidget(trend_panel, 1);
 
     QVBoxLayout* rev_body = nullptr;
-    auto* rev_panel = make_panel("CURRENT · WHO IS REVISING", "#eab308", &rev_body);
+    auto* rev_panel = make_panel("CURRENT · WHO IS REVISING", &rev_body);
     rev_body->addWidget(make_caption("ANALYST ESTIMATE CHANGES"));
     revisions_table_ = new QTableWidget;
     style_table(revisions_table_, {"PERIOD", "UP 7D", "DOWN 7D", "UP 30D", "DOWN 30D", "NET 30D"});
@@ -874,7 +874,7 @@ QWidget* EquityEarningsTab::build_future_panel() {
     // market-wide constant (identical to four decimals across twenty large
     // caps), so its "edge" was the company's own growth shifted by a constant.
     QVBoxLayout* est_body = nullptr;
-    auto* est_panel = make_panel("FUTURE · ANALYST ESTIMATES", "#60a5fa", &est_body);
+    auto* est_panel = make_panel("FUTURE · ANALYST ESTIMATES", &est_body);
     estimates_table_ = new QTableWidget;
     style_table(estimates_table_, {"PERIOD", "EPS", "LOW–HIGH", "ANALYSTS", "EPS YoY", "REVENUE", "REV YoY"});
     est_body->addWidget(estimates_table_);

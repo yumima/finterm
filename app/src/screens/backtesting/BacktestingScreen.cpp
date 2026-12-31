@@ -581,16 +581,16 @@ void BacktestingScreen::refresh_theme() {
     }
     css += QStringLiteral("QPushButton#btToolButton{background:%1;border:1px solid %2;color:%3;padding:2px 8px;"
                           "font-weight:700;font-size:%4px;}")
-               .arg(raised, bmed, tp)
+               .arg(raised, finterm::ui::colors::BORDER_BRIGHT(), tp)
                .arg(ui::fonts::px(-3));
     css += QStringLiteral("QPushButton#btToolButton:hover{border-color:%1;background:%2;}").arg(bbright, hover);
     css += QStringLiteral("QPushButton#btToolButton:disabled{color:%1;border-color:%2;}").arg(td, bdim);
     css += QStringLiteral("QPushButton#btToolButton[active=\"true\"]{color:%1;border-color:%1;}").arg(accent);
     css += QStringLiteral("QPushButton#btSeg{background:%1;border:1px solid %2;color:%3;padding:2px 8px;"
                           "font-weight:700;font-size:%4px;}")
-               .arg(raised, bmed, ts)
+               .arg(raised, finterm::ui::colors::BORDER_BRIGHT(), finterm::ui::colors::TEXT_ACTION())
                .arg(ui::fonts::px(-3));
-    css += QStringLiteral("QPushButton#btSeg:checked{background:%1;color:%2;border-color:%1;}").arg(accent, on_accent);
+    css += QStringLiteral("QPushButton#btSeg:checked{background:%3;color:%2;border-color:%1;}").arg(accent, finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG());
     css += QStringLiteral("QPushButton#btSeg:disabled{color:%1;}").arg(td);
     css += QStringLiteral("QPushButton#btPrimary{background:%1;color:%2;border:1px solid %1;padding:3px 12px;"
                           "font-weight:700;font-size:%3px;}")
@@ -615,12 +615,12 @@ void BacktestingScreen::refresh_theme() {
     css += QStringLiteral("QScrollArea#btSetup{border-right:1px solid %1;}").arg(bdim);
     css += QStringLiteral("QToolButton#btSectionHead{text-align:left;background:%1;color:%2;border:none;"
                           "border-bottom:1px solid %3;padding:4px 8px;font-weight:700;font-size:%4px;}")
-               .arg(raised, ts, bdim)
+               .arg(raised, finterm::ui::colors::TEXT_ACTION(), bdim)
                .arg(ui::fonts::px(-3));
     css += QStringLiteral("QToolButton#btSectionHead:hover{color:%1;}").arg(tp);
     css += QStringLiteral("QPushButton#btStrategyButton{text-align:left;background:%1;border:1px solid %2;color:%3;"
                           "padding:4px 8px;font-weight:700;font-size:%4px;}")
-               .arg(base, bmed, tp)
+               .arg(base, finterm::ui::colors::BORDER_BRIGHT(), tp)
                .arg(ui::fonts::px(-1));
     css += QStringLiteral("QPushButton#btStrategyButton:hover{border-color:%1;}").arg(accent);
     css += QStringLiteral("QToolButton#btParamReset{color:%1;border:none;background:transparent;}").arg(accent);
@@ -628,7 +628,7 @@ void BacktestingScreen::refresh_theme() {
     css += QStringLiteral("#btSettingsExtra{background:%1;border-bottom:1px solid %2;}").arg(surface, bdim);
     css += QStringLiteral("QToolButton#btSymbolChip{background:%1;border:1px solid %2;color:%3;padding:1px 6px;"
                           "font-weight:700;font-size:%4px;}")
-               .arg(raised, bmed, tp)
+               .arg(raised, finterm::ui::colors::BORDER_BRIGHT(), tp)
                .arg(ui::fonts::px(-2));
     css += QStringLiteral("QToolButton#btSymbolChip:hover{border-color:%1;}").arg(danger);
     css += QStringLiteral("QToolButton#btSymbolChip[dim=\"true\"]{color:%1;}").arg(td);
@@ -637,7 +637,7 @@ void BacktestingScreen::refresh_theme() {
     css += QStringLiteral("QTabBar#btTabs{background:%1;border-bottom:1px solid %2;}").arg(surface, bdim);
     css += QStringLiteral("QTabBar#btTabs::tab{background:%1;color:%2;padding:4px 12px;border:none;"
                           "border-bottom:2px solid transparent;font-weight:700;font-size:%3px;}")
-               .arg(surface, ts)
+               .arg(surface, colors::TEXT_ACTION())
                .arg(ui::fonts::px(-3));
     css += QStringLiteral("QTabBar#btTabs::tab:selected{color:%1;border-bottom-color:%1;background:%2;}").arg(accent, base);
     css += QStringLiteral("QTabBar#btTabs::tab:hover{color:%1;}").arg(tp);
@@ -1200,7 +1200,7 @@ void BacktestingScreen::update_status_bar() {
                       p.duration_ms >= 0 ? tr("engine %1 s").arg(num(p.duration_ms / 1000.0, 1)) : QString());
     warnings_btn_->setText(r.synthetic ? tr("⚠ SYNTHETIC") : tr("⚠ %n NOTE(S)", nullptr, static_cast<int>(r.warnings.size())));
     warnings_btn_->setVisible(!r.warnings.isEmpty());
-    set_tone(warnings_btn_, r.synthetic ? Tone::Danger : (w > 0 ? Tone::Warn : Tone::Dim));
+    set_tone(warnings_btn_, r.synthetic ? Tone::Danger : (w > 0 ? Tone::Warn : Tone::None));
 }
 
 void BacktestingScreen::update_run_state() {

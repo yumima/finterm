@@ -62,8 +62,8 @@ void FileManagerScreen::build_ui() {
 
     auto* title = new QLabel("FILE MANAGER");
     title->setStyleSheet(
-        QString("color:%1;font-size:14px;font-weight:700;letter-spacing:0.5px;background:transparent;%2")
-            .arg(colors::AMBER(), MF));
+        QString("color:%1;font-size:14px;font-weight:700;letter-spacing:0.5px;background:transparent;%2;%3")
+            .arg(finterm::ui::colors::TEXT_PRIMARY(), MF).arg(finterm::ui::colors::HEADING_MARK));
     hhl->addWidget(title);
 
     auto* sub = new QLabel("Manage files across the terminal");
@@ -82,7 +82,7 @@ void FileManagerScreen::build_ui() {
         QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                 "padding:4px 12px;font-size:12px;%3}"
                 "QPushButton:hover{color:%4;background:%5;}")
-            .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), MF, colors::TEXT_PRIMARY(), colors::BG_HOVER()));
+            .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF, colors::TEXT_PRIMARY(), colors::BG_HOVER()));
     connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
         render_files();
         update_stats();
@@ -123,7 +123,7 @@ void FileManagerScreen::build_ui() {
     bulk_delete_btn_->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid #7f1d1d;"
                                             "padding:3px 12px;font-size:12px;font-weight:700;%2}"
                                             "QPushButton:hover{background:%1;color:%3;}")
-                                        .arg(colors::NEGATIVE(), MF, colors::TEXT_PRIMARY()));
+                                        .arg(colors::NEGATIVE(), MF).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     connect(bulk_delete_btn_, &QPushButton::clicked, this, &FileManagerScreen::delete_selected);
     bbl->addWidget(bulk_delete_btn_);
     bbl->addStretch();
@@ -133,7 +133,7 @@ void FileManagerScreen::build_ui() {
     desel_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                      "padding:3px 12px;font-size:12px;%3}"
                                      "QPushButton:hover{color:%4;}")
-                                 .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), MF, colors::TEXT_PRIMARY()));
+                                 .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF, colors::TEXT_PRIMARY()));
     connect(desel_btn, &QPushButton::clicked, this, [this]() {
         for (auto* btn : check_btns_)
             btn->setChecked(false);
@@ -256,7 +256,7 @@ void FileManagerScreen::build_filter_bar(QVBoxLayout* root) {
                               "border-radius:10px;padding:2px 10px;font-size:12px;%3}"
                               "QPushButton:checked{background:%4;color:#000;border-color:%4;}"
                               "QPushButton:hover:!checked{border-color:%4;}")
-                          .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), MF, colors::AMBER());
+                          .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF, colors::AMBER());
 
     static const QStringList screens = {"All",          "portfolio",    "backtesting", "news",        "equity_research",
                                         "algo_trading", "ai_quant_lab", "notes",       "code_editor", "report_builder",
@@ -301,8 +301,8 @@ QWidget* FileManagerScreen::build_preview_panel() {
     hhl->setContentsMargins(12, 8, 12, 8);
 
     auto* plbl = new QLabel("PREVIEW");
-    plbl->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;background:transparent;%2")
-                            .arg(colors::AMBER(), MF));
+    plbl->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;background:transparent;%2%3")
+                            .arg(colors::TEXT_PRIMARY(), MF, colors::HEADING_MARK));
     hhl->addWidget(plbl);
     hhl->addStretch();
 
@@ -311,7 +311,7 @@ QWidget* FileManagerScreen::build_preview_panel() {
     close_btn->setCursor(Qt::PointingHandCursor);
     close_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:none;font-size:12px;}"
                                      "QPushButton:hover{color:%2;}")
-                                 .arg(colors::TEXT_SECONDARY(), colors::NEGATIVE()));
+                                 .arg(colors::TEXT_ACTION(), colors::NEGATIVE()));
     connect(close_btn, &QPushButton::clicked, this, &FileManagerScreen::clear_preview);
     hhl->addWidget(close_btn);
     vl->addWidget(hdr);
@@ -777,7 +777,7 @@ void FileManagerScreen::render_files() {
         chk->setFixedSize(22, 22);
         chk->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:none;font-size:14px;}"
                                    "QPushButton:checked{color:%2;}")
-                               .arg(colors::TEXT_SECONDARY(), colors::AMBER()));
+                               .arg(colors::TEXT_ACTION(), colors::AMBER()));
         connect(chk, &QPushButton::toggled, this, [this, chk](bool checked) {
             chk->setText(checked ? "☑" : "☐");
             update_bulk_bar();
@@ -826,7 +826,7 @@ void FileManagerScreen::render_files() {
         preview_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                            "font-size:12px;font-weight:700;padding:0 8px;%3}"
                                            "QPushButton:hover{color:%4;border-color:%4;}")
-                                       .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), MF, colors::AMBER()));
+                                       .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF, colors::AMBER()));
         connect(preview_btn, &QPushButton::clicked, this, [this, fid]() { show_preview(fid); });
         hl->addWidget(info, 1);
         hl->addWidget(preview_btn);
@@ -840,7 +840,7 @@ void FileManagerScreen::render_files() {
             open_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                             "font-size:12px;font-weight:700;padding:0 8px;%3}"
                                             "QPushButton:hover{color:%1;background:rgba(217,119,6,0.15);}")
-                                        .arg(colors::AMBER(), colors::BORDER_DIM(), MF));
+                                        .arg(colors::AMBER(), colors::BORDER_BRIGHT(), MF));
             connect(open_btn, &QPushButton::clicked, this, [this, fid]() { open_with(fid); });
             hl->addWidget(open_btn);
         }
@@ -852,7 +852,7 @@ void FileManagerScreen::render_files() {
         dl_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                       "font-size:12px;font-weight:700;%3}"
                                       "QPushButton:hover{color:#38bdf8;background:%4;}")
-                                  .arg(colors::CYAN(), colors::BORDER_DIM(), MF, colors::BG_RAISED()));
+                                  .arg(colors::CYAN(), colors::BORDER_BRIGHT(), MF, colors::BG_RAISED()));
         connect(dl_btn, &QPushButton::clicked, this, [this, fid]() { download_file(fid); });
         hl->addWidget(dl_btn);
 
@@ -863,7 +863,7 @@ void FileManagerScreen::render_files() {
         del_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                        "font-size:12px;font-weight:700;%3}"
                                        "QPushButton:hover{color:%4;background:rgba(239,68,68,0.1);}")
-                                   .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), MF, colors::NEGATIVE()));
+                                   .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF, colors::NEGATIVE()));
         connect(del_btn, &QPushButton::clicked, this, [this, fid]() { delete_file(fid); });
         hl->addWidget(del_btn);
 

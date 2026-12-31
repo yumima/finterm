@@ -22,13 +22,13 @@ inline QString label() {
         .arg(mono());
 }
 
-/// Section title: amber.
+/// Section title: white with the amber mark.
 inline QString section() {
     return QStringLiteral("color: %1; font-size: %2px; font-weight: 700; letter-spacing: 0.5px; %3"
-                          " background: transparent; border: none;")
-        .arg(ui::colors::AMBER())
+                          " background: transparent; border: none;%4")
+        .arg(finterm::ui::colors::TEXT_PRIMARY())
         .arg(ui::fonts::font_px(-2))
-        .arg(mono());
+        .arg(mono()).arg(finterm::ui::colors::HEADING_MARK);
 }
 
 /// Body text: "dim" | "pos" | "neg" | "warn" | "" (primary).
@@ -65,14 +65,15 @@ inline QString inputs() {
 
 /// A filled action button in `accent` (hex colour).
 inline QString primary_button(const QString& accent) {
-    return QStringLiteral("QPushButton { background: transparent; color: %1; border: 1px solid %1;"
+    return QStringLiteral("QPushButton { background: %1; color: %4; border: 1px solid %1;"
                           " font-size: %2px; font-weight: 700; %3 padding: 5px 16px; }"
-                          "QPushButton:hover { background: %1; color: %4; }"
-                          "QPushButton:disabled { color: %5; border-color: %5; }")
+                          "QPushButton:hover { background: %6; border-color: %6; }"
+                          "QPushButton:disabled { background: transparent; color: %5; border-color: %7; }")
         .arg(accent)
         .arg(ui::fonts::font_px(-1))
         .arg(mono())
-        .arg(ui::colors::BG_BASE(), ui::colors::TEXT_DIM());
+        .arg(ui::colors::TEXT_ON_ACCENT(), ui::colors::TEXT_DIM(), QColor(accent).lighter(112).name(),
+             ui::colors::BORDER_BRIGHT());
 }
 
 /// A quiet button (add / remove / secondary actions); `dashed` for "+ add" rows.
@@ -81,11 +82,11 @@ inline QString ghost_button(bool dashed = false) {
                           " font-size: %4px; font-weight: 700; %5 padding: 3px 10px; }"
                           "QPushButton:hover { color: %6; border-color: %6; }"
                           "QPushButton:disabled { color: %7; border-color: %3; }")
-        .arg(ui::colors::TEXT_SECONDARY(), dashed ? QStringLiteral("dashed") : QStringLiteral("solid"),
-             ui::colors::BORDER_DIM())
+        .arg(ui::colors::TEXT_ACTION(), dashed ? QStringLiteral("dashed") : QStringLiteral("solid"),
+             ui::colors::BORDER_BRIGHT())
         .arg(ui::fonts::font_px(-2))
         .arg(mono())
-        .arg(ui::colors::AMBER(), ui::colors::TEXT_DIM());
+        .arg(ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_DIM());
 }
 
 inline QString table() {

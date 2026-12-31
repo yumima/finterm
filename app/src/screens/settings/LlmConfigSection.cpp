@@ -165,7 +165,7 @@ void LlmConfigSection::build_ui() {
     auto* tbl = new QHBoxLayout(title_bar);
     tbl->setContentsMargins(16, 0, 16, 0);
     auto* title_lbl = new QLabel("LLM CONFIGURATION");
-    title_lbl->setStyleSheet("color:" + QString(ui::colors::AMBER()) + ";font-weight:700;letter-spacing:1px;");
+    title_lbl->setStyleSheet(QString(ui::colors::HEADING_MARK) + "color:" + QString(ui::colors::TEXT_PRIMARY()) + ";font-weight:700;letter-spacing:1px;");
     tbl->addWidget(title_lbl);
     tbl->addStretch();
     root->addWidget(title_bar);
@@ -175,7 +175,7 @@ void LlmConfigSection::build_ui() {
     tab_widget_->setStyleSheet("QTabWidget::pane{border:none;background:" + QString(ui::colors::BG_BASE()) +
                                ";}"
                                "QTabBar::tab{background:" +
-                               QString(ui::colors::BG_SURFACE()) + ";color:" + QString(ui::colors::TEXT_SECONDARY()) +
+                               QString(ui::colors::BG_SURFACE()) + ";color:" + QString(ui::colors::TEXT_ACTION()) +
                                ";padding:8px 20px;"
                                "font-weight:600;letter-spacing:1px;border-bottom:2px solid transparent;}"
                                "QTabBar::tab:selected{color:" +
@@ -329,7 +329,7 @@ QWidget* LlmConfigSection::build_form_panel() {
 
     // Section title
     auto* form_title = new QLabel("Provider Configuration");
-    form_title->setStyleSheet("color:" + QString(ui::colors::AMBER()) + ";font-weight:700;");
+    form_title->setStyleSheet(QString(ui::colors::HEADING_MARK) + "color:" + QString(ui::colors::TEXT_PRIMARY()) + ";font-weight:700;");
     vl->addWidget(form_title);
 
     auto* sep = new QFrame;
@@ -563,7 +563,7 @@ QWidget* LlmConfigSection::build_global_panel() {
     vl->setSpacing(10);
 
     auto* title = new QLabel("GLOBAL SETTINGS");
-    title->setStyleSheet("color:" + QString(ui::colors::AMBER()) + ";font-weight:700;letter-spacing:1px;");
+    title->setStyleSheet(QString(ui::colors::HEADING_MARK) + "color:" + QString(ui::colors::TEXT_PRIMARY()) + ";font-weight:700;letter-spacing:1px;");
     vl->addWidget(title);
 
     auto* row = new QHBoxLayout;

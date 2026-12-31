@@ -241,6 +241,7 @@ QWidget* MAAnalyticsScreen::build_right_sidebar() {
 
     // Quick stats
     stats_card_ = new QWidget(content);
+    stats_card_->setObjectName("maStatsCard");
     auto* sl = new QVBoxLayout(stats_card_);
     sl->setContentsMargins(8, 8, 8, 8);
     sl->setSpacing(4);
@@ -332,13 +333,13 @@ void MAAnalyticsScreen::update_sidebar_selection() {
                                                   "QPushButton:hover { background:rgba(%7,0.1); color:%8;"
                                                   "border-left:2px solid %8; }")
                                               .arg(active ? mod.color.name() : "transparent")
-                                              .arg(active ? mod.color.name() : ui::colors::TEXT_SECONDARY())
+                                              .arg(active ? mod.color.name() : ui::colors::TEXT_ACTION())
                                               .arg(ui::fonts::SMALL)
                                               .arg(ui::fonts::DATA_FAMILY)
                                               .arg(active ? "700" : "400")
                                               .arg(active ? QString("rgba(%1,0.08)").arg(rgb) : "transparent")
                                               .arg(rgb)
-                                              .arg(mod.color.name()));
+                                              .arg(active ? mod.color.name() : ui::colors::TEXT_PRIMARY()));
     }
 
     // Update quick buttons
@@ -350,14 +351,14 @@ void MAAnalyticsScreen::update_sidebar_selection() {
                                                  "padding:4px 8px; border:1px solid %4;"
                                                  "background:%5; font-weight:%6; }"
                                                  "QPushButton:hover { background:rgba(%7,0.1); color:%8; }")
-                                             .arg(active ? mod.color.name() : ui::colors::TEXT_SECONDARY())
+                                             .arg(active ? mod.color.name() : ui::colors::TEXT_ACTION())
                                              .arg(ui::fonts::TINY)
                                              .arg(ui::fonts::DATA_FAMILY)
                                              .arg(active ? QString("rgba(%1,0.3)").arg(rgb) : "transparent")
                                              .arg(active ? QString("rgba(%1,0.12)").arg(rgb) : "transparent")
                                              .arg(active ? "700" : "400")
                                              .arg(rgb)
-                                             .arg(mod.color.name()));
+                                             .arg(active ? mod.color.name() : ui::colors::TEXT_PRIMARY()));
     }
 }
 
@@ -367,7 +368,7 @@ void MAAnalyticsScreen::update_right_panel() {
 
     right_title_->setText(mod.label.toUpper());
     right_title_->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3;")
-                                    .arg(mod.color.name())
+                                    .arg(ui::colors::TEXT_PRIMARY())
                                     .arg(ui::fonts::SMALL)
                                     .arg(ui::fonts::DATA_FAMILY));
     right_category_->setText(mod.category + " module");
@@ -379,8 +380,8 @@ void MAAnalyticsScreen::update_right_panel() {
     // Update info card border
     auto* card = right_panel_->findChild<QWidget*>("maInfoCard");
     if (card) {
-        card->setStyleSheet(QString("background:rgba(%1,0.04); border:1px solid rgba(%1,0.18);"
-                                    "border-left:3px solid %2;")
+        card->setStyleSheet(QString("#maInfoCard { background:rgba(%1,0.04); border:1px solid rgba(%1,0.18);"
+                                    "border-left:3px solid %2; }")
                                 .arg(rgb)
                                 .arg(mod.color.name()));
     }
@@ -462,10 +463,10 @@ void MAAnalyticsScreen::refresh_theme() {
     // Modules title — uses theme accent
     if (modules_title_)
         modules_title_->setStyleSheet(
-            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                .arg(ui::colors::AMBER())
+            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                .arg(finterm::ui::colors::TEXT_PRIMARY())
                 .arg(ui::fonts::TINY)
-                .arg(ui::fonts::DATA_FAMILY()));
+                .arg(ui::fonts::DATA_FAMILY()).arg(finterm::ui::colors::HEADING_MARK));
 
     // Category labels in sidebar
     if (left_panel_) {
@@ -491,32 +492,34 @@ void MAAnalyticsScreen::refresh_theme() {
     // Info title
     if (info_title_)
         info_title_->setStyleSheet(
-            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                .arg(ui::colors::CYAN())
+            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                .arg(ui::colors::TEXT_PRIMARY())
                 .arg(ui::fonts::TINY)
-                .arg(ui::fonts::DATA_FAMILY()));
+                .arg(ui::fonts::DATA_FAMILY())
+                .arg(ui::colors::HEADING_MARK));
 
     // Capabilities header — uses theme accent
     if (cap_header_)
         cap_header_->setStyleSheet(
-            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                .arg(ui::colors::AMBER())
+            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                .arg(finterm::ui::colors::TEXT_PRIMARY())
                 .arg(ui::fonts::TINY)
-                .arg(ui::fonts::DATA_FAMILY()));
+                .arg(ui::fonts::DATA_FAMILY()).arg(finterm::ui::colors::HEADING_MARK));
 
     // Stats card
     if (stats_card_)
-        stats_card_->setStyleSheet(QString("background:%1; border:1px solid %2; padding:8px;")
+        stats_card_->setStyleSheet(QString("#maStatsCard { background:%1; border:1px solid %2; }")
                                        .arg(ui::colors::BG_RAISED())
                                        .arg(ui::colors::BORDER_DIM()));
 
     // Stats title
     if (stats_title_)
         stats_title_->setStyleSheet(
-            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                .arg(ui::colors::CYAN())
+            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                .arg(ui::colors::TEXT_PRIMARY())
                 .arg(ui::fonts::TINY)
-                .arg(ui::fonts::DATA_FAMILY()));
+                .arg(ui::fonts::DATA_FAMILY())
+                .arg(ui::colors::HEADING_MARK));
 
     // Stat labels and values
     if (stats_card_) {

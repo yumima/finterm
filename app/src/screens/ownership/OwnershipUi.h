@@ -50,7 +50,7 @@ inline SectionTitle section_title(const QString& text) {
     h->setSpacing(10);
     t.left = new QLabel(text);
     t.left->setStyleSheet(
-        QString("color:%1;font-weight:700;font-size:12px;letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1;font-weight:700;font-size:12px;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     t.right = new QLabel;
     t.right->setStyleSheet(QString("color:%1;font-size:12px;").arg(ui::colors::TEXT_SECONDARY()));
     t.right->setWordWrap(true);

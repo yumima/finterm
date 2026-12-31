@@ -20,7 +20,6 @@ namespace {
 
 static constexpr const char* kBisScript = "bis_data.py";
 static constexpr const char* kBisSourceId = "bis";
-static constexpr const char* kBisColor = "#9D4EDD"; // purple
 } // namespace
 
 // Dataset combo entries: { display label, BIS dataflow, country hint, default country }
@@ -44,7 +43,7 @@ static const QList<BisDataset> kBisDatasets = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-BisPanel::BisPanel(QWidget* parent) : EconPanelBase(kBisSourceId, kBisColor, parent) {
+BisPanel::BisPanel(QWidget* parent) : EconPanelBase(kBisSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &BisPanel::on_result);

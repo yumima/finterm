@@ -19,7 +19,6 @@ namespace {
 
 static constexpr const char* kCensusScript = "census_data.py";
 static constexpr const char* kCensusSourceId = "census";
-static constexpr const char* kCensusColor = "#7C3AED"; // purple
 } // namespace
 
 struct CensusDataset {
@@ -66,7 +65,7 @@ QJsonArray CensusPanel::flatten_census(const QJsonObject& response) {
     return rows;
 }
 
-CensusPanel::CensusPanel(QWidget* parent) : EconPanelBase(kCensusSourceId, kCensusColor, parent) {
+CensusPanel::CensusPanel(QWidget* parent) : EconPanelBase(kCensusSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &CensusPanel::on_result);

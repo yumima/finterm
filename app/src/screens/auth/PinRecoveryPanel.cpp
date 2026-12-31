@@ -29,8 +29,8 @@ QString mono() {
 }
 
 QString title_style() {
-    return QStringLiteral("color:%1; font-size:14px; font-weight:700; letter-spacing:1px; background:transparent;")
-               .arg(ui::colors::AMBER()) +
+    return QStringLiteral("color:%1; font-size:14px; font-weight:700; letter-spacing:1px; background:transparent;%2")
+               .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK) +
            mono();
 }
 
@@ -111,7 +111,7 @@ QPushButton* plain_button(const QString& label) {
     b->setStyleSheet(QStringLiteral("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                     " padding:0 14px; font-size:12px; %4 }"
                                     "QPushButton:hover { color:%3; border-color:%3; }")
-                         .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), mono()));
+                         .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), mono()));
     return b;
 }
 

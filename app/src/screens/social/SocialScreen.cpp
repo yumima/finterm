@@ -181,12 +181,12 @@ void SocialScreen::apply_styles() {
             "#socialScreen QSplitter::handle { background:%3; width:1px; }"
             "#socialScreen QLabel { background:transparent; font-size:12px; }"
             "#socialScreen QLabel#socialDim { color:%2; }"
-            "#socialScreen QLabel#socialTitle { color:%4; font-weight:700; font-size:13px; }"
+            "#socialScreen QLabel#socialTitle { color:%11; font-weight:700; font-size:13px;%12 }"
             "#socialScreen QLabel#socialError { color:%5; }"
             "#socialScreen QLabel#socialChip { border:1px solid %3; padding:1px 6px; }"
             "#socialScreen QWidget#socialRow { border-bottom:1px solid %3; }"
-            "#socialScreen QPushButton#socialBtn { color:%2; background:transparent; "
-            "  border:1px solid %3; padding:2px 8px; font-size:12px; }"
+            "#socialScreen QPushButton#socialBtn { color:%9; background:transparent; "
+            "  border:1px solid %10; padding:2px 8px; font-size:12px; }"
             "#socialScreen QPushButton#socialBtn:hover { color:%1; border-color:%2; }"
             "#socialScreen QPushButton#socialBtn:checked { color:%4; border-color:%4; }"
             "#socialScreen QPushButton#socialBtn:disabled { color:%6; border-color:%3; }"
@@ -203,8 +203,12 @@ void SocialScreen::apply_styles() {
             "#socialScreen QListWidget { background:%8; border:1px solid %3; }"
             "#socialScreen QListWidget::item:selected { background:%7; color:%4; }")
             .arg(ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(),
-                 ui::colors::AMBER(), ui::colors::NEGATIVE(), ui::colors::TEXT_TERTIARY(), ui::colors::BG_HOVER(),
-                 ui::colors::BG_SURFACE()));
+                 ui::colors::AMBER(), ui::colors::NEGATIVE(), ui::colors::TEXT_DIM(), ui::colors::BG_HOVER(),
+                 ui::colors::BG_SURFACE())
+                     .arg(ui::colors::TEXT_ACTION())
+                     .arg(ui::colors::BORDER_BRIGHT())
+                     .arg(finterm::ui::colors::TEXT_PRIMARY())
+                     .arg(finterm::ui::colors::HEADING_MARK));
 }
 
 // ── Panes ───────────────────────────────────────────────────────────────────

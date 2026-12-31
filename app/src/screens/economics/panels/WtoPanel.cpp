@@ -36,7 +36,6 @@ namespace {
 
 static constexpr const char* kWtoScript = "wto_data.py";
 static constexpr const char* kWtoSourceId = "wto";
-static constexpr const char* kWtoColor = "#E91E63"; // pink-red
 // Trade Statistics indicators (WTO Timeseries API)
 static const QList<QPair<QString, QString>> kWtoIndicators = {
     {"Total Merchandise Trade (TP_A_0010)", "TP_A_0010"},
@@ -52,7 +51,7 @@ static const QList<QPair<QString, QString>> kWtoIndicators = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-WtoPanel::WtoPanel(QWidget* parent) : EconPanelBase(kWtoSourceId, kWtoColor, parent) {
+WtoPanel::WtoPanel(QWidget* parent) : EconPanelBase(kWtoSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &WtoPanel::on_result);

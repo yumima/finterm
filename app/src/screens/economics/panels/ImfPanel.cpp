@@ -16,7 +16,6 @@ namespace {
 
 static constexpr const char* kImfScript = "imf_datamapper_data.py";
 static constexpr const char* kImfSourceId = "imf";
-static constexpr const char* kImfColor = "#3B82F6"; // blue
 
 // Curated indicator list: display name → IMF DataMapper code
 static const QList<QPair<QString, QString>> kImfIndicators = {
@@ -51,7 +50,7 @@ static const QList<QPair<QString, QString>> kImfCountries = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-ImfPanel::ImfPanel(QWidget* parent) : EconPanelBase(kImfSourceId, kImfColor, parent) {
+ImfPanel::ImfPanel(QWidget* parent) : EconPanelBase(kImfSourceId, parent) {
 
     auto* main = new QHBoxLayout(this);
     main->setContentsMargins(0, 0, 0, 0);

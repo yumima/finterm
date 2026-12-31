@@ -2855,7 +2855,7 @@ void VideoPlayerWidget::apply_styles() {
             QString("QPushButton { background: %1; border: 1px solid %2; border-radius: 2px; "
                     "text-align: left; padding: 0 8px; }"
                     "QPushButton:hover { background: %3; border-color: %4; }")
-                .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_DIM(), ui::colors::BG_HOVER(), ch.color));
+                .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(), ch.color));
     }
     for (auto* lbl : channel_name_labels_) {
         lbl->setStyleSheet(QString("color: %1; font-size: 10px; font-weight: bold; background: transparent;")
@@ -2881,7 +2881,8 @@ void VideoPlayerWidget::apply_styles() {
     play_btn_->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: none; border-radius: 2px; "
                                      "font-size: 9px; font-weight: bold; padding: 5px; }"
                                      "QPushButton:hover { background: %3; }")
-                                 .arg(ui::colors::AMBER(), ui::colors::TEXT_ON_ACCENT(), ui::colors::AMBER_DIM()));
+                                 .arg(ui::colors::AMBER(), ui::colors::TEXT_ON_ACCENT())
+                                 .arg(finterm::ui::colors::AMBER_HOVER()));
 
     helper_label_->setStyleSheet(
         QString("color: %1; font-size: 8px; background: transparent;").arg(ui::colors::TEXT_SECONDARY()));
@@ -2922,17 +2923,17 @@ void VideoPlayerWidget::apply_styles() {
                                             "font-size: 9px; font-weight: bold; padding: 0 10px; border-radius: 2px; }"
                                             "QPushButton:hover { background: %4; color: %5; }");
     if (play_pause_btn_) {
-        play_pause_btn_->setStyleSheet(btn_base.arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(),
-                                                    ui::colors::TEXT_SECONDARY(), ui::colors::BG_HOVER(),
+        play_pause_btn_->setStyleSheet(btn_base.arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(),
+                                                    ui::colors::TEXT_ACTION(), ui::colors::BG_HOVER(),
                                                     ui::colors::TEXT_PRIMARY()));
     }
     if (fullscreen_btn_) {
-        fullscreen_btn_->setStyleSheet(btn_base.arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(),
-                                                    ui::colors::TEXT_SECONDARY(), ui::colors::BG_HOVER(),
+        fullscreen_btn_->setStyleSheet(btn_base.arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(),
+                                                    ui::colors::TEXT_ACTION(), ui::colors::BG_HOVER(),
                                                     ui::colors::TEXT_PRIMARY()));
     }
-    stop_btn_->setStyleSheet(btn_base.arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(),
-                                          ui::colors::TEXT_SECONDARY(), ui::colors::NEGATIVE(),
+    stop_btn_->setStyleSheet(btn_base.arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(),
+                                          ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE(),
                                           ui::colors::TEXT_PRIMARY()));
 }
 

@@ -17,7 +17,6 @@
 namespace finterm::screens {
 namespace {
 static constexpr const char* kGovDataFranceScript = "french_gov_api.py";
-static constexpr const char* kGovDataFranceColor = "#2563EB";
 } // namespace
 
 using namespace finterm::ui;
@@ -25,12 +24,12 @@ using namespace finterm::ui;
 // ── Constructor ───────────────────────────────────────────────────────────────
 
 GovDataFrancePanel::GovDataFrancePanel(QWidget* parent) : QWidget(parent) {
-    setStyleSheet(make_gov_panel_style(kGovDataFranceColor));
+    setStyleSheet(make_gov_panel_style());
     build_ui();
     connect(&services::GovDataService::instance(), &services::GovDataService::result_ready, this,
             &GovDataFrancePanel::on_result);
     connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this,
-            [this]() { setStyleSheet(make_gov_panel_style(kGovDataFranceColor)); });
+            [this]() { setStyleSheet(make_gov_panel_style()); });
 }
 
 // ── Build UI ──────────────────────────────────────────────────────────────────
@@ -390,7 +389,7 @@ void GovDataFrancePanel::populate_services(const QJsonArray& json) {
             name = obj["name"].toString();
 
         auto* name_item = new QTableWidgetItem(name);
-        name_item->setForeground(QColor(kGovDataFranceColor));
+        name_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         // Full description as tooltip (may be in French)
         QString desc = obj["description"].toString();
         if (!desc.isEmpty())
@@ -454,7 +453,7 @@ void GovDataFrancePanel::populate_datasets(const QJsonArray& json) {
         int num_res = obj["num_resources"].toInt(0);
         auto* res_item = new QTableWidgetItem(QString::number(num_res));
         res_item->setTextAlignment(Qt::AlignCenter);
-        res_item->setForeground(QColor(kGovDataFranceColor));
+        res_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         datasets_table_->setItem(i, 3, res_item);
 
         QString modified = obj["metadata_modified"].toString();
@@ -474,7 +473,7 @@ void GovDataFrancePanel::populate_geo(const QJsonArray& json) {
         const auto obj = json[i].toObject();
 
         auto* name_item = new QTableWidgetItem(obj["name"].toString());
-        name_item->setForeground(QColor(kGovDataFranceColor));
+        name_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         geo_table_->setItem(i, 0, name_item);
 
         geo_table_->setItem(i, 1, new QTableWidgetItem(obj["code"].toString()));
@@ -509,7 +508,7 @@ void GovDataFrancePanel::populate_resources(const QJsonArray& json) {
 
         // Schema rows: name = column name, format = type
         auto* col_item = new QTableWidgetItem(obj["name"].toString());
-        col_item->setForeground(QColor(kGovDataFranceColor));
+        col_item->setForeground(QColor(ui::colors::TEXT_PRIMARY()));
         resources_table_->setItem(i, 0, col_item);
 
         QString type = obj["format"].toString();
@@ -525,7 +524,7 @@ void GovDataFrancePanel::populate_resources(const QJsonArray& json) {
 // ── Status helpers ────────────────────────────────────────────────────────────
 
 void GovDataFrancePanel::show_loading(const QString& message) {
-    status_label_->setStyleSheet(QString("color:%1; font-size:13px; background:transparent;").arg(kGovDataFranceColor));
+    status_label_->setStyleSheet(QString("color:%1; font-size:13px; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     status_label_->setText(message);
     content_stack_->setCurrentIndex(Status);
 }

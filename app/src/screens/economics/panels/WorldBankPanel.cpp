@@ -17,7 +17,6 @@ namespace {
 
 static constexpr const char* kWorldBankScript = "worldbank_data.py";
 static constexpr const char* kWorldBankSourceId = "worldbank";
-static constexpr const char* kWorldBankColor = "#22C55E";
 } // namespace
 
 static const QList<QPair<QString, QString>> kWbIndicators = {
@@ -45,7 +44,7 @@ static const QList<QPair<QString, QString>> kWbIndicators = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-WorldBankPanel::WorldBankPanel(QWidget* parent) : EconPanelBase(kWorldBankSourceId, kWorldBankColor, parent) {
+WorldBankPanel::WorldBankPanel(QWidget* parent) : EconPanelBase(kWorldBankSourceId, parent) {
 
     // Outer layout: left selector | right content (base UI)
     auto* main = new QHBoxLayout(this);

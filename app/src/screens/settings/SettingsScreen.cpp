@@ -151,7 +151,7 @@ SettingsScreen::SettingsScreen(QWidget* parent) : QWidget(parent) {
     // connect to with their credentials, the AI, and the app itself.
     make_group(tr("ACCOUNT"));
     make_btn(tr("Account"), 20);
-    make_btn(tr("Security & Lock"), 8);
+    make_btn(tr("Security && Lock"), 8);
     make_btn(tr("Data Profiles"), 9);
     make_group(tr("KEYS & CONNECTIONS"));
     make_btn(tr("API Keys"), 0);
@@ -168,7 +168,7 @@ SettingsScreen::SettingsScreen(QWidget* parent) : QWidget(parent) {
     make_group(tr("APP"));
     make_btn(tr("Appearance"), 1);
     make_btn(tr("Keybindings"), 10);
-    make_btn(tr("Storage & Data"), 3);
+    make_btn(tr("Storage && Data"), 3);
     make_btn(tr("Logging"), 7);
     make_btn(tr("Python Env"), 11);
     make_btn(tr("Developer"), 12);
@@ -923,7 +923,7 @@ static QFrame* make_panel(const QString& title, QWidget* status_widget = nullptr
 
     auto* lbl = new QLabel(title);
     lbl->setStyleSheet(
-        QString("color:%1;font-weight:700;letter-spacing:0.5px;background:transparent;").arg(ui::colors::AMBER()));
+        QString("color:%1;font-weight:700;letter-spacing:0.5px;background:transparent;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hhl->addWidget(lbl);
     hhl->addStretch();
     if (status_widget) {
@@ -983,9 +983,9 @@ static QWidget* make_category_row(const QString& name, QLabel* count_lbl, QPushB
 
     clear_btn->setFixedSize(56, 20);
     clear_btn->setStyleSheet(
-        QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %3;font-weight:700;}"
-                "QPushButton:hover{background:%1;color:%2;}")
-            .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY(), ui::colors::NEGATIVE_DIM()));
+        QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %2;font-weight:700;}"
+                "QPushButton:hover{background:%1;color:%3;}")
+            .arg(ui::colors::NEGATIVE(), ui::colors::NEGATIVE_DIM()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     hl->addWidget(clear_btn);
 
     return row;
@@ -1029,9 +1029,9 @@ static QWidget* make_file_action_row(const QString& name, QLabel* size_lbl, QPus
 
     btn->setFixedSize(56, 20);
     btn->setStyleSheet(
-        QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %3;font-weight:700;}"
-                "QPushButton:hover{background:%1;color:%2;}")
-            .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY(), ui::colors::NEGATIVE_DIM()));
+        QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %2;font-weight:700;}"
+                "QPushButton:hover{background:%1;color:%3;}")
+            .arg(ui::colors::NEGATIVE(), ui::colors::NEGATIVE_DIM()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     hl->addWidget(btn);
 
     return row;
@@ -1392,7 +1392,7 @@ QWidget* SettingsScreen::build_storage() {
             btn->setCursor(Qt::PointingHandCursor);
             btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 6px;}"
                                        "QPushButton:hover{color:%4;border-color:%4;}")
-                                   .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(),
+                                   .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
                                         ui::colors::AMBER()));
             connect(btn, &QPushButton::clicked, this, [this, cat]() {
                 CacheManager::instance().clear_category(cat);
@@ -1502,7 +1502,7 @@ QWidget* SettingsScreen::build_storage() {
             btn->setCursor(Qt::PointingHandCursor);
             btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 4px;}"
                                        "QPushButton:hover{color:%4;border-color:%4;}")
-                                   .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(),
+                                   .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
                                         ui::colors::AMBER()));
             connect(btn, &QPushButton::clicked, this, [this, tbl]() {
                 sql_input_->setText("SELECT * FROM " + tbl + " LIMIT 20");
@@ -1677,9 +1677,9 @@ QWidget* SettingsScreen::build_storage() {
         auto* cache_btn = new QPushButton("CLEAR CACHE");
         cache_btn->setFixedSize(110, 26);
         cache_btn->setStyleSheet(
-            QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %3;font-weight:700;}"
-                    "QPushButton:hover{background:%1;color:%2;}")
-                .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY(), ui::colors::NEGATIVE_DIM()));
+            QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %2;font-weight:700;}"
+                    "QPushButton:hover{background:%1;color:%3;}")
+                .arg(ui::colors::NEGATIVE(), ui::colors::NEGATIVE_DIM()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
         connect(cache_btn, &QPushButton::clicked, this, [this]() {
             auto answer = QMessageBox::warning(
                 this, "Clear All Cache", "Delete all temporary cached data?\nData will be re-fetched on next access.",
@@ -1716,9 +1716,10 @@ QWidget* SettingsScreen::build_storage() {
         nr_hl->addWidget(nuke_desc, 1);
         auto* nuke_btn = new QPushButton("DELETE ALL");
         nuke_btn->setFixedSize(110, 26);
-        nuke_btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:2px solid %1;font-weight:700;}"
+        nuke_btn->setStyleSheet(QString("QPushButton{background:%1;color:%4;border:2px solid %1;font-weight:700;}"
                                         "QPushButton:hover{background:%2;color:%3;}")
-                                    .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE()));
+                                    .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE())
+                                    .arg(finterm::ui::colors::TEXT_ON_ACCENT()));
         connect(nuke_btn, &QPushButton::clicked, this, [this]() {
             auto a1 = QMessageBox::critical(this, "Clear ALL User Data",
                                             "WARNING: This will permanently delete ALL data:\n\n"
@@ -2050,7 +2051,7 @@ QWidget* SettingsScreen::build_data_sources() {
                 del_btn->setStyleSheet(
                     QString("QPushButton{background:transparent;color:%1;border:none;font-weight:700;}"
                             "QPushButton:hover{color:%2;}")
-                        .arg(ui::colors::TEXT_SECONDARY(), ui::colors::NEGATIVE()));
+                        .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE()));
                 connect(del_btn, &QPushButton::clicked, this, [this, source_id, name, row]() {
                     auto answer = QMessageBox::warning(this, "Delete Connection",
                                                        "Delete connection \"" + name + "\"?\n\nThis cannot be undone.",
@@ -2093,10 +2094,11 @@ QWidget* SettingsScreen::build_data_sources() {
         // Enable all
         auto* enable_all = new QPushButton("ENABLE ALL");
         enable_all->setFixedHeight(24);
-        enable_all->setStyleSheet(QString("QPushButton{background:rgba(22,163,74,0.1);color:%1;border:1px solid "
-                                          "%1;font-weight:700;padding:0 10px;}"
-                                          "QPushButton:hover{background:%1;color:%2;}")
-                                      .arg(ui::colors::POSITIVE(), ui::colors::BG_BASE()));
+        enable_all->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid "
+                                          "%2;font-weight:700;padding:0 10px;}"
+                                          "QPushButton:hover{background:%3;color:%4;}")
+                                      .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
+                                           ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY()));
         connect(enable_all, &QPushButton::clicked, this, [this]() {
             auto r = DataSourceRepository::instance().list_all();
             if (!r.is_ok())
@@ -2120,10 +2122,10 @@ QWidget* SettingsScreen::build_data_sources() {
         auto* disable_all = new QPushButton("DISABLE ALL");
         disable_all->setFixedHeight(24);
         disable_all->setStyleSheet(
-            QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %3;font-weight:700;padding:0 "
+            QString("QPushButton{background:rgba(220,38,38,0.1);color:%1;border:1px solid %2;font-weight:700;padding:0 "
                     "10px;}"
-                    "QPushButton:hover{background:%1;color:%2;}")
-                .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY(), ui::colors::NEGATIVE_DIM()));
+                    "QPushButton:hover{background:%1;color:%3;}")
+                .arg(ui::colors::NEGATIVE(), ui::colors::NEGATIVE_DIM()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
         connect(disable_all, &QPushButton::clicked, this, [this]() {
             auto answer = QMessageBox::warning(this, "Disable All", "Disable all data source connections?",
                                                QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
@@ -2152,7 +2154,7 @@ QWidget* SettingsScreen::build_data_sources() {
         delete_all->setStyleSheet(
             QString("QPushButton{background:%1;color:%2;border:2px solid %2;font-weight:700;padding:0 10px;}"
                     "QPushButton:hover{background:%2;color:%3;}")
-                .arg(ui::colors::BG_RAISED(), ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY()));
+                .arg(ui::colors::BG_RAISED(), ui::colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
         connect(delete_all, &QPushButton::clicked, this, [this]() {
             auto answer =
                 QMessageBox::critical(this, "Delete All Connections",
@@ -2376,7 +2378,7 @@ QWidget* SettingsScreen::build_logging() {
     vl->addWidget(make_sep());
 
     // ── Save button ──────────────────────────────────────────────────────────
-    auto* save_btn = new QPushButton("Apply & Save");
+    auto* save_btn = new QPushButton("Apply && Save");
     save_btn->setStyleSheet(settings_style::btn_primary_ss());
     save_btn->setFixedHeight(34);
     save_btn->setFixedWidth(140);
@@ -2874,7 +2876,7 @@ QWidget* SettingsScreen::build_profiles() {
     name_input->setStyleSheet(settings_style::input_ss());
     new_hl->addWidget(name_input, 1);
 
-    auto* create_btn = new QPushButton("Create & Switch");
+    auto* create_btn = new QPushButton("Create && Switch");
     create_btn->setStyleSheet(settings_style::btn_primary_ss());
     connect(create_btn, &QPushButton::clicked, this, [name_input]() {
         const QString name = name_input->text().trimmed().toLower();

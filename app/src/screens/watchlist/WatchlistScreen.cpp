@@ -53,8 +53,8 @@ static QString std_btn_style() {
                    "font-size:%4px; font-weight:700; font-family:%5; }"
                    "QPushButton:hover { color:%6; background:%7; }")
         .arg(colors::BG_RAISED())
-        .arg(colors::TEXT_SECONDARY())
-        .arg(colors::BORDER_DIM())
+        .arg(colors::TEXT_ACTION())
+        .arg(colors::BORDER_BRIGHT())
         .arg(fonts::TINY)
         .arg(fonts::DATA_FAMILY())
         .arg(colors::TEXT_PRIMARY())
@@ -71,8 +71,7 @@ static QString danger_btn_style() {
         .arg(rgb)
         .arg(colors::NEGATIVE())
         .arg(fonts::TINY)
-        .arg(fonts::DATA_FAMILY())
-        .arg(colors::TEXT_PRIMARY());
+        .arg(fonts::DATA_FAMILY()).arg(finterm::ui::colors::TEXT_ON_ACCENT());
 }
 
 static QString input_style() {
@@ -341,13 +340,13 @@ void WatchlistScreen::refresh_theme() {
 
     if (sidebar_title_)
         sidebar_title_->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; letter-spacing:0.5px; "
-                                              "font-family:%3; background:transparent;")
-                                          .arg(colors::AMBER())
+                                              "font-family:%3; background:transparent;%4")
+                                          .arg(finterm::ui::colors::TEXT_PRIMARY())
                                           .arg(fonts::TINY)
-                                          .arg(fonts::DATA_FAMILY()));
+                                          .arg(fonts::DATA_FAMILY()).arg(finterm::ui::colors::HEADING_MARK));
 
     if (add_wl_btn_)
-        add_wl_btn_->setStyleSheet(accent_btn_style());
+        add_wl_btn_->setStyleSheet(accent_btn_style() + "QPushButton { padding:0; }"); // 24 px wide: padding would hide the +
 
     if (wl_list_)
         wl_list_->setStyleSheet(list_style());

@@ -109,12 +109,13 @@ void EquityBottomPanel::setup_holdings_tab() {
     holdings_import_btn_->setCursor(Qt::PointingHandCursor);
     holdings_import_btn_->setEnabled(false);
     holdings_import_btn_->setStyleSheet(
-        QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:4px 12px;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid %6;padding:4px 12px;"
                 "font-size:12px;font-weight:700;letter-spacing:0.5px;}"
                 "QPushButton:hover{background:%4;color:#000;}"
                 "QPushButton:disabled{color:%5;border-color:%3;}")
             .arg(finterm::ui::colors::PANEL(), finterm::ui::colors::ORANGE(), finterm::ui::colors::BORDER(),
-                 finterm::ui::colors::ORANGE(), finterm::ui::colors::TEXT_SECONDARY()));
+                 finterm::ui::colors::ORANGE(), finterm::ui::colors::TEXT_DIM())
+                     .arg(finterm::ui::colors::BORDER_BRIGHT()));
     connect(holdings_import_btn_, &QPushButton::clicked, this, [this]() {
         if (!last_holdings_.isEmpty())
             emit import_holdings_requested(last_holdings_);
@@ -526,7 +527,7 @@ void EquityBottomPanel::setup_time_sales_tab() {
     time_sales_table_->verticalHeader()->setDefaultSectionSize(20);
     time_sales_table_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     time_sales_table_->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
-    tabs_->addTab(time_sales_table_, "TIME & SALES");
+    tabs_->addTab(time_sales_table_, "TIME && SALES");
 }
 
 static void fill_trade_row(QTableWidget* table, int row, const trading::BrokerTrade& t,

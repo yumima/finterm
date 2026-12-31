@@ -964,14 +964,14 @@ void IpoWatchView::apply_styles() {
 
     if (title_lbl_)
         title_lbl_->setStyleSheet(
-            QString("color:%1;font-size:14px;font-weight:800;letter-spacing:2px;background:transparent;").arg(AMBER()));
+            QString("color:%1;font-size:14px;font-weight:800;letter-spacing:2px;background:transparent;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
 
     const QString lens_qss = QString("QPushButton{background:transparent;color:%1;border:none;padding:0 14px;"
                                      "font-size:%4px;font-weight:700;letter-spacing:1px;"
                                      "border-bottom:2px solid transparent;}"
                                      "QPushButton:checked{color:%2;border-bottom-color:%2;}"
                                      "QPushButton:hover:!checked{color:%3;}")
-                                 .arg(TEXT_SECONDARY(), AMBER(), TEXT_PRIMARY())
+                                 .arg(finterm::ui::colors::TEXT_ACTION(), AMBER(), TEXT_PRIMARY())
                                  .arg(ui::fonts::font_px(-1));
     for (int i = 0; i < LensCount; ++i)
         if (lens_btns_[i])
@@ -1060,19 +1060,22 @@ void IpoWatchView::apply_styles() {
                                    .arg(ui::fonts::font_px(-1)));
 
     const QString tabs_qss = QString("QTabWidget::pane{background:%1;border:none;border-top:1px solid %2;}"
-                                     "QTabBar::tab{background:transparent;color:%3;padding:5px 9px;"
+                                     "QTabBar::tab{background:transparent;color:%7;padding:5px 9px;"
                                      "  border:none;border-bottom:2px solid transparent;"
-                                     "  font-size:%6px;font-weight:600;letter-spacing:1px;}"
-                                     "QTabBar::tab:selected{color:%4;border-bottom-color:%4;}"
-                                     "QTabBar::tab:hover:!selected{color:%5;}"
-                                     "QTabBar::tab:disabled{color:#444;}"
+                                     "  font-size:%5px;font-weight:600;letter-spacing:1px;}"
+                                     "QTabBar::tab:selected{color:%3;border-bottom-color:%3;}"
+                                     "QTabBar::tab:hover:!selected{color:%4;}"
+                                     "QTabBar::tab:disabled{color:%8;}"
                                      // The scroll arrows were unstyled and blended into the
                                      // bar, so a clipped "FIL" was the only hint of more tabs.
-                                     "QTabBar QToolButton{background:%1;color:%4;border:1px solid %2;"
+                                     "QTabBar QToolButton{background:%1;color:%3;border:1px solid %6;"
                                      "  border-radius:0;width:18px;}"
-                                     "QTabBar QToolButton:disabled{color:%3;}")
-                                 .arg(BG_SURFACE(), BORDER_DIM(), TEXT_SECONDARY(), AMBER(), TEXT_PRIMARY())
-                                 .arg(ui::fonts::font_px(-1));
+                                     "QTabBar QToolButton:disabled{color:%8;}")
+                                 .arg(BG_SURFACE(), BORDER_DIM(), AMBER(), TEXT_PRIMARY())
+                                 .arg(ui::fonts::font_px(-1))
+                                 .arg(finterm::ui::colors::BORDER_BRIGHT())
+                                 .arg(finterm::ui::colors::TEXT_ACTION())
+                                 .arg(finterm::ui::colors::TEXT_DIM());
     if (tabs_facts_)
         tabs_facts_->setStyleSheet(tabs_qss);
     if (tabs_charts_)
@@ -6227,7 +6230,7 @@ void IpoWatchView::build_market_page() {
         b->setToolTip(tip);
         b->setStyleSheet(QString("QPushButton{color:%1;background:transparent;border:1px solid %2;padding:0 10px;"
                                  "font-size:11px;}QPushButton:hover{color:%3;border-color:%3;}")
-                             .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER()));
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
         h->addWidget(b);
         return b;
     };

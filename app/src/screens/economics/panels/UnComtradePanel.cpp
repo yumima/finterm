@@ -16,7 +16,6 @@ namespace {
 
 static constexpr const char* kUnComtradeScript = "un_comtrade_data.py";
 static constexpr const char* kUnComtradeSourceId = "un_comtrade";
-static constexpr const char* kUnComtradeColor = "#0891B2"; // cyan
 } // namespace
 
 // ISO numeric reporter codes for major economies
@@ -26,7 +25,7 @@ static const QList<QPair<QString, QString>> kReporters = {
     {"Australia", "36"},      {"Russia", "643"}, {"Mexico", "484"},  {"World", "0"},
 };
 
-UnComtradePanel::UnComtradePanel(QWidget* parent) : EconPanelBase(kUnComtradeSourceId, kUnComtradeColor, parent) {
+UnComtradePanel::UnComtradePanel(QWidget* parent) : EconPanelBase(kUnComtradeSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &UnComtradePanel::on_result);

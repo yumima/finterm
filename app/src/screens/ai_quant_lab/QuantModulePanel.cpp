@@ -811,7 +811,7 @@ void QuantModulePanel::refresh_theme() {
                               "font-weight:700; letter-spacing:0.5px; border-radius:2px; }"
                               "QPushButton#quantSampleButton:hover, QPushButton#quantQuietButton:hover { color:%3;"
                               "border-color:%3; background:%4; }")
-                          .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(),
+                          .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
                                ui::colors::legible(module_.color), ui::colors::overlay(0.04), ui::fonts::px(-5)));
 
     qmp_set_sheet(panel_header_, QString("background:%1; border-bottom:1px solid %2;")

@@ -58,7 +58,7 @@ void PortfolioDetailWrapper::build_ui() {
     // View title
     title_label_ = new QLabel;
     title_label_->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     h_layout->addWidget(title_label_);
 
     h_layout->addStretch();

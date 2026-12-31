@@ -38,7 +38,7 @@ void PerformanceRiskView::build_ui() {
 
     auto* chart_title = new QLabel("NAV PERFORMANCE (FROM SNAPSHOTS)");
     chart_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     period_bar->addWidget(chart_title);
     period_bar->addStretch();
 
@@ -51,7 +51,7 @@ void PerformanceRiskView::build_ui() {
                                    "  font-size:12px; font-weight:700; }"
                                    "QPushButton:checked { color:%2; border-bottom:2px solid %2; }"
                                    "QPushButton:hover { color:%3; }")
-                               .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
         if (p == current_period_)
             btn->setChecked(true);
         connect(btn, &QPushButton::clicked, this, [this, period = p]() { set_period(period); });

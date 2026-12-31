@@ -66,8 +66,9 @@ void EquityPeersTab::build_ui() {
     auto* load_btn = new QPushButton("LOAD");
     load_btn->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:0; border-radius:3px; "
                                     "padding:5px 18px; font-size:12px; font-weight:700; }"
-                                    "QPushButton:hover { background:#b45309; }")
-                                .arg(ui::colors::AMBER(), ui::colors::BG_BASE()));
+                                    "QPushButton:hover { background:%3; }")
+                                .arg(ui::colors::AMBER(), ui::colors::BG_BASE())
+                                .arg(finterm::ui::colors::AMBER_HOVER()));
     hl->addWidget(load_btn);
     connect(load_btn, &QPushButton::clicked, this, &EquityPeersTab::on_load_clicked);
     vl->addWidget(ctrl);

@@ -50,7 +50,7 @@ QPushButton* chip(const QString& text, const QString& key) {
                              "padding:2px 10px;font-size:12px;}"
                              "QPushButton:checked{color:%3;border-color:%4;background:%5;}"
                              "QPushButton:hover{color:%3;}")
-                         .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::TEXT_PRIMARY(),
+                         .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
                               ui::colors::AMBER(), ui::colors::BG_RAISED()));
     return b;
 }

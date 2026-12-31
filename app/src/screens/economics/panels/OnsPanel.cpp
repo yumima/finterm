@@ -18,7 +18,6 @@ namespace {
 
 static constexpr const char* kOnsScript = "ons_data.py";
 static constexpr const char* kOnsSourceId = "ons";
-static constexpr const char* kOnsColor = "#005EB8"; // ONS blue
 } // namespace
 
 struct OnsSeries {
@@ -39,7 +38,7 @@ static const QList<OnsSeries> kOnsSeries = {
     {"Public Sector Net Debt (% GDP)", "public_debt"},
 };
 
-OnsPanel::OnsPanel(QWidget* parent) : EconPanelBase(kOnsSourceId, kOnsColor, parent) {
+OnsPanel::OnsPanel(QWidget* parent) : EconPanelBase(kOnsSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &OnsPanel::on_result);

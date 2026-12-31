@@ -111,8 +111,9 @@ void PropertiesPanel::show_properties(const ReportComponent* component, int inde
     auto* title = new QLabel(QString("— %1 —").arg(component->type.toUpper()));
     title->setAlignment(Qt::AlignCenter);
     title->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold; background: %2; "
-                                 "padding: 6px; border-bottom: 1px solid %3;")
-                             .arg(ui::colors::AMBER(), ui::colors::BG_RAISED(), ui::colors::BORDER()));
+                                 "padding: 6px; border-bottom: 1px solid %3;%4")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::BORDER())
+                             .arg(finterm::ui::colors::HEADING_MARK));
     editor_layout_->addWidget(title);
 
     // ── Text-based types ──────────────────────────────────────────────────────
@@ -277,8 +278,9 @@ void PropertiesPanel::show_properties(const ReportComponent* component, int inde
         hist_btn->setFixedWidth(52);
         hist_btn->setStyleSheet(
             QString("QPushButton { background: %1; color: %2; font-weight: bold; border: 1px solid %3; }"
-                    "QPushButton:hover { background: %4; }")
-                .arg(ui::colors::AMBER_DIM(), ui::colors::WHITE(), ui::colors::AMBER(), ui::colors::AMBER()));
+                    "QPushButton:hover { color:%5; background: %4; }")
+                .arg(ui::colors::AMBER_DIM(), ui::colors::WHITE(), ui::colors::AMBER(), ui::colors::AMBER())
+                .arg(finterm::ui::colors::TEXT_ON_ACCENT()));
         hr_hl->addWidget(hist_btn);
         editor_layout_->addWidget(hist_row);
 
@@ -319,8 +321,9 @@ void PropertiesPanel::show_properties(const ReportComponent* component, int inde
         fetch_stats_btn->setFixedWidth(52);
         fetch_stats_btn->setStyleSheet(
             QString("QPushButton { background: %1; color: %2; font-weight: bold; border: 1px solid %3; }"
-                    "QPushButton:hover { background: %4; }")
-                .arg(ui::colors::AMBER_DIM(), ui::colors::WHITE(), ui::colors::AMBER(), ui::colors::AMBER()));
+                    "QPushButton:hover { color:%5; background: %4; }")
+                .arg(ui::colors::AMBER_DIM(), ui::colors::WHITE(), ui::colors::AMBER(), ui::colors::AMBER())
+                .arg(finterm::ui::colors::TEXT_ON_ACCENT()));
         tr_hl->addWidget(fetch_stats_btn);
         editor_layout_->addWidget(ticker_row);
 
@@ -445,7 +448,7 @@ void PropertiesPanel::show_properties(const ReportComponent* component, int inde
         paste_btn->setStyleSheet(
             QString("QPushButton { background: %1; color: %2; border: 1px solid %3; }"
                     "QPushButton:hover { background: %4; }")
-                .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
         connect(paste_btn, &QPushButton::clicked, this, [this, path_lbl]() {
             const QClipboard* cb = QApplication::clipboard();
             const QMimeData* mime = cb->mimeData();
@@ -515,8 +518,9 @@ void PropertiesPanel::show_properties(const ReportComponent* component, int inde
 
         auto* fetch_btn = new QPushButton("Fetch Price");
         fetch_btn->setStyleSheet(QString("QPushButton { background: %1; color: %2; font-weight: bold; }"
-                                         "QPushButton:hover { background: %3; }")
-                                     .arg(ui::colors::AMBER_DIM(), ui::colors::WHITE(), ui::colors::AMBER()));
+                                         "QPushButton:hover { color:%4; background: %3; }")
+                                     .arg(ui::colors::AMBER_DIM(), ui::colors::WHITE(), ui::colors::AMBER())
+                                     .arg(finterm::ui::colors::TEXT_ON_ACCENT()));
         editor_layout_->addWidget(fetch_btn);
 
         // When fetch is clicked, update config symbol — ReportBuilderScreen will

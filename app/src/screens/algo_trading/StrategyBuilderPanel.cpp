@@ -209,7 +209,7 @@ void StrategyBuilderPanel::build_ui() {
     auto* actions = new QHBoxLayout;
     actions->setSpacing(8);
     save_btn_ = new QPushButton(tr("SAVE"), content);
-    save_btn_->setStyleSheet(algo_style::primary_button(ui::colors::POSITIVE()));
+    save_btn_->setStyleSheet(algo_style::ghost_button());
     save_btn_->setCursor(Qt::PointingHandCursor);
     save_btn_->setToolTip(tr("Save to MY STRATEGIES"));
     auto* new_btn = new QPushButton(tr("NEW"), content);

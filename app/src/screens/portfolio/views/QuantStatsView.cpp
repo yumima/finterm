@@ -119,7 +119,7 @@ void QuantStatsView::build_ui() {
 
     auto* title_lbl = new QLabel("QUANTSTATS ANALYSIS");
     title_lbl->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     h_lay->addWidget(title_lbl);
     h_lay->addStretch();
 
@@ -135,7 +135,7 @@ void QuantStatsView::build_ui() {
                 "  padding:0 12px; font-size:12px; font-weight:700; }"
                 "QPushButton:hover { background:%2; }"
                 "QPushButton:disabled { background:%3; color:%4; }")
-            .arg(ui::colors::AMBER(), ui::colors::WARNING(), ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY()));
+            .arg(ui::colors::AMBER(), ui::colors::WARNING(), ui::colors::BG_RAISED(), ui::colors::TEXT_DIM()));
     connect(qs_run_btn_, &QPushButton::clicked, this, &QuantStatsView::run_quantstats);
     h_lay->addWidget(qs_run_btn_);
 
@@ -150,7 +150,7 @@ void QuantStatsView::build_ui() {
                                  "  letter-spacing:0.5px; }"
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
                                  "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     // ── METRICS tab ───────────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ void QuantStatsView::build_ui() {
 
         auto* section_lbl = new QLabel("KEY PERFORMANCE INDICATORS");
         section_lbl->setStyleSheet(
-            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
         ml->addWidget(section_lbl);
 
         metrics_table_ = new QTableWidget;
@@ -232,7 +232,7 @@ void QuantStatsView::build_ui() {
 
         auto* mc_title = new QLabel("MONTE CARLO SIMULATION");
         mc_title->setStyleSheet(
-            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
         mcl->addWidget(mc_title);
 
         auto* mc_desc = new QLabel("Simulate 1,000 portfolio return paths using GBM to estimate probability\n"
@@ -253,7 +253,7 @@ void QuantStatsView::build_ui() {
                                            "QPushButton:hover { background:%2; }"
                                            "QPushButton:disabled { background:%3; color:%4; }")
                                        .arg(ui::colors::AMBER(), ui::colors::WARNING(), ui::colors::BG_RAISED(),
-                                            ui::colors::TEXT_SECONDARY()));
+                                            ui::colors::TEXT_DIM()));
         connect(mc_run_btn_, &QPushButton::clicked, this, &QuantStatsView::run_monte_carlo);
         mc_btn_row->addWidget(mc_run_btn_);
 
@@ -506,7 +506,7 @@ void QuantStatsView::update_returns() {
 
     auto* title = new QLabel("RETURN DISTRIBUTION");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     cl->addWidget(title);
 
     // Win/loss summary cards — 2-column grid
@@ -626,7 +626,7 @@ void QuantStatsView::update_drawdown() {
 
     auto* title = new QLabel("DRAWDOWN & RISK METRICS");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     cl->addWidget(title);
 
     // Prominent Max Drawdown display
@@ -711,7 +711,7 @@ void QuantStatsView::update_rolling() {
 
     auto* title = new QLabel("RISK-ADJUSTED RATIOS & WIN/LOSS BREAKDOWN");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     cl->addWidget(title);
 
     // Ratios table

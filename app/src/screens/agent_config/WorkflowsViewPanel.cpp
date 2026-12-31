@@ -102,7 +102,7 @@ QWidget* WorkflowsViewPanel::build_catalog_panel() {
     auto* hl = new QHBoxLayout(hdr);
     hl->setContentsMargins(10, 0, 10, 0);
     auto* t = new QLabel("WORKFLOWS");
-    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER()));
+    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(t);
     hl->addStretch();
     auto* cnt = new QLabel(QString::number(kWorkflowCount));
@@ -174,7 +174,7 @@ QWidget* WorkflowsViewPanel::build_params_panel() {
     hl->setContentsMargins(10, 0, 10, 0);
     params_title_ = new QLabel("PARAMETERS");
     params_title_->setStyleSheet(
-        QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(params_title_);
     vl->addWidget(hdr);
 
@@ -264,7 +264,7 @@ QWidget* WorkflowsViewPanel::build_params_panel() {
                                     "QPushButton:hover{background:%3;}"
                                     "QPushButton:disabled{background:%4;color:%5;}")
                                 .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::ORANGE(),
-                                     ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY()));
+                                     ui::colors::BG_RAISED(), ui::colors::TEXT_DIM()));
     connect(run_btn_, &QPushButton::clicked, this, &WorkflowsViewPanel::run_current_workflow);
     bl->addWidget(run_btn_);
 

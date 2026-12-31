@@ -45,7 +45,7 @@ AccountManagementDialog::AccountManagementDialog(QWidget* parent) : QDialog(pare
     setMinimumSize(700, 480);
     setStyleSheet(QString("QDialog { background: %1; color: %2; }"
                           "QLabel#fieldLabel { color: %3; font-size: 11px; font-weight: 700; }"
-                          "QLabel#titleLabel { color: %4; font-size: 14px; font-weight: 700; }"
+                          "QLabel#titleLabel { color: %8; font-size: 14px; font-weight: 700;%9 }"
                           "QLabel#statusLabel { font-size: 11px; }"
                           "QLineEdit { background: %5; border: 1px solid %6; color: %2;"
                           "  padding: 6px; font-size: 12px; border-radius: 2px; }"
@@ -60,7 +60,9 @@ AccountManagementDialog::AccountManagementDialog(QWidget* parent) : QDialog(pare
                           "QListWidget::item { padding: 6px 8px; }"
                           "QListWidget::item:selected { background: rgba(217,119,6,0.2); color: %4; }")
                       .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), colors::TEXT_SECONDARY(), colors::AMBER(),
-                           colors::BG_BASE(), colors::BORDER_MED(), colors::BG_RAISED()));
+                           colors::BG_BASE(), colors::BORDER_MED(), colors::BG_RAISED())
+                               .arg(finterm::ui::colors::TEXT_PRIMARY())
+                               .arg(finterm::ui::colors::HEADING_MARK));
     setup_ui();
     refresh_account_list();
 }
@@ -109,7 +111,7 @@ void AccountManagementDialog::setup_ui() {
 
     remove_btn_ = new QPushButton("REMOVE");
     remove_btn_->setStyleSheet(
-        QString("QPushButton { background: %1; color: %2; }").arg(colors::NEGATIVE(), colors::TEXT_PRIMARY()));
+        QString("QPushButton { background: %1; color: %2; }").arg(colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     remove_btn_->setEnabled(false);
     connect(remove_btn_, &QPushButton::clicked, this, &AccountManagementDialog::on_remove_account);
     btn_row->addWidget(remove_btn_);

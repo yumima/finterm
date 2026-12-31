@@ -39,12 +39,12 @@ QString sens_style() {
                    "#sensSub, #sensAxes, #sensNote { color: %2; font-size: " +
                    fonts::px(-2) +
                    "px; background: transparent; }"
-                   "QPushButton#sensSeg { background: %3; color: %2; border: 1px solid %4; padding: 2px 8px;"
+                   "QPushButton#sensSeg { background: %3; color: %9; border: 1px solid %10; padding: 2px 8px;"
                    "  font-size: " +
                    fonts::px(-2) +
                    "px; font-weight: 600; }"
-                   "QPushButton#sensSeg:checked { background: %5; color: %6; border-color: %5; }"
-                   "QPushButton#sensBtn { background: transparent; color: %2; border: 1px solid %4; padding: 2px 8px;"
+                   "QPushButton#sensSeg:checked { background: %11; color: %6; border-color: %5; }"
+                   "QPushButton#sensBtn { background: transparent; color: %9; border: 1px solid %10; padding: 2px 8px;"
                    "  font-size: " +
                    fonts::px(-2) +
                    "px; font-weight: 600; }"
@@ -58,7 +58,10 @@ QString sens_style() {
                    "  font-size: " +
                    fonts::px(-2) + "px; }")
         .arg(colors::TEXT_PRIMARY(), colors::TEXT_SECONDARY(), colors::BG_RAISED(), colors::BORDER_DIM(),
-             colors::AMBER(), colors::TEXT_ON_ACCENT(), colors::BG_SURFACE(), fonts::DATA_FAMILY());
+             colors::AMBER(), finterm::ui::colors::AMBER(), colors::BG_SURFACE(), fonts::DATA_FAMILY())
+                 .arg(colors::TEXT_ACTION())
+                 .arg(colors::BORDER_BRIGHT())
+                 .arg(finterm::ui::colors::ACCENT_BG());
 }
 
 } // namespace

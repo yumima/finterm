@@ -60,10 +60,11 @@ static QWidget* make_section_card(const QString& title, QVBoxLayout** content_la
         *action_btn = new QPushButton(action_text);
         (*action_btn)->setCursor(Qt::PointingHandCursor);
         (*action_btn)
-            ->setStyleSheet(QString("QPushButton { background:transparent;color:%1;border:1px solid %2;"
+            ->setStyleSheet(QString("QPushButton { background:transparent;color:%1;border:1px solid %3;"
                                     "padding:2px 8px;font-size:12px;font-weight:600; }"
                                     "QPushButton:hover { background:%2; }")
-                                .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED()));
+                                .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_MED())
+                                .arg(ui::colors::BORDER_BRIGHT()));
         hdr_layout->addWidget(*action_btn);
     }
 
@@ -109,16 +110,17 @@ void SystemViewPanel::build_ui() {
     auto* header_row = new QHBoxLayout;
     auto* title = new QLabel("SYSTEM CAPABILITIES");
     title->setStyleSheet(
-        QString("color:%1;font-size:13px;font-weight:700;letter-spacing:2px;").arg(ui::colors::AMBER()));
+        QString("color:%1;font-size:13px;font-weight:700;letter-spacing:2px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     header_row->addWidget(title);
     header_row->addStretch();
 
     auto* refresh_btn = new QPushButton("REFRESH");
     refresh_btn->setCursor(Qt::PointingHandCursor);
-    refresh_btn->setStyleSheet(QString("QPushButton { background:transparent;color:%1;border:1px solid %2;"
+    refresh_btn->setStyleSheet(QString("QPushButton { background:transparent;color:%1;border:1px solid %3;"
                                        "padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:1px; }"
                                        "QPushButton:hover { background:%2; }")
-                                   .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED()));
+                                   .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_MED())
+                                   .arg(ui::colors::BORDER_BRIGHT()));
     connect(refresh_btn, &QPushButton::clicked, this, [this]() {
         data_loaded_ = false;
         refresh_data();
@@ -324,8 +326,8 @@ void SystemViewPanel::populate_tools_list(const services::AgentToolsInfo& info) 
         QJsonArray tools = info.tools[cat].toArray();
 
         auto* cat_lbl = new QLabel(QString("%1  (%2)").arg(cat.toUpper()).arg(tools.size()));
-        cat_lbl->setStyleSheet(QString("color:%1;font-size:12px;font-weight:600;letter-spacing:1px;padding-top:4px;")
-                                   .arg(ui::colors::AMBER()));
+        cat_lbl->setStyleSheet(QString("color:%1;font-size:12px;font-weight:600;letter-spacing:1px;padding-top:4px;%2")
+                                   .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
         tools_list_layout_->addWidget(cat_lbl);
 
         QStringList names;

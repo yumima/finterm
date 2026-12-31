@@ -120,7 +120,7 @@ void AgentChatPanel::build_ui() {
     hl->setSpacing(10);
 
     auto* title = new QLabel("AGENT CHAT");
-    title->setStyleSheet(QString("color:%1;font-size:13px;font-weight:700;letter-spacing:1.5px;").arg(col::AMBER()));
+    title->setStyleSheet(QString("color:%1;font-size:13px;font-weight:700;letter-spacing:1.5px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
 
     // Thin divider
@@ -223,7 +223,7 @@ void AgentChatPanel::build_ui() {
                 "padding:3px 10px;font-size:12px;font-weight:600;border-radius:3px;}"
                 "QPushButton:checked{color:%3;border-color:%3;background:rgba(34,197,94,0.08);}"
                 "QPushButton:hover{background:%4;}")
-            .arg(col::TEXT_SECONDARY(), col::BORDER_MED(), col::POSITIVE(), col::BG_HOVER()));
+            .arg(col::TEXT_ACTION(), col::BORDER_BRIGHT(), col::POSITIVE(), col::BG_HOVER()));
     hl->addWidget(route_toggle_);
 
     // Clear button
@@ -233,8 +233,9 @@ void AgentChatPanel::build_ui() {
     clear_btn_->setStyleSheet(
         QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                 "padding:3px 10px;font-size:12px;font-weight:600;border-radius:3px;}"
-                "QPushButton:hover{background:%3;color:%4;border-color:%4;}")
-            .arg(col::TEXT_TERTIARY(), col::BORDER_DIM(), col::BG_HOVER(), col::TEXT_SECONDARY()));
+                "QPushButton:hover{background:%3;color:%5;border-color:%4;}")
+            .arg(col::TEXT_ACTION(), col::BORDER_BRIGHT(), col::BG_HOVER(), col::TEXT_PRIMARY())
+            .arg(finterm::ui::colors::TEXT_PRIMARY()));
     hl->addWidget(clear_btn_);
     root->addWidget(header);
 
@@ -269,12 +270,12 @@ void AgentChatPanel::build_ui() {
         b->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                  "font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;}"
                                  "QPushButton:hover{background:rgba(255,255,255,0.05);border-color:%1;}")
-                             .arg(clr, col::BORDER_DIM()));
+                             .arg(clr, col::BORDER_BRIGHT()));
         return b;
     };
-    analyze_btn_ = qbtn("ANALYZE", col::CYAN);
-    rebalance_btn_ = qbtn("REBALANCE", col::AMBER);
-    risk_btn_ = qbtn("RISK", col::NEGATIVE);
+    analyze_btn_ = qbtn("ANALYZE", col::TEXT_ACTION);
+    rebalance_btn_ = qbtn("REBALANCE", col::TEXT_ACTION);
+    risk_btn_ = qbtn("RISK", col::TEXT_ACTION);
     pl->addWidget(analyze_btn_);
     pl->addWidget(rebalance_btn_);
     pl->addWidget(risk_btn_);
@@ -330,10 +331,10 @@ void AgentChatPanel::build_ui() {
         const char* query;
     };
     const Chip chips[] = {
-        {"Markets", col::CYAN, "Show today's top market movers"},
-        {"Portfolio", col::POSITIVE, "Analyze my portfolio performance"},
-        {"Analytics", col::AMBER, "Calculate valuation for AAPL"},
-        {"Risk", col::NEGATIVE, "Run risk analysis on my portfolio"},
+        {"Markets", col::TEXT_ACTION, "Show today's top market movers"},
+        {"Portfolio", col::TEXT_ACTION, "Analyze my portfolio performance"},
+        {"Analytics", col::TEXT_ACTION, "Calculate valuation for AAPL"},
+        {"Risk", col::TEXT_ACTION, "Run risk analysis on my portfolio"},
     };
     for (const auto& c : chips) {
         auto* btn = new QPushButton(c.label);
@@ -341,7 +342,7 @@ void AgentChatPanel::build_ui() {
         btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;"
                                    "padding:6px 14px;font-size:12px;font-weight:600;border-radius:4px;}"
                                    "QPushButton:hover{background:%4;}")
-                               .arg(col::BG_RAISED(), c.color, col::BORDER_MED(), col::BG_HOVER()));
+                               .arg(col::BG_RAISED(), c.color, col::BORDER_BRIGHT(), col::BG_HOVER()));
         const QString q = c.query;
         connect(btn, &QPushButton::clicked, this, [this, q]() {
             input_edit_->setPlainText(q);
@@ -406,7 +407,7 @@ void AgentChatPanel::build_ui() {
                 "font-size:12px;font-weight:700;}"
                 "QPushButton:hover:enabled{background:%3;}"
                 "QPushButton:disabled{background:%4;color:%5;}")
-            .arg(col::AMBER(), col::BG_BASE(), col::ORANGE(), col::BG_RAISED(), col::TEXT_TERTIARY()));
+            .arg(col::AMBER(), col::BG_BASE(), col::ORANGE(), col::BG_RAISED(), col::TEXT_DIM()));
     il->addWidget(send_btn_);
     root->addWidget(ib);
 

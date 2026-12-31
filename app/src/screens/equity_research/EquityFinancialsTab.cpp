@@ -225,10 +225,10 @@ void EquityFinancialsTab::build_ui() {
             background:transparent; color:%1; border:1px solid %2;
             border-radius:3px; padding:4px 14px; font-size:12px; font-weight:700;
         }
-        QPushButton:checked { background:%3; color:%4; border-color:%3; }
+        QPushButton:checked { background:%4; color:%3; border-color:%3; }
         QPushButton:hover:!checked { border-color:%3; background:%5; }
     )")
-                            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), kAmber, ui::colors::BG_BASE(),
+                            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), kAmber, ui::colors::ACCENT_BG(),
                                  ui::colors::BG_HOVER());
 
     auto make_btn = [&](const QString& label, QPushButton*& out) {

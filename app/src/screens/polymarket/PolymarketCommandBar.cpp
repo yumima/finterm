@@ -57,7 +57,7 @@ void PolymarketCommandBar::apply_accent() {
                        // View tabs
                        "#polyViewBtn {"
                        "  background: transparent;"
-                       "  color: %7;"
+                       "  color: %12;"
                        "  border: none;"
                        "  border-bottom: 2px solid transparent;"
                        "  font-size: 10px;"
@@ -70,8 +70,8 @@ void PolymarketCommandBar::apply_accent() {
                        // Category chips
                        "#polyCatBtn {"
                        "  background: transparent;"
-                       "  color: %7;"
-                       "  border: 1px solid %5;"
+                       "  color: %12;"
+                       "  border: 1px solid %11;"
                        "  font-size: 9px;"
                        "  font-weight: 600;"
                        "  padding: 2px 10px;"
@@ -104,8 +104,8 @@ void PolymarketCommandBar::apply_accent() {
                        // Refresh
                        "#polyRefreshBtn {"
                        "  background: transparent;"
-                       "  color: %7;"
-                       "  border: 1px solid %5;"
+                       "  color: %12;"
+                       "  border: 1px solid %11;"
                        "  padding: 3px 10px;"
                        "  font-size: 9px;"
                        "  font-weight: 700;"
@@ -119,8 +119,8 @@ void PolymarketCommandBar::apply_accent() {
                        // Account chip
                        "#polyAccountChip {"
                        "  background: transparent;"
-                       "  color: %7;"
-                       "  border: 1px solid %5;"
+                       "  color: %12;"
+                       "  border: 1px solid %11;"
                        "  font-size: 9px;"
                        "  font-weight: 700;"
                        "  padding: 3px 10px;"
@@ -135,7 +135,7 @@ void PolymarketCommandBar::apply_accent() {
             .arg(colors::TEXT_SECONDARY())  // %7
             .arg(accent)                    // %8
             .arg(colors::BORDER_BRIGHT())   // %9
-            .arg(colors::TEXT_SECONDARY()); // %10
+            .arg(colors::TEXT_DIM()).arg(colors::BORDER_BRIGHT()).arg(colors::TEXT_ACTION()); // %10
 
     setStyleSheet(css);
 }
@@ -449,7 +449,7 @@ void PolymarketCommandBar::set_account_status(bool connected, const QString& lab
             QString("#polyAccountChip { background: transparent; color: %1; "
                     "border: 1px solid %2; font-size: 9px; font-weight: 700; padding: 3px 10px; }"
                     "#polyAccountChip:hover { color: %3; border-color: %4; }")
-                .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), colors::TEXT_PRIMARY(), colors::BORDER_BRIGHT()));
+                .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), colors::TEXT_PRIMARY(), colors::BORDER_BRIGHT()));
     }
 }
 

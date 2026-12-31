@@ -35,8 +35,8 @@ void NodePalette::build_ui() {
     hl->setContentsMargins(10, 0, 10, 0);
     auto* title = new QLabel("NODES");
     title->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 12px;"
-                                 "font-weight: bold; letter-spacing: 0.5px;")
-                             .arg(ui::colors::AMBER()));
+                                 "font-weight: bold; letter-spacing: 0.5px;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
     hl->addStretch();
     root->addWidget(header);

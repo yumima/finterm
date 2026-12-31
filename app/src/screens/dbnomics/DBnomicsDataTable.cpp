@@ -29,10 +29,10 @@ void DBnomicsDataTable::build_ui() {
     header_label->setStyleSheet(QString("color: %1; font-size: 11px; font-weight: 700; "
                                         "font-family: 'Consolas','Courier New',monospace; "
                                         "padding: 6px 12px; background: %2; "
-                                        "border-bottom: 1px solid %3;")
-                                    .arg(ui::colors::AMBER())
+                                        "border-bottom: 1px solid %3;%4")
+                                    .arg(finterm::ui::colors::TEXT_PRIMARY())
                                     .arg(ui::colors::BG_RAISED())
-                                    .arg(ui::colors::BORDER_DIM()));
+                                    .arg(ui::colors::BORDER_DIM()).arg(finterm::ui::colors::HEADING_MARK));
     root->addWidget(header_label);
 
     stack_ = new QStackedWidget(this);

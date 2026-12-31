@@ -24,7 +24,7 @@ AiConfigSection::AiConfigSection(QWidget* parent) : QWidget(parent) {
                                  "font-size:12px;font-weight:600;border-bottom:2px solid transparent;}"
                                  "QTabBar::tab:selected{color:%2;border-bottom:2px solid %2;}"
                                  "QTabBar::tab:hover{color:%2;}")
-                             .arg(ui::colors::TEXT_DIM())
+                             .arg(ui::colors::TEXT_ACTION())
                              .arg(ui::colors::AMBER()));
 
     models_ = new LlmConfigSection();

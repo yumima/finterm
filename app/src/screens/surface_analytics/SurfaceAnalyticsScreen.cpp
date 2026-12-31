@@ -43,23 +43,7 @@ using namespace finterm::ui;
 
 static const char* MONO = "'Consolas','Courier New',monospace";
 
-// ── Category accent colors (muted, functional only) ─────────────────────────
-// R,G,B kept but used as muted accent — no bright blobs
-static constexpr int CAT_ACCENT[][3] = {
-    {88, 166, 255},  // EQUITY DERIV
-    {63, 185, 80},   // FIXED INCOME
-    {217, 164, 6},   // FX
-    {220, 80, 80},   // CREDIT
-    {155, 114, 255}, // COMMODITIES
-    {217, 119, 6},   // RISK  → amber
-    {89, 196, 217},  // MACRO
-};
-
 // ── Helpers ──────────────────────────────────────────────────────────────────
-static QString cat_hex(int i) {
-    return QString("rgb(%1,%2,%3)").arg(CAT_ACCENT[i][0]).arg(CAT_ACCENT[i][1]).arg(CAT_ACCENT[i][2]);
-}
-
 static QLabel* make_sep(QWidget* parent) {
     auto* s = new QLabel("|", parent);
     s->setStyleSheet(QString("color:%1; font-size:12px; background:transparent;"
@@ -75,8 +59,8 @@ static QString btn_inactive() {
                    " padding:0 10px; }"
                    "QPushButton:hover { background:%5; color:%6; border-color:%7; }")
         .arg(colors::BG_RAISED())
-        .arg(colors::BORDER_DIM())
-        .arg(colors::TEXT_SECONDARY())
+        .arg(colors::BORDER_BRIGHT())
+        .arg(colors::TEXT_ACTION())
         .arg(MONO)
         .arg(colors::BG_HOVER())
         .arg(colors::TEXT_PRIMARY())
@@ -220,23 +204,22 @@ QWidget* SurfaceAnalyticsScreen::build_category_bar() {
         btn->setFixedHeight(32);
 
         if (active) {
-            btn->setStyleSheet(QString("QPushButton { background:#b45309; color:%1;"
-                                       " border:none; border-bottom:2px solid %2;"
+            btn->setStyleSheet(QString("QPushButton { background:%1; color:%2;"
+                                       " border:none;"
                                        " padding:0 14px; font-size:12px; font-weight:bold;"
                                        " font-family:%3; }"
-                                       "QPushButton:hover { background:#b45309; }")
-                                   .arg(colors::TEXT_PRIMARY())
-                                   .arg(cat_hex(i))
+                                       "QPushButton:hover { background:%1; }")
+                                   .arg(colors::AMBER())
+                                   .arg(colors::TEXT_ON_ACCENT())
                                    .arg(MONO));
         } else {
             btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1;"
                                        " border:none; padding:0 14px; font-size:12px;"
                                        " font-family:%2; }"
                                        "QPushButton:hover { background:%3; color:%4; }")
-                                   .arg(colors::TEXT_SECONDARY())
+                                   .arg(colors::TEXT_ACTION())
                                    .arg(MONO)
-                                   .arg(colors::BG_RAISED())
-                                   .arg(colors::TEXT_SECONDARY()));
+                                   .arg(colors::BG_RAISED()).arg(finterm::ui::colors::TEXT_PRIMARY()));
         }
 
         btn->setProperty("cat_index", i);
@@ -309,14 +292,14 @@ QWidget* SurfaceAnalyticsScreen::build_surface_bar() {
         return bar;
 
     const auto& cat = categories[active_category_];
-    const QString acol = cat_hex(active_category_);
 
     // Category label prefix
-    auto* cat_lbl = new QLabel(QString("■ %1").arg(categories[active_category_].name), bar);
+    auto* cat_lbl = new QLabel(categories[active_category_].name, bar);
     cat_lbl->setStyleSheet(QString("color:%1; font-size:12px; font-weight:bold; background:transparent;"
-                                   " font-family:%2;")
-                               .arg(acol)
-                               .arg(MONO));
+                                   " font-family:%2;%3")
+                               .arg(colors::TEXT_PRIMARY())
+                               .arg(MONO)
+                               .arg(colors::HEADING_MARK));
     hl->addWidget(cat_lbl);
     hl->addWidget(make_sep(bar));
 
@@ -339,10 +322,10 @@ QWidget* SurfaceAnalyticsScreen::build_surface_bar() {
             btn->setStyleSheet(QString("QPushButton { background:transparent; border:none; color:%1;"
                                        " font-size:12px; font-family:%2; padding:0 8px; }"
                                        "QPushButton:hover { color:%3; border-bottom:1px solid %4; }")
-                                   .arg(colors::TEXT_SECONDARY())
+                                   .arg(colors::TEXT_ACTION())
                                    .arg(MONO)
                                    .arg(colors::TEXT_PRIMARY())
-                                   .arg(acol));
+                                   .arg(colors::AMBER()));
         }
 
         connect(btn, &QPushButton::clicked, this, [this, i]() { on_surface_clicked(active_category_, i); });

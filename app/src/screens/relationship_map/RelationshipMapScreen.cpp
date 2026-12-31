@@ -126,8 +126,8 @@ void RelationshipMapScreen::build_ui() {
 
     auto* title = new QLabel("CORPORATE INTELLIGENCE MAP");
     title->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: 700; "
-                                 "letter-spacing: 0.5px; %2")
-                             .arg(colors::AMBER(), MF()));
+                                 "letter-spacing: 0.5px; %2;%3")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), MF()).arg(finterm::ui::colors::HEADING_MARK));
     hhl->addWidget(title);
 
     // Search with autocomplete
@@ -205,7 +205,7 @@ void RelationshipMapScreen::build_ui() {
     fit_btn->setStyleSheet(QString("QPushButton { background: transparent; color: %1; border: 1px solid %2; "
                                    "padding: 0 10px; font-size: 10px; %3 }"
                                    "QPushButton:hover { color: %4; border-color: %4; }")
-                               .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), MF(), colors::TEXT_PRIMARY()));
+                               .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF(), colors::TEXT_PRIMARY()));
     connect(fit_btn, &QPushButton::clicked, this, [this]() {
         if (view_)
             view_->fit_to_content();
@@ -238,7 +238,7 @@ void RelationshipMapScreen::build_ui() {
                 "padding: 0 10px; font-size: 10px; %3 }"
                 "QPushButton:hover { color: %5; } "
                 "QPushButton:checked { background: rgba(217,119,6,0.1); color: %4; border-color: %6; }")
-            .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), MF(), colors::AMBER(), colors::TEXT_PRIMARY(),
+            .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF(), colors::AMBER(), colors::TEXT_PRIMARY(),
                  colors::AMBER_DIM()));
     connect(filter_btn_, &QPushButton::toggled, this, [this](bool checked) { filter_panel_->setVisible(checked); });
     hhl->addWidget(filter_btn_);
@@ -321,7 +321,7 @@ void RelationshipMapScreen::build_ui() {
     shl->addStretch();
 
     status_brand_ = new QLabel("FINTERM");
-    status_brand_->setStyleSheet(QString("color: %1; font-size: 9px; font-weight: 700; %2").arg(colors::AMBER(), MF()));
+    status_brand_->setStyleSheet(QString("color: %1; font-size: 9px; font-weight: 700; %2;").arg(colors::TEXT_SECONDARY(), MF()));
     shl->addWidget(status_brand_);
 
     root->addWidget(status);
@@ -345,8 +345,8 @@ QWidget* RelationshipMapScreen::build_filter_panel() {
 
     auto* title = new QLabel("FILTERS");
     title->setStyleSheet(QString("color: %1; font-size: 10px; font-weight: 700; "
-                                 "letter-spacing: 0.5px; %2")
-                             .arg(colors::AMBER(), MF()));
+                                 "letter-spacing: 0.5px; %2;%3")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), MF()).arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(title);
 
     auto make_check = [&](const QString& label, bool& state, NodeCategory cat) {
@@ -403,7 +403,7 @@ QWidget* RelationshipMapScreen::build_detail_panel() {
     close_btn->setCursor(Qt::PointingHandCursor);
     close_btn->setStyleSheet(QString("QPushButton { color: %1; background: transparent; border: none; "
                                      "font-size: 11px; %2 } QPushButton:hover { color: %3; }")
-                                 .arg(colors::TEXT_SECONDARY(), MF(), colors::TEXT_PRIMARY()));
+                                 .arg(colors::TEXT_ACTION(), MF(), colors::TEXT_PRIMARY()));
     connect(close_btn, &QPushButton::clicked, this, [this]() {
         detail_panel_->hide();
         scene_->clearSelection();

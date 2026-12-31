@@ -68,6 +68,8 @@ Deeper background: [ARCHITECTURE.md](./ARCHITECTURE.md) (whole app),
   parsed is shown unparsed, not massaged into a value.
 - **Formatting goes through `ui/formatting/NumberFormat.h`** —
   don't roll inline formatters.
+- **Colours follow [COLORS.md](COLORS.md)** and come from
+  `ui::colors`; no hex values for controls in a screen.
 - **Migrations are append-only** (`storage/sqlite/migrations/vNNN_*`),
   registered in `MigrationRunner.h` + `app/src/app/main.cpp`.
 - **Screens pull, services own data.** Screens subscribe via

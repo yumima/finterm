@@ -126,7 +126,7 @@ void KeybindingsSection::build_ui() {
     reset_all_btn->setStyleSheet(
         QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 12px;height:32px;}"
                 "QPushButton:hover{background:%4;}")
-            .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED(),
+            .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(),
                  ui::colors::BG_HOVER()));
     connect(reset_all_btn, &QPushButton::clicked, this, []() { KeyConfigManager::instance().reset_all(); });
 
@@ -171,7 +171,7 @@ QWidget* KeybindingsSection::build_group(const QString& group_name, const QList<
 
     auto* title = new QLabel(group_name.toUpper());
     title->setStyleSheet(
-        QString("color:%1;font-weight:bold;letter-spacing:0.5px;padding:4px 0;").arg(ui::colors::AMBER()));
+        QString("color:%1;font-weight:bold;letter-spacing:0.5px;padding:4px 0;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     vbox->addWidget(title);
 
     auto* sep = new QFrame;
@@ -202,8 +202,8 @@ QWidget* KeybindingsSection::build_group(const QString& group_name, const QList<
         reset_btn->setFixedSize(56, 24);
         reset_btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;}"
                                          "QPushButton:hover{background:%4;}")
-                                     .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY(),
-                                          ui::colors::BORDER_DIM(), ui::colors::BG_HOVER()));
+                                     .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(),
+                                          ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
         // Use a captured copy of a for the lambda
         connect(reset_btn, &QPushButton::clicked, this, [a]() { KeyConfigManager::instance().reset_key(a); });
 

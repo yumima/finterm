@@ -113,7 +113,7 @@ void PortfolioFFNView::build_ui() {
 
     auto* title = new QLabel("FFN ANALYTICS");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     h_layout->addWidget(title);
 
     h_layout->addStretch();
@@ -127,10 +127,10 @@ void PortfolioFFNView::build_ui() {
     run_btn_->setCursor(Qt::PointingHandCursor);
     run_btn_->setStyleSheet(QString("QPushButton { background:%1; color:%4; border:none;"
                                     "  padding:0 12px; font-size:12px; font-weight:700; letter-spacing:0.5px; }"
-                                    "QPushButton:hover { background:%1; }"
+                                    "QPushButton:hover { background:%5; }"
                                     "QPushButton:disabled { background:%2; color:%3; }")
-                                .arg(ui::colors::POSITIVE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
-                                     ui::colors::BG_BASE()));
+                                .arg(ui::colors::AMBER(), ui::colors::BG_SURFACE(), ui::colors::TEXT_DIM(),
+                                     ui::colors::TEXT_ON_ACCENT(), QColor(ui::colors::AMBER()).lighter(112).name()));
     connect(run_btn_, &QPushButton::clicked, this, &PortfolioFFNView::run_ffn);
     h_layout->addWidget(run_btn_);
 
@@ -149,7 +149,7 @@ void PortfolioFFNView::build_ui() {
                                  "  letter-spacing:0.5px; }"
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
                                  "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     const QString table_ss = QString("QTableWidget { background:%1; color:%2; border:none; font-size:12px; }"
@@ -191,7 +191,7 @@ void PortfolioFFNView::build_ui() {
 
         auto* lbl = new QLabel("PORTFOLIO METRICS OVERVIEW");
         lbl->setStyleSheet(
-            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
         vl->addWidget(lbl);
 
         overview_table_ = make_table(3, {"METRIC", "PORTFOLIO", "BENCHMARK (SPY)"});
@@ -212,7 +212,7 @@ void PortfolioFFNView::build_ui() {
 
         auto* hdr = new QLabel("BENCHMARK COMPARISON");
         hdr->setStyleSheet(
-            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
         vl->addWidget(hdr);
 
         benchmark_table_ = make_table(3, {"METRIC", "PORTFOLIO", "BENCHMARK"});
@@ -241,7 +241,7 @@ void PortfolioFFNView::build_ui() {
 
         auto* hdr = new QLabel("PORTFOLIO OPTIMISATION — WEIGHT COMPARISON");
         hdr->setStyleSheet(
-            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+            QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
         vl->addWidget(hdr);
 
         opt_stack_ = new QStackedWidget;

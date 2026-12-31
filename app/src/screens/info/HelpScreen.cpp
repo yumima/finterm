@@ -32,7 +32,7 @@ static QWidget* make_faq(const QString& question, const QString& answer, const Q
                                  " padding: 11px 14px; text-align: left;"
                                  " font-size: 12px; font-weight: 600; %4 }"
                                  "QPushButton:hover { background: %5; border-color: %6; color: %7; }")
-                             .arg(colors::TEXT_PRIMARY(), colors::BG_SURFACE(), colors::BORDER_DIM(), MF,
+                             .arg(colors::TEXT_PRIMARY(), colors::BG_SURFACE(), colors::BORDER_BRIGHT(), MF,
                                   colors::BG_RAISED(), colors::AMBER(), colors::AMBER()));
 
     auto* a_lbl = new QLabel(answer);
@@ -52,13 +52,14 @@ static QWidget* make_faq(const QString& question, const QString& answer, const Q
         q_btn->setText(QString("  %1  %2").arg(icon, question));
         // tint open state
         q_btn->setStyleSheet(
-            QString("QPushButton { color: %1; background: %2; border: 1px solid %3;"
+            QString("QPushButton { color: %1; background: %2; border: 1px solid %5;"
                     " border-left: 3px solid %3;"
                     " padding: 11px 14px; text-align: left;"
                     " font-size: 12px; font-weight: 600; font-family:'Consolas','Courier New',monospace; }"
                     "QPushButton:hover { background: %4; }")
                 .arg(show ? colors::AMBER() : colors::TEXT_PRIMARY(), show ? colors::BG_RAISED() : colors::BG_SURFACE(),
-                     show ? colors::AMBER() : colors::BORDER_DIM(), colors::BG_RAISED()));
+                     show ? colors::AMBER() : colors::BORDER_DIM(), colors::BG_RAISED())
+                         .arg(show ? colors::AMBER() : colors::BORDER_BRIGHT()));
         Q_UNUSED(arrow);
     });
 
@@ -78,8 +79,8 @@ static QWidget* section_header(const QString& title, const QString& subtitle = {
 
     auto* t = new QLabel(title);
     t->setStyleSheet(QString("color: %1; font-size: 11px; font-weight: bold; letter-spacing: 1px;"
-                             " background: transparent; %2")
-                         .arg(colors::AMBER(), MF));
+                             " background: transparent; %2;%3")
+                         .arg(finterm::ui::colors::TEXT_PRIMARY(), MF).arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(t);
 
     if (!subtitle.isEmpty()) {
@@ -125,7 +126,7 @@ HelpScreen::HelpScreen(QWidget* parent) : QWidget(parent) {
         auto* title = new QLabel("HELP CENTER");
         title->setStyleSheet(QString("color: %1; font-size: 22px; font-weight: 700; letter-spacing: 2px;"
                                      " background: transparent; %2")
-                                 .arg(colors::AMBER(), MF));
+                                 .arg(finterm::ui::colors::TEXT_PRIMARY(), MF));
         text_vl->addWidget(title);
 
         auto* sub = new QLabel("Find answers and learn how to get the most out of finterm.");
@@ -173,7 +174,7 @@ HelpScreen::HelpScreen(QWidget* parent) : QWidget(parent) {
             btn->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: 1px solid %3;"
                                        " text-align: left; padding: 0; }"
                                        "QPushButton:hover { background: %4; border-color: %5; }")
-                                   .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), colors::BORDER_DIM(),
+                                   .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), colors::BORDER_BRIGHT(),
                                         colors::BG_RAISED(), colors::AMBER()));
 
             auto* bl = new QVBoxLayout(btn);

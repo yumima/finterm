@@ -191,8 +191,8 @@ void MarketPulsePanel::refresh_theme() {
             QString("color: %1; font-size: 12px; background: transparent;").arg(ui::colors::AMBER()));
     if (header_title_)
         header_title_->setStyleSheet(
-            QString("color: %1; font-size: 10px; font-weight: bold; letter-spacing: 1px; background: transparent;")
-                .arg(ui::colors::AMBER()));
+            QString("color: %1; font-size: 10px; font-weight: bold; letter-spacing: 1px; background: transparent;%2")
+                .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     if (header_live_dot_)
         header_live_dot_->setStyleSheet(QString("background: %1; border-radius: 3px;").arg(ui::colors::POSITIVE()));
 

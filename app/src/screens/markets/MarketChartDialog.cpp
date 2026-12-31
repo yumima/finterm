@@ -92,9 +92,9 @@ Prefs& prefs() {
 QString button_style(const QString& accent) {
     return QString("QPushButton{background:transparent;color:%1;border:1px solid %2;font-size:12px;"
                    "font-weight:700;padding:3px 9px;border-radius:2px;}"
-                   "QPushButton:checked{background:%3;color:%4;border-color:%3;}"
+                   "QPushButton:checked{background:%4;color:%3;border-color:%3;}"
                    "QPushButton:hover:!checked{color:%5;border-color:%5;}")
-        .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), accent, ui::colors::BG_BASE(),
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), accent, ui::colors::ACCENT_BG(),
              ui::colors::TEXT_PRIMARY());
 }
 
@@ -297,7 +297,7 @@ MarketChartView::MarketChartView(QWidget* parent) : QWidget(parent) {
     using Style = ResearchCandleCanvas::SeriesStyle;
     for (const auto& [style, text] :
          {std::pair{Style::Area, "AREA"}, std::pair{Style::Line, "LINE"}, std::pair{Style::Candles, "CANDLES"}}) {
-        auto* b = make_button(QString::fromLatin1(text), ui::colors::CYAN());
+        auto* b = make_button(QString::fromLatin1(text), ui::colors::AMBER());
         const int s = static_cast<int>(style);
         connect(b, &QPushButton::clicked, this, [this, s]() {
             prefs().style = s;

@@ -202,7 +202,7 @@ static const QString kScreenStylesheet = R"(
     /* ── Tab bar ── */
     #dsTabBar { background: %2; border-bottom: 1px solid %4; }
     #dsTab {
-        background: transparent; color: %6; border: none;
+        background: transparent; color: %16; border: none;
         border-bottom: 2px solid transparent;
         padding: 0 18px; font-size: 12px; font-weight: 700;
         letter-spacing: 0.5px;
@@ -373,7 +373,7 @@ static const QString kScreenStylesheet = R"(
 
     /* ── Buttons ── */
     #dsBtn {
-        background: %2; color: %6; border: 1px solid %4;
+        background: %2; color: %16; border: 1px solid %11;
         padding: 0 10px; font-size: 11px; font-weight: 700;
         letter-spacing: 0.5px;
     }
@@ -393,13 +393,6 @@ static const QString kScreenStylesheet = R"(
     }
     #dsBtnDanger:hover:enabled { background: rgba(220,38,38,0.18); border-color: %14; }
     #dsBtnDanger:disabled { opacity: 0.4; }
-    #dsBtnGreen {
-        background: rgba(22,163,74,0.08); color: %13;
-        border: 1px solid %16; padding: 0 10px;
-        font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
-    }
-    #dsBtnGreen:hover:enabled { background: rgba(22,163,74,0.18); border-color: %13; }
-    #dsBtnGreen:disabled { opacity: 0.4; }
     #dsSearchConn {
         background: %2; border: 1px solid %4; color: %10;
         padding: 0 8px; font-size: 11px;
@@ -500,7 +493,7 @@ void DataSourcesScreen::setup_ui() {
                               .arg(col::POSITIVE())       // %13
                               .arg(col::NEGATIVE())       // %14
                               .arg(col::NEGATIVE_DIM())   // %15
-                              .arg(col::POSITIVE_DIM());  // %16
+                              .arg(col::TEXT_ACTION());   // %16
     setStyleSheet(style);
 
     auto* root = new QVBoxLayout(this);
@@ -1030,7 +1023,7 @@ QWidget* DataSourcesScreen::build_detail_panel() {
     edit_test_hl->addWidget(edit_connection_btn_);
 
     test_connection_btn_ = new QPushButton("TEST");
-    test_connection_btn_->setObjectName("dsBtnGreen");
+    test_connection_btn_->setObjectName("dsBtn");
     test_connection_btn_->setFixedHeight(26);
     test_connection_btn_->setCursor(Qt::PointingHandCursor);
     test_connection_btn_->setEnabled(false);
@@ -1102,7 +1095,7 @@ QWidget* DataSourcesScreen::build_connections_page() {
 
     // Bulk buttons
     bulk_enable_btn_ = new QPushButton("ENABLE ALL");
-    bulk_enable_btn_->setObjectName("dsBtnGreen");
+    bulk_enable_btn_->setObjectName("dsBtn");
     bulk_enable_btn_->setFixedHeight(22);
     bulk_enable_btn_->setCursor(Qt::PointingHandCursor);
     connect(bulk_enable_btn_, &QPushButton::clicked, this, &DataSourcesScreen::on_bulk_enable_all);
@@ -1229,7 +1222,7 @@ void DataSourcesScreen::show_config_dialog(const ConnectorConfig& config, const 
                                  : duplicate ? QString("Clone  %1").arg(config.name)
                                              : config.name);
     dlg_title->setStyleSheet(
-        QString("color:%1;font-size:14px;font-weight:700;background:transparent;").arg(col::AMBER()));
+        QString("color:%1;font-size:14px;font-weight:700;background:transparent;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     title_vl->addWidget(dlg_title);
 
     auto* dlg_sub = new QLabel(config.description);
@@ -1369,9 +1362,10 @@ void DataSourcesScreen::show_config_dialog(const ConnectorConfig& config, const 
 
     auto* cancel = new QPushButton("Cancel");
     cancel->setCursor(Qt::PointingHandCursor);
-    cancel->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;}"
+    cancel->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %5;}"
                                   "QPushButton:hover{background:%3;color:%4;}")
-                              .arg(col::BG_BASE(), col::TEXT_SECONDARY(), col::BORDER_MED(), col::TEXT_PRIMARY()));
+                              .arg(col::BG_BASE(), col::TEXT_ACTION(), col::BORDER_MED(), col::TEXT_PRIMARY())
+                              .arg(col::BORDER_BRIGHT()));
     footer_hl->addWidget(cancel);
 
     auto* save = new QPushButton(editing ? "Update Connection" : "Save Connection");
@@ -2295,10 +2289,11 @@ void DataSourcesScreen::on_connection_test(const QString& conn_id) {
         result_dlg.setStyleSheet(
             QString("QDialog{background:%1;color:%2;font-family:'Consolas','Courier New',monospace;}"
                     "QLabel{font-size:13px;background:transparent;}"
-                    "QPushButton{background:%3;color:%2;border:1px solid %4;"
+                    "QPushButton{background:%3;color:%2;border:1px solid %5;"
                     "padding:6px 18px;font-size:12px;font-weight:700;}"
                     "QPushButton:hover{background:%4;}")
-                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM()));
+                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
+                .arg(col::BORDER_BRIGHT()));
         auto* vl = new QVBoxLayout(&result_dlg);
         vl->setContentsMargins(24, 20, 24, 16);
         vl->setSpacing(10);
@@ -2461,10 +2456,11 @@ void DataSourcesScreen::on_connection_test(const QString& conn_id) {
         result_dlg.setStyleSheet(
             QString("QDialog{background:%1;color:%2;font-family:'Consolas','Courier New',monospace;}"
                     "QLabel{font-size:13px;background:transparent;}"
-                    "QPushButton{background:%3;color:%2;border:1px solid %4;"
+                    "QPushButton{background:%3;color:%2;border:1px solid %5;"
                     "padding:6px 18px;font-size:12px;font-weight:700;}"
                     "QPushButton:hover{background:%4;}")
-                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM()));
+                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
+                .arg(col::BORDER_BRIGHT()));
         auto* vl = new QVBoxLayout(&result_dlg);
         vl->setContentsMargins(24, 20, 24, 16);
         vl->setSpacing(10);
@@ -2540,10 +2536,11 @@ void DataSourcesScreen::on_connection_test(const QString& conn_id) {
                     result_dlg.setStyleSheet(
                         QString("QDialog{background:%1;color:%2;font-family:'Consolas','Courier New',monospace;}"
                                 "QLabel{font-size:13px;background:transparent;}"
-                                "QPushButton{background:%3;color:%2;border:1px solid %4;"
+                                "QPushButton{background:%3;color:%2;border:1px solid %5;"
                                 "padding:6px 18px;font-size:12px;font-weight:700;}"
                                 "QPushButton:hover{background:%4;}")
-                            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM()));
+                            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
+                            .arg(col::BORDER_BRIGHT()));
 
                     auto* vl = new QVBoxLayout(&result_dlg);
                     vl->setContentsMargins(24, 20, 24, 16);
@@ -2741,10 +2738,11 @@ void DataSourcesScreen::on_bulk_delete_selected() {
     confirm.setStyleSheet(
         QString("QMessageBox { background:%1; color:%2; font-family:'Consolas','Courier New',monospace; }"
                 "QLabel { color:%2; font-size:13px; background:transparent; }"
-                "QPushButton { background:%3; color:%2; border:1px solid %4;"
+                "QPushButton { background:%3; color:%2; border:1px solid %5;"
                 " padding:6px 18px; font-size:12px; font-weight:700; }"
                 "QPushButton:hover { background:%4; }")
-            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM()));
+            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
+            .arg(col::BORDER_BRIGHT()));
     if (confirm.exec() != QMessageBox::Yes)
         return;
 

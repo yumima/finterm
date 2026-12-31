@@ -32,7 +32,6 @@ namespace {
 
 static constexpr const char* kEiaScript = "eia_data.py";
 static constexpr const char* kEiaSourceId = "eia";
-static constexpr const char* kEiaColor = "#4CAF50"; // green
 } // namespace
 
 // ── WPSR categories (no API key needed, downloads public XLS)
@@ -61,7 +60,7 @@ static const QList<QPair<QString, QString>> kSteoTables = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-EiaPanel::EiaPanel(QWidget* parent) : EconPanelBase(kEiaSourceId, kEiaColor, parent) {
+EiaPanel::EiaPanel(QWidget* parent) : EconPanelBase(kEiaSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &EiaPanel::on_result);

@@ -140,7 +140,7 @@ QWidget* GeopoliticsScreen::build_top_bar() {
                                    "padding:4px 14px; border:none;"
                                    "background:transparent; font-weight:400; }"
                                    "QPushButton:hover { color:%4; background:rgba(%5,0.06); }")
-                               .arg(ui::colors::TEXT_SECONDARY())
+                               .arg(ui::colors::TEXT_ACTION())
                                .arg(ui::fonts::TINY)
                                .arg(ui::fonts::DATA_FAMILY)
                                .arg(tabs[i].color)
@@ -200,11 +200,12 @@ QWidget* GeopoliticsScreen::build_filter_panel() {
 
     auto* title = new QLabel("FILTERS", panel);
     title->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3;"
-                                 "letter-spacing:1px; padding-bottom:4px; border-bottom:1px solid %4;")
-                             .arg(ui::colors::NEGATIVE())
+                                 "letter-spacing:1px; padding-bottom:4px; border-bottom:1px solid %4;%5")
+                             .arg(ui::colors::TEXT_PRIMARY())
                              .arg(ui::fonts::TINY)
                              .arg(ui::fonts::DATA_FAMILY())
-                             .arg(ui::colors::BORDER_DIM()));
+                             .arg(ui::colors::BORDER_DIM())
+                             .arg(ui::colors::HEADING_MARK));
     vl->addWidget(title);
 
     auto input_style = QString("QLineEdit, QComboBox { background:%1; color:%2; border:1px solid %3;"
@@ -253,15 +254,15 @@ QWidget* GeopoliticsScreen::build_filter_panel() {
     auto* apply_btn = new QPushButton("APPLY FILTERS", panel);
     apply_btn->setCursor(Qt::PointingHandCursor);
     {
-        QColor neg(ui::colors::NEGATIVE());
+        const QColor accent(ui::colors::AMBER());
         apply_btn->setStyleSheet(QString("QPushButton { background:%1; color:%2; font-family:%3; font-size:%4px;"
                                          "font-weight:700; border:none; padding:6px 12px; }"
                                          "QPushButton:hover { background:%5; }")
-                                     .arg(ui::colors::NEGATIVE())
-                                     .arg(ui::colors::BG_BASE())
+                                     .arg(accent.name())
+                                     .arg(ui::colors::TEXT_ON_ACCENT())
                                      .arg(ui::fonts::DATA_FAMILY())
                                      .arg(ui::fonts::SMALL)
-                                     .arg(neg.darker(120).name()));
+                                     .arg(accent.lighter(112).name()));
     }
     connect(apply_btn, &QPushButton::clicked, this, &GeopoliticsScreen::on_apply_filters);
     vl->addWidget(apply_btn);
@@ -271,10 +272,10 @@ QWidget* GeopoliticsScreen::build_filter_panel() {
     clear_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; font-family:%2; font-size:%3px;"
                                      "border:1px solid %4; padding:5px 12px; }"
                                      "QPushButton:hover { background:%5; }")
-                                 .arg(ui::colors::TEXT_SECONDARY())
+                                 .arg(ui::colors::TEXT_ACTION())
                                  .arg(ui::fonts::DATA_FAMILY)
                                  .arg(ui::fonts::SMALL)
-                                 .arg(ui::colors::BORDER_DIM())
+                                 .arg(ui::colors::BORDER_BRIGHT())
                                  .arg(ui::colors::BG_HOVER()));
     connect(clear_btn, &QPushButton::clicked, this, &GeopoliticsScreen::on_clear_filters);
     vl->addWidget(clear_btn);
@@ -396,11 +397,11 @@ void GeopoliticsScreen::on_tab_changed(int index) {
         content_stack_->setCurrentIndex(index);
     ScreenStateManager::instance().notify_changed(this);
 
-    const QStringList colors = {ui::colors::NEGATIVE, ui::colors::CYAN, ui::colors::INFO, ui::colors::WARNING};
+    const QString accent = ui::colors::AMBER();
+    const QColor c(accent);
+    const auto rgb = QString("%1,%2,%3").arg(c.red()).arg(c.green()).arg(c.blue());
     for (int i = 0; i < tab_buttons_.size(); ++i) {
         const bool active = (i == index);
-        QColor c(colors[i]);
-        auto rgb = QString("%1,%2,%3").arg(c.red()).arg(c.green()).arg(c.blue());
         if (active) {
             tab_buttons_[i]->setStyleSheet(
                 QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
@@ -408,7 +409,7 @@ void GeopoliticsScreen::on_tab_changed(int index) {
                         "border-bottom:2px solid %1; border-top:none; border-left:none; border-right:none;"
                         "background:rgba(%4,0.06); font-weight:700; }"
                         "QPushButton:hover { background:rgba(%4,0.10); }")
-                    .arg(colors[i])
+                    .arg(accent)
                     .arg(ui::fonts::TINY)
                     .arg(ui::fonts::DATA_FAMILY)
                     .arg(rgb));
@@ -417,10 +418,10 @@ void GeopoliticsScreen::on_tab_changed(int index) {
                                                    "padding:4px 14px; border:none;"
                                                    "background:transparent; font-weight:400; }"
                                                    "QPushButton:hover { color:%4; background:rgba(%5,0.06); }")
-                                               .arg(ui::colors::TEXT_SECONDARY())
+                                               .arg(ui::colors::TEXT_ACTION())
                                                .arg(ui::fonts::TINY)
                                                .arg(ui::fonts::DATA_FAMILY)
-                                               .arg(colors[i])
+                                               .arg(ui::colors::TEXT_PRIMARY())
                                                .arg(rgb));
         }
     }

@@ -36,7 +36,7 @@ static QString SIDEBAR_SS() {
                    "QScrollBar::handle:vertical { background: %7; }"
                    "QScrollBar::handle:vertical:hover { background: %8; }"
                    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }")
-        .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(), ui::colors::BG_RAISED(),
+        .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(), ui::colors::BG_RAISED(),
              ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER(), ui::colors::AMBER(), ui::colors::BORDER_MED(),
              ui::colors::BORDER_BRIGHT());
 }
@@ -58,8 +58,8 @@ QLabel* DocsScreen::make_heading(const QString& text) {
     auto* lbl = new QLabel(text);
     lbl->setStyleSheet(QString("color: %1; font-size: 14px; font-weight: bold; letter-spacing: 0.5px;"
                                " background: transparent; font-family: 'Consolas','Courier New',monospace;"
-                               " padding: 4px 0;")
-                           .arg(ui::colors::AMBER()));
+                               " padding: 4px 0;%2")
+                           .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     lbl->setWordWrap(true);
     return lbl;
 }
@@ -113,8 +113,9 @@ QWidget* DocsScreen::make_skill_panel(const QString& beginner, const QString& in
     auto* hdr = new QLabel("SKILL LEVELS");
     hdr->setStyleSheet(QString("color: %1; font-size: 11px; font-weight: bold; letter-spacing: 0.5px;"
                                " background: %2; padding: 8px 12px; border-bottom: 1px solid %3;"
-                               " font-family: 'Consolas','Courier New',monospace;")
-                           .arg(ui::colors::AMBER(), ui::colors::BG_RAISED(), ui::colors::BORDER_DIM()));
+                               " font-family: 'Consolas','Courier New',monospace;%4")
+                           .arg(finterm::ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::BORDER_DIM())
+                           .arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(hdr);
 
     struct Level {
@@ -1586,8 +1587,8 @@ DocsScreen::DocsScreen(QWidget* parent) : QWidget(parent) {
 
     auto* title = new QLabel("DOCUMENTATION");
     title->setStyleSheet(QString("color: %1; font-size: 12px; font-weight: bold; letter-spacing: 1px;"
-                                 " background: transparent; font-family: 'Consolas','Courier New',monospace;")
-                             .arg(ui::colors::AMBER()));
+                                 " background: transparent; font-family: 'Consolas','Courier New',monospace;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     cmd_hl->addWidget(title);
 
     auto* sep = new QLabel("|");

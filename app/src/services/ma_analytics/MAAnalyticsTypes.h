@@ -20,16 +20,19 @@ struct ModuleInfo {
     QColor color;
 };
 
+/// The one accent of every module's tabs and buttons (ui::colors::AMBER).
+inline const QColor kModuleAccent(0xd9, 0x77, 0x06);
+
 inline QVector<ModuleInfo> all_modules() {
     return {
-        {ModuleId::Valuation, "valuation", "Valuation Toolkit", "VAL", "CORE", QColor("#FF6B35")},
-        {ModuleId::Merger, "merger", "Merger Analysis", "MRG", "CORE", QColor("#00E5FF")},
-        {ModuleId::Deals, "deals", "Deal Database", "DDB", "CORE", QColor("#0088FF")},
-        {ModuleId::Startup, "startup", "Startup Valuation", "STV", "SPECIALIZED", QColor("#9D4EDD")},
-        {ModuleId::Fairness, "fairness", "Fairness Opinion", "FOP", "SPECIALIZED", QColor("#00D66F")},
-        {ModuleId::Industry, "industry", "Industry Metrics", "IND", "SPECIALIZED", QColor("#FFC400")},
-        {ModuleId::Advanced, "advanced", "Advanced Analytics", "ADV", "ANALYTICS", QColor("#FF3B8E")},
-        {ModuleId::Comparison, "comparison", "Deal Comparison", "CMP", "ANALYTICS", QColor("#00BCD4")},
+        {ModuleId::Valuation, "valuation", "Valuation Toolkit", "VAL", "CORE", kModuleAccent},
+        {ModuleId::Merger, "merger", "Merger Analysis", "MRG", "CORE", kModuleAccent},
+        {ModuleId::Deals, "deals", "Deal Database", "DDB", "CORE", kModuleAccent},
+        {ModuleId::Startup, "startup", "Startup Valuation", "STV", "SPECIALIZED", kModuleAccent},
+        {ModuleId::Fairness, "fairness", "Fairness Opinion", "FOP", "SPECIALIZED", kModuleAccent},
+        {ModuleId::Industry, "industry", "Industry Metrics", "IND", "SPECIALIZED", kModuleAccent},
+        {ModuleId::Advanced, "advanced", "Advanced Analytics", "ADV", "ANALYTICS", kModuleAccent},
+        {ModuleId::Comparison, "comparison", "Deal Comparison", "CMP", "ANALYTICS", kModuleAccent},
     };
 }
 

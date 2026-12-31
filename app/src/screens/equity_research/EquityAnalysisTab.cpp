@@ -18,8 +18,8 @@ namespace finterm::screens {
 // ── Panel card helpers (file-local) ───────────────────────────────────────────
 namespace {
 
-// Creates a titled panel with a colored left-bar accent and bottom border on header
-QFrame* make_panel(const QString& title, const QString& accent_color) {
+// Creates a titled panel with the amber heading mark and a line under its title
+QFrame* make_panel(const QString& title) {
     auto* f = new QFrame;
     f->setStyleSheet(QString("QFrame { background:%1; border:1px solid %2; border-radius:4px; }")
                          .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM()));
@@ -29,20 +29,20 @@ QFrame* make_panel(const QString& title, const QString& accent_color) {
 
     // Header row: accent bar + title
     auto* hdr = new QWidget(nullptr);
-    hdr->setStyleSheet(QString("background:transparent; border:0; border-bottom:2px solid %1;").arg(accent_color));
+    hdr->setStyleSheet(QString("background:transparent; border:0; border-bottom:1px solid %1;").arg(ui::colors::BORDER_BRIGHT()));
     auto* hl = new QHBoxLayout(hdr);
     hl->setContentsMargins(0, 0, 0, 8);
     hl->setSpacing(8);
 
     auto* bar = new QFrame;
-    bar->setFixedSize(4, 16);
-    bar->setStyleSheet(QString("background:%1; border:0; border-radius:0;").arg(accent_color));
+    bar->setFixedSize(3, 12);
+    bar->setStyleSheet(QString("background:%1; border:0; border-radius:0;").arg(ui::colors::AMBER()));
     hl->addWidget(bar);
 
     auto* lbl = new QLabel(title);
     lbl->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px; "
                                "background:transparent; border:0;")
-                           .arg(accent_color));
+                           .arg(ui::colors::TEXT_PRIMARY()));
     hl->addWidget(lbl);
     hl->addStretch();
 
@@ -119,7 +119,7 @@ void EquityAnalysisTab::build_ui() {
     grid->setSpacing(10);
 
     // ── Panel 1: FINANCIAL HEALTH (top-left, orange) ──────────────────────────
-    auto* health_panel = make_panel("FINANCIAL HEALTH", ui::colors::AMBER);
+    auto* health_panel = make_panel("FINANCIAL HEALTH");
     auto* hl_vl = static_cast<QVBoxLayout*>(health_panel->layout());
     auto* health_grid = new QGridLayout;
     health_grid->setSpacing(16);
@@ -131,7 +131,7 @@ void EquityAnalysisTab::build_ui() {
     hl_vl->addStretch();
 
     // ── Panel 2: ENTERPRISE VALUE (top-right, cyan) ───────────────────────────
-    auto* ev_panel = make_panel("ENTERPRISE VALUE", "#22d3ee");
+    auto* ev_panel = make_panel("ENTERPRISE VALUE");
     auto* ev_vl = static_cast<QVBoxLayout*>(ev_panel->layout());
     auto* ev_grid = new QGridLayout;
     ev_grid->setSpacing(16);
@@ -143,7 +143,7 @@ void EquityAnalysisTab::build_ui() {
     ev_vl->addStretch();
 
     // ── Panel 3: REVENUE & PROFITS (bottom-left, green) ───────────────────────
-    auto* rev_panel = make_panel("REVENUE & PROFITS", ui::colors::POSITIVE);
+    auto* rev_panel = make_panel("REVENUE & PROFITS");
     auto* rev_vl = static_cast<QVBoxLayout*>(rev_panel->layout());
     auto* rev_grid = new QGridLayout;
     rev_grid->setSpacing(16);
@@ -155,7 +155,7 @@ void EquityAnalysisTab::build_ui() {
     rev_vl->addStretch();
 
     // ── Panel 4: KEY RATIOS (bottom-right, purple) ────────────────────────────
-    auto* ratios_panel = make_panel("KEY RATIOS", "#a855f7");
+    auto* ratios_panel = make_panel("KEY RATIOS");
     auto* rat_vl = static_cast<QVBoxLayout*>(ratios_panel->layout());
     auto* rat_grid = new QGridLayout;
     rat_grid->setSpacing(16);

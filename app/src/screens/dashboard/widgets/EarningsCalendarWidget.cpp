@@ -1061,11 +1061,11 @@ void EarningsCalendarWidget::populate() {
 void EarningsCalendarWidget::apply_styles() {
     const QString active = QString("QPushButton { background:%1; color:%2; border:none; font-weight:bold;"
                                    "  font-size:%3; padding:2px; }")
-                               .arg(ui::colors::AMBER_DIM(), ui::colors::AMBER(), ui::fonts::ui_px());
+                               .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER(), ui::fonts::ui_px());
     const QString idle =
         QString("QPushButton { background:transparent; color:%1; border:none; font-size:%2; padding:2px; }"
                 "QPushButton:hover { color:%3; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::fonts::ui_px(), ui::colors::TEXT_PRIMARY());
+            .arg(ui::colors::TEXT_ACTION(), ui::fonts::ui_px(), ui::colors::TEXT_PRIMARY());
 
     if (week_btn_)
         week_btn_->setStyleSheet(mode_ == Mode::ThisWeek ? active : idle);

@@ -63,17 +63,18 @@ static QString btn_primary_ss() {
 
 static QString btn_outline_ss() {
     return QString("QPushButton { background:transparent; color:%1; font-family:%2; font-size:%3px;"
-                   "font-weight:700; border:1px solid %1; padding:6px; border-radius:2px; }"
+                   "font-weight:700; border:1px solid %5; padding:6px; border-radius:2px; }"
                    "QPushButton:hover { background:%4; }")
-        .arg(C(ui::colors::WARNING), F(ui::fonts::DATA_FAMILY))
+        .arg(C(ui::colors::TEXT_ACTION), F(ui::fonts::DATA_FAMILY))
         .arg(ui::fonts::SMALL)
-        .arg(C(ui::colors::BG_HOVER));
+        .arg(C(ui::colors::BG_HOVER), C(ui::colors::BORDER_BRIGHT));
 }
 
 static QString section_label_ss() {
     return QString("color:%1; font-size:12px; font-weight:700; font-family:%2;"
-                   "letter-spacing:1px; padding-bottom:4px; border-bottom:1px solid %3;")
-        .arg(C(ui::colors::AMBER), F(ui::fonts::DATA_FAMILY), C(ui::colors::BORDER_DIM));
+                   "letter-spacing:1px; padding-bottom:4px; border-bottom:1px solid %3;%4")
+        .arg(finterm::ui::colors::TEXT_PRIMARY(), F(ui::fonts::DATA_FAMILY), C(ui::colors::BORDER_DIM))
+        .arg(finterm::ui::colors::HEADING_MARK);
 }
 
 static QString tiny_label_ss() {
@@ -139,10 +140,10 @@ void MaritimeScreen::apply_theme() {
 
     if (brand_label_)
         brand_label_->setStyleSheet(
-            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:2px;")
-                .arg(ui::colors::AMBER())
+            QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:2px;%4")
+                .arg(finterm::ui::colors::TEXT_PRIMARY())
                 .arg(ui::fonts::TINY)
-                .arg(ui::fonts::DATA_FAMILY));
+                .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::HEADING_MARK));
 
     if (classified_label_)
         classified_label_->setStyleSheet(QString("color:%1; font-size:12px; font-family:%2; letter-spacing:1px;")
@@ -290,9 +291,9 @@ QWidget* MaritimeScreen::build_left_panel() {
     vl->addWidget(load_btn);
 
     auto* intel_title = new QLabel("INTELLIGENCE", panel);
-    intel_title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2; letter-spacing:1px;")
-                                   .arg(ui::colors::AMBER())
-                                   .arg(ui::fonts::DATA_FAMILY));
+    intel_title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2; letter-spacing:1px;%3")
+                                   .arg(finterm::ui::colors::TEXT_PRIMARY())
+                                   .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(intel_title);
 
     auto* grid = new QGridLayout;
@@ -344,9 +345,9 @@ QWidget* MaritimeScreen::build_left_panel() {
     vl->addSpacing(8);
     auto* routes_title = new QLabel("TRADE CORRIDORS", panel);
     routes_title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; font-family:%2; letter-spacing:1px;")
-            .arg(ui::colors::AMBER())
-            .arg(ui::fonts::DATA_FAMILY));
+        QString("color:%1; font-size:12px; font-weight:700; font-family:%2; letter-spacing:1px;%3")
+            .arg(finterm::ui::colors::TEXT_PRIMARY())
+            .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(routes_title);
 
     routes_table_ = new QTableWidget(panel);
@@ -378,10 +379,10 @@ QWidget* MaritimeScreen::build_center_panel() {
     auto* hhl = new QHBoxLayout(header);
     hhl->setContentsMargins(16, 0, 16, 0);
     auto* title = new QLabel("VESSEL TRACKING — AIS FEED", header);
-    title->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                             .arg(ui::colors::AMBER())
+    title->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY())
                              .arg(ui::fonts::TINY)
-                             .arg(ui::fonts::DATA_FAMILY));
+                             .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::HEADING_MARK));
     hhl->addWidget(title);
     hhl->addStretch();
     auto* ais_badge = new QLabel("AIS: STREAMING", header);
@@ -556,9 +557,9 @@ QWidget* MaritimeScreen::build_right_panel() {
     rdvl->setSpacing(4);
 
     auto* rd_title = new QLabel("SELECTED ROUTE", route_detail_);
-    rd_title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2; letter-spacing:1px;")
-                                .arg(ui::colors::AMBER())
-                                .arg(ui::fonts::DATA_FAMILY));
+    rd_title->setStyleSheet(QString("color:%1; font-size:12px; font-weight:700; font-family:%2; letter-spacing:1px;%3")
+                                .arg(finterm::ui::colors::TEXT_PRIMARY())
+                                .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::HEADING_MARK));
     rdvl->addWidget(rd_title);
 
     rd_name_ = new QLabel(route_detail_);

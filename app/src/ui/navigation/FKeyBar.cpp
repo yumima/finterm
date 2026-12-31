@@ -88,14 +88,14 @@ void TabBar::update_styles() {
         btn->setStyleSheet(active ? QString("QPushButton{background:%1;color:%2;border:1px solid %3;"
                                             "padding:0 8px;font-weight:600;letter-spacing:0.5px;}")
                                         .arg(colors::AMBER())
-                                        .arg(colors::TEXT_PRIMARY())
+                                        .arg(colors::TEXT_ON_ACCENT())
                                         .arg(colors::AMBER_DIM())
                                   : QString("QPushButton{background:transparent;color:%1;border:none;"
                                             "padding:0 8px;letter-spacing:0.5px;}"
                                             "QPushButton:hover{color:%2;background:%3;}")
+                                        .arg(colors::TEXT_ACTION())
                                         .arg(colors::TEXT_PRIMARY())
-                                        .arg(colors::AMBER())
-                                        .arg(colors::BG_RAISED()));
+                                        .arg(colors::BG_HOVER()));
     }
 }
 

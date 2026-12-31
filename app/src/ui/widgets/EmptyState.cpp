@@ -80,7 +80,7 @@ QString es_style() {
                "#feEsNote[tone=\"success\"] { color: %17; border-color: %17; }"
                "#feEsPrimary { background: %7; color: %8; border: 1px solid %7; padding: 6px 18px; "
                "  font-weight: 700; font-size: %12px; }"
-               "#feEsPrimary:hover { background: %18; border-color: %18; }"
+               "#feEsPrimary:hover { background: %23; border-color: %18; }"
                "#feEsPrimary:disabled { background: %19; color: %3; border-color: %6; }"
                "#feEsSecondary { background: transparent; color: %1; border: 1px solid %6; padding: 6px 14px; "
                "  font-weight: 700; font-size: %12px; }"
@@ -111,7 +111,7 @@ QString es_style() {
         .arg(colors::BG_RAISED())      // %19
         .arg(colors::BG_HOVER())       // %20
         .arg(colors::BORDER_BRIGHT())  // %21
-        .arg(fonts::DATA_FAMILY())     // %22
+        .arg(fonts::DATA_FAMILY()).arg(finterm::ui::colors::AMBER_HOVER())     // %22
         ;
 }
 

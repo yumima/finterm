@@ -986,10 +986,11 @@ QWidget* QuantModulePanel::build_rolling_retraining_panel() {
 
         auto* rr_preview = make_run_button(tr("PREVIEW WINDOWS"), btn_row);
         rr_preview->setProperty(kAccentShapeProp, QVariant()); // outlined, not module-filled
-        rr_preview->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %2;border-radius:4px;"
+        rr_preview->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %5;border-radius:4px;"
                                           "font-size:%4px;font-weight:700;padding:6px 14px;}"
                                           "QPushButton:hover{background:%3;}")
-                                      .arg(ui::colors::BG_RAISED(), accent, ui::colors::BG_HOVER(), ui::fonts::px(-3)));
+                                      .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BG_HOVER(), ui::fonts::px(-3),
+                                           ui::colors::BORDER_BRIGHT()));
         set_action(rr_preview, [this]() {
             const QString mid = text_inputs_["rr_model_id"]->text().trimmed();
             const QString cp = text_inputs_["rr_conf_path"]->text().trimmed();

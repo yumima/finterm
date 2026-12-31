@@ -164,7 +164,7 @@ void OrderBookMiniWidget::populate(const QVector<trading::BrokerOrderInfo>& rows
             QString("QPushButton{color:%1;background:transparent;border:1px solid %2;"
                     "border-radius:2px;font-size:12px;font-weight:bold;}"
                     "QPushButton:hover{color:%3;border-color:%3;}")
-                .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::NEGATIVE()));
+                .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::NEGATIVE()));
         const QString oid = o.order_id;
         connect(cancel_btn, &QPushButton::clicked, this, [this, oid]() { cancel_order(oid); });
         table_->setCellWidget(i, 5, cancel_btn);

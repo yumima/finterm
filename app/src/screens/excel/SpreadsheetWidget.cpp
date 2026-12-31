@@ -341,16 +341,16 @@ void SpreadsheetWidget::build_ui(int rows, int cols) {
     table_->setStyleSheet(QString("QTableWidget { background:%1; color:%2; gridline-color:%3;"
                                   "  font-family:%4; font-size:12px; border:none; }"
                                   "QTableWidget::item { padding:2px 4px; }"
-                                  "QTableWidget::item:selected { background:%5; }"
+                                  "QTableWidget::item:selected { background:%5; color:%2; }"
                                   "QHeaderView::section { background:%6; color:%7; border:none;"
                                   "  border-right:1px solid %3; border-bottom:1px solid %3;"
                                   "  font-family:%4; font-size:12px; font-weight:600; padding:3px 4px; }"
                                   "QTableCornerButton::section { background:%6; border:none; }")
                               .arg(colors::BG_HOVER(),         // %1 cell bg
                                    colors::TEXT_PRIMARY(),     // %2 cell text
-                                   colors::TEXT_SECONDARY(),   // %3 gridlines
+                                   colors::BORDER_BRIGHT(),    // %3 gridlines
                                    fonts::DATA_FAMILY,         // %4
-                                   colors::BORDER_BRIGHT(),    // %5 selection bg
+                                   colors::AMBER_DIM(),        // %5 selection bg
                                    colors::BORDER_MED(),       // %6 header bg
                                    colors::TEXT_SECONDARY())); // %7 header text
 

@@ -15,7 +15,7 @@ namespace finterm::screens::settings_style {
 
 // All helpers read live ThemeManager tokens — no font-size overrides (global QSS handles font)
 inline QString section_title_ss() {
-    return QString("color:%1;font-weight:bold;letter-spacing:0.5px;background:transparent;").arg(ui::colors::AMBER());
+    return QString("color:%1;font-weight:bold;letter-spacing:0.5px;background:transparent;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK);
 }
 inline QString sub_title_ss() {
     return QString("color:%1;font-weight:700;letter-spacing:0.5px;background:transparent;")
@@ -28,7 +28,7 @@ inline QString nav_btn_ss() {
     return QString("QPushButton{background:transparent;color:%1;border:none;text-align:left;padding:0 12px;}"
                    "QPushButton:hover{background:%2;color:%3;}"
                    "QPushButton:checked{color:%4;background:%2;}")
-        .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::AMBER());
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::AMBER());
 }
 inline QString input_ss() {
     return QString("QLineEdit{background:%1;color:%2;border:1px solid %3;padding:6px;}"
@@ -38,7 +38,7 @@ inline QString input_ss() {
 inline QString btn_primary_ss() {
     return QString("QPushButton{background:%1;color:%2;border:none;font-weight:700;padding:0 16px;height:32px;}"
                    "QPushButton:hover{background:%3;}")
-        .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::AMBER_DIM());
+        .arg(ui::colors::AMBER(), ui::colors::BG_BASE()).arg(finterm::ui::colors::AMBER_HOVER());
 }
 inline QString btn_secondary_ss() {
     return QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 12px;height:32px;}"
@@ -48,7 +48,7 @@ inline QString btn_secondary_ss() {
 inline QString btn_danger_ss() {
     return QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:4px 12px;}"
                    "QPushButton:hover{background:%4;}")
-        .arg(ui::colors::BG_RAISED(), ui::colors::NEGATIVE(), ui::colors::BORDER_DIM(), ui::colors::BG_HOVER());
+        .arg(ui::colors::BG_RAISED(), ui::colors::NEGATIVE(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER());
 }
 inline QString combo_ss() {
     return QString(

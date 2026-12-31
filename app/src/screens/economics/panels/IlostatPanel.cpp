@@ -18,7 +18,6 @@ namespace {
 
 static constexpr const char* kIlostatScript = "ilostat_data.py";
 static constexpr const char* kIlostatSourceId = "ilostat";
-static constexpr const char* kIlostatColor = "#3B82F6"; // ILO blue
 } // namespace
 
 struct IloSeries {
@@ -33,7 +32,7 @@ static const QList<IloSeries> kIlostatSeries = {
     {"Employment-to-Population Ratio", "emp_to_pop", "EMP_DWAP_SEX_AGE_RT — annual, total, 15+"},
 };
 
-IlostatPanel::IlostatPanel(QWidget* parent) : EconPanelBase(kIlostatSourceId, kIlostatColor, parent) {
+IlostatPanel::IlostatPanel(QWidget* parent) : EconPanelBase(kIlostatSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &IlostatPanel::on_result);

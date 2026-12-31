@@ -19,7 +19,6 @@ namespace {
 
 static constexpr const char* kTradingEconomicsScript = "trading_economics_data.py";
 static constexpr const char* kTradingEconomicsSourceId = "trading_economics";
-static constexpr const char* kTradingEconomicsColor = "#F59E0B"; // amber
 } // namespace
 
 struct TeDataset {
@@ -42,7 +41,7 @@ static const QList<QPair<QString, QString>> kTECountries = {
 };
 
 TradingEconomicsPanel::TradingEconomicsPanel(QWidget* parent)
-    : EconPanelBase(kTradingEconomicsSourceId, kTradingEconomicsColor, parent) {
+    : EconPanelBase(kTradingEconomicsSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &TradingEconomicsPanel::on_result);

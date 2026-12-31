@@ -31,7 +31,6 @@ namespace {
 
 static constexpr const char* kUnescoScript = "unesco_data.py";
 static constexpr const char* kUnescoSourceId = "unesco";
-static constexpr const char* kUnescoColor = "#00ACC1"; // cyan
 } // namespace
 
 // Curated preset indicators per theme — used before live list loads
@@ -70,7 +69,7 @@ static const QList<UnescoIndicatorDef> kCultureIndicators = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-UnescoPanel::UnescoPanel(QWidget* parent) : EconPanelBase(kUnescoSourceId, kUnescoColor, parent) {
+UnescoPanel::UnescoPanel(QWidget* parent) : EconPanelBase(kUnescoSourceId, parent) {
 
     // Outer layout: left selector | right base UI
     auto* main = new QHBoxLayout(this);

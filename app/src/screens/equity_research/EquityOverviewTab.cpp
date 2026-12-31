@@ -52,9 +52,7 @@ constexpr double kNoPrice = std::numeric_limits<double>::quiet_NaN();
 // ── Accent colors without a theme token ──────────────────────────────────────
 static constexpr const char* CYAN = "#22d3ee";
 static constexpr const char* YELLOW = "#eab308";
-static constexpr const char* PURPLE = "#a855f7";
 static constexpr const char* BLUE = "#3b82f6";
-static constexpr const char* MAGENTA = "#e879f9";
 
 static constexpr int FONT_KEY = 12;   // key labels
 static constexpr int FONT_VAL = 13;   // value labels
@@ -65,7 +63,7 @@ static constexpr int FONT_DESC = 12;  // description text
 
 namespace {
 
-QFrame* make_panel(const QString& title, const char* title_color) {
+QFrame* make_panel(const QString& title) {
     auto* f = new QFrame;
     f->setStyleSheet(QString("QFrame{background:%1;border:1px solid %2;border-radius:2px;}")
                          .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM()));
@@ -76,9 +74,10 @@ QFrame* make_panel(const QString& title, const char* title_color) {
     if (!title.isEmpty()) {
         auto* lbl = new QLabel(title);
         lbl->setStyleSheet(QString("color:%1;font-size:%2px;font-weight:700;"
-                                   "letter-spacing:1px;background:transparent;border:0;")
-                               .arg(title_color)
-                               .arg(FONT_TITLE));
+                                   "letter-spacing:1px;background:transparent;border:0;%3")
+                               .arg(ui::colors::TEXT_PRIMARY())
+                               .arg(FONT_TITLE)
+                               .arg(ui::colors::HEADING_MARK));
         vl->addWidget(lbl);
         auto* sep = new QFrame;
         sep->setFrameShape(QFrame::HLine);
@@ -1023,7 +1022,7 @@ QWidget* EquityOverviewTab::build_col1() {
 }
 
 QWidget* EquityOverviewTab::build_trading_panel() {
-    auto* p = make_panel("TODAY'S TRADING", ui::colors::AMBER);
+    auto* p = make_panel("TODAY'S TRADING");
     current_val_ = add_row(p, "CURRENT", ui::colors::TEXT_PRIMARY);
     current_val_->setTextFormat(Qt::RichText);
     current_val_->setToolTip(QStringLiteral("The last price and today's move — the same quote the portfolio shows."));
@@ -1045,7 +1044,7 @@ QWidget* EquityOverviewTab::build_trading_panel() {
 }
 
 QWidget* EquityOverviewTab::build_extended_panel() {
-    auto* p = make_panel("EXTENDED HOURS", ui::colors::AMBER);
+    auto* p = make_panel("EXTENDED HOURS");
     p->setToolTip(exthours::ext_definition());
     auto* pl = static_cast<QVBoxLayout*>(p->layout());
     // The portfolio's EXT% readings (fetch and live stream) move the headlines.
@@ -1296,7 +1295,7 @@ void EquityOverviewTab::render_extended_sessions() {
 }
 
 QWidget* EquityOverviewTab::build_valuation_panel() {
-    auto* p = make_panel("VALUATION", CYAN);
+    auto* p = make_panel("VALUATION");
     mktcap_val_ = add_row(p, "MARKET CAP", CYAN, "market-cap");
     pe_val_ = add_row(p, "P/E RATIO", YELLOW, "pe-ratio");
     fwd_pe_val_ = add_row(p, "FWD P/E", YELLOW, "pe-ratio");
@@ -1310,7 +1309,7 @@ QWidget* EquityOverviewTab::build_valuation_panel() {
 }
 
 QWidget* EquityOverviewTab::build_share_stats_panel() {
-    auto* p = make_panel("SHARE STATS", PURPLE);
+    auto* p = make_panel("SHARE STATS");
     shares_out_val_ = add_row(p, "SHARES OUT", CYAN, "market-cap");
     float_val_ = add_row(p, "FLOAT", CYAN, "float");
     insiders_val_ = add_row(p, "INSIDERS", YELLOW);
@@ -1347,12 +1346,12 @@ QWidget* EquityOverviewTab::build_chart_panel() {
         QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
                 "QPushButton:hover{border-color:%3;background:%4;}")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), ui::colors::BG_RAISED());
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), ui::colors::BG_RAISED());
 
     auto btn_style_active =
-        QString("QPushButton{background:%1;color:%2;border:1px solid %1;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid %2;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
-            .arg(ui::colors::AMBER(), ui::colors::BG_BASE());
+            .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
 
     auto make_btn = [&](const QString& label, QPushButton*& out, const QString& period) {
         out = new QPushButton(label);
@@ -1420,7 +1419,7 @@ QWidget* EquityOverviewTab::build_chart_panel() {
                                    "font-family:'Consolas',monospace;}"
                                    "QPushButton:hover{border-color:%3;background:%4;}"
                                    "QPushButton:checked{background:%3;color:%5;border-color:%3;}")
-                               .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), accent,
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), accent,
                                     ui::colors::BG_RAISED(), ui::colors::BG_BASE());
         b->setStyleSheet(ss);
         QObject::connect(b, &QPushButton::toggled, this, on_toggle);
@@ -1472,7 +1471,7 @@ QWidget* EquityOverviewTab::build_chart_panel() {
                 "border-radius:2px;padding:3px 8px;font-size:11px;font-weight:700;"
                 "font-family:'Consolas',monospace;}"
                 "QPushButton:hover{border-color:%3;background:%4;}")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::CYAN(), ui::colors::BG_RAISED()));
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::CYAN(), ui::colors::BG_RAISED()));
     // Click the COMP label → focus the inline input. Keeps the keyboard
     // shortcut (C) cheap: also just focus the input.
     connect(btn_comp_, &QPushButton::clicked, this, [this]() {
@@ -1617,12 +1616,12 @@ void EquityOverviewTab::switch_period(QPushButton* btn, const QString& period) {
         QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
                 "QPushButton:hover{border-color:%3;background:%4;}")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), ui::colors::BG_RAISED());
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), ui::colors::BG_RAISED());
 
     auto active =
-        QString("QPushButton{background:%1;color:%2;border:1px solid %1;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid %2;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
-            .arg(ui::colors::AMBER(), ui::colors::BG_BASE());
+            .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
 
     for (auto* b : {btn_1m_, btn_3m_, btn_6m_, btn_1y_, btn_5y_, btn_custom_})
         if (b)
@@ -1743,11 +1742,11 @@ void EquityOverviewTab::load_chart_view(const QString& symbol) {
         QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
                 "QPushButton:hover{border-color:%3;background:%4;}")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), ui::colors::BG_RAISED());
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), ui::colors::BG_RAISED());
     auto active_ss =
-        QString("QPushButton{background:%1;color:%2;border:1px solid %1;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid %2;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
-            .arg(ui::colors::AMBER(), ui::colors::BG_BASE());
+            .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
     for (auto* b : {btn_1m_, btn_3m_, btn_6m_, btn_1y_, btn_5y_, btn_custom_})
         if (b)
             b->setStyleSheet(b == match ? active_ss : inactive_ss);
@@ -1859,7 +1858,7 @@ void EquityOverviewTab::rebuild_comp_strip() {
         rm->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:0;"
                                   "padding:0;font-size:11px;font-weight:700;}"
                                   "QPushButton:hover{color:%2;}")
-                              .arg(ui::colors::TEXT_SECONDARY(), ui::colors::NEGATIVE()));
+                              .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE()));
         // Route through the public remove_comparison path so the chip ✕
         // shares the same removal + comparisons_changed emission as the
         // Peers-tab checkbox uncheck. deleteLater (via rebuild_comp_strip)
@@ -2250,7 +2249,7 @@ QWidget* EquityOverviewTab::build_col4() {
 }
 
 QWidget* EquityOverviewTab::build_analyst_panel() {
-    auto* p = make_panel("ANALYST TARGETS", MAGENTA);
+    auto* p = make_panel("ANALYST TARGETS");
     // Say whose opinion this is and over what horizon, because the same word
     // appears on the Technicals gauge one tab over meaning something else
     // entirely. IONQ carried a SELL there (correctly: below all four moving
@@ -2305,7 +2304,7 @@ QWidget* EquityOverviewTab::build_analyst_panel() {
 }
 
 QWidget* EquityOverviewTab::build_52w_panel() {
-    auto* p = make_panel("52 WEEK RANGE", YELLOW);
+    auto* p = make_panel("52 WEEK RANGE");
     p->setToolTip(QStringLiteral("Raw (unadjusted) prices"));
     w52h_val_ = add_row(p, "HIGH", ui::colors::POSITIVE);
     w52l_val_ = add_row(p, "LOW", ui::colors::NEGATIVE);
@@ -2315,7 +2314,7 @@ QWidget* EquityOverviewTab::build_52w_panel() {
 }
 
 QWidget* EquityOverviewTab::build_profitability_panel() {
-    auto* p = make_panel("PROFITABILITY", ui::colors::POSITIVE);
+    auto* p = make_panel("PROFITABILITY");
     gross_margin_val_ = add_row(p, "GROSS MARGIN", ui::colors::POSITIVE);
     op_margin_val_ = add_row(p, "OPER. MARGIN", ui::colors::POSITIVE);
     profit_margin_val_ = add_row(p, "PROFIT MARGIN", ui::colors::POSITIVE);
@@ -2326,7 +2325,7 @@ QWidget* EquityOverviewTab::build_profitability_panel() {
 }
 
 QWidget* EquityOverviewTab::build_growth_panel() {
-    auto* p = make_panel("GROWTH RATES", BLUE);
+    auto* p = make_panel("GROWTH RATES");
     rev_growth_val_ = add_row(p, "REVENUE", ui::colors::POSITIVE);
     earnings_growth_val_ = add_row(p, "EARNINGS", ui::colors::POSITIVE);
     static_cast<QVBoxLayout*>(p->layout())->addStretch();
@@ -2354,7 +2353,7 @@ QWidget* EquityOverviewTab::build_bottom_row() {
 }
 
 QWidget* EquityOverviewTab::build_company_desc_panel() {
-    auto* p = make_panel("COMPANY OVERVIEW", CYAN);
+    auto* p = make_panel("COMPANY OVERVIEW");
     company_desc_ = new QLabel("\xe2\x80\x94");
     company_desc_->setWordWrap(true);
     company_desc_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
@@ -2368,7 +2367,7 @@ QWidget* EquityOverviewTab::build_company_desc_panel() {
 }
 
 QWidget* EquityOverviewTab::build_company_info_panel() {
-    auto* p = make_panel("COMPANY INFO", ui::colors::TEXT_PRIMARY);
+    auto* p = make_panel("COMPANY INFO");
     company_emp_ = add_row(p, "EMPLOYEES", CYAN);
     company_web_ = add_row(p, "WEBSITE", BLUE);
     company_currency_ = add_row(p, "CURRENCY", CYAN);
@@ -2377,7 +2376,7 @@ QWidget* EquityOverviewTab::build_company_info_panel() {
 }
 
 QWidget* EquityOverviewTab::build_financial_health_panel() {
-    auto* p = make_panel("FINANCIAL HEALTH", ui::colors::AMBER);
+    auto* p = make_panel("FINANCIAL HEALTH");
     cash_val_ = add_row(p, "CASH", ui::colors::POSITIVE);
     debt_val_ = add_row(p, "DEBT", ui::colors::NEGATIVE);
     free_cf_val_ = add_row(p, "FREE CF", CYAN);

@@ -69,7 +69,7 @@ void McpServersSection::build_ui() {
     auto* tbl = new QHBoxLayout(title_bar);
     tbl->setContentsMargins(16, 0, 16, 0);
     auto* title = new QLabel("MCP SERVERS");
-    title->setStyleSheet("color:" + QString(ui::colors::AMBER()) + ";font-weight:700;letter-spacing:1px;");
+    title->setStyleSheet(QString(ui::colors::HEADING_MARK) + "color:" + QString(ui::colors::TEXT_PRIMARY()) + ";font-weight:700;letter-spacing:1px;");
     tbl->addWidget(title);
     tbl->addStretch();
 
@@ -94,7 +94,7 @@ void McpServersSection::build_ui() {
         auto* btn = new QPushButton(text);
         btn->setCheckable(true);
         btn->setFixedHeight(28);
-        btn->setStyleSheet("QPushButton{background:transparent;color:" + QString(ui::colors::TEXT_SECONDARY()) +
+        btn->setStyleSheet("QPushButton{background:transparent;color:" + QString(ui::colors::TEXT_ACTION()) +
                            ";border:none;"
                            "border-bottom:2px solid transparent;padding:0 12px;}"
                            "QPushButton:checked{color:" +
@@ -338,7 +338,7 @@ void McpServersSection::on_add_server() {
     vl->setContentsMargins(16, 16, 16, 16);
 
     auto* title = new QLabel("Add External MCP Server");
-    title->setStyleSheet("color:" + QString(ui::colors::AMBER()) + ";font-weight:700;");
+    title->setStyleSheet(QString(ui::colors::HEADING_MARK) + "color:" + QString(ui::colors::TEXT_PRIMARY()) + ";font-weight:700;");
     vl->addWidget(title);
 
     auto* form = new QFormLayout;

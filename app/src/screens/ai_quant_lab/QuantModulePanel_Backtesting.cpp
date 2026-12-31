@@ -586,7 +586,7 @@ void QuantModulePanel::display_backtest_result(const QJsonObject& payload) {
     export_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
                                       "font-size:%3px; font-family:%4; padding:0 14px; border-radius:3px; }"
                                       "QPushButton:hover { background:%5; }")
-                                  .arg(accent_hex, border_dim)
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT())
                                   .arg(fs_sm)
                                   .arg(font_data)
                                   .arg(ui::colors::overlay(0.05)));

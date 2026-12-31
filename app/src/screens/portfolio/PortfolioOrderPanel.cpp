@@ -65,7 +65,7 @@ void PortfolioOrderPanel::build_ui() {
     close_btn_->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:none;"
                                       "  font-size:18px; font-weight:700; }"
                                       "QPushButton:hover { color:%2; }")
-                                  .arg(ui::colors::TEXT_SECONDARY(), ui::colors::TEXT_PRIMARY()));
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()));
     connect(close_btn_, &QPushButton::clicked, this, &PortfolioOrderPanel::close_requested);
     header_row->addWidget(close_btn_);
 
@@ -161,13 +161,13 @@ void PortfolioOrderPanel::update_tabs() {
     buy_tab_->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:1px solid %3;"
                                     "  font-size:13px; font-weight:700; }")
                                 .arg(is_buy ? ui::colors::POSITIVE() : ui::colors::BG_RAISED(),
-                                     is_buy ? "#000" : ui::colors::TEXT_SECONDARY(),
-                                     is_buy ? ui::colors::POSITIVE() : ui::colors::BORDER_MED()));
+                                     is_buy ? "#000" : ui::colors::TEXT_ACTION(),
+                                     is_buy ? ui::colors::POSITIVE() : ui::colors::BORDER_BRIGHT()));
     sell_tab_->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:1px solid %3;"
                                      "  font-size:13px; font-weight:700; }")
                                  .arg(!is_buy ? ui::colors::NEGATIVE() : ui::colors::BG_RAISED(),
-                                      !is_buy ? "#fff" : ui::colors::TEXT_SECONDARY(),
-                                      !is_buy ? ui::colors::NEGATIVE() : ui::colors::BORDER_MED()));
+                                      !is_buy ? ui::colors::TEXT_ON_ACCENT() : ui::colors::TEXT_ACTION(),
+                                      !is_buy ? ui::colors::NEGATIVE() : ui::colors::BORDER_BRIGHT()));
 
     // Recolor the panel's left accent to match the active side.
     setStyleSheet(QString("#PortfolioOrderPanel { background:%1; border:1px solid %2;"
@@ -182,7 +182,7 @@ void PortfolioOrderPanel::update_submit() {
         QString("QPushButton { background:%1; color:%2; border:none;"
                 "  font-size:12px; font-weight:700; letter-spacing:0.5px; }"
                 "QPushButton:hover { opacity:0.9; }")
-            .arg(is_buy ? ui::colors::POSITIVE() : ui::colors::NEGATIVE(), is_buy ? "#000" : "#fff"));
+            .arg(is_buy ? ui::colors::POSITIVE() : ui::colors::NEGATIVE(), ui::colors::TEXT_ON_ACCENT()));
 }
 
 void PortfolioOrderPanel::set_holding(const portfolio::HoldingWithQuote* holding) {

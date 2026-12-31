@@ -78,15 +78,15 @@ PolymarketBrowsePanel::PolymarketBrowsePanel(QWidget* parent) : QWidget(parent) 
     const QString nav_btn_css = QString("QPushButton {"
                                         "  background: transparent;"
                                         "  color: %1;"
-                                        "  border: 1px solid %2;"
+                                        "  border: 1px solid %6;"
                                         "  padding: 3px 12px;"
                                         "  font-size: 9px;"
                                         "  font-weight: 700;"
                                         "}"
                                         "QPushButton:hover { color: %3; border-color: %4; }"
                                         "QPushButton:disabled { color: %5; border-color: %2; }")
-                                    .arg(colors::TEXT_SECONDARY(), colors::BORDER_DIM(), colors::TEXT_PRIMARY(),
-                                         colors::BORDER_BRIGHT(), colors::TEXT_SECONDARY());
+                                    .arg(colors::TEXT_ACTION(), colors::BORDER_DIM(), colors::TEXT_PRIMARY(),
+                                         colors::BORDER_BRIGHT(), colors::TEXT_DIM()).arg(colors::BORDER_BRIGHT());
 
     prev_btn_ = new QPushButton("◀");
     prev_btn_->setStyleSheet(nav_btn_css);

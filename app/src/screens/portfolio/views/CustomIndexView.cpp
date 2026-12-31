@@ -44,11 +44,12 @@ static const QStringList kMethodDescriptions = {
 static QString table_style() {
     return QString("QTableWidget { background:%1; color:%2; border:none; font-size:12px; }"
                    "QTableWidget::item { padding:4px 8px; border-bottom:1px solid %3; }"
-                   "QTableWidget::item:selected { background:%4; color:%5; }"
-                   "QHeaderView::section { background:%6; color:%7; border:none;"
-                   "  border-bottom:2px solid %8; padding:4px 8px; font-size:12px; font-weight:700; }")
-        .arg(ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER_DIM(),
-             ui::colors::AMBER(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(), ui::colors::AMBER());
+                   "QTableWidget::item:selected { background:%8; color:%4; }"
+                   "QHeaderView::section { background:%5; color:%6; border:none;"
+                   "  border-bottom:2px solid %7; padding:4px 8px; font-size:12px; font-weight:700; }")
+        .arg(ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_DIM(),
+             ui::colors::AMBER(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(), ui::colors::AMBER())
+                 .arg(finterm::ui::colors::ACCENT_BG());
 }
 
 static QString input_style() {
@@ -78,7 +79,7 @@ void CustomIndexView::build_ui() {
                                  "  letter-spacing:0.5px; }"
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
                                  "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     tabs_->addTab(build_create_panel(), "CREATE INDEX");
@@ -96,7 +97,7 @@ QWidget* CustomIndexView::build_create_panel() {
 
     auto* title = new QLabel("CREATE CUSTOM INDEX");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(title);
 
     // Config row
@@ -190,7 +191,7 @@ QWidget* CustomIndexView::build_index_list_panel() {
     auto* header_row = new QHBoxLayout;
     auto* title = new QLabel("MY CUSTOM INDICES");
     title->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     header_row->addWidget(title);
     header_row->addStretch();
 
@@ -199,8 +200,8 @@ QWidget* CustomIndexView::build_index_list_panel() {
     delete_btn_->setCursor(Qt::PointingHandCursor);
     delete_btn_->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:none;"
                                        "  padding:0 14px; font-size:12px; font-weight:700; }"
-                                       "QPushButton:hover { background:%1; }")
-                                   .arg(ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY()));
+                                       "QPushButton:hover { color:%2; background:%1; }")
+                                   .arg(ui::colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     connect(delete_btn_, &QPushButton::clicked, this, &CustomIndexView::delete_selected_index);
     header_row->addWidget(delete_btn_);
     layout->addLayout(header_row);
@@ -245,7 +246,7 @@ QWidget* CustomIndexView::build_performance_panel() {
 
     perf_title_ = new QLabel("INDEX PERFORMANCE");
     perf_title_->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     layout->addWidget(perf_title_);
 
     perf_stack_ = new QStackedWidget;

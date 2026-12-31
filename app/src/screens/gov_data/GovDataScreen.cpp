@@ -60,7 +60,7 @@ static QString build_screen_style() {
     s += "#govProviderList { background:transparent; border:none; outline:none; }";
     s += QString("#govProviderList::item { color:%1; padding:7px 14px;"
                  "  border-bottom:1px solid %2; font-size:12px; }")
-             .arg(sec, bdim);
+             .arg(finterm::ui::colors::TEXT_ACTION(), bdim);
     s += QString("#govProviderList::item:hover { color:%1; background:%2; }").arg(text, hover);
     s += QString("#govProviderList::item:selected { color:%1; background:rgba(%2,0.08);"
                  "  border-left:2px solid %1; padding-left:12px; font-weight:700; }")
@@ -136,11 +136,11 @@ void GovDataScreen::build_ui() {
         } else if (prov.id == "us-congress") {
             panel = new GovDataCongressPanel(panel_stack_);
         } else if (prov.id == "canada-gov") {
-            panel = new GovDataProviderPanel(prov.script, prov.color, "Publishers", {}, panel_stack_);
+            panel = new GovDataProviderPanel(prov.script, "Publishers", {}, panel_stack_);
         } else if (prov.id == "swiss") {
             GovProviderOptions swiss_opts;
             swiss_opts.watermark_text = "\xF0\x9F\x87\xA8\xF0\x9F\x87\xAD opendata.swiss";
-            panel = new GovDataProviderPanel(prov.script, prov.color, "Publishers", swiss_opts, panel_stack_);
+            panel = new GovDataProviderPanel(prov.script, "Publishers", swiss_opts, panel_stack_);
         } else if (prov.id == "france") {
             panel = new GovDataFrancePanel(panel_stack_);
         } else if (prov.id == "hk") {
@@ -151,12 +151,12 @@ void GovDataScreen::build_ui() {
                                             "opendata.swiss", "data.gouv.fr",   "data.gov",    "openafrica.net"};
             ckan_opts.portal_combo_tooltip =
                 "Queries data.gov.uk; the list shows every CKAN portal the universal provider covers.";
-            panel = new GovDataProviderPanel(prov.script, prov.color, "Publishers", ckan_opts, panel_stack_);
+            panel = new GovDataProviderPanel(prov.script, "Publishers", ckan_opts, panel_stack_);
         } else if (prov.id == "australia") {
             panel = new GovDataAustraliaPanel(panel_stack_);
         } else {
             // openafrica, spain — still use generic until dedicated scripts exist
-            panel = new GovDataProviderPanel(prov.script, prov.color, "Organizations", {}, panel_stack_);
+            panel = new GovDataProviderPanel(prov.script, "Organizations", {}, panel_stack_);
         }
         panel_stack_->addWidget(panel);
     }
@@ -245,7 +245,6 @@ QWidget* GovDataScreen::build_sidebar() {
         item->setText(QString("%1  %2").arg(prov.flag, prov.name));
         item->setToolTip(prov.description + "\n" + prov.country);
         item->setData(Qt::UserRole, prov.id);
-        item->setData(Qt::UserRole + 1, prov.color);
     }
 
     connect(provider_list_, &QListWidget::currentRowChanged, this, &GovDataScreen::on_provider_selected);
@@ -312,9 +311,7 @@ void GovDataScreen::refresh_theme() {
     setStyleSheet(build_screen_style());
 
     const auto& t = ThemeManager::instance().tokens();
-    const QString accent_color =
-        active_provider_color_.isEmpty() ? QString::fromLatin1(t.accent) : active_provider_color_;
-    const auto ac = QColor(accent_color);
+    const auto ac = QColor(t.accent);
     const QString ar = QString("%1,%2,%3").arg(ac.red()).arg(ac.green()).arg(ac.blue());
 
     // Re-style provider count badge (top-right pill)
@@ -322,7 +319,7 @@ void GovDataScreen::refresh_theme() {
         provider_badge_->setStyleSheet(
             QString("color:%1; background:rgba(%2,0.1); border:1px solid rgba(%2,0.3);"
                     " font-size:12px; font-weight:700; padding:2px 8px; letter-spacing:0.5px;")
-                .arg(accent_color, ar));
+                .arg(t.accent, ar));
     }
 
     // Re-style sidebar count pill
@@ -333,14 +330,6 @@ void GovDataScreen::refresh_theme() {
         sidebar_count_->setStyleSheet(QString("color:%1; background:rgba(%2,0.12); font-size:12px;"
                                               " font-weight:700; padding:1px 5px;")
                                           .arg(tk.accent, ar2));
-    }
-
-    // Re-apply provider-color accent on toolbar border + subtitle
-    if (!active_provider_color_.isEmpty() && header_bar_ && header_subtitle_) {
-        header_bar_->setStyleSheet(QString("#govToolbar { background:%1; border-bottom:2px solid %2; }")
-                                       .arg(t.bg_raised, active_provider_color_));
-        header_subtitle_->setStyleSheet(
-            QString("color:%1; font-size:12px; background:transparent;").arg(active_provider_color_));
     }
 }
 
@@ -361,9 +350,6 @@ void GovDataScreen::activate_provider(int index) {
     active_index_ = index;
     const auto& prov = providers[index];
 
-    // Store provider accent color so refresh_theme() can apply it
-    active_provider_color_ = prov.color;
-
     // Update toolbar subtitle text
     header_subtitle_->setText(QString("%1  %2").arg(prov.flag, prov.full_name));
 
@@ -375,9 +361,6 @@ void GovDataScreen::activate_provider(int index) {
 
     // Switch panel
     panel_stack_->setCurrentIndex(index);
-
-    // Re-apply theme so provider-color accents on toolbar/badge reflect new selection
-    refresh_theme();
 
     // Trigger initial load — all panel types expose load_initial_data() as a public slot
     QMetaObject::invokeMethod(panel_stack_->currentWidget(), "load_initial_data");

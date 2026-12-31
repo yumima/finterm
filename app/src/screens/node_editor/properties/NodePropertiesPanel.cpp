@@ -108,8 +108,8 @@ void NodePropertiesPanel::build_editor(const NodeDef& node, const NodeTypeDef& t
 
     auto* title = new QLabel("PROPERTIES");
     title->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 12px;"
-                                 "font-weight: bold; letter-spacing: 0.5px;")
-                             .arg(ui::colors::AMBER()));
+                                 "font-weight: bold; letter-spacing: 0.5px;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
     hl->addStretch();
 
@@ -121,7 +121,8 @@ void NodePropertiesPanel::build_editor(const NodeDef& node, const NodeTypeDef& t
                                    "  font-size: 10px; font-weight: bold;"
                                    "}"
                                    "QPushButton:hover { background: %2; color: %3; }")
-                               .arg(ui::colors::NEGATIVE_BG(), ui::colors::NEGATIVE(), ui::colors::TEXT_PRIMARY()));
+                               .arg(ui::colors::NEGATIVE_BG(), ui::colors::NEGATIVE())
+                               .arg(finterm::ui::colors::TEXT_ON_ACCENT()));
     QString node_id = node.id;
     connect(del_btn, &QPushButton::clicked, this, [this, node_id]() { emit delete_requested(node_id); });
     hl->addWidget(del_btn);
@@ -178,8 +179,9 @@ void NodePropertiesPanel::build_editor(const NodeDef& node, const NodeTypeDef& t
     if (!type_def.parameters.isEmpty()) {
         auto* param_header = new QLabel("PARAMETERS");
         param_header->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 11px;"
-                                            "font-weight: bold; padding: 8px 0 4px 0; letter-spacing: 0.5px;")
-                                        .arg(ui::colors::AMBER()));
+                                            "font-weight: bold; padding: 8px 0 4px 0; letter-spacing: 0.5px;%2")
+                                        .arg(finterm::ui::colors::TEXT_PRIMARY())
+                                        .arg(finterm::ui::colors::HEADING_MARK));
         editor_layout_->insertWidget(pos++, param_header);
 
         for (const auto& param : type_def.parameters) {
@@ -203,8 +205,9 @@ void NodePropertiesPanel::build_editor(const NodeDef& node, const NodeTypeDef& t
 
     auto* settings_header = new QLabel("SETTINGS");
     settings_header->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 11px;"
-                                           "font-weight: bold; padding: 8px 0 4px 0; letter-spacing: 0.5px;")
-                                       .arg(ui::colors::AMBER()));
+                                           "font-weight: bold; padding: 8px 0 4px 0; letter-spacing: 0.5px;%2")
+                                       .arg(finterm::ui::colors::TEXT_PRIMARY())
+                                       .arg(finterm::ui::colors::HEADING_MARK));
     editor_layout_->insertWidget(pos++, settings_header);
 
     // Disabled toggle

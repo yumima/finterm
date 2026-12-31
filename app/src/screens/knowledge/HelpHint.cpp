@@ -29,7 +29,7 @@ HelpHint::HelpHint(QString entry_id, QWidget* parent) : QPushButton(parent), ent
                 " border-radius: 8px; font-size: 9px; font-weight: bold;"
                 " font-family: 'Consolas','Courier New',monospace; padding: 0; }"
                 "QPushButton:hover { color: %3; border-color: %3; background: %4; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), ui::colors::BG_RAISED()));
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), ui::colors::BG_RAISED()));
     connect(this, &QPushButton::clicked, this, &HelpHint::show_popover);
 }
 
@@ -57,8 +57,8 @@ void HelpHint::show_popover() {
     } else {
         auto* title = new QLabel(entry->title, popover);
         title->setStyleSheet(QString("color: %1; font-size: 13px; font-weight: bold; background: transparent;"
-                                     " font-family: 'Consolas','Courier New',monospace;")
-                                 .arg(ui::colors::AMBER()));
+                                     " font-family: 'Consolas','Courier New',monospace;%2")
+                                 .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
         vl->addWidget(title);
 
         if (!entry->abbreviation.isEmpty() && entry->abbreviation != entry->title) {
@@ -105,7 +105,7 @@ void HelpHint::show_popover() {
                                         " padding: 6px 10px; font-size: 11px; font-weight: bold;"
                                         " font-family: 'Consolas','Courier New',monospace; }"
                                         "QPushButton:hover { background: %4; color: %5; border-color: %5; }")
-                                    .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::BORDER_DIM(),
+                                    .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::BORDER_BRIGHT(),
                                          ui::colors::ACCENT_BG(), ui::colors::AMBER()));
         QString id = entry->id;
         connect(open_btn, &QPushButton::clicked, popover, [popover, id]() {

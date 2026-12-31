@@ -57,8 +57,8 @@ EarningsCallWebPanel::EarningsCallWebPanel(QWidget* parent) : QWidget(parent) {
     bar->setSpacing(10);
     title_ = new QLabel;
     title_->setStyleSheet(
-        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px; background:transparent;")
-            .arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:12px; font-weight:700; letter-spacing:1px; background:transparent;%2")
+            .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     bar->addWidget(title_);
     bar->addStretch();
     open_external_ = new QLabel;
@@ -72,7 +72,7 @@ EarningsCallWebPanel::EarningsCallWebPanel(QWidget* parent) : QWidget(parent) {
     close->setCursor(Qt::PointingHandCursor);
     close->setStyleSheet(QString("QPushButton { color:%1; font-size:12px; font-weight:700; background:transparent; "
                                  "border:0; } QPushButton:hover { color:%2; }")
-                             .arg(ui::colors::TEXT_SECONDARY(), ui::colors::NEGATIVE()));
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE()));
     connect(close, &QPushButton::clicked, this, &EarningsCallWebPanel::close_call);
     bar->addWidget(close);
     layout_->addLayout(bar);

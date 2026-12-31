@@ -66,7 +66,7 @@ TemplatePicker::TemplatePicker(QWidget* parent) : QDialog(parent) {
                           "QPushButton { background: %2; border: 1px solid %3; color: %4; "
                           "  padding: 4px 12px; font-size: 10px; }"
                           "QPushButton:hover { border-color: %5; color: %5; }")
-                      .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::BORDER_MED(),
+                      .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(),
                            ui::colors::TEXT_PRIMARY(), ui::colors::AMBER()));
 
     auto* vl = new QVBoxLayout(this);
@@ -75,7 +75,7 @@ TemplatePicker::TemplatePicker(QWidget* parent) : QDialog(parent) {
 
     auto* title = new QLabel("CHOOSE TEMPLATE");
     title->setStyleSheet(
-        QString("color: %1; font-size: 11px; font-weight: bold; letter-spacing: 1px;").arg(ui::colors::AMBER()));
+        QString("color: %1; font-size: 11px; font-weight: bold; letter-spacing: 1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(title);
 
     auto* sub = new QLabel("Select a template to reset your dashboard. Current layout will be replaced.");

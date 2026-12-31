@@ -15,8 +15,8 @@ static const char* MF = "font-family:'Consolas','Courier New',monospace;";
 static QLabel* heading(const QString& num, const QString& title) {
     auto* lbl = new QLabel(QString("%1. %2").arg(num, title));
     lbl->setStyleSheet(QString("color: %1; font-size: 14px; font-weight: 700; "
-                               "background: transparent; margin-top: 8px; %2")
-                           .arg(colors::AMBER(), MF));
+                               "background: transparent; margin-top: 8px; %2;%3")
+                           .arg(finterm::ui::colors::TEXT_PRIMARY(), MF).arg(finterm::ui::colors::HEADING_MARK));
     return lbl;
 }
 
@@ -56,7 +56,7 @@ TrademarksScreen::TrademarksScreen(QWidget* parent) : QWidget(parent) {
     auto* title = new QLabel("TRADEMARKS & ACKNOWLEDGMENTS");
     title->setStyleSheet(QString("color: %1; font-size: 20px; font-weight: 700; letter-spacing: 1px; "
                                  "background: transparent; %2")
-                             .arg(colors::AMBER(), MF));
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), MF));
     vl->addWidget(title);
     vl->addSpacing(12);
 

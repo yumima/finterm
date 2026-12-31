@@ -50,7 +50,7 @@ QString line_edit_qss() {
         .arg(colors::BG_HOVER())
         .arg(colors::TEXT_PRIMARY())
         .arg(colors::BORDER_MED())
-        .arg(colors::INFO());
+        .arg(colors::AMBER());
 }
 
 QString combo_qss() {
@@ -66,15 +66,15 @@ QString combo_qss() {
 }
 
 QString small_btn_qss() {
-    return QString("QToolButton, QPushButton { background:%1; color:%2; border:1px solid %3; "
+    return QString("QToolButton, QPushButton { background:%1; color:%2; border:1px solid %6; "
                    "padding:3px 8px; font-size:12px; border-radius:2px; }"
                    "QToolButton:hover, QPushButton:hover { background:%3; color:%4; }"
                    "QPushButton:disabled { background:%1; color:%5; border-color:%1; }")
         .arg(colors::BG_RAISED())
-        .arg(colors::TEXT_SECONDARY())
+        .arg(colors::TEXT_ACTION())
         .arg(colors::BORDER_MED())
         .arg(colors::TEXT_PRIMARY())
-        .arg(colors::TEXT_SECONDARY());
+        .arg(colors::TEXT_DIM()).arg(colors::BORDER_BRIGHT());
 }
 
 QString fetch_btn_qss(bool enabled) {
@@ -82,14 +82,13 @@ QString fetch_btn_qss(bool enabled) {
         return QString("QPushButton { background:%1; color:%2; border:1px solid %3; "
                        "padding:8px 12px; font-size:12px; font-weight:bold; border-radius:2px; }")
             .arg(colors::BG_HOVER())
-            .arg(colors::TEXT_SECONDARY())
-            .arg(colors::BORDER_DIM());
+            .arg(colors::TEXT_DIM())
+            .arg(colors::BORDER_BRIGHT());
     }
-    return QString("QPushButton { background:rgba(31,77,153,255); color:%1; "
-                   "border:1px solid rgba(64,140,255,140); padding:8px 12px; "
+    return QString("QPushButton { background:%1; color:%2; border:1px solid %1; padding:8px 12px; "
                    "font-size:12px; font-weight:bold; border-radius:2px; }"
-                   "QPushButton:hover { background:rgba(46,102,191,255); }")
-        .arg(colors::INFO());
+                   "QPushButton:hover { background:%3; }")
+        .arg(colors::AMBER(), colors::TEXT_ON_ACCENT(), QColor(colors::AMBER()).lighter(112).name());
 }
 
 QColor tier_color(SurfaceTier t) {

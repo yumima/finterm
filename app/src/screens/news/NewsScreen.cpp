@@ -882,7 +882,7 @@ QWidget* NewsScreen::build_whats_on_tabs() {
                                       "transparent;font-weight:700;padding:3px 8px;letter-spacing:1px;}"
                                       "QPushButton:checked{color:%2;border-bottom:2px solid %2;}"
                                       "QPushButton:hover{color:%3;}")
-                           .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY());
+                           .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY());
     auto* group = new QButtonGroup(box);
     int i = 0;
     for (const char* t : {"WHAT'S ON", "WEEKLY BRIEF"}) {

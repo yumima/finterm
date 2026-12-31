@@ -20,7 +20,6 @@ struct GovProviderInfo {
     QString name;
     QString full_name;
     QString description;
-    QString color;
     QString country;
     QString flag;
     QString script; // Python script filename

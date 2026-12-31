@@ -34,28 +34,28 @@ static const QString kStyle =
                    "#asiaHeaderTitle { color: %4; font-size: 12px; font-weight: 700; background: transparent; }"
                    "#asiaHeaderSub { color: %5; font-size: 9px; letter-spacing: 0.5px; background: transparent; }"
 
-                   "#asiaRegionBtn { background: transparent; color: %5; border: 1px solid %7; "
+                   "#asiaRegionBtn { background: transparent; color: %15; border: 1px solid %16; "
                    "  font-size: 9px; font-weight: 700; padding: 3px 10px; }"
                    "#asiaRegionBtn:hover { color: %4; border-color: %8; }"
-                   "#asiaRegionBtn[active=\"true\"] { background: %3; color: %1; border-color: %3; }"
+                   "#asiaRegionBtn[active=\"true\"] { background: %14; color: %13; border-color: %3; }"
 
                    "#asiaCatBar { background: %1; border-bottom: 1px solid %7; }"
-                   "#asiaCatBtn { background: transparent; color: %5; border: none; "
+                   "#asiaCatBtn { background: transparent; color: %15; border: none; "
                    "  font-size: 9px; font-weight: 700; padding: 6px 14px; border-bottom: 2px solid transparent; }"
                    "#asiaCatBtn:hover { color: %4; }"
-                   "#asiaCatBtn[active=\"true\"] { color: %4; border-bottom-color: %3; }"
+                   "#asiaCatBtn[active=\"true\"] { color: %3; border-bottom-color: %3; }"
 
                    "#asiaLeftPanel { background: %6; border-right: 1px solid %7; }"
                    "#asiaSearchInput { background: %1; color: %4; border: 1px solid %7; "
                    "  padding: 4px 8px; font-size: 11px; }"
                    "#asiaSearchInput:focus { border-color: %8; }"
-                   "#asiaSymbolInput { background: %1; color: %12; border: 1px solid %7; "
+                   "#asiaSymbolInput { background: %1; color: %11; border: 1px solid %7; "
                    "  padding: 4px 8px; font-size: 11px; font-weight: 700; }"
                    "#asiaSymbolInput:focus { border-color: %8; }"
                    "#asiaEndpointCount { color: %5; font-size: 9px; font-weight: 700; background: transparent; }"
 
                    "#asiaEndpointList { background: %1; border: none; outline: none; font-size: 11px; }"
-                   "#asiaEndpointList::item { color: %5; padding: 4px 8px; border-bottom: 1px solid %7; }"
+                   "#asiaEndpointList::item { color: %15; padding: 4px 8px; border-bottom: 1px solid %7; }"
                    "#asiaEndpointList::item:hover { color: %4; background: %9; }"
                    "#asiaEndpointList::item:selected { color: %3; background: rgba(217,119,6,0.1); "
                    "  border-left: 2px solid %3; }"
@@ -63,18 +63,18 @@ static const QString kStyle =
                    "#asiaDataPanel { background: %1; }"
                    "#asiaToolbar { background: %2; border-bottom: 1px solid %7; }"
                    "#asiaDataStatus { color: %5; font-size: 11px; background: transparent; }"
-                   "#asiaRecordCount { color: %12; font-size: 9px; font-weight: 700; background: transparent; }"
+                   "#asiaRecordCount { color: %11; font-size: 9px; font-weight: 700; background: transparent; }"
 
                    "#asiaExecBtn { background: %3; color: %1; border: none; padding: 4px 14px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#asiaExecBtn:hover { background: #FF8800; }"
-                   "#asiaExecBtn:disabled { background: %10; color: %11; }"
+                   "#asiaExecBtn:disabled { background: %18; color: %17; }"
 
-                   "#asiaViewToggle { background: %6; color: %5; border: 1px solid %7; "
+                   "#asiaViewToggle { background: %6; color: %15; border: 1px solid %16; "
                    "  padding: 4px 10px; font-size: 9px; font-weight: 700; }"
                    "#asiaViewToggle:hover { color: %4; }"
 
-                   "#asiaRefreshBtn { background: %6; color: %5; border: 1px solid %7; "
+                   "#asiaRefreshBtn { background: %6; color: %15; border: 1px solid %16; "
                    "  padding: 4px 10px; font-size: 9px; font-weight: 700; }"
                    "#asiaRefreshBtn:hover { color: %4; }"
 
@@ -86,16 +86,16 @@ static const QString kStyle =
                    "  border-bottom: 1px solid %7; border-right: 1px solid %7; "
                    "  padding: 4px 6px; font-size: 10px; font-weight: 700; }"
 
-                   "#asiaJsonView { background: %1; color: %12; border: none; font-size: 11px; }"
+                   "#asiaJsonView { background: %1; color: %11; border: none; font-size: 11px; }"
 
-                   "#asiaErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %13; padding: 8px 12px; }"
-                   "#asiaErrorText { color: %13; font-size: 10px; background: transparent; }"
+                   "#asiaErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %12; padding: 8px 12px; }"
+                   "#asiaErrorText { color: %12; font-size: 10px; background: transparent; }"
 
                    "#asiaStatusBar { background: %2; border-top: 1px solid %7; }"
                    "#asiaStatusText { color: %5; font-size: 9px; background: transparent; }"
-                   "#asiaStatusHighlight { color: %12; font-size: 9px; background: transparent; }"
+                   "#asiaStatusHighlight { color: %11; font-size: 9px; background: transparent; }"
 
-                   "#asiaEmptyState { color: %11; font-size: 13px; background: transparent; }"
+                   "#asiaEmptyState { color: %10; font-size: 13px; background: transparent; }"
                    "#asiaParamLabel { color: %5; font-size: 9px; font-weight: 700; background: transparent; }"
 
                    "QSplitter::handle { background: %7; }"
@@ -113,11 +113,10 @@ static const QString kStyle =
         .arg(colors::BG_SURFACE())     // %6
         .arg(colors::BORDER_DIM())     // %7
         .arg(colors::BORDER_BRIGHT())  // %8
-        .arg(colors::BG_HOVER())       // %9
-        .arg(colors::AMBER_DIM())      // %10
+        .arg(colors::BG_HOVER())      // %10
         .arg(colors::TEXT_SECONDARY()) // %11
         .arg(colors::CYAN())           // %12
-        .arg(colors::NEGATIVE())       // %13
+        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT()).arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED())       // %13
     ;
 } // namespace
 
@@ -235,7 +234,7 @@ QWidget* AsiaMarketsScreen::create_category_bar() {
     hl->setSpacing(0);
 
     for (int i = 0; i < categories_.size(); ++i) {
-        auto* btn = new QPushButton(categories_[i].name);
+        auto* btn = new QPushButton(QString(categories_[i].name).replace("&", "&&"));
         btn->setObjectName("asiaCatBtn");
         btn->setCursor(Qt::PointingHandCursor);
         btn->setProperty("active", i == 0);

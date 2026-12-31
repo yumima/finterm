@@ -237,8 +237,8 @@ void WhatsOnPanel::apply_styles() {
                              .arg(QString(ui::fonts::DATA_FAMILY), QString::number(ui::fonts::TINY));
     setStyleSheet(
         QStringLiteral("#whatsOnPanel QLabel { %1 color:%2; background:transparent; }"
-                       "#whatsOnPanel QLabel#whatsOnSection { color:%3; font-weight:700; "
-                       "  border-bottom:1px solid %4; padding:6px 0 2px; }"
+                       "#whatsOnPanel QLabel#whatsOnSection { color:%7; font-weight:700; "
+                       "  border-bottom:1px solid %4; padding:6px 0 2px;%10 }"
                        "#whatsOnPanel QLabel#whatsOnWhen { color:%5; }"
                        "#whatsOnPanel QLabel#whatsOnFigures { color:%5; }"
                        "#whatsOnPanel QLabel#whatsOnDetail { color:%5; padding:2px 0 4px 8px; }"
@@ -247,11 +247,15 @@ void WhatsOnPanel::apply_styles() {
                        "#whatsOnPanel QLabel#whatsOnNext { color:%2; padding:3px 4px; border:1px solid %4; }"
                        "#whatsOnPanel QWidget#whatsOnRow { background:transparent; border-bottom:1px solid %4; }"
                        "#whatsOnPanel QWidget#whatsOnRow:hover { background:%6; }"
-                       "#whatsOnPanel QPushButton#whatsOnFilter { %1 color:%5; background:transparent; "
-                       "  border:1px solid %4; padding:1px 6px; }"
+                       "#whatsOnPanel QPushButton#whatsOnFilter { %1 color:%9; background:transparent; "
+                       "  border:1px solid %8; padding:1px 6px; }"
                        "#whatsOnPanel QPushButton#whatsOnFilter:checked { color:%3; border-color:%3; }")
             .arg(font, ui::colors::TEXT_PRIMARY(), ui::colors::AMBER(), ui::colors::BORDER_DIM(),
-                 ui::colors::TEXT_SECONDARY(), ui::colors::BG_HOVER()));
+                 ui::colors::TEXT_SECONDARY(), ui::colors::BG_HOVER())
+                     .arg(finterm::ui::colors::TEXT_PRIMARY())
+                     .arg(ui::colors::BORDER_BRIGHT())
+                     .arg(ui::colors::TEXT_ACTION())
+                     .arg(finterm::ui::colors::HEADING_MARK));
 }
 
 void WhatsOnPanel::showEvent(QShowEvent* e) {

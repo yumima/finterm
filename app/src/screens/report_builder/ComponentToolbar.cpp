@@ -44,7 +44,7 @@ ComponentToolbar::ComponentToolbar(QWidget* parent) : QWidget(parent) {
         b->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: 1px solid %3; "
                                  "text-align: left; padding: 0 8px; font-size: 12px; }"
                                  "QPushButton:hover { background: %4; color: %5; }")
-                             .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::BORDER_MED(),
+                             .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
                                   ui::colors::BG_HOVER(), ui::colors::WHITE()));
         vl->addWidget(b);
         return b;
@@ -162,7 +162,7 @@ ComponentToolbar::ComponentToolbar(QWidget* parent) : QWidget(parent) {
     structure_list_->setStyleSheet(QString("QListWidget { background: %1; border: 1px solid %2; } "
                                            "QListWidget::item { color: %3; padding: 3px; font-size: 11px; } "
                                            "QListWidget::item:selected { background: %4; color: %5; }")
-                                       .arg(ui::colors::DARK(), ui::colors::BORDER(), ui::colors::GRAY(),
+                                       .arg(ui::colors::DARK(), ui::colors::BORDER(), ui::colors::TEXT_ACTION(),
                                             ui::colors::BG_RAISED(), ui::colors::WHITE()));
     connect(structure_list_, &QListWidget::currentRowChanged, this, &ComponentToolbar::structure_selected);
     vl->addWidget(structure_list_, 1);
@@ -223,7 +223,7 @@ void ComponentToolbar::add_type_button(QVBoxLayout* layout, const QString& label
     btn->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: 1px solid %3; "
                                "text-align: left; padding: 0 8px; font-size: 12px; }"
                                "QPushButton:hover { background: %4; color: %5; }")
-                           .arg(ui::colors::DARK(), ui::colors::GRAY(), ui::colors::BORDER(), ui::colors::BG_RAISED(),
+                           .arg(ui::colors::DARK(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_RAISED(),
                                 ui::colors::WHITE()));
     connect(btn, &QPushButton::clicked, this, [this, type]() { emit add_component(type); });
     layout->addWidget(btn);

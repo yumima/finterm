@@ -52,7 +52,7 @@ ContactScreen::ContactScreen(QWidget* parent) : QWidget(parent) {
     auto* title = new QLabel("CONTACT");
     title->setStyleSheet(QString("color: %1; font-size: 20px; font-weight: 700; letter-spacing: 1px; "
                                  "background: transparent; %2")
-                             .arg(colors::AMBER(), MF));
+                             .arg(finterm::ui::colors::TEXT_PRIMARY(), MF));
     vl->addWidget(title);
 
     auto* subtitle = new QLabel("This is an open-source project. There is no commercial support.");

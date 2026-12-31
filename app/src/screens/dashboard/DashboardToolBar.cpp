@@ -172,7 +172,7 @@ void DashboardToolBar::refresh_theme() {
         "#dashToolBar[inTabRow=\"true\"] { background:transparent; border:none; }"
         "#dtLeftContainer, #dtRightContainer { background:transparent; }"
         "#dtSep { color:%3; background:transparent; }"
-        "#dtBrand { color:%4; font-weight:bold; letter-spacing:1px; background:transparent; }"
+        "#dtBrand { color:%9; font-weight:bold; letter-spacing:1px; background:transparent; }"
         "QPushButton#dtClock { color:%5; background:transparent; border:none; padding:0; "
         "text-align:left; }"
         "QPushButton#dtClock:hover { color:%9; }"
@@ -185,15 +185,15 @@ void DashboardToolBar::refresh_theme() {
         "#dtResetBtn:hover { background:%8; color:%9; border-color:%10; }");
     setStyleSheet(tmpl.arg(ui::colors::BG_SURFACE())     // %1
                       .arg(ui::colors::BORDER_DIM())     // %2
-                      .arg(ui::colors::BORDER_MED())     // %3
+                      .arg(ui::colors::BORDER_BRIGHT())  // %3
                       .arg(ui::colors::AMBER())          // %4
-                      .arg(ui::colors::TEXT_SECONDARY()) // %5
+                      .arg(ui::colors::TEXT_ACTION())    // %5
                       .arg(ui::colors::CYAN())           // %6
                       .arg(ui::colors::BG_RAISED())      // %7
                       .arg(ui::colors::BG_HOVER())       // %8
                       .arg(ui::colors::TEXT_PRIMARY())   // %9
                       .arg(ui::colors::BORDER_BRIGHT())  // %10
-                      .arg(ui::colors::AMBER_DIM())      // %11
+                      .arg(ui::colors::AMBER())          // %11
                       .arg(ui::colors::NEGATIVE()));     // %12
 
     // Force child containers to re-evaluate their background after stylesheet change.

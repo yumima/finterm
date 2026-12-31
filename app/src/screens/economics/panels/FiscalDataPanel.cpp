@@ -20,7 +20,6 @@ namespace {
 
 static constexpr const char* kFiscalDataScript = "fiscal_data.py";
 static constexpr const char* kFiscalDataSourceId = "fiscal_data";
-static constexpr const char* kFiscalDataColor = "#0EA5E9"; // Treasury blue
 } // namespace
 
 struct FiscalSeries {
@@ -54,7 +53,7 @@ static const QList<FiscalSeries> kFiscalDataSeries = {
     {"Record-Setting Auctions (table)", "record-auctions", {}, {}, {}},
 };
 
-FiscalDataPanel::FiscalDataPanel(QWidget* parent) : EconPanelBase(kFiscalDataSourceId, kFiscalDataColor, parent) {
+FiscalDataPanel::FiscalDataPanel(QWidget* parent) : EconPanelBase(kFiscalDataSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &FiscalDataPanel::on_result);

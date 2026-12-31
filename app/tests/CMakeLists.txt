@@ -1797,6 +1797,16 @@ target_link_libraries(test_pre_ipo_listing PRIVATE Qt6::Core Qt6::Test)
 set_target_properties(test_pre_ipo_listing PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME pre_ipo_listing COMMAND test_pre_ipo_listing)
 
+# ── Colour scheme (docs/COLORS.md): contrast of the theme's text colours ─────
+add_executable(test_theme_colors
+    ui/test_theme_colors.cpp
+    ../src/ui/theme/Theme.cpp ../src/ui/theme/ThemeManager.cpp ../src/core/logging/Logger.cpp)
+target_include_directories(test_theme_colors PRIVATE ../src)
+target_link_libraries(test_theme_colors PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
+set_target_properties(test_theme_colors PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME theme_colors COMMAND test_theme_colors)
+set_tests_properties(theme_colors PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # ── Futures: curve shape and carry, COT summary, the trade ticket ────────────
 # Every number the Futures screen derives. The contract terms are checked
 # against the exchanges' published dollars-per-tick; a vendor null stays NaN.

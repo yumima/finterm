@@ -202,7 +202,7 @@ void ScreenerScreen::build_ui() {
                           "QListWidget::item:selected{background:%4;color:%5;}"
                           "QComboBox,QLineEdit,QDoubleSpinBox{background:%6;color:%2;border:1px solid %3;"
                           "padding:2px 6px;}"
-                          "QPushButton{background:%6;color:%2;border:1px solid %3;padding:3px 12px;"
+                          "QPushButton{background:%6;color:%2;border:1px solid %8;padding:3px 12px;"
                           "font-weight:700;}"
                           "QPushButton:hover{background:%4;}"
                           "QPushButton:disabled{color:%7;}"
@@ -211,7 +211,7 @@ void ScreenerScreen::build_ui() {
                           "QSplitter::handle{background:%3;}")
                       .arg(ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_DIM(),
                            ui::colors::BG_HOVER(), ui::colors::AMBER(), ui::colors::BG_SURFACE(),
-                           ui::colors::TEXT_SECONDARY()));
+                           ui::colors::TEXT_DIM()).arg(ui::colors::BORDER_BRIGHT()));
 
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(10, 8, 10, 8);
@@ -331,7 +331,7 @@ void ScreenerScreen::build_ui() {
     ml->setContentsMargins(0, 0, 0, 0);
     ml->setSpacing(4);
     table_title_ = new QLabel;
-    table_title_->setStyleSheet(QString("color:%1;font-weight:700;").arg(ui::colors::AMBER()));
+    table_title_->setStyleSheet(QString("color:%1;font-weight:700;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     table_title_->setWordWrap(true);
     ml->addWidget(table_title_);
     auto* tools = new QHBoxLayout;
@@ -346,8 +346,9 @@ void ScreenerScreen::build_ui() {
     for (QPushButton* b : {passing_btn_, setup_btn_}) {
         b->setCheckable(true);
         b->setCursor(Qt::PointingHandCursor);
-        b->setStyleSheet(QString("QPushButton:checked{background:%1;color:%2;border-color:%1;}")
-                             .arg(ui::colors::AMBER(), ui::colors::BG_BASE()));
+        b->setStyleSheet(QString("QPushButton:checked{background:%3;color:%2;border-color:%1;}")
+                             .arg(ui::colors::AMBER(), finterm::ui::colors::AMBER())
+                             .arg(finterm::ui::colors::ACCENT_BG()));
         vl->addWidget(b);
     }
     passing_btn_->setToolTip(QStringLiteral("The names that pass every rule today"));
@@ -445,8 +446,9 @@ void ScreenerScreen::build_ui() {
         b->setCursor(Qt::PointingHandCursor);
         b->setToolTip(lay_tips[i]);
         b->setStyleSheet(QString("QPushButton{padding:1px 10px;}"
-                                 "QPushButton:checked{background:%1;color:%2;border-color:%1;}")
-                             .arg(ui::colors::AMBER(), ui::colors::BG_BASE()));
+                                 "QPushButton:checked{background:%3;color:%2;border-color:%1;}")
+                             .arg(ui::colors::AMBER(), finterm::ui::colors::AMBER())
+                             .arg(finterm::ui::colors::ACCENT_BG()));
         lay_group->addButton(b, i);
         lay_row->addWidget(b);
     }
@@ -1569,7 +1571,7 @@ void ScreenerScreen::fill_band() {
     const QString amber = ui::colors::AMBER();
     // strategy strings are text, never markup: every one is escaped
     const auto head = [&](const QString& t) {
-        return QStringLiteral("<div style='font-weight:700;color:%1;margin-top:12px'>%2</div>").arg(amber, t);
+        return QStringLiteral("<div style='font-weight:700;color:%1;margin-top:12px'>%2</div>").arg(QString(ui::colors::TEXT_PRIMARY()), t);
     };
     const auto para = [](const QString& text) {
         return QStringLiteral("<p style='margin-top:2px'>%1</p>").arg(text.toHtmlEscaped());

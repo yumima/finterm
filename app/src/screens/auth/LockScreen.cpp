@@ -46,7 +46,7 @@ static QString btn_primary() {
                    "}"
                    "QPushButton:hover { background: %1; color: %3; }"
                    "QPushButton:disabled { color: %4; background: %5; border-color: %6; }")
-        .arg(ui::colors::AMBER(), ui::colors::AMBER_DIM(), ui::colors::BG_BASE(), ui::colors::TEXT_SECONDARY(),
+        .arg(ui::colors::AMBER(), ui::colors::AMBER_DIM(), ui::colors::BG_BASE(), ui::colors::TEXT_DIM(),
              ui::colors::BG_RAISED(), ui::colors::BORDER_DIM());
 }
 
@@ -54,7 +54,7 @@ static QString link_style() {
     return QString("QPushButton { background: transparent; color: %1; border: none; padding: 2px 4px;"
                    "  font-size: 12px; font-family: 'Consolas','Courier New',monospace; }"
                    "QPushButton:hover { color: %2; text-decoration: underline; }")
-        .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER());
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER());
 }
 
 static QString label_style() {
@@ -219,8 +219,8 @@ void LockScreen::build_unlock_page() {
     auto* title = new QLabel("TERMINAL LOCKED");
     title->setStyleSheet(QString("color: %1; font-size: 14px; font-weight: 700;"
                                  "background: transparent; letter-spacing: 1px;"
-                                 "font-family: 'Consolas','Courier New',monospace;")
-                             .arg(ui::colors::AMBER()));
+                                 "font-family: 'Consolas','Courier New',monospace;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
     hl->addStretch();
     vl->addWidget(header);

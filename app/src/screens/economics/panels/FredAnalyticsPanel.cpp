@@ -29,7 +29,6 @@ static constexpr const char* kFredAnalyticsSourceId = "fred_analytics";
 // records still load under the old topics; a new prefix means none of them
 // can ever answer, or be replayed for, this panel.
 static constexpr const char* kFredAnalyticsRequestPrefix = "fredan_v2_";
-static constexpr const char* kFredAnalyticsColor = "#F97316"; // orange (distinct from FredPanel red)
 } // namespace
 
 struct FredAnalDataset {
@@ -51,7 +50,7 @@ static const QList<FredAnalDataset> kFredAnalDatasets = {
 };
 
 FredAnalyticsPanel::FredAnalyticsPanel(QWidget* parent)
-    : EconPanelBase(kFredAnalyticsSourceId, kFredAnalyticsColor, parent) {
+    : EconPanelBase(kFredAnalyticsSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &FredAnalyticsPanel::on_result);

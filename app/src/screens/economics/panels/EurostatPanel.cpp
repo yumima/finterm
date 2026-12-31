@@ -30,7 +30,6 @@ namespace {
 
 static constexpr const char* kEurostatScript = "eurostat_extra_data.py";
 static constexpr const char* kEurostatSourceId = "eurostat";
-static constexpr const char* kEurostatColor = "#0369A1"; // EU blue
 
 struct EurostatDataset {
     QString label;
@@ -134,7 +133,7 @@ QJsonArray EurostatPanel::flatten_sdmx(const QJsonObject& response, int* series_
 
 // ── Panel ─────────────────────────────────────────────────────────────────────
 
-EurostatPanel::EurostatPanel(QWidget* parent) : EconPanelBase(kEurostatSourceId, kEurostatColor, parent) {
+EurostatPanel::EurostatPanel(QWidget* parent) : EconPanelBase(kEurostatSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &EurostatPanel::on_result);

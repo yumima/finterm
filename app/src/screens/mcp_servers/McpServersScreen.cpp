@@ -43,16 +43,16 @@ inline QString kStyle() {
                "#mcpHeaderTitle { color:%4; font-weight:700; background:transparent; }"
 
                // Tab buttons
-               "#mcpViewBtn { background:transparent; color:%5; border:1px solid %8; "
+               "#mcpViewBtn { background:transparent; color:%17; border:1px solid %18; "
                "  font-weight:700; padding:4px 14px; }"
                "#mcpViewBtn:hover { color:%4; border-color:%9; }"
-               "#mcpViewBtn[active=\"true\"] { background:%3; color:%1; border-color:%3; }"
+               "#mcpViewBtn[active=\"true\"] { background:%16; color:%15; border-color:%3; }"
 
                // Search / refresh
                "#mcpSearchInput { background:%1; color:%4; border:1px solid %8; "
                "  padding:4px 8px; min-width:200px; }"
                "#mcpSearchInput:focus { border-color:%9; }"
-               "#mcpRefreshBtn { background:%7; color:%5; border:1px solid %8; "
+               "#mcpRefreshBtn { background:%7; color:%17; border:1px solid %18; "
                "  padding:4px 10px; font-weight:700; }"
                "#mcpRefreshBtn:hover { color:%4; }"
 
@@ -73,7 +73,7 @@ inline QString kStyle() {
 
                // Category filter sidebar
                "#catList { background:%2; border:none; outline:none; }"
-               "#catList::item { color:%5; font-weight:700; padding:6px 12px; }"
+               "#catList::item { color:%17; font-weight:700; padding:6px 12px; }"
                "#catList::item:hover { color:%4; background:%12; }"
                "#catList::item:selected { color:%3; background:rgba(217,119,6,0.1); "
                "  border-left:2px solid %3; }"
@@ -102,10 +102,10 @@ inline QString kStyle() {
                "  border:1px solid rgba(22,163,74,0.5); "
                "  padding:4px 12px; font-weight:700; }"
                "#cardToggleOn:hover  { background:rgba(22,163,74,0.25); }"
-               "#cardToggleOff { background:%7; color:%5; border:1px solid %8; "
+               "#cardToggleOff { background:%7; color:%17; border:1px solid %18; "
                "  padding:4px 12px; font-weight:700; }"
                "#cardToggleOff:hover { color:%4; border-color:%9; }"
-               "#cardLogsBtn   { background:transparent; color:%5; border:1px solid %8; "
+               "#cardLogsBtn   { background:transparent; color:%17; border:1px solid %18; "
                "  padding:4px 12px; font-weight:700; }"
                "#cardLogsBtn:hover   { color:%4; }"
                "#cardRemoveBtn { background:transparent; color:%14; border:1px solid %14; "
@@ -150,7 +150,7 @@ inline QString kStyle() {
         .arg(colors::TEXT_SECONDARY()) // %11
         .arg(colors::BG_HOVER())       // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE())       // %14
+        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT())       // %14
         ;
 }
 

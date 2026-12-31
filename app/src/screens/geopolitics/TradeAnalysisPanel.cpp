@@ -32,8 +32,8 @@ void TradeAnalysisPanel::connect_service() {
 }
 
 // ── Shared style helpers ──────────────────────────────────────────────────────
-static QString warn_rgb() {
-    QColor c(ui::colors::WARNING());
+static QString accent_rgb() {
+    QColor c(ui::colors::AMBER());
     return QString("%1,%2,%3").arg(c.red()).arg(c.green()).arg(c.blue());
 }
 
@@ -47,8 +47,8 @@ static QString combo_style() {
         .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED())
         .arg(ui::fonts::DATA_FAMILY)
         .arg(ui::fonts::SMALL)
-        .arg(ui::colors::WARNING())
-        .arg(warn_rgb());
+        .arg(ui::colors::AMBER())
+        .arg(accent_rgb());
 }
 
 static QString spin_style() {
@@ -58,7 +58,7 @@ static QString spin_style() {
         .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED())
         .arg(ui::fonts::DATA_FAMILY)
         .arg(ui::fonts::SMALL)
-        .arg(ui::colors::WARNING());
+        .arg(ui::colors::AMBER());
 }
 
 static QWidget* make_field(const QString& label_text, QWidget* input, QWidget* parent, const QString& hint = {}) {
@@ -102,10 +102,11 @@ void TradeAnalysisPanel::build_ui() {
     auto* hhl = new QHBoxLayout(header);
     hhl->setContentsMargins(16, 0, 16, 0);
     auto* title = new QLabel("TRADE GEOPOLITICS ANALYSIS", header);
-    title->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;")
-                             .arg(ui::colors::WARNING())
+    title->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3; letter-spacing:1px;%4")
+                             .arg(ui::colors::TEXT_PRIMARY())
                              .arg(ui::fonts::TINY)
-                             .arg(ui::fonts::DATA_FAMILY()));
+                             .arg(ui::fonts::DATA_FAMILY())
+                             .arg(ui::colors::HEADING_MARK));
     hhl->addWidget(title);
     hhl->addStretch();
     status_label_ = new QLabel(header);
@@ -138,15 +139,16 @@ void TradeAnalysisPanel::build_ui() {
     // ── Tab widget for params per analysis type ───────────────────────────────
     tabs_ = new QTabWidget(content);
     tabs_->setStyleSheet(QString("QTabWidget::pane { border:1px solid %1; background:%2; }"
-                                 "QTabBar::tab { background:%3; color:%4; padding:5px 16px;"
-                                 "font-family:%5; font-size:%6px; border:1px solid %1; border-bottom:none; }"
-                                 "QTabBar::tab:selected { background:%2; color:%7; font-weight:700;"
+                                 "QTabBar::tab { background:transparent; color:%4; padding:5px 16px;"
+                                 "font-family:%5; font-size:%6px; border:none; border-bottom:2px solid transparent; }"
+                                 "QTabBar::tab:hover:!selected { background:%3; }"
+                                 "QTabBar::tab:selected { color:%7; font-weight:700;"
                                  "border-bottom:2px solid %7; }")
                              .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE(), ui::colors::BG_RAISED())
-                             .arg(ui::colors::TEXT_SECONDARY())
+                             .arg(ui::colors::TEXT_ACTION())
                              .arg(ui::fonts::DATA_FAMILY)
                              .arg(ui::fonts::SMALL)
-                             .arg(ui::colors::WARNING()));
+                             .arg(ui::colors::AMBER()));
 
     // ── Page 0: Benefits & Costs ──────────────────────────────────────────────
     auto* p0 = new QWidget(this);
@@ -202,11 +204,11 @@ void TradeAnalysisPanel::build_ui() {
     auto* run0 = new QPushButton("RUN ANALYSIS", p0);
     run0->setCursor(Qt::PointingHandCursor);
     run0->setStyleSheet([&]() {
-        QColor w(ui::colors::WARNING());
+        QColor w(ui::colors::AMBER());
         return QString("QPushButton { background:%1; color:%2; font-family:%3; font-size:%4px;"
                        "font-weight:700; border:none; padding:6px 16px; }"
                        "QPushButton:hover { background:%5; }")
-            .arg(ui::colors::WARNING())
+            .arg(ui::colors::AMBER())
             .arg(ui::colors::BG_BASE())
             .arg(ui::fonts::DATA_FAMILY())
             .arg(ui::fonts::SMALL)
@@ -223,7 +225,7 @@ void TradeAnalysisPanel::build_ui() {
         GeopoliticsService::instance().analyze_trade_benefits(p);
     });
     p0l->addWidget(run0);
-    tabs_->addTab(p0, "Benefits & Costs");
+    tabs_->addTab(p0, "Benefits && Costs");
 
     // ── Page 1: Restrictions ──────────────────────────────────────────────────
     auto* p1 = new QWidget(this);
@@ -310,11 +312,11 @@ void TradeAnalysisPanel::build_ui() {
     auto* run1 = new QPushButton("RUN ANALYSIS", p1);
     run1->setCursor(Qt::PointingHandCursor);
     run1->setStyleSheet([&]() {
-        QColor w(ui::colors::WARNING());
+        QColor w(ui::colors::AMBER());
         return QString("QPushButton { background:%1; color:%2; font-family:%3; font-size:%4px;"
                        "font-weight:700; border:none; padding:6px 16px; }"
                        "QPushButton:hover { background:%5; }")
-            .arg(ui::colors::WARNING())
+            .arg(ui::colors::AMBER())
             .arg(ui::colors::BG_BASE())
             .arg(ui::fonts::DATA_FAMILY())
             .arg(ui::fonts::SMALL)
@@ -383,11 +385,11 @@ void TradeAnalysisPanel::build_ui() {
     auto* run2 = new QPushButton("RUN ANALYSIS", p2);
     run2->setCursor(Qt::PointingHandCursor);
     run2->setStyleSheet([&]() {
-        QColor w(ui::colors::WARNING());
+        QColor w(ui::colors::AMBER());
         return QString("QPushButton { background:%1; color:%2; font-family:%3; font-size:%4px;"
                        "font-weight:700; border:none; padding:6px 16px; }"
                        "QPushButton:hover { background:%5; }")
-            .arg(ui::colors::WARNING())
+            .arg(ui::colors::AMBER())
             .arg(ui::colors::BG_BASE())
             .arg(ui::fonts::DATA_FAMILY())
             .arg(ui::fonts::SMALL)
@@ -499,11 +501,11 @@ void TradeAnalysisPanel::build_ui() {
     auto* run3 = new QPushButton("RUN ANALYSIS", p3);
     run3->setCursor(Qt::PointingHandCursor);
     run3->setStyleSheet([&]() {
-        QColor w(ui::colors::WARNING());
+        QColor w(ui::colors::AMBER());
         return QString("QPushButton { background:%1; color:%2; font-family:%3; font-size:%4px;"
                        "font-weight:700; border:none; padding:6px 16px; }"
                        "QPushButton:hover { background:%5; }")
-            .arg(ui::colors::WARNING())
+            .arg(ui::colors::AMBER())
             .arg(ui::colors::BG_BASE())
             .arg(ui::fonts::DATA_FAMILY())
             .arg(ui::fonts::SMALL)
@@ -564,7 +566,7 @@ void TradeAnalysisPanel::display_result(const QJsonObject& payload) {
     auto* hdr = new QLabel("ANALYSIS RESULTS");
     hdr->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700; font-family:%3;"
                                "letter-spacing:1px; padding:8px 0 4px 0;")
-                           .arg(ui::colors::WARNING())
+                           .arg(ui::colors::AMBER())
                            .arg(ui::fonts::TINY)
                            .arg(ui::fonts::DATA_FAMILY()));
     results_layout_->addWidget(hdr);

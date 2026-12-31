@@ -49,7 +49,6 @@ class EconomicsScreen : public QWidget, public IStatefulScreen {
     struct SourceEntry {
         QString id;
         QString label;
-        QString color;
         QWidget* badge = nullptr;
         EconPanelBase* panel = nullptr;
     };

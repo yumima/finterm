@@ -65,9 +65,10 @@ QWidget* QuantModulePanel::build_cfa_quant_panel() {
     // ── Section header ──────────────────────────────────────────────────────
     auto* data_lbl = new QLabel(tr("DATA INPUT"), w);
     data_lbl->setStyleSheet(QString("color:%1; font-weight:700; font-family:%2;"
-                                    "letter-spacing:1px;")
-                                .arg(ui::colors::legible(module_.color))
-                                .arg(ui::fonts::DATA_FAMILY));
+                                    "letter-spacing:1px;%3")
+                                .arg(ui::colors::TEXT_PRIMARY())
+                                .arg(ui::fonts::DATA_FAMILY)
+                                .arg(ui::colors::HEADING_MARK));
     vl->addWidget(data_lbl);
 
     // ── Symbol / data input ─────────────────────────────────────────────────
@@ -132,9 +133,10 @@ QWidget* QuantModulePanel::build_cfa_quant_panel() {
     // ── Per-analysis parameter stack ────────────────────────────────────────
     auto* params_lbl = new QLabel(tr("ANALYSIS PARAMETERS"), w);
     params_lbl->setStyleSheet(QString("color:%1; font-weight:700; font-family:%2;"
-                                      "letter-spacing:1px; margin-top:8px;")
-                                  .arg(ui::colors::legible(module_.color))
-                                  .arg(ui::fonts::DATA_FAMILY));
+                                      "letter-spacing:1px; margin-top:8px;%3")
+                                  .arg(ui::colors::TEXT_PRIMARY())
+                                  .arg(ui::fonts::DATA_FAMILY)
+                                  .arg(ui::colors::HEADING_MARK));
     vl->addWidget(params_lbl);
 
     auto* stack = new QStackedWidget(w);

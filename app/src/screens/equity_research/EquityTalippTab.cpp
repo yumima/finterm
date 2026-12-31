@@ -226,7 +226,7 @@ void EquityTalippTab::build_ui() {
         btn->setStyleSheet(QString("QPushButton { background:transparent; color:%3; "
                                    "border:1px solid %1; padding:5px 14px; font-size:12px; font-weight:700; }"
                                    "QPushButton:hover { border-color:%2; color:%2; }")
-                               .arg(ui::colors::BORDER_DIM(), cat.color, ui::colors::TEXT_SECONDARY()));
+                               .arg(ui::colors::BORDER_BRIGHT(), cat.color, ui::colors::TEXT_ACTION()));
         btn->setProperty("cat_id", cat.id);
         connect(btn, &QPushButton::clicked, this, [this, id = cat.id]() { on_category_clicked(id); });
         cat_buttons_[cat.id] = btn;
@@ -277,10 +277,11 @@ void EquityTalippTab::build_ui() {
     compute_btn_ = new QPushButton("▶  CALCULATE");
     compute_btn_->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:0; padding:6px 18px; "
                                         "font-size:12px; font-weight:700; }"
-                                        "QPushButton:hover { background:%3; }"
-                                        "QPushButton:disabled { background:%4; color:%5; }")
-                                    .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::AMBER_DIM(),
-                                         ui::colors::TEXT_SECONDARY(), ui::colors::TEXT_SECONDARY()));
+                                        "QPushButton:hover { background:%5; }"
+                                        "QPushButton:disabled { background:%4; color:%3; }")
+                                    .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::TEXT_DIM())
+                                    .arg(finterm::ui::colors::BG_RAISED())
+                                    .arg(finterm::ui::colors::AMBER_HOVER()));
     connect(compute_btn_, &QPushButton::clicked, this, &EquityTalippTab::on_compute_clicked);
     cl->addWidget(compute_btn_);
     vl->addWidget(ctrl_frame);
@@ -345,13 +346,13 @@ void EquityTalippTab::on_category_clicked(const QString& cat_id) {
 
     for (auto it = cat_buttons_.begin(); it != cat_buttons_.end(); ++it) {
         bool active = (it.key() == cat_id);
-        QString color = cat_color(it.key());
         it.value()->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:1px solid %3; "
                                           "padding:5px 14px; font-size:12px; font-weight:700; }"
-                                          "QPushButton:hover { border-color:%3; }")
-                                      .arg(active ? color : "transparent",
-                                           active ? ui::colors::BG_BASE() : ui::colors::TEXT_SECONDARY(),
-                                           active ? color : ui::colors::BORDER_DIM()));
+                                          "QPushButton:hover { background:%4; }")
+                                      .arg(active ? ui::colors::ACCENT_BG() : "transparent",
+                                           active ? ui::colors::AMBER() : ui::colors::TEXT_ACTION(),
+                                           active ? ui::colors::AMBER() : ui::colors::BORDER_BRIGHT(),
+                                           ui::colors::BG_HOVER()));
     }
 
     rebuild_indicator_combo(cat_id);

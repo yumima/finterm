@@ -77,23 +77,28 @@ void use_setup_look() {
     const QString css = QStringLiteral(
         "QDialog, QMessageBox, QProgressDialog { background:%1; }"
         "QLabel, QCheckBox { color:%2; font-family:%3; font-size:13px; background:transparent; }"
-        "QLabel#setupTitle { color:%4; font-size:18px; font-weight:700; letter-spacing:1px; }"
+        "QLabel#setupTitle { color:%9; font-size:18px; font-weight:700; letter-spacing:1px; }"
         "QCheckBox { spacing:8px; }"
         "QCheckBox::indicator { width:14px; height:14px; border:1px solid %5; border-radius:2px; background:%6; }"
         "QCheckBox::indicator:checked { background:%7; border-color:%7; }"
         "QCheckBox:disabled { color:%8; }"
-        "QPushButton { background:%6; color:%2; border:1px solid %5; border-radius:3px; padding:6px 16px;"
+        "QPushButton { background:%6; color:%2; border:1px solid %10; border-radius:3px; padding:6px 16px;"
         " font-family:%3; font-size:13px; min-width:70px; }"
         "QPushButton:hover { border-color:%4; color:%4; }"
-        "QPushButton:default { background:%4; color:#ffffff; border-color:%4; font-weight:700; }"
-        "QPushButton:default:hover { background:#b45309; color:#ffffff; }"
-        "QPushButton:disabled { color:%8; }"
+        "QPushButton:default { background:%4; color:%12; border-color:%4; font-weight:700; }"
+        "QPushButton:default:hover { background:%13; color:%12; }"
+        "QPushButton:disabled { color:%11; }"
         "QProgressBar { background:%6; border:1px solid %5; border-radius:5px; max-height:10px; }"
         "QProgressBar::chunk { background:%4; border-radius:5px; }"
         "QToolTip { background:%6; color:%2; border:1px solid %5; }")
                             .arg(colors::BG_BASE(), colors::TEXT_PRIMARY(), fonts::DATA_FAMILY, colors::AMBER(),
                                  colors::BORDER_MED(), colors::BG_RAISED(), colors::POSITIVE(),
-                                 colors::TEXT_TERTIARY());
+                                 colors::TEXT_TERTIARY())
+                                     .arg(finterm::ui::colors::TEXT_PRIMARY())
+                                     .arg(colors::BORDER_BRIGHT())
+                                     .arg(colors::TEXT_DIM())
+                                     .arg(colors::TEXT_ON_ACCENT())
+                                     .arg(colors::AMBER_HOVER());
     qApp->setStyleSheet(css);
 }
 

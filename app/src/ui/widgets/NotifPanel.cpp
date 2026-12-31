@@ -37,7 +37,7 @@ NotifPanel::NotifPanel(QWidget* parent) : QFrame(parent, Qt::Popup | Qt::Framele
 
     auto* title_lbl = new QLabel("NOTIFICATIONS");
     title_lbl->setStyleSheet(
-        QString("color: %1; font-size: 11px; font-weight: bold; background: transparent;").arg(ui::colors::AMBER()));
+        QString("color: %1; font-size: 11px; font-weight: bold; background: transparent;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title_lbl);
     hl->addStretch();
 
@@ -46,7 +46,7 @@ NotifPanel::NotifPanel(QWidget* parent) : QFrame(parent, Qt::Popup | Qt::Framele
     mark_all_btn->setStyleSheet(
         QString("QPushButton { color: %1; background: transparent; border: none; font-size: 11px; }"
                 "QPushButton:hover { color: %2; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER()));
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
     connect(mark_all_btn, &QPushButton::clicked, this, [this]() {
         NotificationService::instance().mark_all_read();
         refresh();

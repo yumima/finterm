@@ -84,7 +84,7 @@ QWidget* TeamsViewPanel::build_team_panel() {
 
     auto* hdr = new QHBoxLayout;
     auto* t = new QLabel("TEAM");
-    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER()));
+    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hdr->addWidget(t);
     team_count_ = new QLabel("0");
     team_count_->setStyleSheet(QString("color:%1;font-size:12px;background:%2;padding:1px 6px;border-radius:2px;")
@@ -219,8 +219,8 @@ QWidget* TeamsViewPanel::build_execution_panel() {
 
     // Query
     auto* qh = new QLabel("TEAM QUERY");
-    qh->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;padding-top:4px;")
-                          .arg(ui::colors::AMBER()));
+    qh->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;padding-top:4px;%2")
+                          .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     vl->addWidget(qh);
     query_input_ = new QPlainTextEdit;
     query_input_->setPlaceholderText("Enter a query for the team...");
@@ -236,7 +236,7 @@ QWidget* TeamsViewPanel::build_execution_panel() {
                                     "font-weight:700;letter-spacing:1px;}QPushButton:hover{background:%3;}"
                                     "QPushButton:disabled{background:%4;color:%5;}")
                                 .arg(ui::colors::AMBER(), ui::colors::BG_BASE(), ui::colors::ORANGE(),
-                                     ui::colors::BG_RAISED(), ui::colors::TEXT_SECONDARY()));
+                                     ui::colors::BG_RAISED(), ui::colors::TEXT_DIM()));
     vl->addWidget(run_btn_);
 
     exec_status_ = new QLabel;

@@ -22,7 +22,6 @@ namespace {
 
 static constexpr const char* kWorldBankHealthScript = "worldbank_health_data.py";
 static constexpr const char* kWorldBankHealthSourceId = "wb_health";
-static constexpr const char* kWorldBankHealthColor = "#16A34A"; // green
 } // namespace
 
 struct WbHealthIndicator {
@@ -76,7 +75,7 @@ QJsonArray WorldBankHealthPanel::flatten_wb(const QJsonObject& response) {
 }
 
 WorldBankHealthPanel::WorldBankHealthPanel(QWidget* parent)
-    : EconPanelBase(kWorldBankHealthSourceId, kWorldBankHealthColor, parent) {
+    : EconPanelBase(kWorldBankHealthSourceId, parent) {
     build_base_ui(this);
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,
             &WorldBankHealthPanel::on_result);

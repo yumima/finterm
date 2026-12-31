@@ -43,7 +43,7 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     // Accent bar
     accent_bar_ = new QLabel;
     accent_bar_->setFixedSize(2, 10);
-    accent_bar_->setStyleSheet(QString("background: %1; border-radius: 1px;").arg(accent_color_));
+    accent_bar_->setStyleSheet(QString("background: %1; border-radius: 1px;").arg(ui::colors::AMBER()));
     hl->addWidget(accent_bar_);
 
     title_label_ = new QLabel(title);
@@ -69,7 +69,7 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
         QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: 2px; "
                 "padding: 0px; }"
                 "QPushButton:hover { color: %4; border-color: %4; background: %5; }")
-            .arg(accent_color_, ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(), ui::colors::TEXT_PRIMARY(),
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
                  ui::colors::BG_HOVER()));
     connect(config_btn_, &QPushButton::clicked, this, &BaseWidget::on_config_clicked);
     hl->addWidget(config_btn_);
@@ -86,7 +86,7 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
         QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: 2px; "
                 "padding: 0px; }"
                 "QPushButton:hover { color: %4; border-color: %4; background: %5; }")
-            .arg(accent_color_, ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(), ui::colors::TEXT_PRIMARY(),
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
                  ui::colors::BG_HOVER()));
     // A click is the user's own retry: it skips the hub's failure backoff.
     connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
@@ -107,7 +107,7 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
         QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: 2px; "
                 "padding: 0px; }"
                 "QPushButton:hover { color: %4; border-color: %4; background: %5; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(),
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(),
                  ui::colors::NEGATIVE(), ui::colors::BG_HOVER()));
     connect(close_btn, &QPushButton::clicked, this, &BaseWidget::close_requested);
     hl->addWidget(close_btn);
@@ -194,7 +194,7 @@ void BaseWidget::refresh_error_style() {
             .arg(ui::colors::TEXT_TERTIARY(), ui::colors::BG_BASE(), ui::colors::BORDER_DIM()));
     const QString btn = QString("QPushButton{color:%1;background:transparent;border:1px solid %2;padding:2px 10px;"
                                 "font-size:10px;}QPushButton:hover{color:%3;border-color:%3;}")
-                            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER());
+                            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER());
     error_retry_->setStyleSheet(btn);
     error_details_btn_->setStyleSheet(btn);
 }
@@ -211,9 +211,9 @@ void BaseWidget::apply_title_bar_style() {
         // no-op visually. (letter-spacing IS supported via QFont mapping.)
         title_label_->setStyleSheet(QString("color:%1;font-size:%2;font-weight:bold;letter-spacing:0.5px;"
                                             "background:transparent;")
-                                        .arg(accent_color_, ui::fonts::ui_px()));
+                                        .arg(ui::colors::TEXT_PRIMARY(), ui::fonts::ui_px()));
     if (accent_bar_)
-        accent_bar_->setStyleSheet(QString("background:%1;border-radius:1px;").arg(accent_color_));
+        accent_bar_->setStyleSheet(QString("background:%1;border-radius:1px;").arg(ui::colors::AMBER()));
     if (loading_label_)
         loading_label_->setStyleSheet(
             QString("color:%1;font-size:%2;background:transparent;").arg(ui::colors::AMBER(), ui::fonts::ui_px()));
@@ -221,7 +221,7 @@ void BaseWidget::apply_title_bar_style() {
         refresh_btn_->setStyleSheet(
             QString("QPushButton{color:%1;background:%2;border:1px solid %3;border-radius:2px;padding:0;}"
                     "QPushButton:hover{color:%4;border-color:%4;background:%5;}")
-                .arg(accent_color_, ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(), ui::colors::TEXT_PRIMARY(),
+                .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
                      ui::colors::BG_HOVER()));
 }
 

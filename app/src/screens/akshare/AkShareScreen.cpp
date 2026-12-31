@@ -29,7 +29,7 @@ static const QString kStyle =
                    "  background: rgba(22,163,74,0.2); padding: 2px 6px; }"
 
                    "#akSourceGrid { background: %1; }"
-                   "#akSourceBtn { background: %7; color: %5; border: 1px solid %8; "
+                   "#akSourceBtn { background: %7; color: %14; border: 1px solid %15; "
                    "  font-size: 9px; font-weight: 700; padding: 6px 4px; text-align: center; }"
                    "#akSourceBtn:hover { color: %4; border-color: %9; }"
                    "#akSourceBtn[active=\"true\"] { background: rgba(217,119,6,0.15); "
@@ -41,7 +41,7 @@ static const QString kStyle =
                    "#akSearchInput:focus { border-color: %9; }"
                    "#akEndpointCount { color: %5; font-size: 9px; font-weight: 700; background: transparent; }"
                    "#akEndpointList { background: %1; border: none; outline: none; font-size: 11px; }"
-                   "#akEndpointList::item { color: %5; padding: 4px 8px; border-bottom: 1px solid %8; }"
+                   "#akEndpointList::item { color: %14; padding: 4px 8px; border-bottom: 1px solid %8; }"
                    "#akEndpointList::item:hover { color: %4; background: %10; }"
                    "#akEndpointList::item:selected { color: %3; background: rgba(217,119,6,0.1); "
                    "  border-left: 2px solid %3; }"
@@ -60,20 +60,20 @@ static const QString kStyle =
                    "#akExecBtn { background: %3; color: %1; border: none; padding: 4px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#akExecBtn:hover { background: #FF8800; }"
-                   "#akExecBtn:disabled { background: %11; color: %12; }"
+                   "#akExecBtn:disabled { background: %17; color: %16; }"
 
-                   "#akViewToggle { background: %7; color: %5; border: 1px solid %8; "
+                   "#akViewToggle { background: %7; color: %14; border: 1px solid %15; "
                    "  padding: 4px 10px; font-size: 9px; font-weight: 700; }"
                    "#akViewToggle:hover { color: %4; }"
 
-                   "#akRefreshBtn { background: %7; color: %5; border: 1px solid %8; "
+                   "#akRefreshBtn { background: %7; color: %14; border: 1px solid %15; "
                    "  padding: 4px 10px; font-size: 9px; font-weight: 700; }"
                    "#akRefreshBtn:hover { color: %4; }"
-                   "#akRefreshBtn:disabled { color: %12; }"
+                   "#akRefreshBtn:disabled { color: %16; }"
 
                    "#akDataPanel { background: %1; }"
                    "#akDataStatus { color: %5; font-size: 11px; background: transparent; }"
-                   "#akRecordCount { color: %13; font-size: 9px; font-weight: 700; background: transparent; }"
+                   "#akRecordCount { color: %12; font-size: 9px; font-weight: 700; background: transparent; }"
 
                    "QTableWidget { background: %1; color: %4; border: none; gridline-color: %8; "
                    "  font-size: 11px; }"
@@ -83,17 +83,17 @@ static const QString kStyle =
                    "  border-bottom: 1px solid %8; border-right: 1px solid %8; "
                    "  padding: 4px 6px; font-size: 10px; font-weight: 700; }"
 
-                   "#akJsonView { background: %1; color: %13; border: none; font-size: 11px; }"
+                   "#akJsonView { background: %1; color: %12; border: none; font-size: 11px; }"
 
-                   "#akErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %14; }"
-                   "#akErrorText { color: %14; font-size: 10px; background: transparent; }"
-                   "#akErrorLabel { color: %14; font-size: 9px; font-weight: 700; background: transparent; }"
+                   "#akErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %13; }"
+                   "#akErrorText { color: %13; font-size: 10px; background: transparent; }"
+                   "#akErrorLabel { color: %13; font-size: 9px; font-weight: 700; background: transparent; }"
 
                    "#akStatusBar { background: %2; border-top: 1px solid %8; }"
                    "#akStatusText { color: %5; font-size: 9px; background: transparent; }"
-                   "#akStatusHighlight { color: %13; font-size: 9px; background: transparent; }"
+                   "#akStatusHighlight { color: %12; font-size: 9px; background: transparent; }"
 
-                   "#akEmptyState { color: %12; font-size: 13px; background: transparent; }"
+                   "#akEmptyState { color: %11; font-size: 13px; background: transparent; }"
 
                    "QScrollBar:vertical { background: %1; width: 6px; }"
                    "QScrollBar::handle:vertical { background: %8; min-height: 20px; }"
@@ -112,11 +112,10 @@ static const QString kStyle =
         .arg(colors::BG_SURFACE())     // %7
         .arg(colors::BORDER_DIM())     // %8
         .arg(colors::BORDER_BRIGHT())  // %9
-        .arg(colors::BG_HOVER())       // %10
-        .arg(colors::AMBER_DIM())      // %11
+        .arg(colors::BG_HOVER())      // %11
         .arg(colors::TEXT_SECONDARY()) // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE())       // %14
+        .arg(colors::NEGATIVE()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT()).arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED())       // %14
     ;
 } // namespace
 
@@ -257,7 +256,7 @@ QWidget* AkShareScreen::create_source_grid() {
 
     int cols = 13;
     for (int i = 0; i < sources_.size(); ++i) {
-        auto* btn = new QPushButton(sources_[i].icon + " " + sources_[i].name);
+        auto* btn = new QPushButton(sources_[i].icon + " " + QString(sources_[i].name).replace("&", "&&"));
         btn->setObjectName("akSourceBtn");
         btn->setCursor(Qt::PointingHandCursor);
         btn->setProperty("active", false);

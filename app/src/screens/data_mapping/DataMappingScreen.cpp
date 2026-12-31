@@ -29,16 +29,16 @@ static const QString kStyle =
                    "#dmHeaderBadge { color: %6; font-size: 8px; font-weight: 700; "
                    "  background: rgba(22,163,74,0.2); padding: 2px 6px; }"
 
-                   "#dmViewBtn { background: transparent; color: %5; border: 1px solid %8; "
+                   "#dmViewBtn { background: transparent; color: %16; border: 1px solid %17; "
                    "  font-size: 9px; font-weight: 700; padding: 4px 12px; }"
                    "#dmViewBtn:hover { color: %4; }"
-                   "#dmViewBtn[active=\"true\"] { background: %3; color: %1; border-color: %3; }"
+                   "#dmViewBtn[active=\"true\"] { background: %15; color: %14; border-color: %3; }"
 
                    "#dmStepBar { background: %7; border-bottom: 1px solid %8; }"
-                   "#dmStepBtn { background: transparent; color: %5; border: none; "
+                   "#dmStepBtn { background: transparent; color: %16; border: none; "
                    "  font-size: 9px; font-weight: 700; padding: 6px 14px; border-bottom: 2px solid transparent; }"
                    "#dmStepBtn:hover { color: %4; }"
-                   "#dmStepBtn[active=\"true\"] { color: %4; border-bottom-color: %3; }"
+                   "#dmStepBtn[active=\"true\"] { color: %3; border-bottom-color: %3; }"
                    "#dmStepBtn[complete=\"true\"] { color: %6; }"
 
                    "#dmLeftPanel { background: %7; border-right: 1px solid %8; }"
@@ -73,14 +73,14 @@ static const QString kStyle =
                    "#dmCalcBtn { background: %3; color: %1; border: none; padding: 5px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#dmCalcBtn:hover { background: #FF8800; }"
-                   "#dmCalcBtn:disabled { background: %10; color: %11; }"
-                   "#dmSecondaryBtn { background: %7; color: %5; border: 1px solid %8; "
+                   "#dmCalcBtn:disabled { background: %19; color: %18; }"
+                   "#dmSecondaryBtn { background: %7; color: %16; border: 1px solid %17; "
                    "  padding: 5px 16px; font-size: 9px; font-weight: 700; }"
                    "#dmSecondaryBtn:hover { color: %4; }"
                    "#dmSaveBtn { background: %6; color: %1; border: none; padding: 6px 20px; "
                    "  font-size: 10px; font-weight: 700; }"
                    "#dmSaveBtn:hover { background: %6; }"
-                   "#dmSaveBtn:disabled { background: %10; color: %11; }"
+                   "#dmSaveBtn:disabled { background: %19; color: %18; }"
 
                    "QTableWidget { background: %1; color: %4; border: none; gridline-color: %8; "
                    "  font-size: 11px; }"
@@ -94,25 +94,25 @@ static const QString kStyle =
                    "QTreeWidget::item:selected { background: rgba(217,119,6,0.1); color: %3; }"
 
                    "QListWidget { background: %1; border: none; font-size: 11px; }"
-                   "QListWidget::item { color: %5; padding: 6px 10px; border-bottom: 1px solid %8; }"
-                   "QListWidget::item:hover { color: %4; background: %12; }"
+                   "QListWidget::item { color: %16; padding: 6px 10px; border-bottom: 1px solid %8; }"
+                   "QListWidget::item:hover { color: %4; background: %11; }"
                    "QListWidget::item:selected { color: %3; background: rgba(217,119,6,0.1); }"
 
-                   "QTextEdit { background: %1; color: %13; border: none; font-size: 11px; }"
+                   "QTextEdit { background: %1; color: %12; border: none; font-size: 11px; }"
 
                    "#dmInfoLabel { color: %5; font-size: 9px; background: transparent; }"
-                   "#dmInfoValue { color: %13; font-size: 11px; font-weight: 700; background: transparent; }"
+                   "#dmInfoValue { color: %12; font-size: 11px; font-weight: 700; background: transparent; }"
                    "#dmSuccessBadge { color: %6; font-size: 9px; font-weight: 700; "
                    "  background: rgba(22,163,74,0.15); padding: 2px 6px; }"
-                   "#dmErrorBadge { color: %14; font-size: 9px; font-weight: 700; "
+                   "#dmErrorBadge { color: %13; font-size: 9px; font-weight: 700; "
                    "  background: rgba(220,38,38,0.15); padding: 2px 6px; }"
 
                    "#dmNavFooter { background: %2; border-top: 1px solid %8; }"
                    "#dmStatusBar { background: %2; border-top: 1px solid %8; }"
                    "#dmStatusText { color: %5; font-size: 9px; background: transparent; }"
-                   "#dmStatusHighlight { color: %13; font-size: 9px; background: transparent; }"
+                   "#dmStatusHighlight { color: %12; font-size: 9px; background: transparent; }"
 
-                   "#dmEmptyState { color: %11; font-size: 13px; background: transparent; }"
+                   "#dmEmptyState { color: %10; font-size: 13px; background: transparent; }"
 
                    "QSplitter::handle { background: %8; }"
                    "QScrollArea { background: %1; border: none; }"
@@ -127,12 +127,11 @@ static const QString kStyle =
         .arg(colors::POSITIVE())       // %6
         .arg(colors::BG_SURFACE())     // %7
         .arg(colors::BORDER_DIM())     // %8
-        .arg(colors::BORDER_BRIGHT())  // %9
-        .arg(colors::AMBER_DIM())      // %10
+        .arg(colors::BORDER_BRIGHT())      // %10
         .arg(colors::TEXT_SECONDARY()) // %11
         .arg(colors::BG_HOVER())       // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE())       // %14
+        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT()).arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED())       // %14
     ;
 } // namespace
 
@@ -710,7 +709,7 @@ QWidget* DataMappingScreen::create_step_bar() {
 
     const QStringList steps = {"API CONFIG", "SCHEMA", "FIELD MAPPING", "CACHE", "TEST & SAVE"};
     for (int i = 0; i < steps.size(); ++i) {
-        auto* btn = new QPushButton(QString::number(i + 1) + ". " + steps[i]);
+        auto* btn = new QPushButton(QString::number(i + 1) + ". " + QString(steps[i]).replace("&", "&&"));
         btn->setObjectName("dmStepBtn");
         btn->setCursor(Qt::PointingHandCursor);
         btn->setProperty("active", i == 0);
@@ -797,7 +796,7 @@ QWidget* DataMappingScreen::create_left_panel() {
                                      "Test & Save"};
     const QStringList step_icons = {"1", "2", "3", "4", "5"};
     for (int i = 0; i < step_labels.size(); ++i) {
-        auto* btn = new QPushButton(step_icons[i] + "  " + step_labels[i]);
+        auto* btn = new QPushButton(step_icons[i] + "  " + QString(step_labels[i]).replace("&", "&&"));
         btn->setObjectName("dmSecondaryBtn");
         btn->setCursor(Qt::PointingHandCursor);
         btn->setStyleSheet("text-align: left; padding: 6px 10px; border: none; border-bottom: 1px solid " +

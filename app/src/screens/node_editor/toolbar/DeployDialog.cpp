@@ -38,8 +38,8 @@ void DeployDialog::build_ui(const QString& current_name) {
     // ── Title ──────────────────────────────────────────────────────
     auto* title = new QLabel("SAVE & RUN WORKFLOW");
     title->setStyleSheet(QString("color: %1; font-family: Consolas; font-size: 14px;"
-                                 "font-weight: bold; letter-spacing: 0.5px;")
-                             .arg(ui::colors::AMBER()));
+                                 "font-weight: bold; letter-spacing: 0.5px;%2")
+                             .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     root->addWidget(title);
 
     // ── Separator ──────────────────────────────────────────────────
@@ -85,7 +85,7 @@ void DeployDialog::build_ui(const QString& current_name) {
                                       "  font-family: Consolas; font-size: 11px; font-weight: bold; padding: 0 16px;"
                                       "}"
                                       "QPushButton:hover { color: %4; background: %5; }")
-                                  .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(),
+                                  .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
                                        ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_row->addWidget(cancel_btn);
@@ -100,7 +100,7 @@ void DeployDialog::build_ui(const QString& current_name) {
                 "  font-family: Consolas; font-size: 11px; font-weight: bold; padding: 0 16px;"
                 "}"
                 "QPushButton:hover { background: %4; }")
-            .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+            .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(draft_btn, &QPushButton::clicked, this, [this]() {
         deploy_ = false;
         accept();

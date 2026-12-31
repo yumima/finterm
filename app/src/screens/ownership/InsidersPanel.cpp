@@ -68,7 +68,7 @@ QString view_button_style() {
                    "font-size:12px;font-weight:600;letter-spacing:1px;}"
                    "QPushButton:checked{color:%3;border-color:%3;}"
                    "QPushButton:hover{color:%4;}")
-        .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY());
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY());
 }
 
 } // namespace

@@ -26,7 +26,6 @@ namespace {
 
 static constexpr const char* kCftcScript = "cftc_data.py";
 static constexpr const char* kCftcSourceId = "cftc";
-static constexpr const char* kCftcColor = "#FF5722"; // deep orange
 } // namespace
 
 static const QList<QPair<QString, QString>> kMarkets = {
@@ -91,7 +90,7 @@ static const QList<QPair<QString, QString>> kViews = {
 
 // ── Constructor ───────────────────────────────────────────────────────────────
 
-CftcPanel::CftcPanel(QWidget* parent) : EconPanelBase(kCftcSourceId, kCftcColor, parent) {
+CftcPanel::CftcPanel(QWidget* parent) : EconPanelBase(kCftcSourceId, parent) {
     build_base_ui(this);
     build_sentiment_widget();
     connect(&services::EconomicsService::instance(), &services::EconomicsService::result_ready, this,

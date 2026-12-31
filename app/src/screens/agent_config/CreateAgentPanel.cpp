@@ -49,8 +49,9 @@ static QString list_style() {
 static QLabel* section_label(const QString& text) {
     auto* l = new QLabel(text);
     l->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;"
-                             "padding:8px 0 3px 0;border-bottom:1px solid %2;margin-bottom:2px;")
-                         .arg(AMBER(), BORDER_DIM()));
+                             "padding:8px 0 3px 0;border-bottom:1px solid %2;margin-bottom:2px;%3")
+                         .arg(finterm::ui::colors::TEXT_PRIMARY(), BORDER_DIM())
+                         .arg(finterm::ui::colors::HEADING_MARK));
     return l;
 }
 
@@ -112,7 +113,7 @@ QWidget* CreateAgentPanel::build_saved_panel() {
     auto* hl = new QHBoxLayout(hdr);
     hl->setContentsMargins(10, 0, 10, 0);
     auto* t = new QLabel("SAVED AGENTS");
-    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;").arg(ui::colors::AMBER()));
+    t->setStyleSheet(QString("color:%1;font-size:12px;font-weight:700;letter-spacing:1px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(t);
     hl->addStretch();
     saved_count_ = new QLabel("0");
@@ -449,7 +450,7 @@ QWidget* CreateAgentPanel::build_form_panel() {
     clr_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                    "padding:8px 14px;font-size:12px;font-weight:600;}"
                                    "QPushButton:hover{background:%3;}")
-                               .arg(ui::colors::TEXT_SECONDARY(), ui::colors::BORDER_MED(), ui::colors::BG_HOVER()));
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
     connect(clr_btn, &QPushButton::clicked, this, &CreateAgentPanel::clear_form);
     act->addWidget(clr_btn);
 
@@ -513,8 +514,9 @@ QWidget* CreateAgentPanel::build_test_panel() {
     test_btn_->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %1;"
                                      "padding:7px;font-size:12px;font-weight:700;letter-spacing:1px;}"
                                      "QPushButton:hover{background:%1;color:%2;}"
-                                     "QPushButton:disabled{color:%3;border-color:%3;}")
-                                 .arg(ui::colors::CYAN(), ui::colors::BG_BASE(), ui::colors::TEXT_SECONDARY()));
+                                     "QPushButton:disabled{color:%4;border-color:%3;}")
+                                 .arg(ui::colors::CYAN(), ui::colors::BG_BASE(), ui::colors::TEXT_SECONDARY())
+                                 .arg(ui::colors::TEXT_DIM()));
     connect(test_btn_, &QPushButton::clicked, this, &CreateAgentPanel::test_agent);
     bl->addWidget(test_btn_);
 

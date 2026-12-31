@@ -25,7 +25,7 @@ void NotifBell::set_unread(int count) {
 }
 
 void NotifBell::update_label() {
-    const QString color = unread_ > 0 ? ui::colors::WARNING() : ui::colors::TEXT_SECONDARY();
+    const QString color = unread_ > 0 ? ui::colors::WARNING() : ui::colors::TEXT_ACTION();
     const QString text = unread_ > 0 ? QString("ALERTS [%1]").arg(unread_) : QString("ALERTS");
 
     setText(text);

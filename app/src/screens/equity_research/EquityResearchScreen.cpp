@@ -385,7 +385,7 @@ void EquityResearchScreen::build_ui() {
         QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }
         QTabBar::tab:hover { color:%5; }
     )")
-                                   .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                                   .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                         ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
 
     overview_tab_ = new EquityOverviewTab;
@@ -480,7 +480,7 @@ QWidget* EquityResearchScreen::build_title_bar() {
 
     auto* title = new QLabel("EQUITY RESEARCH");
     title->setStyleSheet(
-        QString("color:%1; font-size:14px; font-weight:700; letter-spacing:2px;").arg(ui::colors::AMBER()));
+        QString("color:%1; font-size:14px; font-weight:700; letter-spacing:2px;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
     hl->addWidget(title);
 
     symbol_label_ = new QLabel;
@@ -537,11 +537,11 @@ QWidget* EquityResearchScreen::build_title_bar() {
                                                 " font-family:'Consolas',monospace; font-size:12px;"
                                                 " outline:0; padding:2px; }"
                                                 "QListWidget::item { padding:4px 8px; }"
-                                                "QListWidget::item:selected { background:%4; color:%5; }"
-                                                "QListWidget::item:hover { background:%6; }")
+                                                "QListWidget::item:selected { background:%6; color:%4; }"
+                                                "QListWidget::item:hover { background:%5; }")
                                             .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(),
-                                                 ui::colors::BORDER_MED(), ui::colors::AMBER_DIM(), ui::colors::AMBER(),
-                                                 ui::colors::BG_RAISED()));
+                                                 ui::colors::BORDER_MED(), ui::colors::AMBER(),
+                                                 ui::colors::BG_RAISED()).arg(finterm::ui::colors::ACCENT_BG()));
     inline_search_popup_->hide();
     inline_search_popup_->setItemDelegate(new SearchResultDelegate(inline_search_popup_));
 
@@ -730,7 +730,7 @@ QWidget* EquityResearchScreen::build_quote_bar() {
     alert_btn->setStyleSheet(QString("QPushButton { background: transparent; color: %1; border: 1px solid %2; "
                                      "border-radius: 3px; padding: 3px 10px; font-size: 12px; font-weight: 700; }"
                                      "QPushButton:hover { border-color: %1; }")
-                                 .arg(ui::colors::AMBER(), ui::colors::BORDER_MED()));
+                                 .arg(ui::colors::AMBER(), ui::colors::BORDER_BRIGHT()));
     connect(alert_btn, &QPushButton::clicked, this, [this]() {
         if (!current_symbol_.isEmpty())
             ui::open_add_alert(this, current_symbol_, bar_quote_.price);

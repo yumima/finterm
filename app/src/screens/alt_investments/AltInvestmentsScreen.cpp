@@ -35,9 +35,9 @@ static const QString kStyle =
                    "#altLeftPanel { background: %7; border-right: 1px solid %8; }"
                    "#altLeftTitle  { color: %5; font-size: 9px; font-weight: 700; letter-spacing: 0.8px;"
                    "  background: %2; padding: 8px 12px; border-bottom: 1px solid %8; }"
-                   "#altCatBtn { background: transparent; color: %5; border: none; border-bottom: 1px solid %8;"
+                   "#altCatBtn { background: transparent; color: %15; border: none; border-bottom: 1px solid %8;"
                    "  text-align: left; font-size: 11px; padding: 9px 14px; }"
-                   "#altCatBtn:hover { color: %4; background: %12; }"
+                   "#altCatBtn:hover { color: %4; background: %11; }"
                    "#altCatBtn[active=\"true\"] { color: %3; font-weight: 700;"
                    "  background: rgba(217,119,6,0.08); border-left: 3px solid %3; padding-left: 11px; }"
 
@@ -70,30 +70,30 @@ static const QString kStyle =
                    "#altAnalyzeBtn { background: %3; color: %1; border: none; padding: 7px 20px;"
                    "  font-size: 10px; font-weight: 700; letter-spacing: 0.5px; }"
                    "#altAnalyzeBtn:hover    { background: #FF8800; }"
-                   "#altAnalyzeBtn:disabled { background: %10; color: %11; }"
+                   "#altAnalyzeBtn:disabled { background: %17; color: %10; }"
 
                    "#altRightPanel { background: %7; border-left: 1px solid %8; }"
                    "#altRightTitle { color: %5; font-size: 9px; font-weight: 700; letter-spacing: 0.8px;"
                    "  background: %2; padding: 8px 12px; border-bottom: 1px solid %8; }"
                    "#altVerdictBadge  { font-size: 11px; font-weight: 700; padding: 4px 14px;"
                    "  letter-spacing: 0.5px; }"
-                   "#altVerdictRating { color: %13; font-size: 14px; font-weight: 700; background: transparent; }"
+                   "#altVerdictRating { color: %12; font-size: 14px; font-weight: 700; background: transparent; }"
                    "#altVerdictRec    { color: %4; font-size: 10px; background: transparent; }"
 
                    "#altMetricRow     { background: transparent; border-bottom: 1px solid %8; }"
                    "#altMetricKey     { color: %5; font-size: 10px; background: transparent; }"
-                   "#altMetricVal     { color: %13; font-size: 10px; font-weight: 700; background: transparent; }"
-                   "#altMetricSection { color: %3; font-size: 9px; font-weight: 700; letter-spacing: 0.8px;"
-                   "  background: %2; padding: 4px 10px; border-top: 1px solid %8; }"
+                   "#altMetricVal     { color: %12; font-size: 10px; font-weight: 700; background: transparent; }"
+                   "#altMetricSection { color: %14; font-size: 9px; font-weight: 700; letter-spacing: 0.8px;"
+                   "  background: %2; padding: 4px 10px; border-top: 1px solid %8;%16 }"
                    "#altMetricBullet    { color: %5;  font-size: 10px; background: transparent; }"
                    "#altMetricBulletVal { color: %4;  font-size: 10px; background: transparent; }"
                    "#altMetricWarn      { color: #FFD700; font-size: 10px; background: transparent; }"
                    "#altMetricGood      { color: %6;  font-size: 10px; background: transparent; }"
-                   "#altMetricBad       { color: %14; font-size: 10px; background: transparent; }"
+                   "#altMetricBad       { color: %13; font-size: 10px; background: transparent; }"
 
                    "#altStatusBar  { background: %2; border-top: 1px solid %8; }"
                    "#altStatusText { color: %5; font-size: 9px; background: transparent; }"
-                   "#altStatusHigh { color: %13; font-size: 9px; background: transparent; }"
+                   "#altStatusHigh { color: %12; font-size: 9px; background: transparent; }"
 
                    "QSplitter::handle { background: %8; }"
                    "QScrollBar:vertical { background: %1; width: 5px; border: none; }"
@@ -108,12 +108,11 @@ static const QString kStyle =
         .arg(colors::POSITIVE())       // %6
         .arg(colors::BG_SURFACE())     // %7
         .arg(colors::BORDER_DIM())     // %8
-        .arg(colors::BORDER_BRIGHT())  // %9
-        .arg(colors::AMBER_DIM())      // %10
-        .arg(colors::TEXT_SECONDARY()) // %11
+        .arg(colors::BORDER_BRIGHT())      // %10
+        .arg(colors::TEXT_DIM()) // %11
         .arg(colors::BG_HOVER())       // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE())       // %14
+        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_PRIMARY()).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::HEADING_MARK).arg(finterm::ui::colors::BG_RAISED())       // %14
     ;
 } // namespace
 
@@ -552,7 +551,7 @@ QWidget* AltInvestmentsScreen::create_left_panel() {
     vl->addWidget(title);
 
     for (int i = 0; i < categories_.size(); ++i) {
-        auto* btn = new QPushButton(categories_[i].name);
+        auto* btn = new QPushButton(QString(categories_[i].name).replace("&", "&&"));
         btn->setObjectName("altCatBtn");
         btn->setCursor(Qt::PointingHandCursor);
         btn->setProperty("active", i == 0);

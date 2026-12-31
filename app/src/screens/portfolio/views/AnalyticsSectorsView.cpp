@@ -145,7 +145,7 @@ void AnalyticsSectorsView::build_ui() {
                                  "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4;"
                                  "  background:rgba(217,119,6,0.08); }"
                                  "QTabBar::tab:hover:!selected { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_SECONDARY(),
+                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
                                   ui::colors::AMBER(), ui::colors::TEXT_PRIMARY())
                              .arg(ui::fonts::font_px(-3)));
 
