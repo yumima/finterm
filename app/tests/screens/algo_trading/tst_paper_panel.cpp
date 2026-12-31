@@ -15,11 +15,13 @@
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSlider>
 #include <QTableWidget>
 #include <QTest>
+#include <QTextDocumentFragment>
 
 #include <algorithm>
 #include <cmath>
@@ -386,6 +388,68 @@ class TstPaperPanel : public QObject {
         QVERIFY(account);
         QVERIFY(account->isHidden());
         QCOMPARE(v.findChild<TimeSeriesChart*>()->minimumHeight(), 420);
+    }
+
+    // (5) a fill can be checked by hand: the reference plus or minus the slippage is the price, as printed
+    void fill_sum_gives_the_price_shown_data() {
+        QTest::addColumn<QString>("side");
+        QTest::addColumn<QString>("reason");
+        QTest::addColumn<double>("ref");
+        QTest::addColumn<double>("price");
+        QTest::addColumn<QString>("mode");
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<double>("open"); // of bar 0
+        const auto row = [](const char* title, const char* side, const char* reason, double ref, double price,
+                            const char* mode, const char* name, double open = 99.5) {
+            QTest::newRow(title) << QString(side) << QString(reason) << ref << price << QString(mode) << QString(name)
+                                 << open;
+        };
+        row("buy", "buy", "signal", 451.9549, 452.180877, "next_open", "the open");
+        row("sale", "sell", "signal", 451.9549, 451.728923, "next_open", "the open");
+        row("sale at the close", "sell", "signal", 99.95, 99.9, "next_close", "the close");
+        row("stop-loss", "sell", "stop_loss", 95, 94.9525, "next_open", "the trigger price");
+        row("trailing stop", "sell", "trailing_stop", 95, 94.9525, "next_open", "the trigger price");
+        row("take-profit, no slippage", "sell", "take_profit", 110, 110, "next_open", "the trigger price");
+        row("stop-loss, gapped", "sell", "stop_loss", 99.5, 99.45, "next_open", "the open");
+        row("stop-loss below a cent", "sell", "stop_loss", 0.0000095, 0.000009495, "next_open", "the trigger price",
+            0.00001);
+        row("stop-loss below a cent, gapped", "sell", "stop_loss", 0.00001, 0.000009995, "next_open", "the open",
+            0.00001);
+        row("end of the data", "sell", "end_of_data", 100, 99.95, "next_open", "the close");
+    }
+
+    void fill_sum_gives_the_price_shown() {
+        QFETCH(QString, side);
+        QFETCH(QString, reason);
+        QFETCH(double, ref);
+        QFETCH(double, price);
+        QFETCH(QString, mode);
+        QFETCH(QString, name);
+        QFETCH(double, open);
+        QJsonObject replay = run_of(kYear, false).data.value("replay").toObject();
+        QJsonArray opens = replay.value("open").toArray();
+        opens[0] = open;
+        replay["open"] = opens;
+        replay["fill"] = mode;
+        replay["fills"] = QJsonArray{QJsonObject{{"bar", 0},        {"side", side},      {"quantity", 50.0}, {"price", price},
+                                                 {"refPrice", ref}, {"commission", 1.0}, {"reason", reason}}};
+        ReplayView v;
+        v.set_replay(replay);
+        QString text;
+        for (const QLabel* l : v.findChildren<QLabel*>())
+            if (l->text().contains(QLatin1String("slippage")))
+                text = QTextDocumentFragment::fromHtml(l->text()).toPlainText().replace(QChar(QChar::Nbsp), QLatin1Char(' '));
+        QVERIFY(!text.isEmpty());
+        static const QRegularExpression re(QStringLiteral(
+            "(?:BUY|SELL) \\S+ at (\\S+) = \\S+\\s+(the [a-z ]+) ([\\d.,]+) ([+−]) slippage ([\\d.,]+) per share"));
+        const QRegularExpressionMatch m = re.match(text);
+        QVERIFY2(m.hasMatch(), qPrintable(text));
+        const auto value = [&m](int group) { return m.captured(group).remove(QLatin1Char(',')).toDouble(); };
+        const bool buy = side == QLatin1String("buy");
+        QCOMPARE(m.captured(2), name);
+        QCOMPARE(m.captured(4), buy ? QStringLiteral("+") : QStringLiteral("−"));
+        QCOMPARE(QString::number(value(3) + (buy ? value(5) : -value(5)), 'f', 4), QString::number(value(1), 'f', 4));
+        QVERIFY(std::fabs(value(1) - price) < 1e-4);
     }
 };
 

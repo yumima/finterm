@@ -606,7 +606,21 @@ QString ReplayView::decision_text() const {
 }
 
 QString ReplayView::fill_html(const Fill& f) const {
-    const double slip = std::fabs(f.price - f.ref);
+    // Rounded as printed, so that the reference plus or minus the slippage is exactly the price shown.
+    const double price = std::round(f.price * 1e4) / 1e4, ref = std::round(f.ref * 1e4) / 1e4;
+    const double slip = std::fabs(price - ref);
+    const bool plus = price > ref || (price == ref && f.buy);
+    const auto num4 = [](double v) { return ui::formatting::number(v, 4); };
+    QString from = fill_mode_ == QLatin1String("next_open") ? tr("the open") : tr("the close");
+    if (f.reason == QLatin1String("stop_loss") || f.reason == QLatin1String("take_profit") ||
+        f.reason == QLatin1String("trailing_stop")) {
+        // A price that gapped past the level fills at the open (sent with 10 digits, hence the
+        // tolerance; relative, so that it holds for a coin far below a cent too).
+        const bool gapped = std::fabs(f.ref - open_.value(f.bar)) <= 1e-6 * std::fabs(f.ref);
+        from = gapped ? tr("the open") : tr("the trigger price");
+    } else if (f.reason == QLatin1String("end_of_data")) {
+        from = tr("the close");
+    }
     QString decided;
     if (f.reason == QLatin1String("signal")) {
         const int d = fill_mode_ == QLatin1String("same_close") ? f.bar : f.bar - 1;
@@ -616,11 +630,11 @@ QString ReplayView::fill_html(const Fill& f) const {
     }
     const QString head = tone(QStringLiteral("%1 %2").arg(f.buy ? tr("BUY") : tr("SELL"), num(f.qty)),
                               f.buy ? ui::colors::POSITIVE() : ui::colors::NEGATIVE(), true);
-    return tr("%1 at %2 = %3<br>&nbsp;&nbsp;&nbsp;%4 %5 + slippage %6 per share (%7) + commission %8"
-              "<br>&nbsp;&nbsp;&nbsp;%9")
-        .arg(head, num(f.price), money(f.qty * f.price),
-             fill_mode_ == QLatin1String("next_open") ? tr("the open") : tr("the close"), num(f.ref), num(slip),
-             money(slip * f.qty), money(f.commission), tone(decided, ui::colors::TEXT_TERTIARY()));
+    return tr("%1 at %2 = %3<br>&nbsp;&nbsp;&nbsp;%4 %5 %6 slippage %7 per share (%8), commission %9")
+               .arg(head, num4(price), money(f.qty * f.price), from, num4(ref),
+                    plus ? QStringLiteral("+") : QStringLiteral("−"), num4(slip),
+                    money(std::fabs(f.price - f.ref) * f.qty), money(f.commission)) +
+           QStringLiteral("<br>&nbsp;&nbsp;&nbsp;") + tone(decided, ui::colors::TEXT_TERTIARY());
 }
 
 /// The equity after the shown bar and its change since bar 0: "10,654.25 (+6.54%)".
