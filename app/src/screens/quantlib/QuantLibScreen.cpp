@@ -40,7 +40,7 @@ constexpr int kIdRole = Qt::UserRole + 1;
 
 QString screen_style() {
     return QStringLiteral("#qlScreen { background: %1; }"
-                          "#qlHeader { background: %2; border-bottom: 2px solid %3; }"
+                          "#qlHeader { background: %2; border-bottom: 1px solid %7; }"
                           "#qlHeaderTitle { color: %4; font-weight: 700; background: transparent; }"
                           "#qlBadge { color: %5; background: transparent; }"
                           "#qlSidebar { background: %6; border-right: 1px solid %7; }"

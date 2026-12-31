@@ -231,7 +231,7 @@ QWidget* DocsScreen::page_welcome() {
                                      "■  Paper trading engine with simulated order matching\n"
                                      "■  100+ Python analytics scripts (CFA-level: equity, portfolio, derivatives)\n"
                                      "■  QuantLib pricing on this computer: options, bonds, swaps, curves, volatility\n"
-                                     "■  AI Quant Lab: train and backtest models on daily prices, test factors, "
+                                     "■  Quant Lab: train and backtest models on daily prices, test factors, "
                                      "study order books\n"
                                      "■  Multiple AI agent frameworks (Geopolitics, Economic, Hedge Fund)\n"
                                      "■  Visual node editor for workflow automation\n"
@@ -239,7 +239,7 @@ QWidget* DocsScreen::page_welcome() {
                                      "■  Surface analytics for derivatives, fixed income, credit, risk\n"
                                      "■  Report builder with drag-and-drop components\n"
                                      "■  Backtesting on four engines, with optimisation, walk-forward and Monte Carlo\n"
-                                     "■  Rule strategies built in ALGO, replayed bar by bar, with labs to learn from",
+                                     "■  Rule strategies built in STRATEGY, replayed bar by bar, with labs to learn from",
                                      ui::colors::POSITIVE));
 
     vl->addWidget(make_section_panel("■", "WHO IS THIS FOR?",
@@ -613,33 +613,36 @@ QWidget* DocsScreen::page_paper_trading() {
 
 QWidget* DocsScreen::page_algo_trading() {
     return make_page(
-        "ALGO", "Learn, build, keep, scan and paper trade rule strategies",
+        "STRATEGY", "One rule strategy from idea to paper trade: build, backtest, scan, follow",
         {
-            {"OVERVIEW", "ALGO builds a strategy from rules — buy when these conditions hold, sell when those do — "
-                         "and tests it in BACKTEST. The rules are read by one evaluator everywhere: a backtest on "
-                         "any engine, the replay, the labs and the scanner. ALGO places no orders."},
+            {"OVERVIEW", "STRATEGY holds the whole path, a page per step: BUILD › BACKTEST › SCAN › PAPER TRADE, with "
+                         "MY STRATEGIES and LEARN beside it. A strategy is a set of rules — buy when these "
+                         "conditions hold, sell when those do. One evaluator reads them everywhere: a backtest on "
+                         "any engine, the replay, the labs and the scan. Nothing here places an order."},
             {"LEARN", "■  Eight strategies, each with the idea, its rules in words, when it wins, when it loses and "
                       "what to watch\n"
                       "■  RUN DEMO backtests one on a symbol and opens the replay: step or play bar by bar — the "
                       "chart shows only what the strategy could know; beside it every rule with its values, the "
                       "decision at the close, the fill at the next open with its slippage and commission, and the "
                       "position, cash and equity\n"
-                      "■  CHANGE IT opens the strategy in the builder; FULL BACKTEST runs it in BACKTEST; PAPER "
+                      "■  CHANGE IT opens the strategy in BUILD; FULL BACKTEST runs it in BACKTEST; PAPER "
                       "TRADE follows it from today\n"
                       "■  Labs: predict, then run — what costs take, a look-ahead bug, luck against skill (300 "
                       "random strategies), tuning against unseen years, a momentum factor, and a six-check list for your own "
                       "strategy"},
-            {"KEY FEATURES", "■  BUILDER — entry and exit conditions (28 indicators with their parameters; compare "
+            {"THE STEPS", "■  BUILD — entry and exit conditions (28 indicators with their parameters; compare "
                              "with a number or another indicator; above / below, crosses, crossed within N bars, "
                              "rising / falling for N bars), all-of or any-of logic, stop-loss, take-profit and "
-                             "trailing stop; a plain-language reading of how it trades\n"
-                             "■  BACKTEST — opens the strategy in the BACKTEST tab on a symbol and runs it there "
-                             "(period, capital, costs and engine are set there)\n"
-                             "■  MY STRATEGIES — saved strategies: open to edit, backtest, paper trade, delete\n"
-                             "■  SCANNER — which symbols meet a set of rules on their latest bar, with each "
+                             "trailing stop; a plain-language reading of how it trades. NEXT "
+                             "STEP hands the strategy, saved or not, to the three pages after it\n"
+                             "■  BACKTEST — runs it on a symbol's past prices (period, capital, costs and engine "
+                             "are set there)\n"
+                             "■  SCAN — which symbols meet a set of rules on their latest bar, with each "
                              "condition's reading\n"
-                             "■  FACTORS — does an indicator rank stocks by their next returns?"},
-            {"PAPER", "■  A frozen copy of a strategy on one symbol from the day it started: editing or deleting "
+                             "■  PAPER TRADE — follows it from today with fake money\n"
+                             "■  MY STRATEGIES — saved strategies: open to edit, backtest, paper trade, scan, "
+                             "delete"},
+            {"PAPER TRADE", "■  A frozen copy of a strategy on one symbol from the day it started: editing or deleting "
                       "the saved strategy does not change it\n"
                       "■  Each time it is shown it is recomputed with the BACKTEST engine to the last close: the "
                       "return against buy and hold, the trades, what it holds now and what the rules ask for at the "
@@ -647,7 +650,7 @@ QWidget* DocsScreen::page_algo_trading() {
                       "■  Daily strategies only; no order goes to a broker; STOP removes it"},
             {"HOW A RULE IS READ", "■  On a bar once it has closed; BACKTEST fills at the next bar's open by default\n"
                                    "■  An indicator has no value until it has enough bars; a rule on it is false "
-                                   "until then (nothing is filled in). LEARN and PAPER load the bars before the "
+                                   "until then (nothing is filled in). LEARN and PAPER TRADE load the bars before the "
                                    "start, so the rules can act from the first day; BACKTEST's period includes "
                                    "the warm-up\n"
                                    "■  Crosses: the bar before was on the other side — it fires once; above holds "
@@ -661,7 +664,7 @@ QWidget* DocsScreen::page_algo_trading() {
 
 QWidget* DocsScreen::page_backtesting() {
     return make_page(
-        "BACKTESTING", "Historical strategy testing on four engines",
+        "STRATEGY › BACKTEST", "Historical strategy testing on four engines",
         {
             {"OVERVIEW", "BACKTEST runs a strategy on historical bars and reports what it would have done: "
                          "equity, trades, risk, costs and exposure, with optimisation, walk-forward, Monte Carlo, "
@@ -670,7 +673,7 @@ QWidget* DocsScreen::page_backtesting() {
             {"ENGINES", "■  VectorBT — vectorised and fast; several symbols\n"
                         "■  Backtesting.py — one symbol at a time\n"
                         "■  BT — signal and allocation (rebalancing) strategies across several symbols\n"
-                        "■  Zipline — event-driven; its own strategy list (no ALGO rule sets)"},
+                        "■  Zipline — event-driven; its own strategy list (not the rules of BUILD)"},
             {"KEY METRICS", "■  Total Return, CAGR, Max Drawdown\n"
                             "■  Sharpe Ratio, Sortino Ratio, VaR / CVaR\n"
                             "■  Win Rate, Profit Factor, Expectancy\n"
@@ -680,7 +683,7 @@ QWidget* DocsScreen::page_backtesting() {
              "BEGINNER: Run the SMA crossover on SPY, read the performance report\n"
              "INTERMEDIATE: Compare strategies in COMPARE, optimise parameters in OPTIMISE\n"
              "ADVANCED: Walk-forward and Monte Carlo; the deflated Sharpe and PBO of an optimisation\n"
-             "PRO: Your own rules from ALGO, cost models, fill timing, a hold-out period"},
+             "PRO: Your own rules from BUILD, cost models, fill timing, a hold-out period"},
         });
 }
 
@@ -825,7 +828,7 @@ static QString quant_modules_text() {
             if (!lines.isEmpty())
                 lines << QString();
             category = mod.category;
-            lines << QString(category).replace('_', '/');
+            lines << category;
         }
         lines << "■  " + mod.label + " — " + mod.description;
     }
@@ -847,11 +850,13 @@ static QString trainable_models_text() {
 QWidget* DocsScreen::page_ai_quant_lab() {
     const int count = int(services::quant::all_quant_modules().size());
     return make_page(
-        "AI QUANT LAB",
-        QString("%1 modules for quantitative research, from factors and models to backtests and reports").arg(count),
+        "QUANT LAB",
+        QString("%1 modules for quantitative research, from data and factors to models, portfolios and signals").arg(count),
         {
-            {"OVERVIEW", QString("The AI Quant Lab has %1 modules. Pick one on the left, fill in its form and run it; "
-                                 "the result appears below the form. Factor Discovery, Model Library, Live Signals "
+            {"OVERVIEW", QString("QUANT LAB has %1 modules on the path DATA › FACTORS › MODELS › PORTFOLIO › "
+                                 "SIGNALS, with STATISTICS beside it. Pick a stage, then a module in the row below; "
+                                 "fill in its form and run it, and the result appears below the form. PRICING is the "
+                                 "QuantLib page. Factor Discovery, Model Library, Live Signals "
                                  "and Rolling Retraining read a local dataset, which the bar above their form builds "
                                  "or updates.")
                              .arg(count)},
@@ -867,8 +872,8 @@ QWidget* DocsScreen::page_ai_quant_lab() {
              "on and press RUN BACKTEST.\n"
              "4. SIGNALS: in Live Signals open Model Signals and press GENERATE MODEL SIGNALS to rank the stocks by "
              "the model's latest scores. The prices are daily, not live."},
-            {"REAL-WORLD USAGE", "■  Factor research: find factors in Factor Discovery and measure them in Factor "
-                                 "Evaluation\n"
+            {"REAL-WORLD USAGE", "■  Factor research: find factors in Factor Discovery, rank stocks by any indicator in "
+                                 "Indicator Ranking and measure factors in Factor Evaluation\n"
                                  "■  Models: train one in Model Library and rank stocks with it in Live Signals\n"
                                  "■  Portfolios: compare weightings in Portfolio Optimization\n"
                                  "■  Statistics: test a series for trend, stationarity and regimes in Statsmodels"},
@@ -882,7 +887,7 @@ QWidget* DocsScreen::page_ai_quant_lab() {
 
 QWidget* DocsScreen::page_quantlib() {
     return make_page(
-        "QUANTLIB", "Option, bond, swap, curve and calendar calculations on the QuantLib library",
+        "QUANT LAB › PRICING", "Option, bond, swap, curve and calendar calculations on the QuantLib library",
         {
             {"OVERVIEW", "Every calculation runs on this computer with the open-source QuantLib library "
                          "(installed with finterm's Python packages): no account, no network. Pick a calculation "
@@ -1220,7 +1225,7 @@ QWidget* DocsScreen::page_node_editor() {
                          {"RETIRED NODES", "Nodes that never worked are retired: they are gone from the palette, a "
                                            "saved workflow that uses one fails at that node, and one whose node type "
                                            "is unknown does not run at all. Backtests live in BACKTEST, factor tests "
-                                           "in ALGO › FACTORS."},
+                                           "in QUANT LAB › FACTORS."},
                          {"NOTIFICATIONS", "Email, Slack, Discord, Telegram, SMS and Webhook nodes send to the "
                                            "account set in Settings › Notifications."},
                      });
@@ -1422,8 +1427,8 @@ void DocsScreen::build_sidebar() {
     auto* trading = add_category("TRADING");
     add_item(trading, "Crypto Trading", "crypto_trading");
     add_item(trading, "Paper Trading", "paper_trading");
-    add_item(trading, "Algo Trading", "algo_trading");
-    add_item(trading, "Backtesting", "backtesting");
+    add_item(trading, "Strategy", "algo_trading");
+    add_item(trading, "Strategy › Backtest", "backtesting");
 
     // ── Research & Analytics ─────────────────────────────────────────────────
     auto* research = add_category("RESEARCH & ANALYTICS");
@@ -1435,8 +1440,8 @@ void DocsScreen::build_sidebar() {
 
     // ── AI & Quantitative ────────────────────────────────────────────────────
     auto* ai = add_category("AI & QUANTITATIVE");
-    add_item(ai, "AI Quant Lab", "ai_quant_lab");
-    add_item(ai, "QuantLib Suite", "quantlib");
+    add_item(ai, "Quant Lab", "ai_quant_lab");
+    add_item(ai, "Quant Lab › Pricing", "quantlib");
     add_item(ai, "AI Assistant", "ai_assistant");
     add_item(ai, "Agent Studio", "agent_config");
     add_item(ai, "Alpha Arena", "alpha_arena");

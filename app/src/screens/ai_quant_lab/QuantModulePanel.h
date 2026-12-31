@@ -387,7 +387,7 @@ class QuantModulePanel : public QWidget {
     QLabel* status_label_ = nullptr;
     QWidget* panel_header_ = nullptr; // the fixed header bar inside build_ui()
     QLabel* header_title_ = nullptr;
-    QLabel* header_cat_ = nullptr;
+    QLabel* header_desc_ = nullptr;
     QTextEdit* agent_output_ = nullptr;     // deep_agent LangGraph tab
     QTextEdit* rd_agent_output_ = nullptr;  // rd_agent tab output
     QTableWidget* rd_task_table_ = nullptr; // rd_agent task monitor

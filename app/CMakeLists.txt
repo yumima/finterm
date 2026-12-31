@@ -1098,6 +1098,7 @@ set(UI_SOURCES
     src/ui/widgets/LoadingSkeleton.cpp
     src/ui/widgets/Requirements.cpp
     src/ui/widgets/RequirementsLive.cpp
+    src/ui/widgets/PageBar.cpp
     src/ui/widgets/ScreenCommandBar.cpp
     src/ui/widgets/ScreenStatusBar.cpp
     src/ui/widgets/SensitivityTable.cpp

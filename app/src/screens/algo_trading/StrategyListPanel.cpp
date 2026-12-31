@@ -66,26 +66,29 @@ void StrategyListPanel::build_ui() {
     search_->setClearButtonEnabled(true);
     search_->setMaximumWidth(280);
     open_btn_ = new QPushButton(tr("OPEN"), this);
-    open_btn_->setToolTip(tr("Edit it in the builder"));
+    open_btn_->setToolTip(tr("Edit it in BUILD"));
     backtest_btn_ = new QPushButton(tr("BACKTEST"), this);
-    backtest_btn_->setToolTip(tr("Run it in BACKTEST on the symbol beside"));
+    backtest_btn_->setToolTip(tr("Run it on the past prices of the symbol beside"));
+    scan_btn_ = new QPushButton(tr("SCAN"), this);
+    scan_btn_->setToolTip(tr("Find the symbols that meet its BUY WHEN rules on their latest bar"));
     paper_btn_ = new QPushButton(tr("PAPER TRADE"), this);
-    paper_btn_->setToolTip(tr("Follow a copy of it from today on the symbol beside with 10,000 of fake money "
-                              "(ALGO › PAPER); no broker"));
+    paper_btn_->setToolTip(tr("Follow a copy of it from today on the symbol beside with 10,000 of fake money; "
+                              "no broker"));
     delete_btn_ = new QPushButton(tr("DELETE"), this);
-    for (QPushButton* b : {open_btn_, backtest_btn_, paper_btn_, delete_btn_}) {
+    for (QPushButton* b : {open_btn_, backtest_btn_, scan_btn_, paper_btn_, delete_btn_}) {
         b->setStyleSheet(algo_style::ghost_button());
         b->setCursor(Qt::PointingHandCursor);
     }
     symbol_edit_ = new QLineEdit(QStringLiteral("SPY"), this);
     symbol_edit_->setMaximumWidth(100);
-    symbol_edit_->setToolTip(tr("Symbol to backtest on"));
+    symbol_edit_->setToolTip(tr("Symbol to backtest or paper trade"));
     bar->addWidget(search_);
     bar->addStretch(1);
     bar->addWidget(open_btn_);
     bar->addWidget(symbol_edit_);
     bar->addWidget(backtest_btn_);
     bar->addWidget(paper_btn_);
+    bar->addWidget(scan_btn_);
     bar->addWidget(delete_btn_);
     v->addLayout(bar);
 
@@ -129,6 +132,15 @@ void StrategyListPanel::build_ui() {
         }
         if (const QString err = AlgoTradingService::send_to_backtest(*s, sym); !err.isEmpty())
             set_status(tr("%1 Open it to change the bars.").arg(err), QStringLiteral("neg"));
+    });
+    connect(scan_btn_, &QPushButton::clicked, this, [this]() {
+        const AlgoStrategy* s = selected();
+        if (!s)
+            return;
+        if (const QString err = algo_timeframe_problem(s->timeframe); !err.isEmpty())
+            set_status(tr("%1 Open it to change the bars.").arg(err), QStringLiteral("neg"));
+        else
+            emit scan_requested(*s);
     });
     connect(paper_btn_, &QPushButton::clicked, this, [this]() {
         const AlgoStrategy* s = selected();
@@ -202,7 +214,7 @@ void StrategyListPanel::render() {
     if (!loaded_)
         set_status(tr("Loading…"), QStringLiteral("dim"));
     else if (strategies_.isEmpty())
-        set_status(tr("No saved strategies yet: build one in BUILDER and press SAVE."), QStringLiteral("dim"));
+        set_status(tr("No saved strategies yet: write one in BUILD and press SAVE."), QStringLiteral("dim"));
     else
         set_status(tr("%1 of %2 strategies").arg(shown).arg(strategies_.size()), QStringLiteral("dim"));
     update_actions();
@@ -221,7 +233,7 @@ const AlgoStrategy* StrategyListPanel::selected() const {
 
 void StrategyListPanel::update_actions() {
     const bool any = selected() != nullptr;
-    for (QPushButton* b : {open_btn_, backtest_btn_, paper_btn_, delete_btn_})
+    for (QPushButton* b : {open_btn_, backtest_btn_, scan_btn_, paper_btn_, delete_btn_})
         b->setEnabled(any);
 }
 

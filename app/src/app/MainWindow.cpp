@@ -28,7 +28,6 @@
 #include "screens/auth/LoginScreen.h"
 #include "screens/auth/RecoveryKeyDialog.h"
 #include "screens/auth/RegisterScreen.h"
-#include "screens/backtesting/BacktestingScreen.h"
 #include "screens/code_editor/CodeEditorScreen.h"
 #include "screens/crypto_trading/CryptoTradingScreen.h"
 #include "screens/dashboard/DashboardScreen.h"
@@ -62,7 +61,6 @@
 #include "screens/portfolio/PortfolioScreen.h"
 #include "screens/pre_ipo/PreIpoScreen.h"
 #include "screens/profile/ProfileScreen.h"
-#include "screens/quantlib/QuantLibScreen.h"
 #include "screens/relationship_map/RelationshipMapScreen.h"
 #include "screens/report_builder/ReportBuilderScreen.h"
 #include "screens/screener/ScreenerScreen.h"
@@ -644,7 +642,7 @@ MainWindow::MainWindow(int window_id, QWidget* parent) : QMainWindow(parent), wi
                 {"panel_markets", {"Markets", "markets"}},
                 {"panel_crypto", {"Crypto Trading", "crypto_trading"}},
                 {"panel_equity", {"Equity Trading", "equity_trading"}},
-                {"panel_algo", {"Algo Trading", "algo_trading"}},
+                {"panel_algo", {"Strategy", "algo_trading"}},
                 {"panel_research", {"Equity Research", "equity_research"}},
                 {"panel_economics", {"Economics", "economics"}},
                 {"panel_geopolitics", {"Geopolitics", "geopolitics"}},
@@ -1048,12 +1046,12 @@ void MainWindow::setup_dock_screens() {
     // rather than a dead slot.
     dock_router_->register_factory("ai_chat", []() { return new screens::AgentConfigScreen; });
     dock_router_->register_factory("fingpt", []() { return new screens::EquityResearchScreen; });
-    dock_router_->register_factory("backtesting", []() { return new screens::BacktestingScreen; });
+    // STRATEGY holds the backtesting page, QUANT LAB the QuantLib page: "backtesting" and
+    // "quantlib" are routes to those pages (DockScreenRouter::host_of), not screens.
     dock_router_->register_factory("algo_trading", []() { return new screens::AlgoTradingScreen; });
     dock_router_->register_factory("node_editor", []() { return new workflow::NodeEditorScreen; });
     dock_router_->register_factory("code_editor", []() { return new screens::CodeEditorScreen; });
     dock_router_->register_factory("ai_quant_lab", []() { return new screens::AIQuantLabScreen; });
-    dock_router_->register_factory("quantlib", []() { return new screens::QuantLibScreen; });
     dock_router_->register_factory("economics", []() { return new screens::EconomicsScreen; });
     dock_router_->register_factory("gov_data", []() { return new screens::GovDataScreen; });
     dock_router_->register_factory("dbnomics", []() { return new screens::DBnomicsScreen; });

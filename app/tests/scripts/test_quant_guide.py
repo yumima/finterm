@@ -2,7 +2,7 @@
 """docs/how-to/quant-features.md describes the app as it is.
 
 The guide once sent the reader to a button, settings and tools the app does not have. This reads
-the names the guide relies on (top-bar buttons and pages, ALGO tabs, Quant Lab modules, models,
+the names the guide relies on (top-bar buttons, the pages of STRATEGY and QUANT LAB, Quant Lab modules, models,
 tools, the paper account's money, the strategy book) from the sources and looks for them in the
 guide. stdlib only.
 
@@ -52,19 +52,25 @@ def problems(raw: str) -> list:
         if not ok:
             bad.append(what)
 
-    # Top bar: a table row for each page, with its button.
-    rows = [line for line in raw.splitlines() if line.startswith("|")]
-    for key in ("strategy", "quant"):
-        m = need(r'\{"%s",\s*"([^"]+)",\s*\{(.*?)\}\}\}' % key, SRC / "ui/navigation/FKeyBar.cpp")
-        for page in re.findall(r'\{"\w+",\s*"([^"]+)"', m.group(2)):
-            check(any(f"**{m.group(1)}**" in r and f"**{page}**" in r for r in rows),
-                  f"no table row for {m.group(1)} › {page}")
+    # Top bar: both buttons, then the pages of each in their order ("A › B, then C, D").
+    lab_types = read(SRC / "services/ai_quant_lab/AIQuantLabTypes.h")
+    strategy = [(label, step == "true") for label, step in re.findall(
+        r'bar_->add_page\("\w+", tr\("([^"]+)"\), tr\("[^"]*"\)(?:, (true))?\);', read(ALGO / "AlgoTradingScreen.cpp"))]
+    strategy = [(label, step or i == 0) for i, (label, step) in enumerate(strategy)]
+    lab = [(label, step == "true") for label, step in re.findall(
+        r'\{"([A-Z]+)", "[^"]*", (true|false)\}', lab_types)]
+    for screen, pages in (("algo_trading", strategy), ("ai_quant_lab", lab)):
+        button = need(r'\{"%s",\s*"([^"]+)"\}' % screen, SRC / "ui/navigation/FKeyBar.cpp").group(1)
+        check(len(pages) >= 6, f"only {len(pages)} pages found for {button}")
+        line = " › ".join(p for p, step in pages if step) + ", then " + ", ".join(p for p, step in pages if not step)
+        check(f"**{button}**: {line}" in text, f"the pages are not listed as **{button}**: {line}")
+    for page, _ in strategy:
+        check(f"| **{page}** |" in text, f"no table row for STRATEGY › {page}")
 
-    # ALGO's tabs, in their order.
-    tabs = re.findall(r'tr\("([^"]+)"\)',
-                      need(r"QStringList tabs = \{(.*?)\};", ALGO / "AlgoTradingScreen.cpp").group(1))
-    check(len(tabs) == 6, f"AlgoTradingScreen.cpp has {len(tabs)} tabs, not 6")
-    check(", ".join(tabs) in text, f"the ALGO tabs are not listed as {', '.join(tabs)}")
+    # Quant Lab: every module under its stage.
+    for module, stage in re.findall(r'\{"\w+", "([^"]+)", "\w+", "([A-Z]+)"', lab_types):
+        part = re.search(rf"- \*\*{stage}\*\*: (.*?)(?= - \*\*| Your first model)", text)
+        check(part and module in part.group(1), f"{module} is not listed under {stage}")
 
     # The paper account.
     for button, panel in (("PAPER TRADE", "LearnPanel.cpp"), ("REPLAY LAST YEAR", "PaperPanel.cpp")):

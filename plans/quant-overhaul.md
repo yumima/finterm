@@ -39,8 +39,9 @@ Status: audits of Backtest, Algo, Nodes+QuantLib, upstream Fincept and pro-tool 
 - Paper trading of a backtested strategy on the same strategy object; survivorship/point-in-time warnings on every result; saved + comparable runs; export report (HTML/PDF); correct Docs pages (BACKTEST and ALGO done; the other quant pages still to check).
 
 ## Q5 — Tabs (proposal)
-- Merge BACKTEST + ALGO into one STRATEGY tab (Build · Backtest · Validate · Scan · Learn), one engine.
-- QUANTLIB moves next to Derivatives (pricing is a different job), off the top bar; QUANT LAB stays (research/ML); NODES and CODE stay as authoring tools.
+- Done as: STRATEGY = BUILD › BACKTEST › SCAN › PAPER TRADE | MY STRATEGIES, LEARN; QUANT LAB = DATA › FACTORS › MODELS › PORTFOLIO › SIGNALS | STATISTICS, PRICING. One click each, no menus.
+- Merge BACKTEST + ALGO into one STRATEGY tab, one engine.
+- QUANTLIB becomes QUANT LAB's PRICING page, off the top bar; QUANT LAB stays (research/ML); NODES and CODE stay as authoring tools.
 - Net: 6 quant tabs become 4 (STRATEGY, QUANT LAB, NODES, CODE).
 
 ## Order (final)

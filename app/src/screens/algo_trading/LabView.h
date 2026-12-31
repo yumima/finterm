@@ -1,7 +1,7 @@
 #pragma once
 // src/screens/algo_trading/LabView.h
 //
-// ALGO › LEARN › a lab: predict, run, check. The labs come from the reference engine's catalogue
+// STRATEGY › LEARN › a lab: predict, run, check. The labs come from the reference engine's catalogue
 // (vectorbt_provider.py lab_catalog → vbt_lab.lab_catalog): a question with choices, a strategy to
 // run it on. CHECK runs the lab (vectorbt_provider.py lab) on the symbol and years given and shows
 // what it measured, whether the prediction was right and why, with a chart, table or checklist.

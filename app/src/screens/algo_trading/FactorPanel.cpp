@@ -277,6 +277,7 @@ void FactorPanel::build_ui() {
         idea_->setText(p.note);
     });
     connect(factor_, &RuleSeriesEditor::changed, this, [this]() { idea_->clear(); });
+    run_btn_->setObjectName(QStringLiteral("quantRunButton")); // QUANT LAB's Ctrl+Enter presses it
     connect(run_btn_, &QPushButton::clicked, this, &FactorPanel::on_run);
     const FactorPreset first = factor_presets().first();
     factor_->set_series(first.indicator, first.params, first.field);

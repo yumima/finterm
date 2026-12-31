@@ -153,6 +153,7 @@ class BtSetupPanel : public QScrollArea {
   public:
     explicit BtSetupPanel(ui::InputMemory* memory, QWidget* parent = nullptr);
     ~BtSetupPanel() override;
+    QSize minimumSizeHint() const override;
 
     /// Select the engine: gating of unsupported inputs; the strategy list follows set_catalog().
     void set_engine(const QString& slug, const QString& display_name);
@@ -201,6 +202,9 @@ class BtSetupPanel : public QScrollArea {
   signals:
     void changed();
     void strategy_changed();
+
+  protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
   private:
     struct ParamEditor {

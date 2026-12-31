@@ -483,7 +483,7 @@ QMenu* ToolBar::build_view_menu() {
     panels->addSeparator();
     panels->addAction("Crypto Trading", this, [this]() { emit action_triggered("panel_crypto"); });
     panels->addAction("Equity Trading", this, [this]() { emit action_triggered("panel_equity"); });
-    panels->addAction("Algo Trading", this, [this]() { emit action_triggered("panel_algo"); });
+    panels->addAction("Strategy", this, [this]() { emit action_triggered("panel_algo"); });
     panels->addSeparator();
     panels->addAction("Equity Research", this, [this]() { emit action_triggered("panel_research"); });
     panels->addAction("Economics", this, [this]() { emit action_triggered("panel_economics"); });
@@ -508,7 +508,7 @@ QMenu* ToolBar::build_view_menu() {
     qs_trading->setStyleSheet(popup_ss());
     add_persp(qs_trading, "Crypto Trading", "perspective_trading");
     add_persp(qs_trading, "Equity Trading", "perspective_equity");
-    add_persp(qs_trading, "Algo Trading", "perspective_algo");
+    add_persp(qs_trading, "Strategy", "perspective_algo");
 
     // Research
     auto* qs_research = persp->addMenu("Research");

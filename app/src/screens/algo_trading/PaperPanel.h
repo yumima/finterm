@@ -1,7 +1,7 @@
 #pragma once
 // src/screens/algo_trading/PaperPanel.h
 //
-// ALGO › PAPER: strategies being paper traded. Each is a frozen copy of a strategy on one symbol from a
+// STRATEGY › PAPER TRADE: strategies being paper traded. Each is a frozen copy of a strategy on one symbol from a
 // start date (AlgoTradingService::start_paper). Shown, it is recomputed with the BACKTEST engine from the
 // start date to the last price bar received — the indicators warmed on the bars before, so the rules act
 // from the first close — and the table says how it stands and what the rules ask for at the next open.

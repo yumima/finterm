@@ -110,7 +110,7 @@ void LearnPanel::build_ui() {
     list_->setFixedHeight(list_->sizeHintForRow(0) * std::max<qsizetype>(1, lessons_.size()) + 6);
     sl->addWidget(list_);
     auto* how = para(side, QStringLiteral("dim"));
-    how->setText(tr("Each one is a rule set from the ALGO library. Read the idea, run the demo, then step "
+    how->setText(tr("Each one is a rule set from the strategy library. Read the idea, run the demo, then step "
                     "through it: the rules on every bar, the orders they give, the fills and what they cost."));
     sl->addWidget(how);
     sl->addSpacing(10);
@@ -225,8 +225,8 @@ void LearnPanel::build_ui() {
     paper_btn_ = new QPushButton(tr("PAPER TRADE"), content);
     paper_btn_->setStyleSheet(algo_style::ghost_button());
     paper_btn_->setCursor(Qt::PointingHandCursor);
-    paper_btn_->setToolTip(tr("Follow it from today on this symbol with these costs and 10,000 of fake money "
-                              "(ALGO › PAPER); no broker"));
+    paper_btn_->setToolTip(tr("Follow it from today on this symbol with these costs and 10,000 of fake money; "
+                              "no broker"));
     connect(paper_btn_, &QPushButton::clicked, this, [this]() {
         if (current_ < 0)
             return;

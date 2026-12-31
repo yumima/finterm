@@ -5,38 +5,52 @@ it with $10,000 of fake money. Nothing here places a real order.
 
 ## 1. Where things are
 
-Two buttons in the top bar hold everything:
+Two buttons in the top bar hold everything. Each opens with one click, and a
+row under the top bar holds its pages, in the order of the work:
 
-| Button | Page | What is there |
-|---|---|---|
-| **STRATEGY** | **Build, scan and paper trade** | ALGO, with the tabs BUILDER, MY STRATEGIES, SCANNER, FACTORS, LEARN, PAPER |
-| **STRATEGY** | **Backtest** | BACKTEST: one strategy on past prices, with every report |
-| **QUANT LAB** | **Research and models** | AI Quant Lab: factors, machine-learning models, statistics |
-| **QUANT LAB** | **QuantLib pricing** | Pricing of options, bonds, swaps and curves |
+**STRATEGY**: BUILD › BACKTEST › SCAN › PAPER TRADE, then MY STRATEGIES, LEARN
+
+| Page | What is there |
+|---|---|
+| **BUILD** | Write the rules of a strategy; NEXT STEP hands it to the pages after it |
+| **BACKTEST** | One strategy on past prices, with every report |
+| **SCAN** | Which symbols meet the rules on their latest bar |
+| **PAPER TRADE** | Strategies followed from today with fake money |
+| **MY STRATEGIES** | The strategies you saved |
+| **LEARN** | Eight worked strategies and the labs |
+
+**QUANT LAB**: DATA › FACTORS › MODELS › PORTFOLIO › SIGNALS, then STATISTICS, PRICING
+
+| Page | What is there |
+|---|---|
+| **DATA** to **SIGNALS** | Factors and machine-learning models, a page per stage; a second row lists its modules |
+| **STATISTICS** | Forecasts, risk and tests on any series |
+| **PRICING** | Pricing of options, bonds, swaps and curves (QuantLib) |
 
 ## 2. From an idea to $10,000 of fake money
 
-1. **See one work.** Open **STRATEGY › Build, scan and paper trade › LEARN**.
-   Pick one of the eight strategies, type a symbol and press **RUN DEMO**.
+1. **See one work.** Open **STRATEGY › LEARN**. Pick one of the eight strategies, type a symbol and press **RUN DEMO**.
    Step through the replay: the rules on every bar, the orders, the fills and
    what they cost.
-2. **Make it yours.** **CHANGE IT** opens the strategy in **BUILDER**. Or start
-   in BUILDER with an example from **START FROM**. Set **BUY WHEN**,
+2. **Make it yours.** **CHANGE IT** opens the strategy in **BUILD**. Or start
+   in BUILD with an example from **START FROM**. Set **BUY WHEN**,
    **SELL WHEN** and **STOPS**, give it a name, and **SAVE** it to
    **MY STRATEGIES**.
-3. **Test it.** **BACKTEST** in BUILDER or MY STRATEGIES, or **FULL BACKTEST**
-   in LEARN, opens the Backtest page and runs it. **CAPITAL** there starts at
+3. **Test it.** **BACKTEST** in BUILD or MY STRATEGIES, or **FULL BACKTEST** in
+   LEARN, opens the BACKTEST page and runs it. **CAPITAL** there starts at
    100,000: set 10,000 to compare with the paper account. **OPTIMISE**,
    **WALK-FWD** and **MONTE CARLO** test it harder. **RUNS** keeps the last
    300 runs and every pinned one.
-4. **Give it $10,000.** **PAPER TRADE** in LEARN or MY STRATEGIES starts a
+4. **Find where it applies.** **SCAN** in BUILD or MY STRATEGIES takes its
+   BUY WHEN rules to the SCAN page: list the symbols and press **SCAN**.
+5. **Give it $10,000.** **PAPER TRADE** in BUILD, MY STRATEGIES or LEARN starts a
    paper trade with $10,000 on the symbol typed there. Only daily (1d)
    strategies can be paper traded. LEARN uses the costs chosen there,
-   MY STRATEGIES those of a retail broker.
-5. **Watch it.** The **PAPER** tab lists each paper trade with its Account
+   BUILD and MY STRATEGIES those of a retail broker.
+6. **Watch it.** The **PAPER TRADE** page lists each paper trade with its Account
    value, Return, Buy and hold, Trades, Holding and At the next open. Select a
    row to see its account and its replay.
-6. **See a whole year now.** A new paper trade has little to show yet. Select it
+7. **See a whole year now.** A new paper trade has little to show yet. Select it
    and press **REPLAY LAST YEAR**: it plays the same strategy over the past
    year with the same money and costs. That is a backtest, not paper results.
 
@@ -46,29 +60,32 @@ Two buttons in the top bar hold everything:
   changes to the saved strategy do not touch it.
 - The rules are read at the close and their orders fill at the next open.
   Stops act during the day.
-- It is recomputed from prices when the tab is shown (after 10 minutes) or on
+- It is recomputed from prices when the page is shown (after 10 minutes) or on
   **REFRESH**. It moves once per trading day, not live.
 - **STOP** ends the selected paper trade and removes its record.
 - No order goes to a broker.
 
-**FACTORS** also shows what 10,000 invested in the top-ranked stocks would have
+**QUANT LAB › FACTORS › Indicator Ranking** also shows what 10,000 invested in the top-ranked stocks would have
 become, after costs. That is a test on past prices too, not a paper trade.
 
-## 4. AI Quant Lab
+## 4. Quant Lab
 
-**QUANT LAB › Research and models** has 23 modules:
+**QUANT LAB** has 24 modules:
 
-- **CORE**: Factor Discovery, Model Library, Backtesting, Live Signals
-- **AI/ML**: Deep Agent, RL Trading, Online Learning, Meta Learning
-- **ADVANCED**: High Frequency Trading, Rolling Retraining, Advanced Models,
-  Feature Engineering, Portfolio Optimization, Factor Evaluation,
-  Strategy Builder, Data Processors
-- **ANALYTICS**: Quant Reporting, CFA Quant, GS Quant, Statsmodels, Functime,
-  Fortitudo, GluonTS
+- **DATA**: Data Processors, Feature Engineering
+- **FACTORS**: Factor Discovery, Indicator Ranking, Factor Evaluation,
+  Deep Agent
+- **MODELS**: Model Library, Advanced Models, Rolling Retraining,
+  Online Learning, Meta Learning, RL Trading
+- **PORTFOLIO**: Strategy Builder, Portfolio Optimization, Backtesting,
+  Quant Reporting
+- **SIGNALS**: Live Signals, High Frequency Trading
+- **STATISTICS**: CFA Quant, GS Quant, Statsmodels, Functime, Fortitudo,
+  GluonTS
 
 Your first model:
 
-1. Open **Model Library**. With no dataset yet, the build form is already open
+1. Open **MODELS › Model Library**. With no dataset yet, the build form is already open
    under the **DATASET** bar; otherwise **BUILD FROM YAHOO** opens it. Choose
    the stocks in **Universe** and the start date in **From**, then press
    **BUILD** to download daily prices. Later, **UPDATE TO TODAY** adds the new
@@ -77,9 +94,9 @@ Your first model:
    lstm, gru or transformer, and train it.
 3. **Model Library › Backtest**: test it over a period later than the one it
    was trained on.
-4. **Live Signals** shows the model's latest scores.
+4. **SIGNALS › Live Signals** shows the model's latest scores.
 
-These models cannot be paper traded: PAPER follows rule strategies.
+These models cannot be paper traded: PAPER TRADE follows rule strategies.
 
 ## 5. quant_critic
 
@@ -94,7 +111,7 @@ has three tools for that:
 
 They need the result or the trade itself in the request: they cannot look up a
 run by number. Agents never get tools that change something or start a Quant
-Lab run, and this one does not see the PAPER tab. Paste the numbers.
+Lab run, and this one does not see the PAPER TRADE page. Paste the numbers.
 
 No daily cost limit is set. To set one, see
 [AI features → §5](ai-features.md#5-safety--observability).

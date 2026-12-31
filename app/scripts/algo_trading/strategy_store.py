@@ -10,7 +10,7 @@ The ALGO builder's saved strategies (algo_strategies in the algo database).
 
 A paper trade (algo_paper) is a FROZEN copy of a strategy on one symbol from a start date: editing
 or deleting the saved strategy does not change it. Its results are recomputed from prices each time
-(ALGO › PAPER), so they are what the rules would have done from the start date on.
+(STRATEGY › PAPER TRADE), so they are what the rules would have done from the start date on.
 
 One JSON line out: {"success": true, ...} or {"success": false, "error": "..."} (exit 1).
 A strategy is checked by the rule engine (base/rules.py) before it is saved: a set that cannot

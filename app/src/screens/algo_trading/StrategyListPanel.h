@@ -11,7 +11,8 @@ class QTableWidget;
 
 namespace finterm::screens {
 
-/// MY STRATEGIES: the saved rule strategies, with OPEN (edit in the builder), BACKTEST and DELETE.
+/// STRATEGY › MY STRATEGIES: the saved rule strategies, with OPEN (edit in BUILD), BACKTEST, SCAN,
+/// PAPER TRADE and DELETE.
 class StrategyListPanel : public QWidget {
     Q_OBJECT
   public:
@@ -19,7 +20,9 @@ class StrategyListPanel : public QWidget {
 
   signals:
     void open_requested(const finterm::services::algo::AlgoStrategy& strategy);
-    /// A paper trade was asked for: show ALGO › PAPER.
+    /// SCAN: find the symbols that meet its BUY WHEN rules now.
+    void scan_requested(const finterm::services::algo::AlgoStrategy& strategy);
+    /// A paper trade was asked for: show PAPER TRADE.
     void open_paper();
 
   private:
@@ -34,6 +37,7 @@ class StrategyListPanel : public QWidget {
     QTableWidget* table_ = nullptr;
     QPushButton* open_btn_ = nullptr;
     QPushButton* backtest_btn_ = nullptr;
+    QPushButton* scan_btn_ = nullptr;
     QPushButton* paper_btn_ = nullptr;
     QPushButton* delete_btn_ = nullptr;
     QLabel* status_ = nullptr;

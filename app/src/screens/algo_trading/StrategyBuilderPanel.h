@@ -14,8 +14,9 @@ namespace finterm::screens {
 
 class RuleListEditor;
 
-/// ALGO's builder: a strategy's entry and exit rules, timeframe and stops; a plain-language reading
-/// of what it does; SAVE to MY STRATEGIES; BACKTEST opens it in the BACKTEST tab (strategy "rules").
+/// STRATEGY › BUILD: a strategy's entry and exit rules, timeframe and stops; a plain-language reading of
+/// what it does; SAVE to MY STRATEGIES; NEXT STEP hands it as edited, saved or not, to BACKTEST (strategy
+/// "rules"), SCAN or PAPER TRADE.
 class StrategyBuilderPanel : public QWidget {
     Q_OBJECT
   public:
@@ -29,13 +30,20 @@ class StrategyBuilderPanel : public QWidget {
   signals:
     /// Any edit (the screen saves the draft with its state).
     void changed();
+    /// SCAN: find the symbols that meet its BUY WHEN rules now.
+    void scan_requested(const finterm::services::algo::AlgoStrategy& strategy);
+    /// A paper trade was asked for: show PAPER TRADE.
+    void open_paper();
 
   private:
     void build_ui();
+    /// The symbol of NEXT STEP; empty (and said) when none is typed.
+    QString next_symbol(const QString& missing);
     void start_new();
     void update_summary();
     void set_status(const QString& text, const QString& tone);
-    QString problem() const; ///< empty when the strategy can be tested
+    QString entry_problem() const; ///< empty when its BUY WHEN rules can be scanned for
+    QString problem() const;       ///< empty when the strategy can be tested
 
     QString id_;
     QLineEdit* name_edit_ = nullptr;
@@ -51,6 +59,8 @@ class StrategyBuilderPanel : public QWidget {
     QLineEdit* symbol_edit_ = nullptr;
     QPushButton* save_btn_ = nullptr;
     QPushButton* backtest_btn_ = nullptr;
+    QPushButton* scan_btn_ = nullptr;
+    QPushButton* paper_btn_ = nullptr;
     QLabel* status_ = nullptr;
     QString saving_id_;   ///< the strategy being saved (empty: no save in flight); NEW or OPEN may change id_ meanwhile
     QString saving_name_; ///< its name, for the status line

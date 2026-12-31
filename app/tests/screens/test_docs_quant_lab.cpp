@@ -10,6 +10,7 @@
 #include <QLabel>
 #include <QRegularExpression>
 #include <QScrollArea>
+#include <QSet>
 #include <QTest>
 
 using finterm::screens::DocsScreen;
@@ -67,6 +68,27 @@ class TestDocsQuantLab : public QObject {
         for (const auto& mod : modules)
             expected << "■  " + mod.label + " — " + mod.description;
         QCOMPARE(listed, expected);
+    }
+
+    // QUANT LAB's rows are made from these two lists: a module whose stage is missing or misspelt
+    // would be in the list and on no page.
+    void every_module_is_on_a_page() {
+        const auto stages = finterm::services::quant::quant_stages();
+        QStringList expected, found;
+        for (const auto& s : stages)
+            if (s.id != "PRICING") // the QuantLib page: no modules
+                expected << s.id;
+        QSet<QString> ids;
+        for (const auto& m : all_quant_modules()) {
+            QVERIFY2(!ids.contains(m.id), qPrintable(m.id));
+            ids.insert(m.id);
+            if (found.isEmpty() || found.last() != m.category)
+                found << m.category;
+        }
+        QCOMPARE(found, expected); // each stage once, in order, none empty
+        // The steps come first, the toolboxes after them: one rule in the header.
+        for (int i = 1; i < stages.size(); ++i)
+            QVERIFY(stages[i - 1].step || !stages[i].step);
     }
 
     void every_number_of_modules_is_the_size_of_the_list() {

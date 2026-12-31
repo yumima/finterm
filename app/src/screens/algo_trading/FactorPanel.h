@@ -1,5 +1,5 @@
 #pragma once
-// FACTORS tab of ALGO: does an indicator rank stocks by their next returns?
+// QUANT LAB › FACTORS › Indicator Ranking: does an indicator rank stocks by their next returns?
 // (scripts/algo_trading/factor_research.py does the measuring.)
 
 #include <QJsonObject>

@@ -4,554 +4,136 @@
 #include "core/logging/Logger.h"
 #include "core/session/ScreenStateManager.h"
 #include "screens/ai_quant_lab/QuantModulePanel.h"
-#include "ui/theme/Theme.h"
-#include "ui/theme/ThemeManager.h"
+#include "screens/quantlib/QuantLibScreen.h"
+#include "ui/widgets/PageBar.h"
 
-#include <QCoreApplication>
-#include <QEvent>
-#include <QFrame>
-#include <QHBoxLayout>
-#include <QScrollArea>
-#include <QSet>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace finterm::screens {
 
 using namespace finterm::services::quant;
 
-// ── Constructor ───────────────────────────────────────────────────────────────
+namespace {
+const QString kPricing = QStringLiteral("PRICING");
+} // namespace
 
-AIQuantLabScreen::AIQuantLabScreen(QWidget* parent) : QWidget(parent) {
-    modules_ = all_quant_modules();
+AIQuantLabScreen::AIQuantLabScreen(QWidget* parent) : QWidget(parent), modules_(all_quant_modules()) {
     build_ui();
-    // Sheets and the sidebar widths are re-derived once a theme / font change has settled (sizes
-    // must not be touched inside theme_changed).
-    connect(&ui::ThemeManager::instance(), &ui::ThemeManager::appearance_settled, this, [this]() { refresh_theme(); });
     LOG_DEBUG("AIQuantLab", "Screen constructed");
 }
-
-void AIQuantLabScreen::showEvent(QShowEvent* e) {
-    QWidget::showEvent(e);
-    if (first_show_) {
-        first_show_ = false;
-        on_module_selected(0);
-    }
-}
-
-void AIQuantLabScreen::hideEvent(QHideEvent* e) {
-    QWidget::hideEvent(e);
-}
-
-// ── UI construction ───────────────────────────────────────────────────────────
 
 void AIQuantLabScreen::build_ui() {
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
 
-    root->addWidget(build_top_bar());
-
-    // (called at bottom of build_ui — after all child widgets exist)
-
-    auto* body = new QHBoxLayout;
-    body->setContentsMargins(0, 0, 0, 0);
-    body->setSpacing(0);
-
-    body->addWidget(build_left_sidebar());
-
-    // Content stack — panels are lazy-constructed via get_or_create_panel()
-    content_stack_ = new QStackedWidget(this);
-    body->addWidget(content_stack_, 1);
-
-    body->addWidget(build_right_sidebar());
-
-    auto* body_w = new QWidget(this);
-    body_w->setLayout(body);
-    root->addWidget(body_w, 1);
-
-    root->addWidget(build_status_bar());
-
-    retranslateUi();
-    refresh_theme();
-}
-
-// ── Top bar ───────────────────────────────────────────────────────────────────
-// Badge bar: compact scrollable row of module short-labels (like EconomicsScreen).
-// Replaces the old overflowing QHBoxLayout of 24 buttons.
-
-QWidget* AIQuantLabScreen::build_top_bar() {
-    top_bar_ = new QWidget(this);
-    top_bar_->setFixedHeight(40);
-
-    auto* hl = new QHBoxLayout(top_bar_);
-    hl->setContentsMargins(8, 0, 8, 0);
-    hl->setSpacing(8);
-
-    // Brand chip (text set in retranslateUi)
-    brand_lbl_ = new QLabel(top_bar_);
-    brand_lbl_->setObjectName("aqBrand");
-    hl->addWidget(brand_lbl_);
-
-    // Separator
-    auto* div = new QWidget(top_bar_);
-    div->setFixedSize(1, 20);
-    div->setObjectName("aqTopDiv");
-    hl->addWidget(div);
-
-    // Scrollable badge bar
-    badge_scroll_ = new QScrollArea(top_bar_);
-    badge_scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    badge_scroll_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    badge_scroll_->setFrameShape(QFrame::NoFrame);
-    badge_scroll_->setWidgetResizable(true);
-    badge_scroll_->setFixedHeight(34);
-
-    badge_bar_ = new QWidget(this);
-    auto* bhl = new QHBoxLayout(badge_bar_);
-    bhl->setContentsMargins(0, 3, 0, 3);
-    bhl->setSpacing(3);
-
-    for (int i = 0; i < modules_.size(); ++i) {
-        const auto& mod = modules_[i];
-        auto* btn = new QPushButton(mod.short_label, badge_bar_);
-        btn->setToolTip(mod.label);
-        btn->setCheckable(true);
-        btn->setCursor(Qt::PointingHandCursor);
-        btn->setFixedHeight(26);
-        // Short labels ("FACTOR", "BTEST") are meaningless to a screen reader —
-        // announce the full module name instead.
-        btn->setAccessibleName(mod.label);
-        btn->setAccessibleDescription(mod.description);
-        connect(btn, &QPushButton::clicked, this, [this, i]() { on_module_selected(i); });
-        bhl->addWidget(btn);
-        badge_buttons_.append(btn);
+    stage_bar_ = new ui::PageBar(ui::PageBar::Style::Header, tr("QUANT LAB"), this);
+    bool on_path = false;
+    for (const QuantStage& s : quant_stages()) {
+        if (on_path && !s.step)
+            stage_bar_->add_rule();
+        stage_bar_->add_page(s.id, s.id, s.description, on_path && s.step);
+        on_path = s.step;
     }
-    bhl->addStretch();
+    connect(stage_bar_, &ui::PageBar::page_selected, this, &AIQuantLabScreen::show_stage);
+    root->addWidget(stage_bar_);
 
-    badge_scroll_->setWidget(badge_bar_);
-    hl->addWidget(badge_scroll_, 1);
+    module_bar_ = new ui::PageBar(ui::PageBar::Style::Tabs, QString(), this);
+    module_bar_->setAccessibleName(tr("Quant module list"));
+    connect(module_bar_, &ui::PageBar::page_selected, this, &AIQuantLabScreen::show_module);
+    root->addWidget(module_bar_);
 
-    // Module count chip (text set in retranslateUi)
-    module_count_lbl_ = new QLabel(top_bar_);
-    module_count_lbl_->setObjectName("aqModuleCount");
-    hl->addWidget(module_count_lbl_);
-
-    return top_bar_;
+    stack_ = new QStackedWidget(this);
+    root->addWidget(stack_, 1);
 }
 
-// ── Left sidebar ──────────────────────────────────────────────────────────────
-
-QWidget* AIQuantLabScreen::build_left_sidebar() {
-    left_panel_ = new QWidget(this);
-    left_panel_->setFixedWidth(200);
-
-    auto* vl = new QVBoxLayout(left_panel_);
-    vl->setContentsMargins(0, 0, 0, 0);
-    vl->setSpacing(0);
-
-    // Header
-    auto* header = new QWidget(left_panel_);
-    header->setObjectName("aqSidebarHeader");
-    header->setFixedHeight(36);
-    auto* hhl = new QHBoxLayout(header);
-    hhl->setContentsMargins(12, 0, 12, 0);
-    sidebar_title_ = new QLabel(header);
-    sidebar_title_->setObjectName("aqSidebarTitle");
-    hhl->addWidget(sidebar_title_);
-    hhl->addStretch();
-    vl->addWidget(header);
-
-    // Scrollable module list
-    auto* scroll = new QScrollArea(left_panel_);
-    scroll->setWidgetResizable(true);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setStyleSheet("QScrollArea { border:none; background:transparent; }"
-                          "QScrollBar:vertical { width:4px; }"
-                          "QScrollBar::handle:vertical { border-radius:2px; }");
-
-    auto* list = new QWidget(scroll);
-    left_items_layout_ = new QVBoxLayout(list);
-    left_items_layout_->setContentsMargins(0, 8, 0, 8);
-    left_items_layout_->setSpacing(0);
-
-    QString last_cat;
-    for (int i = 0; i < modules_.size(); ++i) {
-        const auto& mod = modules_[i];
-        if (mod.category != last_cat) {
-            last_cat = mod.category;
-            QString cat_label = mod.category;
-            cat_label.replace('_', '/');
-            auto* cat = new QLabel(cat_label, list);
-            cat->setObjectName("aqCatLabel");
-            left_items_layout_->addWidget(cat);
-        }
-
-        auto* btn = new QPushButton(mod.label, list);
-        btn->setCheckable(true);
-        btn->setCursor(Qt::PointingHandCursor);
-        btn->setToolTip(mod.description);
-        btn->setAccessibleName(mod.label);
-        btn->setAccessibleDescription(mod.description);
-        connect(btn, &QPushButton::clicked, this, [this, i]() { on_module_selected(i); });
-        left_items_layout_->addWidget(btn);
-        module_buttons_.append(btn);
-    }
-    left_items_layout_->addStretch();
-    scroll->setWidget(list);
-    vl->addWidget(scroll, 1);
-
-    left_panel_->setAccessibleName(tr("Quant module list"));
-    return left_panel_;
+void AIQuantLabScreen::showEvent(QShowEvent* e) {
+    QWidget::showEvent(e);
+    if (stage_.isEmpty()) // nothing restored, no page asked for
+        show_stage(quant_stages().first().id);
 }
 
-// ── Right sidebar ─────────────────────────────────────────────────────────────
+// ── Pages ─────────────────────────────────────────────────────────────────────
 
-QWidget* AIQuantLabScreen::build_right_sidebar() {
-    right_panel_ = new QWidget(this);
-    right_panel_->setFixedWidth(220);
-
-    auto* vl = new QVBoxLayout(right_panel_);
-    vl->setContentsMargins(12, 12, 12, 12);
-    vl->setSpacing(10);
-
-    info_title_ = new QLabel(right_panel_);
-    info_title_->setObjectName("aqInfoTitle");
-    vl->addWidget(info_title_);
-
-    right_title_ = new QLabel(right_panel_);
-    right_title_->setObjectName("aqRightTitle");
-    vl->addWidget(right_title_);
-
-    right_category_ = new QLabel(right_panel_);
-    right_category_->setObjectName("aqRightCategory");
-    vl->addWidget(right_category_);
-
-    right_desc_ = new QLabel(right_panel_);
-    right_desc_->setObjectName("aqRightDesc");
-    right_desc_->setWordWrap(true);
-    vl->addWidget(right_desc_);
-
-    right_script_ = new QLabel(right_panel_);
-    right_script_->setObjectName("aqRightScript");
-    vl->addWidget(right_script_);
-
-    // Platform stats card
-    stats_card_ = new QWidget(right_panel_);
-    stats_card_->setObjectName("aqStatsCard");
-    auto* svl = new QVBoxLayout(stats_card_);
-    svl->setContentsMargins(10, 10, 10, 10);
-    svl->setSpacing(4);
-
-    stats_title_ = new QLabel(stats_card_);
-    stats_title_->setObjectName("aqStatsTitle");
-    svl->addWidget(stats_title_);
-
-    // Stat labels stored as members so retranslateUi can reset them. The
-    // values are numbers, displayed verbatim.
-    auto add_stat = [&](QLabel*& label_out, const QString& value) {
-        auto* row = new QWidget(stats_card_);
-        auto* rl = new QHBoxLayout(row);
-        rl->setContentsMargins(0, 0, 0, 0);
-        label_out = new QLabel(row);
-        label_out->setObjectName("aqStatLabel");
-        auto* val = new QLabel(value, row);
-        val->setObjectName("aqStatValue");
-        rl->addWidget(label_out);
-        rl->addStretch();
-        rl->addWidget(val);
-        svl->addWidget(row);
-    };
-    // "Python Scripts" is counted from the module table so the card can't drift
-    // away from what the terminal can actually run.
-    QSet<QString> distinct_scripts;
-    for (const auto& m : modules_)
-        distinct_scripts.insert(m.script);
-
-    add_stat(stat_modules_lbl_, QString::number(modules_.size()));
-    add_stat(stat_ml_lbl_, QString::number(services::quant::kListedModels));
-    add_stat(stat_ml_train_lbl_, QString::number(services::quant::trainable_models().size()));
-    add_stat(stat_rl_lbl_, "5"); // PPO, DQN, A2C, SAC, TD3 — see qlib_rl.py
-    add_stat(stat_py_lbl_, QString::number(distinct_scripts.size()));
-    vl->addWidget(stats_card_);
-
-    vl->addStretch();
-    return right_panel_;
-}
-
-// ── Status bar ────────────────────────────────────────────────────────────────
-
-QWidget* AIQuantLabScreen::build_status_bar() {
-    status_bar_ = new QWidget(this);
-    status_bar_->setMinimumHeight(24);
-
-    auto* hl = new QHBoxLayout(status_bar_);
-    hl->setContentsMargins(12, 0, 12, 0);
-    hl->setSpacing(16);
-
-    engine_lbl_ = new QLabel(status_bar_);
-    engine_lbl_->setObjectName("aqStatusLabel");
-    // Engine value is a fixed product/tech identifier — kept as-is.
-    status_engine_val_ = new QLabel("QLIB + GS QUANT + PYTHON", status_bar_);
-    status_engine_val_->setObjectName("aqStatusValue");
-    hl->addWidget(engine_lbl_);
-    hl->addWidget(status_engine_val_);
-    hl->addStretch();
-
-    status_ready_lbl_ = new QLabel(status_bar_);
-    status_ready_lbl_->setObjectName("aqStatusReady");
-    hl->addWidget(status_ready_lbl_);
-
-    return status_bar_;
-}
-
-// ── Theme refresh ─────────────────────────────────────────────────────────────
-
-void AIQuantLabScreen::refresh_theme() {
-    using namespace ui::colors;
-    using namespace ui::fonts;
-
-    // Root
-    setStyleSheet(QString("background:%1;").arg(BG_BASE()));
-
-    // Sidebar widths were chosen for the default font size; scale them with it
-    // so module names are not clipped at a larger one.
-    left_panel_->setFixedWidth(200 * font_px() / ui::ThemeManager::kDefaultFontPx);
-    right_panel_->setFixedWidth(220 * font_px() / ui::ThemeManager::kDefaultFontPx);
-
-    // Top bar
-    top_bar_->setStyleSheet(QString("background:%1; border-bottom:1px solid %2;").arg(BG_RAISED(), BORDER_MED()));
-
-    // Brand chip
-    // findChild is safe here — it's a named child of top_bar_
-    if (auto* brand = top_bar_->findChild<QLabel*>("aqBrand"))
-        brand->setStyleSheet(QString("color:%1; font-weight:700; font-size:%2px;"
-                                     "padding:3px 10px; background:%3;"
-                                     "border:1px solid %4; border-radius:2px;")
-                                 .arg(INFO(), px(-2), alpha(INFO, 0.10), alpha(INFO, 0.28)));
-
-    if (auto* div = top_bar_->findChild<QWidget*>("aqTopDiv"))
-        div->setStyleSheet(QString("background:%1;").arg(BORDER_DIM()));
-
-    // Badge scroll area + bar
-    badge_scroll_->setStyleSheet(QString("QScrollArea { background:%1; border:none; }"
-                                         "QScrollBar:horizontal { height:0px; }")
-                                     .arg(BG_RAISED()));
-    badge_bar_->setStyleSheet(QString("background:%1;").arg(BG_RAISED()));
-
-    if (auto* lbl = top_bar_->findChild<QLabel*>("aqModuleCount"))
-        lbl->setStyleSheet(QString("color:%1; font-size:%2px; font-weight:700;"
-                                   "padding:3px 8px; background:%3;"
-                                   "border:1px solid %4; border-radius:2px;")
-                               .arg(POSITIVE(), px(-2), alpha(POSITIVE, 0.08), alpha(POSITIVE, 0.25)));
-
-    // Left sidebar
-    left_panel_->setStyleSheet(QString("background:%1; border-right:1px solid %2;").arg(BG_SURFACE(), BORDER_MED()));
-
-    if (auto* hdr = left_panel_->findChild<QWidget*>("aqSidebarHeader"))
-        hdr->setStyleSheet(QString("background:%1; border-bottom:1px solid %2;").arg(BG_SURFACE(), BORDER_MED()));
-
-    sidebar_title_->setStyleSheet(
-        QString("color:%1; font-weight:700; font-size:%2px; letter-spacing:1px;").arg(CYAN(), px(-2)));
-
-    // Category labels
-    for (auto* lbl : left_panel_->findChildren<QLabel*>("aqCatLabel"))
-        lbl->setStyleSheet(QString("color:%1; font-weight:700; font-size:%2px;"
-                                   "padding:8px 12px 4px 12px; letter-spacing:1px; background:transparent;")
-                               .arg(TEXT_TERTIARY(), px(-2)));
-
-    // Right sidebar
-    right_panel_->setStyleSheet(QString("background:%1; border-left:1px solid %2;").arg(BG_SURFACE(), BORDER_MED()));
-
-    if (auto* t = right_panel_->findChild<QLabel*>("aqInfoTitle"))
-        t->setStyleSheet(QString("color:%1; font-weight:700; font-size:%2px; letter-spacing:1px;").arg(CYAN(), px(-2)));
-
-    right_category_->setStyleSheet(
-        QString("color:%1; font-size:%2px; background:transparent;").arg(TEXT_SECONDARY(), px(-2)));
-
-    right_desc_->setStyleSheet(QString("color:%1; font-size:%2px; background:transparent;").arg(TEXT_PRIMARY(), px(-2)));
-
-    right_script_->setStyleSheet(QString("color:%1; font-size:%2px; padding:6px;"
-                                         "background:%3; border:1px solid %4; border-radius:2px;")
-                                     .arg(TEXT_SECONDARY(), px(-2), BG_RAISED(), BORDER_DIM()));
-
-    stats_card_->setStyleSheet(
-        QString("background:%1; border:1px solid %2; border-radius:3px;").arg(BG_RAISED(), BORDER_DIM()));
-
-    stats_title_->setStyleSheet(
-        QString("color:%1; font-weight:700; font-size:%2px; letter-spacing:0.5px;").arg(CYAN(), px(-2)));
-
-    for (auto* lbl : stats_card_->findChildren<QLabel*>("aqStatLabel"))
-        lbl->setStyleSheet(QString("color:%1; font-size:%2px; background:transparent;").arg(TEXT_SECONDARY(), px(-2)));
-
-    for (auto* val : stats_card_->findChildren<QLabel*>("aqStatValue"))
-        val->setStyleSheet(
-            QString("color:%1; font-weight:700; font-size:%2px; background:transparent;").arg(TEXT_PRIMARY(), px(-2)));
-
-    // Status bar
-    status_bar_->setStyleSheet(QString("background:%1; border-top:1px solid %2;").arg(BG_RAISED(), BORDER_MED()));
-
-    for (auto* lbl : status_bar_->findChildren<QLabel*>("aqStatusLabel"))
-        lbl->setStyleSheet(QString("color:%1; font-size:%2px; background:transparent;").arg(TEXT_SECONDARY(), px(-2)));
-
-    status_engine_val_->setStyleSheet(
-        QString("color:%1; font-weight:700; font-size:%2px; background:transparent;").arg(POSITIVE(), px(-2)));
-
-    status_ready_lbl_->setStyleSheet(
-        QString("color:%1; font-weight:700; font-size:%2px; background:transparent;").arg(POSITIVE(), px(-2)));
-
-    // Re-apply selection styles so active module stays highlighted after theme switch
-    update_sidebar_selection(/*all=*/true);
-}
-
-// ── Lazy panel construction ───────────────────────────────────────────────────
-
-QuantModulePanel* AIQuantLabScreen::get_or_create_panel(int index) {
-    if (panels_.contains(index))
-        return panels_[index];
-
-    // Built under its final parent: an unparented panel was polished once alone and again, whole,
-    // when the stack adopted it.
-    auto* panel = new QuantModulePanel(modules_[index], content_stack_);
-    panels_[index] = panel;
-    content_stack_->addWidget(panel);
-    LOG_DEBUG("AIQuantLab", "Created panel for: " + modules_[index].id);
-    return panel;
-}
-
-// ── Module selection ──────────────────────────────────────────────────────────
-
-void AIQuantLabScreen::on_module_selected(int index) {
-    if (index < 0 || index >= modules_.size())
+void AIQuantLabScreen::show_stage(const QString& stage) {
+    if (stage == kPricing) {
+        show_pricing();
         return;
-    active_index_ = index;
+    }
+    QString id = last_module_.value(stage);
+    if (id.isEmpty())
+        for (const QuantModule& m : modules_)
+            if (id.isEmpty() && m.category == stage)
+                id = m.id;
+    show_module(id);
+}
 
-    QuantModulePanel* panel = get_or_create_panel(index);
-    content_stack_->setCurrentWidget(panel);
-
-    update_sidebar_selection();
-    update_right_panel();
+void AIQuantLabScreen::show_module(const QString& id) {
+    const auto it = std::find_if(modules_.cbegin(), modules_.cend(), [&id](const QuantModule& m) { return m.id == id; });
+    if (it == modules_.cend())
+        return;
+    enter_stage(it->category);
+    last_module_[it->category] = id;
+    module_bar_->set_current(id);
+    stack_->setCurrentWidget(panel(*it));
     ScreenStateManager::instance().notify_changed(this);
 }
 
-void AIQuantLabScreen::update_sidebar_selection(bool all) {
-    using namespace ui::colors;
-
-    // A module click restyles the two buttons whose state changed (it used to restyle all 46 —
-    // 46 stylesheet parses and re-polishes per click); a theme change restyles every one.
-    const int previous = styled_index_;
-    styled_index_ = active_index_;
-    auto needs_style = [&](int i) { return all || i == active_index_ || i == previous; };
-
-    // Module colours are category colours, not tokens: text and borders use them made
-    // legible on the active theme, washes are tints of them into the background.
-    for (int i = 0; i < module_buttons_.size(); ++i) {
-        if (!needs_style(i))
-            continue;
-        const auto& mod = modules_[i];
-        const bool active = (i == active_index_);
-        const QString fg = legible(mod.color);
-        const QString wash = tint(mod.color, 0.08);
-
-        module_buttons_[i]->setStyleSheet(QString("QPushButton { text-align:left; padding:6px 12px; border:none;"
-                                                  "border-left:2px solid %1; color:%2; font-size:" + finterm::ui::fonts::px(-4) + "px;"
-                                                  "font-weight:%3; background:%4; }"
-                                                  "QPushButton:hover { background:%5; color:%6; }")
-                                              .arg(active ? fg : "transparent")
-                                              .arg(active ? fg : QString(TEXT_SECONDARY()))
-                                              .arg(active ? "700" : "400")
-                                              .arg(active ? wash : "transparent")
-                                              .arg(wash, fg));
+void AIQuantLabScreen::show_pricing() {
+    if (!pricing_) {
+        pricing_ = new QuantLibScreen(stack_);
+        ScreenStateManager::instance().restore(pricing_);
+        stack_->addWidget(pricing_);
     }
-
-    for (int i = 0; i < badge_buttons_.size(); ++i) {
-        if (!needs_style(i))
-            continue;
-        const auto& mod = modules_[i];
-        const bool active = (i == active_index_);
-        const QString fg = legible(mod.color);
-
-        badge_buttons_[i]->setStyleSheet(
-            QString("QPushButton { color:%1; font-size:" + finterm::ui::fonts::px(-5) + "px; font-weight:%2;"
-                    "padding:0 8px; border:1px solid %3; border-radius:2px; background:%4; }"
-                    "QPushButton:hover { color:%5; border-color:%6;"
-                    "background:%7; }")
-                .arg(active ? fg : QString(TEXT_SECONDARY()))
-                .arg(active ? "700" : "400")
-                .arg(active ? tint(mod.color, 0.35) : "transparent")
-                .arg(active ? tint(mod.color, 0.12) : "transparent")
-                .arg(fg, tint(mod.color, 0.40), tint(mod.color, 0.08)));
-    }
+    enter_stage(kPricing);
+    stack_->setCurrentWidget(pricing_);
+    ScreenStateManager::instance().notify_changed(this);
 }
 
-void AIQuantLabScreen::update_right_panel() {
-    const auto& mod = modules_[active_index_];
-    right_title_->setText(mod.label.toUpper());
-    right_title_->setStyleSheet(
-        QString("color:%1; font-weight:700; font-size:" + finterm::ui::fonts::px(-3) + "px; background:transparent;")
-            .arg(ui::colors::legible(mod.color)));
-    right_category_->setText(tr("%1 module").arg(QString(mod.category).replace('_', '/')));
-    right_desc_->setText(mod.description);
-    right_script_->setText(tr("Script: %1").arg(mod.script));
+void AIQuantLabScreen::enter_stage(const QString& stage) {
+    if (stage_ == stage)
+        return;
+    stage_ = stage;
+    stage_bar_->set_current(stage);
+    module_bar_->clear();
+    for (const QuantModule& m : modules_)
+        if (m.category == stage)
+            module_bar_->add_page(m.id, m.label, m.description);
+    module_bar_->setVisible(stage != kPricing);
 }
 
-// ── Re-translation ───────────────────────────────────────────────────────────
-// Static chrome only: top-bar brand + module count, sidebar headers, info
-// panel title, stats card, status bar. Module labels + categories are
-// data-derived (see services::quant::QuantModule), kept verbatim.
-
-void AIQuantLabScreen::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::LanguageChange) {
-        retranslateUi();
+QuantModulePanel* AIQuantLabScreen::panel(const QuantModule& module) {
+    QuantModulePanel*& p = panels_[module.id];
+    if (!p) {
+        p = new QuantModulePanel(module, stack_);
+        stack_->addWidget(p);
+        LOG_INFO("AIQuantLab", QString("Panel constructed: %1").arg(module.id));
     }
-    QWidget::changeEvent(event);
-}
-
-void AIQuantLabScreen::retranslateUi() {
-    if (brand_lbl_)
-        brand_lbl_->setText(tr("AI QUANT LAB"));
-    if (module_count_lbl_)
-        module_count_lbl_->setText(tr("%1 MODULES").arg(modules_.size()));
-    if (sidebar_title_)
-        sidebar_title_->setText(tr("MODULES"));
-    if (info_title_)
-        info_title_->setText(tr("MODULE INFO"));
-    if (stats_title_)
-        stats_title_->setText(tr("PLATFORM STATS"));
-    if (stat_modules_lbl_)
-        stat_modules_lbl_->setText(tr("Modules"));
-    if (stat_ml_lbl_)
-        stat_ml_lbl_->setText(tr("Models listed"));
-    if (stat_ml_train_lbl_)
-        stat_ml_train_lbl_->setText(tr("Models to train"));
-    if (stat_rl_lbl_)
-        stat_rl_lbl_->setText(tr("RL Algorithms"));
-    if (stat_py_lbl_)
-        stat_py_lbl_->setText(tr("Python Scripts"));
-    if (engine_lbl_)
-        engine_lbl_->setText(tr("ENGINE:"));
-    if (status_ready_lbl_)
-        status_ready_lbl_->setText(tr("READY"));
-
-    // Re-render the active module's info panel so the "{category} module" /
-    // "Script: {path}" sub-labels pick up the new language.
-    if (!modules_.isEmpty())
-        update_right_panel();
+    return p;
 }
 
 // ── IStatefulScreen ───────────────────────────────────────────────────────────
 
+QList<IStatefulScreen*> AIQuantLabScreen::hosted_screens() const {
+    return pricing_ ? QList<IStatefulScreen*>{pricing_} : QList<IStatefulScreen*>{};
+}
+
 QVariantMap AIQuantLabScreen::save_state() const {
-    return {{"module_index", active_index_}};
+    QVariantMap open;
+    for (auto it = last_module_.cbegin(); it != last_module_.cend(); ++it)
+        open.insert(it.key(), it.value());
+    return {{"stage", stage_}, {"modules", open}};
 }
 
 void AIQuantLabScreen::restore_state(const QVariantMap& state) {
-    const int idx = state.value("module_index", 0).toInt();
-    if (idx >= 0 && idx < modules_.size()) {
-        // The first showEvent() selects module 0; without this it ran AFTER the restore
-        // and replaced the saved module with the first one on every launch.
-        first_show_ = false;
-        on_module_selected(idx);
-    }
+    const QVariantMap open = state.value("modules").toMap();
+    for (const QuantModule& m : modules_) // only what still exists, in the stage it is in now
+        if (open.value(m.category).toString() == m.id)
+            last_module_[m.category] = m.id;
+    show_stage(state.value("stage").toString());
 }
 
 } // namespace finterm::screens

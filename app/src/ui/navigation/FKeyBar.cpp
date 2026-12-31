@@ -3,9 +3,6 @@
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
-#include <QAction>
-#include <QMenu>
-
 namespace finterm::ui {
 
 TabBar::TabBar(QWidget* parent) : QWidget(parent) {
@@ -35,12 +32,12 @@ TabBar::TabBar(QWidget* parent) : QWidget(parent) {
         {"news", "NEWS"},
         // Publishing (the weekly brief to X & co.) — News is for reading.
         {"equity_research", "RESEARCH"},
-        // "strategy" and "quant" name buttons, not screens: only their pages
-        // are ever emitted through tab_changed.
-        {"strategy", "STRATEGY", {{"algo_trading", "Build, scan and paper trade"}, {"backtesting", "Backtest"}}},
+        // One screen each: BACKTEST is a page of STRATEGY and QuantLib one of QUANT LAB
+        // (DockScreenRouter::host_of). Every tab here opens with one click; none has a menu.
+        {"algo_trading", "STRATEGY"},
         {"node_editor", "NODES"},
         {"code_editor", "CODE"},
-        {"quant", "QUANT LAB", {{"ai_quant_lab", "Research and models"}, {"quantlib", "QuantLib pricing"}}},
+        {"ai_quant_lab", "QUANT LAB"},
         {"knowledge", "KNOWLEDGE"},
         // SETTINGS and PROFILE deliberately absent: they merged into one screen
         // reached from the "Settings" button in the top bar, next to the user
@@ -64,24 +61,10 @@ void TabBar::add_tab(const TabDef& def) {
     btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     btn->setCursor(Qt::PointingHandCursor);
     btn->setProperty("tab_id", def.id);
-    const auto open = [this](const QString& id) {
+    connect(btn, &QPushButton::clicked, this, [this, id = def.id]() {
         set_active(id);
         emit tab_changed(id);
-    };
-    if (def.pages.isEmpty()) {
-        connect(btn, &QPushButton::clicked, this, [open, id = def.id]() { open(id); });
-    } else {
-        auto* menu = new QMenu(btn);
-        QStringList page_ids;
-        for (const auto& page : def.pages) {
-            auto* action = menu->addAction(page.label);
-            action->setData(page.id);
-            connect(action, &QAction::triggered, this, [open, id = page.id]() { open(id); });
-            page_ids.append(page.id);
-        }
-        btn->setProperty("page_ids", page_ids);
-        btn->setMenu(menu);
-    }
+    });
     tab_layout_->addWidget(btn);
     tab_buttons_.append(btn);
 }
@@ -101,8 +84,7 @@ void TabBar::refresh_theme() {
 
 void TabBar::update_styles() {
     for (auto* btn : tab_buttons_) {
-        bool active = btn->property("tab_id").toString() == active_id_ ||
-                      btn->property("page_ids").toStringList().contains(active_id_);
+        bool active = btn->property("tab_id").toString() == active_id_;
         btn->setStyleSheet(active ? QString("QPushButton{background:%1;color:%2;border:1px solid %3;"
                                             "padding:0 8px;font-weight:600;letter-spacing:0.5px;}")
                                         .arg(colors::AMBER())
@@ -114,14 +96,6 @@ void TabBar::update_styles() {
                                         .arg(colors::TEXT_PRIMARY())
                                         .arg(colors::AMBER())
                                         .arg(colors::BG_RAISED()));
-        if (auto* menu = btn->menu())
-            menu->setStyleSheet(QString("QMenu{background:%1;color:%2;border:1px solid %3;}"
-                                        "QMenu::item{padding:6px 16px;}"
-                                        "QMenu::item:selected{color:%4;}")
-                                    .arg(colors::BG_RAISED())
-                                    .arg(colors::TEXT_PRIMARY())
-                                    .arg(colors::BORDER_DIM())
-                                    .arg(colors::AMBER()));
     }
 }
 

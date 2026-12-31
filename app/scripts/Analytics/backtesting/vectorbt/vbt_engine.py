@@ -1045,7 +1045,7 @@ def replay(req: Dict[str, Any]) -> Dict[str, Any]:
     trace (replay_block) in data['replay']."""
     spec = parse_request(req)
     if spec.strategy != 'rules':
-        raise EngineInputError('Replay steps through an ALGO rule set: choose a strategy from ALGO.')
+        raise EngineInputError('Replay steps through a rule set: choose a strategy from STRATEGY › LEARN or MY STRATEGIES.')
     if len(spec.symbols) != 1:
         raise EngineInputError('Replay follows one symbol: give exactly one.')
     return run_backtest(req, replay=True)

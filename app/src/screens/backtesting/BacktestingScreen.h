@@ -1,6 +1,6 @@
 // src/screens/backtesting/BacktestingScreen.h
 //
-// The Backtesting tab: "Portfolio for a simulated account". Bands, top to bottom:
+// STRATEGY › BACKTEST: "Portfolio for a simulated account". Bands, top to bottom:
 //   ui::ScreenCommandBar   BACKTEST · ENGINE ▾ · STRATEGY (F4) · 1Y 3Y 5Y 10Y MAX · PIN · EXPORT ▾ · SETUP · RUN
 //   progress line          determinate when the engine streams done / total, else indeterminate
 //   BtInputStrip           symbols · period · bars · capital · benchmark │ run state · warnings

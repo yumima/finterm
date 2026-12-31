@@ -561,7 +561,7 @@ def rule_signals(bars: Any, rules: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarr
         raise RulesError('The rules strategy needs params.rules = {entry: [...], exit: [...]}.')
     entry, _ = _conditions(rules.get('entry'))
     if not entry:
-        raise RulesError('The rules strategy needs at least one entry condition (build it in ALGO).')
+        raise RulesError('The rules strategy needs at least one entry condition (write one in STRATEGY › BUILD).')
     cache = _Cache(_Bars(bars))
     ent = group_series(rules.get('entry'), rules.get('entryLogic'), cache)
     ex = group_series(rules.get('exit'), rules.get('exitLogic'), cache)

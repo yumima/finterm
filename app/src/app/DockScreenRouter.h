@@ -170,7 +170,8 @@ class DockScreenRouter : public QObject {
     /// Never adds X as a pane of the view the user is on.
     void go_to(const QString& id);
     /// The screen whose tab holds `id`: FUTURES is a page of MARKETS, SOCIAL
-    /// (the weekly brief) of NEWS; any other screen is its own.
+    /// (the weekly brief) of NEWS, BACKTESTING of STRATEGY ("algo_trading"),
+    /// QUANTLIB of QUANT LAB ("ai_quant_lab"); any other screen is its own.
     static QString host_of(const QString& id);
     /// When the tab's own screen is no longer open, the screen in front of
     /// what is left becomes the tab.

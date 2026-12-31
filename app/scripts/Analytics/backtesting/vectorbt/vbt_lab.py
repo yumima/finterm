@@ -1,5 +1,5 @@
 """
-ALGO › LEARN labs: predict, run, check.
+STRATEGY › LEARN labs: predict, run, check.
 
 Each lab is an experiment on the reference engine - the same request, data, signals, costs and
 simulator as run_backtest - that answers one question a learner first predicts:
@@ -8,7 +8,7 @@ simulator as run_backtest - that answers one question a learner first predicts:
   lookahead  what does one bar of peeking at the future do to a rule?
   random     does the strategy beat random strategies with the same trades and holding times?
   holdout    does the best moving-average pair on 70% of the history stay best on the other 30%?
-  factor     does 12-month momentum rank 30 large stocks by their next month (ALGO › FACTORS' analysis)?
+  factor     does 12-month momentum rank 30 large stocks by their next month (QUANT LAB › Indicator Ranking's analysis)?
   checklist  six checks before trusting a strategy (no prediction).
 
     lab_catalog()            the labs: id, title, goal, question, choices, inputs (the request fields the lab
@@ -73,7 +73,7 @@ def lab_catalog() -> List[Dict[str, Any]]:
          'goal': 'A factor ranks stocks instead of timing one. Every month the 30 stocks are ranked by their '
                  'return over the past 12 months and cut into five groups; does the top group earn more than the '
                  'bottom one the next month? The IC is the rank correlation of the ranking with the next month\'s '
-                 'returns; its t-statistic says whether it is more than noise. Build your own in ALGO › FACTORS.',
+                 'returns; its t-statistic says whether it is more than noise. Build your own in QUANT LAB › FACTORS › Indicator Ranking.',
          'question': 'Over these years, 12-month momentum on these 30 stocks:',
          'choices': [{'id': 'works', 'text': 'Ranks them (IC t-statistic 2 or more)'},
                      {'id': 'noise', 'text': 'Is noise (t between -2 and 2)'},

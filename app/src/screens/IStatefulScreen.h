@@ -1,4 +1,5 @@
 #pragma once
+#include <QList>
 #include <QVariantMap>
 
 namespace finterm::screens {
@@ -33,6 +34,11 @@ class IStatefulScreen {
     /// is discarded and the screen starts with a clean slate rather than
     /// crashing or misinterpreting stale keys.
     virtual int state_version() const { return 1; }
+
+    /// Screens shown as pages of this one (BACKTEST in STRATEGY, PRICING in
+    /// QUANT LAB) that exist now. Each keeps its own key: the host restores
+    /// one when it makes it, ScreenStateManager::save_now saves them with it.
+    virtual QList<IStatefulScreen*> hosted_screens() const { return {}; }
 };
 
 } // namespace finterm::screens

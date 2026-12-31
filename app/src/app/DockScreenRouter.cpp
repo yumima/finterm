@@ -10,6 +10,8 @@
 #include "core/symbol/SymbolGroupRegistry.h"
 #include "core/symbol/SymbolRef.h"
 #include "screens/IStatefulScreen.h"
+#include "screens/ai_quant_lab/AIQuantLabScreen.h"
+#include "screens/algo_trading/AlgoTradingScreen.h"
 #include "screens/markets/MarketsScreen.h"
 #include "screens/news/NewsScreen.h"
 #include "ui/widgets/GroupBadge.h"
@@ -44,8 +46,7 @@ QString DockScreenRouter::title_for_id(const QString& id) {
         {"markets", "Markets"},
         {"crypto_trading", "Crypto Trading"},
         {"equity_trading", "Equity Trading"},
-        {"algo_trading", "Algo Trading"},
-        {"backtesting", "Backtesting"},
+        {"algo_trading", "Strategy"},
         {"portfolio", "Portfolio"},
         {"watchlist", "Watchlist"},
         {"news", "News"},
@@ -71,8 +72,7 @@ QString DockScreenRouter::title_for_id(const QString& id) {
         {"screener", "Screener"},
         {"ma_analytics", "M&A Analytics"},
         {"surface_analytics", "Surface Analytics"},
-        {"quantlib", "QuantLib"},
-        {"ai_quant_lab", "AI Quant Lab"},
+        {"ai_quant_lab", "Quant Lab"},
         {"alpha_arena", "Alpha Arena"},
         {"agent_config", "Agent Config"},
         {"mcp_servers", "MCP Servers"},
@@ -279,6 +279,10 @@ QString DockScreenRouter::host_of(const QString& id) {
         return QStringLiteral("markets");
     if (id == QLatin1String("social"))
         return QStringLiteral("news");
+    if (id == QLatin1String("backtesting"))
+        return QStringLiteral("algo_trading");
+    if (id == QLatin1String("quantlib"))
+        return QStringLiteral("ai_quant_lab");
     return id;
 }
 
@@ -288,6 +292,15 @@ void DockScreenRouter::show_page(const QString& id) {
     else if (id == QLatin1String("social"))
         if (auto* news = qobject_cast<screens::NewsScreen*>(screens_.value(QStringLiteral("news"))))
             news->show_weekly_brief(); // NEWS ▸ What's On ▸ WEEKLY BRIEF
+    if (id == QLatin1String("backtesting")) {
+        materialize_screen(host_of(id));
+        if (auto* strategy = qobject_cast<screens::AlgoTradingScreen*>(screens_.value(host_of(id))))
+            strategy->show_page(QStringLiteral("backtest")); // STRATEGY ▸ BACKTEST
+    } else if (id == QLatin1String("quantlib")) {
+        materialize_screen(host_of(id));
+        if (auto* lab = qobject_cast<screens::AIQuantLabScreen*>(screens_.value(host_of(id))))
+            lab->show_pricing(); // QUANT LAB ▸ PRICING
+    }
 }
 
 void DockScreenRouter::go_to(const QString& id) {
@@ -333,7 +346,8 @@ void DockScreenRouter::navigate(const QString& id, bool exclusive, bool with_vie
     }
 
     // Pages that moved into another screen's tab (FUTURES → MARKETS, SOCIAL →
-    // NEWS): every route to the old tab opens the host, then the page.
+    // NEWS, BACKTESTING → STRATEGY, QUANTLIB → QUANT LAB): every route to the
+    // old tab opens the host, then the page.
     if (const QString host = host_of(id); host != id) {
         if (with_view)
             open_tab(host); // the host's own view (kept as is when it is the tab)
@@ -1049,6 +1063,11 @@ void DockScreenRouter::open_beside_focused(const QString& id) {
 }
 
 void DockScreenRouter::add_alongside(const QString& primary, const QString& secondary) {
+    if (const QString host = host_of(primary); host != primary) { // a moved page: its host, then the page
+        add_alongside(host, secondary);
+        show_page(primary);
+        return;
+    }
     // If primary is already open, just add secondary into the next grid slot
     // without resetting the layout. This allows building up to a 2x2 grid
     // (4 panels) incrementally via repeated "add" commands.
@@ -1082,6 +1101,11 @@ void DockScreenRouter::add_alongside(const QString& primary, const QString& seco
 }
 
 void DockScreenRouter::remove_screen(const QString& primary) {
+    if (const QString host = host_of(primary); host != primary) { // a moved page: its host, then the page
+        remove_screen(host);
+        show_page(primary);
+        return;
+    }
     // Close all panels except primary, which expands to fill the area.
     auto* keep = find_dock_widget(primary);
     for (auto* dw : manager_->dockWidgetsMap()) {

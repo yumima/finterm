@@ -2,8 +2,10 @@
 #include "screens/algo_trading/StrategyBuilderPanel.h"
 
 #include "screens/algo_trading/AlgoStyle.h"
+#include "screens/algo_trading/PaperRules.h"
 #include "screens/algo_trading/RuleEditor.h"
 #include "services/algo_trading/AlgoTradingService.h"
+#include "ui/widgets/FlowLayout.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -177,22 +179,31 @@ void StrategyBuilderPanel::build_ui() {
     right->addWidget(summary_);
 
     right->addSpacing(12);
-    auto* test_title = new QLabel(tr("TEST"), content);
+    auto* test_title = new QLabel(tr("NEXT STEP"), content);
     test_title->setStyleSheet(algo_style::section());
     right->addWidget(test_title);
     right->addWidget(caption(tr("SYMBOL"), content));
-    auto* test_row = new QHBoxLayout;
-    test_row->setSpacing(8);
+    auto* next = new QWidget(content);
+    auto* test_row = new ui::FlowLayout(next, 8, 6); // a narrow pane wraps the buttons
     symbol_edit_ = new QLineEdit(QStringLiteral("SPY"), content);
-    symbol_edit_->setMaximumWidth(140);
+    symbol_edit_->setFixedWidth(110);
     backtest_btn_ = new QPushButton(tr("BACKTEST"), content);
     backtest_btn_->setStyleSheet(algo_style::primary_button(ui::colors::AMBER()));
     backtest_btn_->setCursor(Qt::PointingHandCursor);
-    backtest_btn_->setToolTip(tr("Run it in BACKTEST: period, capital, costs and engine are set there"));
+    backtest_btn_->setToolTip(tr("Run it on this symbol's past prices: period, capital, costs and engine are set there"));
+    scan_btn_ = new QPushButton(tr("SCAN"), content);
+    scan_btn_->setToolTip(tr("Find the symbols that meet its BUY WHEN rules on their latest bar"));
+    paper_btn_ = new QPushButton(tr("PAPER TRADE"), content);
+    paper_btn_->setToolTip(tr("Follow a copy of it on this symbol from today with 10,000 of fake money; no broker"));
+    for (QPushButton* b : {scan_btn_, paper_btn_}) {
+        b->setStyleSheet(algo_style::ghost_button());
+        b->setCursor(Qt::PointingHandCursor);
+    }
     test_row->addWidget(symbol_edit_);
     test_row->addWidget(backtest_btn_);
-    test_row->addStretch(1);
-    right->addLayout(test_row);
+    test_row->addWidget(scan_btn_);
+    test_row->addWidget(paper_btn_);
+    right->addWidget(next);
 
     right->addSpacing(12);
     auto* actions = new QHBoxLayout;
@@ -258,12 +269,9 @@ void StrategyBuilderPanel::build_ui() {
         AlgoTradingService::instance().save_strategy(current());
     });
     connect(backtest_btn_, &QPushButton::clicked, this, [this]() {
-        const QString sym = symbol_edit_->text().trimmed();
-        if (sym.isEmpty()) {
-            set_status(tr("Enter a symbol to test on."), QStringLiteral("neg"));
-            symbol_edit_->setFocus();
+        const QString sym = next_symbol(tr("Enter a symbol to test on."));
+        if (sym.isEmpty())
             return;
-        }
         if (const QString p = problem(); !p.isEmpty()) {
             set_status(p, QStringLiteral("neg"));
             return;
@@ -272,6 +280,41 @@ void StrategyBuilderPanel::build_ui() {
         if (const QString err = AlgoTradingService::send_to_backtest(current(), sym); !err.isEmpty())
             set_status(err, QStringLiteral("neg"));
     });
+    connect(scan_btn_, &QPushButton::clicked, this, [this]() {
+        const QString p = entry_problem();
+        set_status(p, QStringLiteral("neg"));
+        if (p.isEmpty())
+            emit scan_requested(current());
+    });
+    connect(paper_btn_, &QPushButton::clicked, this, [this]() {
+        const QString sym = next_symbol(tr("Enter a symbol to paper trade."));
+        if (sym.isEmpty())
+            return;
+        AlgoStrategy s = current();
+        QString p = problem();
+        if (p.isEmpty() && s.timeframe != QLatin1String("1d"))
+            p = tr("Paper trading follows daily bars: set BARS to 1d.");
+        if (p.isEmpty() && s.name.isEmpty()) {
+            p = tr("Give the strategy a name to paper trade it.");
+            name_edit_->setFocus();
+        }
+        set_status(p, QStringLiteral("neg"));
+        if (!p.isEmpty())
+            return;
+        if (s.id.isEmpty()) // never saved: the paper trade keeps a copy of its own
+            s.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        AlgoTradingService::instance().start_paper(s, sym, QStringLiteral("us_equity_retail"), kPaperStartCapital);
+        emit open_paper();
+    });
+}
+
+QString StrategyBuilderPanel::next_symbol(const QString& missing) {
+    const QString sym = symbol_edit_->text().trimmed();
+    if (sym.isEmpty()) {
+        set_status(missing, QStringLiteral("neg"));
+        symbol_edit_->setFocus();
+    }
+    return sym;
 }
 
 void StrategyBuilderPanel::start_new() {
@@ -325,11 +368,17 @@ AlgoStrategy StrategyBuilderPanel::current() const {
     return s;
 }
 
-QString StrategyBuilderPanel::problem() const {
+QString StrategyBuilderPanel::entry_problem() const {
     if (const QString p = algo_timeframe_problem(timeframe_combo_->currentData().toString()); !p.isEmpty())
         return p;
     if (entry_->is_empty())
         return tr("Add at least one BUY WHEN condition.");
+    return {};
+}
+
+QString StrategyBuilderPanel::problem() const {
+    if (const QString p = entry_problem(); !p.isEmpty())
+        return p;
     if (exit_->is_empty() && stop_spin_->value() <= 0 && take_spin_->value() <= 0 && trail_spin_->value() <= 0)
         return tr("Add a SELL WHEN condition or a stop: otherwise it buys once and holds to the end.");
     return {};

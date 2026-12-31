@@ -3,7 +3,7 @@
 
 Runs train_model up to the point where it builds the model. Stand-ins replace qlib, LightGBM and
 the model class; the last one records the settings it is given and stops the run there.
-It also reads the C++ sources: the numbers of models the lab shows, and the models it marks as ones to
+It also reads the C++ sources: the number of models the lab names, and the models it marks as ones to
 train, are those of list_models and of the Train Model combo box.
 stdlib only; the stand-ins are used even where the real packages are installed.
 """
@@ -106,7 +106,6 @@ def model_counts(service) -> None:
         return re.findall(r'"([^"]+)"', found.group(1)) if found else []
 
     lab_types = source("services/ai_quant_lab/AIQuantLabTypes.h")
-    screen = source("screens/ai_quant_lab/AIQuantLabScreen.cpp")
     displays = source("screens/ai_quant_lab/QuantModulePanel_CoreDisplays.cpp")
     listed = [m["id"] for m in service.list_models()["models"]]
 
@@ -119,8 +118,9 @@ def model_counts(service) -> None:
           f"trainable_models() is what Train Model offers\n      list:  {trainable}\n      combo: {offered}")
     check(bool(trainable) and set(trainable) <= set(listed), "every model to train is in list_models")
 
-    check("kListedModels" in screen and "trainable_models()" in screen, "the side panel shows both numbers")
-    check("30+" not in screen, "the side panel does not say 30+")
+    library = re.search(r'\{"model_library".*?\)\},', lab_types, re.S)
+    check(library is not None and "kListedModels" in library.group(0) and "trainable_models()" in library.group(0),
+          "Model Library's description gives both numbers")
     block = re.search(r'if \(command == "list_models"\) \{(.*?)\n    \}\n', displays, re.S)
     check(block is not None and "trainable_models()" in block.group(1),
           "LIST ALL MODELS marks the models of trainable_models()")

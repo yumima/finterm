@@ -1,5 +1,5 @@
 #pragma once
-// src/screens/algo_trading/PaperRules.h — the ALGO › PAPER rules that need no widgets (tested alone).
+// src/screens/algo_trading/PaperRules.h — the STRATEGY › PAPER TRADE rules that need no widgets (tested alone).
 
 #include <QDate>
 #include <QDateTime>

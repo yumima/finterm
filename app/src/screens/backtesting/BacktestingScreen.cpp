@@ -252,7 +252,6 @@ void BacktestingScreen::build_ui() {
     splitter_->setObjectName(QStringLiteral("btSplitter"));
     splitter_->setChildrenCollapsible(true);
     setup_ = new BtSetupPanel(memory_, splitter_);
-    setup_->setMinimumWidth(QFontMetrics(font()).averageCharWidth() * 34);
     auto* right = new QWidget(splitter_);
     auto* rv = new QVBoxLayout(right);
     rv->setContentsMargins(0, 0, 0, 0);
@@ -304,7 +303,7 @@ void BacktestingScreen::build_ui() {
 
 void BacktestingScreen::build_command_bar() {
     bar_ = new ui::ScreenCommandBar(this);
-    bar_->set_title(tr("BACKTEST"));
+    bar_->set_title(QString()); // the page button above names it
     engine_menu_ = new QMenu(this);
     for (const Provider& p : providers_) {
         QAction* a = engine_menu_->addAction(p.display_name);
@@ -918,7 +917,7 @@ void BacktestingScreen::run_backtest_with(const QJsonObject& params) {
 }
 
 void BacktestingScreen::apply_portfolio_config(const QJsonObject& config) {
-    // A strategy hand-off (ALGO's BACKTEST: {strategy: {id, params}, interval, stops in percent}) first: a rule
+    // A strategy hand-off (BUILD's BACKTEST: {strategy: {id, params}, interval, stops in percent}) first: a rule
     // set needs an engine that runs one, and switching engines reloads the catalogue it is selected from.
     const QJsonObject strat = config.value(QStringLiteral("strategy")).toObject();
     const QString sid = strat.value(QStringLiteral("id")).toString();

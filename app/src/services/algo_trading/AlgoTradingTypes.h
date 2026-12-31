@@ -31,7 +31,7 @@ struct AlgoStrategy {
     QString updated_at;
 };
 
-/// A paper trade (ALGO › PAPER): a frozen copy of a strategy on one symbol from a start date. Its results are
+/// A paper trade (STRATEGY › PAPER TRADE): a frozen copy of a strategy on one symbol from a start date. Its results are
 /// recomputed from prices whenever they are shown, with the BACKTEST engine.
 struct AlgoPaperTrade {
     QString id;

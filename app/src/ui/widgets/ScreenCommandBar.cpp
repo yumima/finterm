@@ -22,6 +22,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace finterm::ui {
 
@@ -87,7 +88,8 @@ class ScreenCommandBarButton : public QPushButton {
         const QFont f = label_font();
         const QFontMetrics fm(f);
         const int pad = std::max(chip_ ? 6 : 8, fm.averageCharWidth());
-        int w = pad * 2 + fm.horizontalAdvance(label_);
+        // Rounded up: a width rounded down is a fraction too narrow for the text, and it is then elided.
+        int w = pad * 2 + static_cast<int>(std::ceil(QFontMetricsF(f).horizontalAdvance(label_))) + 1;
         if (!hint_.isEmpty())
             w += hint_width() + std::max(5, fm.averageCharWidth() / 2 + 2);
         if (menu())

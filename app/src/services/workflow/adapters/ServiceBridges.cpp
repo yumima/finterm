@@ -1184,9 +1184,9 @@ void wire_all_bridges(NodeRegistry& registry) {
         {"trading.bracket_order", "No order path is built for it: use Place Order and the safety nodes."},
         {"trading.trailing_stop", "No order path is built for it: use Place Order and the safety nodes."},
         {"trading.scale_in", "No order path is built for it: use Place Order."},
-        {"analytics.backtest", "Backtests run in BACKTEST (ALGO strategies too, with optimise and walk-forward)."},
+        {"analytics.backtest", "Backtests run in STRATEGY › BACKTEST (your own rules too, with optimise and walk-forward)."},
         {"analytics.correlation_matrix", "Not built."},
-        {"analytics.factor_model", "Not built here: ALGO › FACTORS measures a factor."},
+        {"analytics.factor_model", "Not built here: QUANT LAB › FACTORS measures a factor."},
         {"analytics.pairs_trading", "Not built."},
         {"market.screener", "Not built here: use the SCREENER tab."},
     };

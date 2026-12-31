@@ -42,7 +42,7 @@ static const TabEntry TAB_MAP[] = {
     {"economics", "Economics", 15},
     {"geopolitics", "Geopolitics", 16},
     {"quantlib", "QuantLib Suite", 17},
-    {"algo_trading", "Algo Trading", 18},
+    {"algo_trading", "Strategy", 18},
     {"backtesting", "Backtesting", 19},
     {"node_editor", "Node Editor", 20},
     {"code_editor", "Code Editor", 21},
@@ -69,6 +69,10 @@ static int find_tab_index(const QString& name) {
         if (QString(TAB_MAP[i].display_name).toLower().contains(lower))
             return TAB_MAP[i].index;
     }
+
+    // The name STRATEGY had before.
+    if (QStringLiteral("algo trading").contains(lower))
+        return find_tab_index(QStringLiteral("algo_trading"));
 
     return -1;
 }

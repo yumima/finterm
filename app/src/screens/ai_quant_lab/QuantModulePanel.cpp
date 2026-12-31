@@ -10,6 +10,7 @@
 #include "screens/ai_quant_lab/QuantModulePanel_Common.h"
 #include "screens/ai_quant_lab/QuantModulePanel_GsHelpers.h"
 #include "screens/ai_quant_lab/QuantModulePanel_Styles.h"
+#include "screens/algo_trading/FactorPanel.h"
 #include "services/ai_quant_lab/AIQuantLabService.h"
 #include "services/file_manager/FileManagerService.h"
 #include "storage/repositories/LlmProfileRepository.h"
@@ -816,8 +817,8 @@ void QuantModulePanel::refresh_theme() {
     qmp_set_sheet(panel_header_, QString("background:%1; border-bottom:1px solid %2;")
                                      .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_MED()));
     qmp_set_sheet(header_title_, QString("color:%1; font-weight:700; letter-spacing:1px; background:transparent;")
-                                     .arg(ui::colors::legible(module_.color)));
-    qmp_set_sheet(header_cat_, QString("color:%1; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
+                                     .arg(ui::colors::TEXT_PRIMARY()));
+    qmp_set_sheet(header_desc_, QString("color:%1; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
     qmp_set_sheet(status_label_, QString("color:%1; background:transparent;").arg(ui::colors::TEXT_SECONDARY()));
 
     // Module-colour buttons: their hover / pressed shades are derived for the active theme.
@@ -849,7 +850,7 @@ void QuantModulePanel::refresh_theme() {
 
 // ── Re-translation ───────────────────────────────────────────────────────────
 // Static chrome only: re-apply tr() text to the persistent, member-stored
-// widgets. The module header (label/category) is data-derived and kept
+// widgets. The module header (label/description) is data-derived and kept
 // verbatim; status_label_ is transient state set per-operation; dynamically
 // built input forms and result cards re-render in the active language on their
 // next build/fetch.
@@ -938,17 +939,11 @@ void QuantModulePanel::build_ui() {
     header_title_ = new QLabel(module_.label.toUpper(), panel_header_);
     hhl->addWidget(header_title_);
 
-    auto* div = new QWidget(panel_header_);
-    div->setObjectName("panelHeaderDiv");
-    div->setFixedSize(1, 14);
-    hhl->addWidget(div);
-
-    QString cat_label = module_.category;
-    cat_label.replace('_', '/');
-    header_cat_ = new QLabel(cat_label, panel_header_);
-    hhl->addWidget(header_cat_);
-
-    hhl->addStretch();
+    // What the module does. It gives way first: a narrow pane cuts it, the tooltip has all of it.
+    header_desc_ = new QLabel(module_.description, panel_header_);
+    header_desc_->setToolTip(module_.description);
+    header_desc_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    hhl->addWidget(header_desc_, 1);
 
     status_label_ = new QLabel(panel_header_);
     status_label_->setObjectName(QStringLiteral("quantStatusLabel")); // the result pane's "as of" line
@@ -1009,6 +1004,8 @@ void QuantModulePanel::build_ui() {
         content = build_data_processors_panel();
     else if (module_.id == "quant_reporting")
         content = build_quant_reporting_panel();
+    else if (module_.id == "indicator_ranking")
+        content = new FactorPanel; // the rule engine's indicators, as BUILD and SCAN read them
     else
         content = build_generic_panel();
 

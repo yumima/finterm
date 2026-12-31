@@ -13,7 +13,7 @@ inline const QMap<QString, QStringList>& perspective_layouts() {
     static const QMap<QString, QStringList> layouts = {
         {"perspective_trading", {"crypto_trading", "watchlist", "markets", "news"}},
         {"perspective_equity", {"equity_trading", "watchlist"}},
-        {"perspective_algo", {"algo_trading", "backtesting"}},
+        {"perspective_algo", {"algo_trading", "markets"}},
         {"perspective_research", {"equity_research", "markets", "screener", "news"}},
         {"perspective_derivatives", {"derivatives", "surface_analytics"}},
         {"perspective_ma", {"ma_analytics", "news"}},
@@ -23,7 +23,7 @@ inline const QMap<QString, QStringList>& perspective_layouts() {
         {"perspective_economics", {"economics", "dbnomics", "gov_data", "asia_markets"}},
         {"perspective_data", {"data_sources", "data_mapping"}},
         {"perspective_geopolitics", {"geopolitics", "maritime", "relationship_map", "news"}},
-        {"perspective_quant", {"ai_quant_lab", "quantlib", "backtesting", "markets"}},
+        {"perspective_quant", {"ai_quant_lab", "algo_trading", "markets"}},
         {"perspective_ai", {"agent_config", "equity_research"}},
         {"perspective_tools", {"code_editor", "node_editor"}},
     };

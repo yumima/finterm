@@ -82,6 +82,9 @@ void ScreenStateManager::save_now(screens::IStatefulScreen* screen) {
 
     write_async(key, state, version, sid);
     LOG_DEBUG("ScreenState", "save_now dispatched for: " + key);
+
+    for (screens::IStatefulScreen* page : screen->hosted_screens())
+        save_now(page);
 }
 
 // ── Notify changed (debounced) ───────────────────────────────────────────────

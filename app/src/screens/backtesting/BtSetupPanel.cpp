@@ -650,6 +650,7 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
     strategy_btn_->setToolTip(tr("Pick a strategy (F4)"));
     strategy_btn_->setAccessibleName(tr("Strategy"));
     connect(strategy_btn_, &QPushButton::clicked, this, [this]() { open_picker(strategy_btn_); });
+    strategy_btn_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed); // a long name does not widen the panel
     sv->addWidget(strategy_btn_);
     strategy_desc_ = make_note(QString(), body_);
     sv->addWidget(strategy_desc_);
@@ -784,9 +785,9 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
                               "actually used (ASSUMPTIONS)."),
                            body_);
     dv->addWidget(data_note_);
-    synthetic_check_ = new QCheckBox(tr("Allow synthetic data when real prices cannot be loaded"), body_);
+    synthetic_check_ = new QCheckBox(tr("Allow synthetic prices"), body_);
     synthetic_check_->setProperty("inputMemoryIgnore", true); // never remembered: an explicit, per-session choice
-    synthetic_check_->setToolTip(tr("Off by default. A run on random-walk prices is marked SYNTHETIC everywhere."));
+    synthetic_check_->setToolTip(tr("Used only when real prices cannot be loaded. Off by default. A run on random-walk prices is marked SYNTHETIC everywhere."));
     dv->addWidget(synthetic_check_);
 
     // ── footer ──
@@ -888,6 +889,18 @@ BtSetupPanel::BtSetupPanel(ui::InputMemory* memory, QWidget* parent) : QScrollAr
 
 BtSetupPanel::~BtSetupPanel() = default;
 
+// There is no horizontal scroll bar: a panel narrower than its content would cut off the right edge.
+QSize BtSetupPanel::minimumSizeHint() const {
+    const int content = body_ ? body_->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width() : 0;
+    return {std::max(content, fontMetrics().averageCharWidth() * 34), QScrollArea::minimumSizeHint().height()};
+}
+
+bool BtSetupPanel::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == body_ && event->type() == QEvent::LayoutRequest) // another strategy, another set of rows
+        updateGeometry();
+    return QScrollArea::eventFilter(watched, event);
+}
+
 QWidget* BtSetupPanel::add_section(const QString& id, const QString& title, QVBoxLayout** body) {
     auto* head = new QToolButton(body_);
     head->setObjectName(QStringLiteral("btSectionHead"));
@@ -932,6 +945,10 @@ QWidget* BtSetupPanel::field_row(QWidget* parent, const QString& label, QWidget*
     l->setBuddy(editor);
     editor->setParent(row);
     editor->setAccessibleName(label);
+    if (auto* combo = qobject_cast<QComboBox*>(editor)) { // as wide as the row gives it, not as its longest entry
+        combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        combo->setMinimumContentsLength(12);
+    }
     h->addWidget(l);
     h->addStretch(1);
     h->addWidget(editor, 2);
@@ -975,10 +992,10 @@ void BtSetupPanel::set_catalog(const StrategyCatalog& catalog) {
     if (provider_support_from_capabilities(engine_, engine_caps_).rule_sets) {
         Strategy r;
         r.id = QLatin1String(kRulesStrategyId);
-        r.name = tr("ALGO rules");
+        r.name = tr("Your rules");
         r.category = tr("Rules");
         r.kind = QStringLiteral("signals");
-        r.description = tr("The entry and exit conditions built in ALGO.");
+        r.description = tr("The entry and exit conditions written in BUILD.");
         catalog_.strategies.append(r);
     }
     QString want = engine_memory_ ? engine_memory_->value(QStringLiteral("strategy")).toString() : QString();
@@ -1077,7 +1094,7 @@ void BtSetupPanel::update_strategy_header() {
         set_tone(strategy_note_, Tone::Danger);
         strategy_note_->show();
     } else if (s->id == QLatin1String(kRulesStrategyId)) {
-        strategy_note_->setText(tr("Edit the rules in ALGO, then BACKTEST there."));
+        strategy_note_->setText(tr("Edit the rules in BUILD, then BACKTEST there."));
         set_tone(strategy_note_, Tone::Dim);
         strategy_note_->show();
     } else if (s->id == QLatin1String("custom_combo")) {
@@ -1568,7 +1585,7 @@ QString BtSetupPanel::validation_error() const {
     if (params_error_->isVisible() && !params_error_->text().isEmpty())
         return params_error_->text();
     if (s->id == QLatin1String(kRulesStrategyId) && rules_.value(QStringLiteral("entry")).toArray().isEmpty())
-        return tr("No rules yet: build them in ALGO and press BACKTEST there.");
+        return tr("No rules yet: write them in BUILD and press BACKTEST there.");
     return {};
 }
 
@@ -1587,7 +1604,7 @@ void BtSetupPanel::build_rules_summary() {
     using namespace services::algo;
     const QJsonArray entry = rules_.value(QStringLiteral("entry")).toArray();
     if (entry.isEmpty()) {
-        rules_summary_->setText(tr("No rules yet: build them in ALGO and press BACKTEST there."));
+        rules_summary_->setText(tr("No rules yet: write them in BUILD and press BACKTEST there."));
         return;
     }
     const QJsonArray exit = rules_.value(QStringLiteral("exit")).toArray();

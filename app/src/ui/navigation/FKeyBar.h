@@ -7,9 +7,7 @@
 
 namespace finterm::ui {
 
-/// Scrollable tab bar.
-/// Tabs: Dashboard, Markets, Portfolio, News, Report Builder,
-///       Settings, Profile, About, Support
+/// Scrollable bar of the top-level tabs: each button opens its screen with one click.
 class TabBar : public QWidget {
     Q_OBJECT
   public:
@@ -24,7 +22,6 @@ class TabBar : public QWidget {
     struct TabDef {
         QString id;
         QString label;
-        QVector<TabDef> pages = {}; // not empty: the button opens a menu of these screens
     };
 
     QHBoxLayout* tab_layout_ = nullptr;

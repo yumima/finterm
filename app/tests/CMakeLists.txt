@@ -1387,12 +1387,14 @@ set_target_properties(test_palette_contrast PROPERTIES UNITY_BUILD OFF AUTOMOC O
 add_test(NAME palette_contrast COMMAND test_palette_contrast)
 
 # ── Top tab bar ──────────────────────────────────────────────────────────────
-# STRATEGY and QUANT LAB are buttons that open a menu of screens. Their own ids
-# are not screens, so only the menu entries may reach tab_changed.
+# Every tab opens its screen with one click; the pages of a screen are in a
+# PageBar under it, never in a menu.
 add_executable(test_tab_bar
     ui/test_tab_bar.cpp
     ../src/ui/navigation/FKeyBar.h
     ../src/ui/navigation/FKeyBar.cpp
+    ../src/ui/widgets/PageBar.h
+    ../src/ui/widgets/PageBar.cpp
     ../src/ui/theme/Theme.cpp
     ../src/ui/theme/ThemeManager.cpp
     ../src/core/logging/Logger.cpp
@@ -1601,7 +1603,7 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY1} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_strategy_replay.py
     )
     set_tests_properties(strategy_replay PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
-    # ALGO › LEARN labs: each answer follows from its numbers, the honest run is the backtest,
+    # STRATEGY › LEARN labs: each answer follows from its numbers, the honest run is the backtest,
     # random strategies hold the real one's lengths (seeded), hold-out and checklist count right
     add_test(
         NAME algo_labs
@@ -2154,10 +2156,10 @@ finterm_bt_test(tst_ts_chart_wheel ui/tst_ts_chart_wheel.cpp
     ../src/ui/theme/ThemePalettes.cpp
     ../src/core/logging/Logger.cpp)
 target_link_libraries(tst_ts_chart_wheel PRIVATE Qt6::Gui Qt6::Widgets)
-# ALGO › PAPER: the last final close (New York time) and the next-open action
+# STRATEGY › PAPER TRADE: the last final close (New York time) and the next-open action
 finterm_bt_test(tst_paper_rules screens/algo_trading/tst_paper_rules.cpp
     ../src/screens/algo_trading/PaperRules.cpp)
-# ALGO › FACTORS: the $10,000 results in words, and the list of stocks the page starts with
+# QUANT LAB › Indicator Ranking: the $10,000 results in words, and the list of stocks the page starts with
 finterm_bt_test(tst_factor_words screens/algo_trading/tst_factor_words.cpp
     ../src/ui/formatting/FormatSettings.h
     ../src/ui/formatting/FormatSettings.cpp
@@ -2166,7 +2168,7 @@ finterm_bt_test(tst_factor_words screens/algo_trading/tst_factor_words.cpp
     ../src/ui/formatting/DateFormat.cpp)
 set_tests_properties(tst_factor_words PROPERTIES ENVIRONMENT
     "FINTERM_UNIVERSES=${CMAKE_CURRENT_SOURCE_DIR}/../scripts/ai_quant_lab/qlib_universes.json")
-# ALGO › PAPER: the replay's charts and the account's value fit on the page (the test stands in for the services)
+# STRATEGY › PAPER TRADE: the replay's charts and the account's value fit on the page (the test stands in for the services)
 finterm_bt_test(tst_paper_panel screens/algo_trading/tst_paper_panel.cpp
     ../src/screens/algo_trading/PaperPanel.cpp
     ../src/screens/algo_trading/PaperRules.cpp

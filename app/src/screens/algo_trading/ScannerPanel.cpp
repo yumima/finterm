@@ -49,6 +49,8 @@ ScannerPanel::ScannerPanel(QWidget* parent) : QWidget(parent) {
             return;
         scanning_ = false;
         scan_btn_->setEnabled(true);
+        if (drop_reply())
+            return;
         set_status(tr("Scan failed: %1").arg(msg), QStringLiteral("neg"));
     });
 }
@@ -153,6 +155,31 @@ void ScannerPanel::build_ui() {
     rules_->set_conditions(scanner_presets().first().conditions, QStringLiteral("AND"));
 }
 
+void ScannerPanel::load_strategy(const AlgoStrategy& s) {
+    preset_combo_->setCurrentIndex(0);
+    rules_->set_conditions(s.entry_conditions, s.entry_logic);
+    if (const int tf = timeframe_combo_->findData(s.timeframe); tf >= 0)
+        timeframe_combo_->setCurrentIndex(tf);
+    const QString what = s.name.isEmpty() ? tr("The strategy's BUY WHEN rules.")
+                                          : tr("The BUY WHEN rules of \"%1\".").arg(s.name);
+    const bool listed = !symbols_edit_->toPlainText().trimmed().isEmpty();
+    const QString ready =
+        what + QLatin1Char(' ') + (listed ? tr("Press SCAN.") : tr("List the symbols, then press SCAN."));
+    results_->setRowCount(0); // they matched the rules before these
+    if (scanning_)
+        ready_text_ = ready;
+    set_status(scanning_ ? what + QLatin1Char(' ') + tr("The scan before it is finishing…") : ready,
+               QStringLiteral("dim"));
+}
+
+bool ScannerPanel::drop_reply() {
+    if (ready_text_.isEmpty())
+        return false;
+    set_status(ready_text_, QStringLiteral("dim"));
+    ready_text_.clear();
+    return true;
+}
+
 void ScannerPanel::on_scan() {
     const QJsonArray conds = rules_->conditions();
     if (conds.isEmpty()) {
@@ -184,6 +211,8 @@ void ScannerPanel::on_result(const QJsonObject& data) {
         return;
     scanning_ = false;
     scan_btn_->setEnabled(true);
+    if (drop_reply())
+        return;
     results_->setSortingEnabled(false);
     results_->setRowCount(0);
     const QJsonArray matches = data.value("matches").toArray();

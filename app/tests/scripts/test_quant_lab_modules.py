@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QUANT LAB: every module in the sidebar answers one command with its real libraries.
+"""QUANT LAB: every module answers one command with its real libraries.
 
 One line per module: ok, or FAIL with the reason. Each script starts as the app starts it
 (PythonRunner: a process of its own, `<script> <command> <json>`, JSON on stdout), on seeded
@@ -8,6 +8,8 @@ learning and agent modules get a light command, not a training.
 
 The table must hold exactly the modules of AIQuantLabTypes.h, with the same scripts. `hft` needs a
 live exchange, so only its list of exchanges is checked: the panel asks for spot pairs (BTC/USDT).
+`indicator_ranking` needs prices: that its script starts and answers is checked here with a request it must
+refuse, its numbers in test_factor_research.py.
 
 Usage: test_quant_lab_modules.py [python of venv-numpy1, for functime and gluonts]
 77 = a library is missing (skipped).
@@ -33,6 +35,8 @@ NUMPY1_MODULES = ("functime", "gluonts")  # PythonRunner runs these two in venv-
 
 LIBRARIES = ("numpy", "pandas", "qlib", "statsmodels", "sklearn", "river", "ccxt")
 LIBRARIES1 = ("numpy", "pandas", "sklearn")
+
+INDICATOR_RANKING = "algo_trading/factor_research.py"
 
 TIMEOUT_S = 120
 
@@ -161,6 +165,13 @@ def check_hft() -> str:
     return f"no spot market (BTC/USDT) on {', '.join(not_spot)}" if not_spot else ""
 
 
+def check_indicator_ranking(env: dict, cwd: str) -> str:
+    reason = run_module("indicator_ranking", INDICATOR_RANKING, "run", {"symbols": []}, env, cwd)
+    if not reason or "Traceback" in reason or "no JSON" in reason or "malformed" in reason:
+        return reason or "run: a request without symbols was not refused"
+    return ""
+
+
 def main() -> int:
     skip_without_libraries()
     table = module_table()
@@ -171,13 +182,15 @@ def main() -> int:
         with ThreadPoolExecutor(max_workers=4) as pool:
             runs = {mod: pool.submit(run_module, mod, *entry, env, tmp) for mod, entry in table.items()}
             reasons = {mod: run.result() for mod, run in runs.items()}
+        reasons["indicator_ranking"] = check_indicator_ranking(env, tmp)
     reasons["hft"] = check_hft()
 
     for mod in listed.keys() - reasons.keys():
         reasons[mod] = "in AIQuantLabTypes.h but not in this test's table"
     for mod in reasons.keys() - listed.keys():
         reasons[mod] = "in this test's table but not in AIQuantLabTypes.h"
-    for mod, (script, _, _) in table.items():
+    scripts = {mod: script for mod, (script, _, _) in table.items()} | {"indicator_ranking": INDICATOR_RANKING}
+    for mod, script in scripts.items():
         if mod in listed and listed[mod] != script:
             reasons[mod] = f"AIQuantLabTypes.h starts {listed[mod]}, this test {script}"
 

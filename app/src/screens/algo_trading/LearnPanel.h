@@ -1,5 +1,5 @@
 #pragma once
-// LEARN tab of ALGO: canonical strategies, each with what it bets on, when it wins and loses, and a
+// STRATEGY › LEARN: canonical strategies, each with what it bets on, when it wins and loses, and a
 // one-click demo — a real backtest (the reference engine, costs on) shown bar by bar in ReplayView.
 
 #include "services/algo_trading/AlgoTradingTypes.h"
@@ -37,7 +37,7 @@ class LearnPanel : public QWidget {
   signals:
     /// "Change it": the lesson's strategy, to open in the builder as a new one.
     void open_in_builder(const finterm::services::algo::AlgoStrategy& s);
-    /// A paper trade was asked for: show ALGO › PAPER.
+    /// A paper trade was asked for: show PAPER TRADE.
     void open_paper();
 
   private:

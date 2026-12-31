@@ -14,7 +14,7 @@ struct QuantModule {
     QString id;
     QString label;
     QString short_label;
-    QString category; // CORE, AI_ML, ADVANCED, ANALYTICS
+    QString category; // the id of its stage: quant_stages()
     // Identity colour, written for the dark theme: draw it through
     // ui::colors::legible() (text, lines) or ui::colors::tint() (fills).
     QColor color;
@@ -27,33 +27,78 @@ inline constexpr int kListedModels = 16;
 
 inline QStringList trainable_models();
 
+// In the order QUANT LAB shows them: by stage, then along the stage.
 inline QVector<QuantModule> all_quant_modules() {
     return {
-        // CORE
-        {"factor_discovery", "Factor Discovery", "FACTOR", "CORE", QColor("#FF6B35"), "ai_quant_lab/qlib_service.py",
+        // DATA
+        {"data_processors", "Data Processors", "PROC", "DATA", QColor("#EF5350"),
+         "ai_quant_lab/qlib_data_processors.py", "Clean and scale columns: zscore, winsorize, cs_rank, tanh, fillna"},
+        {"feature_engineering", "Feature Engineering", "FEAT", "DATA", QColor("#26C6DA"),
+         "ai_quant_lab/qlib_feature_engineering.py", "Technical indicators, factor selection, expression engine"},
+
+        // FACTORS
+        {"factor_discovery", "Factor Discovery", "FACTOR", "FACTORS", QColor("#FF6B35"), "ai_quant_lab/qlib_service.py",
          "Discover alpha factors using Qlib framework"},
-        {"model_library", "Model Library", "MODEL", "CORE", QColor("#00E5FF"), "ai_quant_lab/qlib_service.py",
+        {"indicator_ranking", "Indicator Ranking", "RANK", "FACTORS", QColor("#7CFC9A"),
+         "algo_trading/factor_research.py", "Does an indicator rank stocks by their next returns? Measured after costs"},
+        {"factor_evaluation", "Factor Evaluation", "EVAL", "FACTORS", QColor("#FFA726"),
+         "ai_quant_lab/qlib_evaluation.py", "IC metrics, factor returns, risk metrics, factor scoring"},
+        {"deep_agent", "Deep Agent", "DAGENT", "FACTORS", QColor("#9D4EDD"), "agents/rdagents/cli.py",
+         "Autonomous AI research agent (RD-Agent)"},
+
+        // MODELS
+        {"model_library", "Model Library", "MODEL", "MODELS", QColor("#00E5FF"), "ai_quant_lab/qlib_service.py",
          QString("%1 models listed, %2 to train: %3")
              .arg(kListedModels)
              .arg(trainable_models().size())
              .arg(trainable_models().join(", "))},
-        {"backtesting", "Backtesting", "BTEST", "CORE", QColor("#00D66F"), "ai_quant_lab/qlib_advanced_backtest.py",
-         "Backtests of momentum and equal-weight strategies on daily prices"},
-        {"live_signals", "Live Signals", "SIGNAL", "CORE", QColor("#FFC400"), "ai_quant_lab/qlib_service.py",
-         "Scores and ranks stocks with a trained model, from daily prices"},
-
-        // AI/ML
-        {"deep_agent", "Deep Agent", "DAGENT", "AI_ML", QColor("#9D4EDD"), "agents/rdagents/cli.py",
-         "Autonomous AI research agent (RD-Agent)"},
-        {"rl_trading", "RL Trading", "RL", "AI_ML", QColor("#FF3B8E"), "ai_quant_lab/qlib_rl.py",
-         "Reinforcement learning: PPO, DQN, A2C, SAC, TD3"},
-        {"online_learning", "Online Learning", "ONLINE", "AI_ML", QColor("#00BCD4"),
+        {"advanced_models", "Advanced Models", "ADV", "MODELS", QColor("#03A9F4"),
+         "ai_quant_lab/qlib_advanced_models.py", "LSTM, GRU and Transformer sequence models (PyTorch)"},
+        {"rolling_retraining", "Rolling Retraining", "ROLL", "MODELS", QColor("#8BC34A"),
+         "ai_quant_lab/qlib_rolling_retraining.py", "Retrain a model on moving windows, when you start it"},
+        {"online_learning", "Online Learning", "ONLINE", "MODELS", QColor("#00BCD4"),
          "ai_quant_lab/qlib_online_learning.py", "Incremental learning with concept drift detection"},
-        {"meta_learning", "Meta Learning", "META", "AI_ML", QColor("#E040FB"), "ai_quant_lab/qlib_meta_learning.py",
+        {"meta_learning", "Meta Learning", "META", "MODELS", QColor("#E040FB"), "ai_quant_lab/qlib_meta_learning.py",
          "Compare models, combine them and tune their settings"},
+        {"rl_trading", "RL Trading", "RL", "MODELS", QColor("#FF3B8E"), "ai_quant_lab/qlib_rl.py",
+         "Reinforcement learning: PPO, DQN, A2C, SAC, TD3"},
+
+        // PORTFOLIO
+        {"strategy_builder", "Strategy Builder", "STRAT", "PORTFOLIO", QColor("#AB47BC"),
+         "ai_quant_lab/qlib_strategy.py", "TopK-Dropout, Risk Parity, portfolio metrics"},
+        {"portfolio_opt", "Portfolio Optimization", "PORTOPT", "PORTFOLIO", QColor("#66BB6A"),
+         "ai_quant_lab/qlib_portfolio_opt.py", "Black-Litterman, HRP, Min-Variance, Max-Sharpe, EF"},
+        {"backtesting", "Backtesting", "BTEST", "PORTFOLIO", QColor("#00D66F"), "ai_quant_lab/qlib_advanced_backtest.py",
+         "Backtests of momentum and equal-weight strategies on daily prices"},
+        {"quant_reporting", "Quant Reporting", "REPORT", "PORTFOLIO", QColor("#78909C"),
+         "ai_quant_lab/qlib_reporting.py", "IC reports, cumulative returns, risk analysis, model performance"},
+
+        // SIGNALS
+        {"live_signals", "Live Signals", "SIGNAL", "SIGNALS", QColor("#FFC400"), "ai_quant_lab/qlib_service.py",
+         "Scores and ranks stocks with a trained model, from daily prices"},
+        {"hft", "High Frequency Trading", "HFT", "SIGNALS", QColor("#F44336"), "ai_quant_lab/qlib_high_frequency.py",
+         "Live crypto order book, market-making quotes, slippage, toxic flow"},
+
+        // STATISTICS
+        {"cfa_quant", "CFA Quant", "CFA", "STATISTICS", QColor("#FF6B35"), "Analytics/quant_analytics_cli.py",
+         "Trend, ARIMA, ML prediction, PCA, bootstrap"},
+        {"gs_quant", "GS Quant", "GS", "STATISTICS", QColor("#9D4EDD"), "Analytics/gs_quant_wrapper/gs_quant_service.py",
+         "Risk metrics, portfolio analytics, options Greeks, VaR, component VaR"},
+        {"statsmodels", "Statsmodels", "STATS", "STATISTICS", QColor("#2196F3"),
+         "Analytics/statsmodels_wrapper/statsmodels_service.py",
+         "OLS, ARIMA, stationarity, ACF/PACF, Granger, cointegration, rolling beta, regimes, PCA, STL"},
+        {"functime", "Functime", "FUNC", "STATISTICS", QColor("#4CAF50"),
+         "Analytics/functime_wrapper/functime_service.py",
+         "Forecasting, anomaly detection, seasonality, intervals, stationarity"},
+        {"fortitudo", "Fortitudo", "FORT", "STATISTICS", QColor("#FF5722"),
+         "Analytics/fortitudo_tech_wrapper/fortitudo_service.py",
+         "Portfolio metrics, MV/CVaR optimization, efficient frontier, exp-decay weights"},
+        {"gluonts", "GluonTS", "GLUON", "STATISTICS", QColor("#795548"), "Analytics/gluonts_wrapper/gluonts_service.py",
+         "Probabilistic + quantile forecasts, distribution fits, forecast evaluation, baselines"},
+
         // REMOVED: {"pattern_intelligence", …, "Analytics/technical_indicators.py"}
         //
-        // The module was registered — so it appeared in the AI Quant Lab sidebar
+        // The module was registered — so it appeared in the AI Quant Lab
         // and could be opened and run — but it could not work, in two
         // independent ways:
         //
@@ -74,45 +119,6 @@ inline QVector<QuantModule> all_quant_modules() {
         // surface over user-supplied OHLCV (the uniform
         // `python <script> <command> [args…] → JSON` ABI the other 21 modules
         // use), then add a panel + display and re-register here.
-
-        // ADVANCED
-        {"hft", "High Frequency Trading", "HFT", "ADVANCED", QColor("#F44336"), "ai_quant_lab/qlib_high_frequency.py",
-         "Live crypto order book, market-making quotes, slippage, toxic flow"},
-        {"rolling_retraining", "Rolling Retraining", "ROLL", "ADVANCED", QColor("#8BC34A"),
-         "ai_quant_lab/qlib_rolling_retraining.py", "Retrain a model on moving windows, when you start it"},
-        {"advanced_models", "Advanced Models", "ADV", "ADVANCED", QColor("#03A9F4"),
-         "ai_quant_lab/qlib_advanced_models.py", "LSTM, GRU and Transformer sequence models (PyTorch)"},
-
-        // QLIB SUITE
-        {"feature_engineering", "Feature Engineering", "FEAT", "ADVANCED", QColor("#26C6DA"),
-         "ai_quant_lab/qlib_feature_engineering.py", "Technical indicators, factor selection, expression engine"},
-        {"portfolio_opt", "Portfolio Optimization", "PORTOPT", "ADVANCED", QColor("#66BB6A"),
-         "ai_quant_lab/qlib_portfolio_opt.py", "Black-Litterman, HRP, Min-Variance, Max-Sharpe, EF"},
-        {"factor_evaluation", "Factor Evaluation", "EVAL", "ADVANCED", QColor("#FFA726"),
-         "ai_quant_lab/qlib_evaluation.py", "IC metrics, factor returns, risk metrics, factor scoring"},
-        {"strategy_builder", "Strategy Builder", "STRAT", "ADVANCED", QColor("#AB47BC"),
-         "ai_quant_lab/qlib_strategy.py", "TopK-Dropout, Risk Parity, portfolio metrics"},
-        {"data_processors", "Data Processors", "PROC", "ADVANCED", QColor("#EF5350"),
-         "ai_quant_lab/qlib_data_processors.py", "Clean and scale columns: zscore, winsorize, cs_rank, tanh, fillna"},
-        {"quant_reporting", "Quant Reporting", "REPORT", "ANALYTICS", QColor("#78909C"),
-         "ai_quant_lab/qlib_reporting.py", "IC reports, cumulative returns, risk analysis, model performance"},
-
-        // ANALYTICS
-        {"cfa_quant", "CFA Quant", "CFA", "ANALYTICS", QColor("#FF6B35"), "Analytics/quant_analytics_cli.py",
-         "Trend, ARIMA, ML prediction, PCA, bootstrap"},
-        {"gs_quant", "GS Quant", "GS", "ANALYTICS", QColor("#9D4EDD"), "Analytics/gs_quant_wrapper/gs_quant_service.py",
-         "Risk metrics, portfolio analytics, options Greeks, VaR, component VaR"},
-        {"statsmodels", "Statsmodels", "STATS", "ANALYTICS", QColor("#2196F3"),
-         "Analytics/statsmodels_wrapper/statsmodels_service.py",
-         "OLS, ARIMA, stationarity, ACF/PACF, Granger, cointegration, rolling beta, regimes, PCA, STL"},
-        {"functime", "Functime", "FUNC", "ANALYTICS", QColor("#4CAF50"),
-         "Analytics/functime_wrapper/functime_service.py",
-         "Forecasting, anomaly detection, seasonality, intervals, stationarity"},
-        {"fortitudo", "Fortitudo", "FORT", "ANALYTICS", QColor("#FF5722"),
-         "Analytics/fortitudo_tech_wrapper/fortitudo_service.py",
-         "Portfolio metrics, MV/CVaR optimization, efficient frontier, exp-decay weights"},
-        {"gluonts", "GluonTS", "GLUON", "ANALYTICS", QColor("#795548"), "Analytics/gluonts_wrapper/gluonts_service.py",
-         "Probabilistic + quantile forecasts, distribution fits, forecast evaluation, baselines"},
     };
 }
 
@@ -122,8 +128,23 @@ inline QStringList trainable_models() {
     return {"lightgbm", "xgboost", "catboost", "linear", "lstm", "gru", "transformer"};
 }
 
-inline QStringList quant_categories() {
-    return {"CORE", "AI_ML", "ADVANCED", "ANALYTICS"};
+/// A page of QUANT LAB: a step of the path from data to signals, or a toolbox beside it.
+struct QuantStage {
+    QString id; // QuantModule::category; the label too
+    QString description;
+    bool step; // on the path
+};
+
+inline QVector<QuantStage> quant_stages() {
+    return {
+        {"DATA", "Clean the columns and make the inputs a model learns from", true},
+        {"FACTORS", "Find what ranks stocks by their next returns, and measure it", true},
+        {"MODELS", "Train models on the factors and keep them current", true},
+        {"PORTFOLIO", "Turn scores into weights, backtest them and report", true},
+        {"SIGNALS", "What the models and the order book say now", true},
+        {"STATISTICS", "Forecasts, risk and tests on any series", false},
+        {"PRICING", "Options, bonds, swaps and curves on the QuantLib library", false}, // QuantLibScreen: no modules
+    };
 }
 
 } // namespace finterm::services::quant

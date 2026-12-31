@@ -114,7 +114,7 @@ void PaperPanel::build_ui() {
     auto* how = new QLabel(tr("A paper trade follows a frozen copy of a strategy on one symbol from the day it "
                               "started: the rules read each close and the order fills at the next open, with the "
                               "costs chosen — the BACKTEST engine, recomputed from prices whenever it is shown. "
-                              "No order goes to a broker. Start one from MY STRATEGIES or LEARN."),
+                              "No order goes to a broker. Start one from BUILD, MY STRATEGIES or LEARN."),
                            content);
     how->setWordWrap(true);
     how->setStyleSheet(algo_style::text(QStringLiteral("dim")));
@@ -201,7 +201,7 @@ void PaperPanel::on_loaded(const QVector<AlgoPaperTrade>& trades) {
     fit_list(); // the number of rows can change while a replay is shown
     refreshed_at_ = QDateTime::currentDateTime();
     if (trades_.isEmpty()) {
-        set_status(tr("Nothing is being paper traded. Pick a strategy in MY STRATEGIES or LEARN and press PAPER TRADE."),
+        set_status(tr("Nothing is being paper traded. Pick a strategy in BUILD, MY STRATEGIES or LEARN and press PAPER TRADE."),
                    QStringLiteral("dim"));
         replay_->clear();
         show_replay(false);
