@@ -24,7 +24,8 @@
 //     height ratio 1.0; add_pane ratios are relative to it) that can be
 //     hidden / shown / removed at run time (indices stay stable),
 //   * crosshair + tooltip listing every visible series' value at the snapped
-//     x (as-of: the last point at or before it), wheel zoom about the cursor,
+//     x (as-of: the last point at or before it), wheel zoom about the cursor
+//     (Ctrl + wheel on a page that scrolls, where the plain wheel scrolls it),
 //     drag pan, double-click reset, range presets, clickable legend,
 //   * value modes on pane 0 — Absolute, Rebased100, Percent (both relative to
 //     the first visible point, so they re-base as you zoom) — and log scale on
@@ -215,6 +216,8 @@ class TimeSeriesChart : public QWidget {
     void set_show_mode_buttons(bool on);
     void set_crosshair_enabled(bool on);
     void set_zoom_enabled(bool on);
+    /// "Ctrl + wheel zooms" on a page that scrolls; empty when the plain wheel zooms or zooming is off.
+    QString wheel_hint() const;
     void set_x_is_time(bool on);
     void set_utc(bool on);
     /// Leave the canvas transparent (host panel shows through) instead of

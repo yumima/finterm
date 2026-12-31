@@ -2116,6 +2116,18 @@ finterm_bt_test(tst_ts_chart_domain ui/tst_ts_chart_domain.cpp
     ../src/ui/theme/ThemePalettes.cpp
     ../src/core/logging/Logger.cpp)
 target_link_libraries(tst_ts_chart_domain PRIVATE Qt6::Gui Qt6::Widgets)
+# The mouse wheel over a TimeSeriesChart: scrolls a page that scrolls, zooms with Ctrl
+finterm_bt_test(tst_ts_chart_wheel ui/tst_ts_chart_wheel.cpp
+    ../src/ui/charts/TimeSeriesChart.cpp
+    ../src/ui/charts/TsChartPaint.cpp
+    ../src/ui/charts/ChartAxisTicks.cpp
+    ../src/ui/charts/ChartKit.cpp
+    ../src/ui/charts/ChartExport.cpp
+    ../src/ui/theme/Theme.cpp
+    ../src/ui/theme/ThemeManager.cpp
+    ../src/ui/theme/ThemePalettes.cpp
+    ../src/core/logging/Logger.cpp)
+target_link_libraries(tst_ts_chart_wheel PRIVATE Qt6::Gui Qt6::Widgets)
 # ALGO › PAPER: the last final close (New York time) and the next-open action
 finterm_bt_test(tst_paper_rules screens/algo_trading/tst_paper_rules.cpp
     ../src/screens/algo_trading/PaperRules.cpp)

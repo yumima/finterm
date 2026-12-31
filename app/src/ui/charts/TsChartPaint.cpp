@@ -1132,7 +1132,7 @@ void TimeSeriesChart::paint_overlay(QPainter& p) {
         const QString title = hovered->label.isEmpty() ? QString() : hovered->label;
         chartkit::draw_tooltip(p, rect(), d->mouse, title, mrows, format_time(hovered->x));
     } else if (own && !rows.isEmpty()) {
-        chartkit::draw_tooltip(p, rect(), d->mouse, format_time(cx), rows);
+        chartkit::draw_tooltip(p, rect(), d->mouse, format_time(cx), rows, wheel_hint());
     }
 }
 

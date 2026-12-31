@@ -12,10 +12,13 @@
 #include <QDateTime>
 #include <QEvent>
 #include <QFontMetrics>
+#include <QKeySequence>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QRegularExpression>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QTimeZone>
 #include <QWheelEvent>
 
@@ -79,6 +82,17 @@ double tsc_min_spacing(const QVector<ts_detail::Series>& series, const QVector<t
 
 bool tsc_same(double a, double b) {
     return (std::isnan(a) && std::isnan(b)) || a == b;
+}
+
+/// True when the chart sits in a page of its window that can scroll up and down right now.
+bool tsc_page_scrolls(const QWidget* chart) {
+    for (const QWidget* w = chart; w && !w->isWindow();) {
+        w = w->parentWidget();
+        const auto* area = qobject_cast<const QScrollArea*>(w);
+        if (area && area->verticalScrollBar()->maximum() > area->verticalScrollBar()->minimum())
+            return true;
+    }
+    return false;
 }
 
 constexpr double kTscDayMs = 86400000.0;
@@ -635,6 +649,13 @@ void TimeSeriesChart::set_zoom_enabled(bool on) {
     d->zoom_enabled = on;
 }
 
+QString TimeSeriesChart::wheel_hint() const {
+    if (!d->zoom_enabled || !tsc_page_scrolls(this))
+        return {};
+    const QString key = QKeySequence(Qt::CTRL).toString(QKeySequence::NativeText).remove(QLatin1Char('+'));
+    return tr("%1 + wheel zooms").arg(key);
+}
+
 void TimeSeriesChart::set_x_is_time(bool on) {
     d->x_is_time = on;
     invalidate();
@@ -1017,9 +1038,20 @@ void TimeSeriesChart::mouseDoubleClickEvent(QMouseEvent* e) {
 }
 
 void TimeSeriesChart::wheelEvent(QWheelEvent* e) {
+    const bool ctrl = e->modifiers().testFlag(Qt::ControlModifier);
+    if (!ctrl && tsc_page_scrolls(this)) {
+        e->ignore(); // the page scrolls
+        return;
+    }
     const QPoint pos = e->position().toPoint();
-    if (!d->zoom_enabled || !d->layout.valid || !d->layout.plot.contains(pos)) {
+    const QRect plot = d->layout.plot;
+    // Ctrl + wheel is taken all over the chart: a scroll area would step a whole page on it.
+    if (!d->zoom_enabled || (!ctrl && (!d->layout.valid || !plot.contains(pos)))) {
         e->ignore();
+        return;
+    }
+    if (!d->layout.valid) {
+        e->accept(); // nothing drawn to zoom
         return;
     }
     const QPoint ad = e->angleDelta();
@@ -1029,7 +1061,9 @@ void TimeSeriesChart::wheelEvent(QWheelEvent* e) {
         return;
     }
     const double factor = std::pow(0.85, delta / 120.0);
-    zoom_at(ts_detail::x_of(d->layout, pos.x()), factor);
+    // Beside the plot it zooms about the nearest edge.
+    const int px = std::max(plot.left(), std::min(pos.x(), plot.right()));
+    zoom_at(ts_detail::x_of(d->layout, px), factor);
     e->accept();
 }
 
