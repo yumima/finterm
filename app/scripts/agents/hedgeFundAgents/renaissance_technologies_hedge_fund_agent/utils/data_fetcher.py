@@ -7,7 +7,9 @@ Supports multiple data sources with fallbacks.
 
 from typing import Dict, Any, Optional, List, Tuple
 from dataclasses import dataclass
-import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -21,6 +23,7 @@ class StockData:
     earnings: Optional[List[float]]
     metrics: Dict[str, Any]
     error: Optional[str] = None
+    dates: Optional[List[str]] = None  # ISO day of each price, same order
 
 
 def fetch_stock_data_yfinance(ticker: str, period: str = "1y") -> StockData:
@@ -108,7 +111,8 @@ def fetch_stock_data_yfinance(ticker: str, period: str = "1y") -> StockData:
             avg_daily_volume=avg_daily_volume,
             revenues=revenues,
             earnings=earnings,
-            metrics=metrics
+            metrics=metrics,
+            dates=[ts.date().isoformat() for ts in hist.index][::-1]
         )
 
     except ImportError:
@@ -152,22 +156,116 @@ def fetch_market_benchmark(period: str = "1y") -> List[float]:
         return []
 
 
-def fetch_peer_prices(peer_ticker: str, period: str = "1y") -> List[float]:
+def _app_market_data():
+    """The app's own Yahoo module (scripts/yfinance_data.py), so the agent reads
+    the same peers and price targets the screens show. The app has scripts/ on
+    PYTHONPATH; a direct run of this package does not."""
+    import sys
+    from pathlib import Path
+
+    scripts = str(Path(__file__).resolve().parents[4])
+    if scripts not in sys.path:
+        sys.path.append(scripts)
+    import yfinance_data
+    return yfinance_data
+
+
+def _closes_by_day(ticker: str, period: str) -> Dict[str, float]:
+    """{ISO day: close} for one security, without the days that have no close."""
+    import yfinance as yf
+
+    closes = yf.Ticker(ticker).history(period=period)["Close"].dropna()
+    return {ts.date().isoformat(): float(v) for ts, v in closes.items() if v > 0}
+
+
+def fetch_peer_prices(
+    ticker: str,
+    dates: List[str],
+    period: str = "1y",
+    peer_ticker: Optional[str] = None
+) -> Optional[List[float]]:
     """
-    Fetch peer security prices for pairs trading.
+    Price history of the company's peers, for pairs analysis.
+
+    One series: the equal-weight average of the peers, each measured against its
+    own oldest price so that a high-priced share does not outweigh the others.
+    It has one value for each of `dates`, because pairs analysis compares the
+    two series position by position. A peer without a price on every one of
+    those days (newly listed, another market's calendar) is left out: a filled
+    gap would be an invented price.
 
     Args:
-        peer_ticker: Peer stock ticker
+        ticker: The company
+        dates: ISO days of the company's own prices (most recent first)
         period: Data period
+        peer_ticker: Compare with this security instead of the industry peers
 
     Returns:
-        List of prices (most recent first)
+        List of prices (most recent first), or None when there is no usable peer
+    """
+    if not dates:
+        return None
+    if peer_ticker:
+        peers = [peer_ticker]
+    else:
+        try:
+            found = _app_market_data().get_industry_peers(ticker)
+        except Exception as e:
+            found = {"error": str(e)}
+        peers = found.get("peers") or []
+        if not peers:
+            logger.warning(f"No peers for {ticker}: {found.get('error', 'none listed')}")
+            return None
+
+    series = []
+    for peer in peers:
+        try:
+            closes = _closes_by_day(peer, period)
+        except Exception as e:
+            logger.warning(f"Peer {peer} left out: {e}")
+            continue
+        if any(d not in closes for d in dates):
+            logger.info(f"Peer {peer} left out: no price on some of {ticker}'s days")
+            continue
+        base = closes[dates[-1]]
+        series.append([closes[d] / base for d in dates])
+    if not series:
+        logger.warning(f"No peer of {ticker} has a price on each of its days")
+        return None
+    return [sum(day) / len(day) for day in zip(*series)]
+
+
+def fetch_analyst_estimates(ticker: str) -> Optional[List[float]]:
+    """
+    Fair value estimates: each covering firm's latest price target.
+
+    Targets set before the latest share split are left out. Yahoo does not
+    restate them, so after a 10-for-1 split they read ten times too high.
+
+    Returns:
+        List of targets (newest first), or None when there are none
     """
     try:
-        data = fetch_stock_data_yfinance(peer_ticker, period)
-        return data.prices
-    except Exception:
-        return []
+        found = _app_market_data().get_analyst_targets(ticker)
+        firms = found.get("firms") or []
+        if not firms:
+            logger.warning(f"No analyst estimates for {ticker}: {found.get('error', 'none published')}")
+            return None
+
+        import yfinance as yf
+
+        # Two years: longer than the oldest target the app counts as current.
+        hist = yf.Ticker(ticker).history(period="2y")
+        if hist.empty:
+            logger.warning(f"Analyst estimates for {ticker} not used: its splits could not be read")
+            return None
+        splits = hist["Stock Splits"]
+        split_days = [ts.date().isoformat() for ts, ratio in splits.items() if ratio > 0]
+    except Exception as e:
+        logger.warning(f"No analyst estimates for {ticker}: {e}")
+        return None
+    last_split = max(split_days, default="")
+    return [f["target"] for f in firms if f["date"] >= last_split] or None
 
 
 def validate_data(data: StockData) -> Tuple[bool, List[str]]:

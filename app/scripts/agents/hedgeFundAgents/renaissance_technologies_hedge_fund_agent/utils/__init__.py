@@ -5,6 +5,7 @@ from .data_fetcher import (
     fetch_stock_data_yfinance,
     fetch_market_benchmark,
     fetch_peer_prices,
+    fetch_analyst_estimates,
     validate_data,
     prepare_analysis_inputs,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "fetch_stock_data_yfinance",
     "fetch_market_benchmark",
     "fetch_peer_prices",
+    "fetch_analyst_estimates",
     "validate_data",
     "prepare_analysis_inputs",
     "ModelFactory",

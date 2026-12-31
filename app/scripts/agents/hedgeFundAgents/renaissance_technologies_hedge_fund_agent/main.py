@@ -69,6 +69,8 @@ from .models.schemas import MedallionDecision, RenaissancePortfolioAnalysis, Sig
 from .utils import (
     fetch_stock_data_yfinance,
     fetch_market_benchmark,
+    fetch_peer_prices,
+    fetch_analyst_estimates,
     validate_data,
     prepare_analysis_inputs,
 )
@@ -81,8 +83,8 @@ class AnalysisConfig:
     """Configuration for Renaissance analysis"""
     trade_value: float = 1_000_000  # Default $1M trade
     period: str = "1y"  # Historical data period
-    include_peers: bool = False
-    peer_ticker: Optional[str] = None
+    include_peers: bool = True
+    peer_ticker: Optional[str] = None  # Instead of the industry peers
     expected_edge_bps: float = 20.0
     signal_decay_hours: float = 24.0
 
@@ -211,11 +213,16 @@ class RenaissanceTechnologiesSystem:
         )
 
         logger.info("Running statistical arbitrage analysis...")
+        peer_prices = None
+        if config.include_peers:
+            peer_prices = fetch_peer_prices(
+                ticker, data.dates or [], config.period, config.peer_ticker
+            )
         stat_arb_analysis = run_stat_arb_analysis(
             ticker=ticker,
             prices=inputs["prices"],
-            intrinsic_estimates=None,  # TODO: Integrate analyst estimates API
-            peer_prices=None,  # TODO: Integrate peer/sector data API
+            intrinsic_estimates=fetch_analyst_estimates(ticker),
+            peer_prices=peer_prices,
             metrics=inputs["metrics"]
         )
 

@@ -357,6 +357,7 @@ def run_stat_arb_analysis(
             "transition_probability": 1 - regime_confidence
         },
         "arbitrage_score": arbitrage_score,
+        "direction": _stat_arb_direction(stat_arb, pairs_result),
         "edge_estimate_bps": edge_bps,
         "reasoning": _generate_stat_arb_reasoning(
             stat_arb, pairs_result, regime, regime_confidence, edge_bps
@@ -385,10 +386,15 @@ def synthesize_decision(
     risk_score = risk_analysis.get("risk_score", 5)
     execution_score = execution_analysis.get("execution_score", 5)
     arbitrage_score = stat_arb_analysis.get("arbitrage_score", 5)
+    # The score says how large the opportunity is, not which way it points: an
+    # overvalued share must count against buying, never for it.
+    directional_arb = arbitrage_score
+    if stat_arb_analysis.get("direction", 0) < 0:
+        directional_arb = min(arbitrage_score, 10 - arbitrage_score)
 
     composite_score = (
         (aggregate_signal + 1) * 5 * 0.35 +
-        arbitrage_score * 0.30 +
+        directional_arb * 0.30 +
         (10 - risk_score) * 0.20 +
         execution_score * 0.15
     )
@@ -428,7 +434,7 @@ def synthesize_decision(
     signal_strength = {
         "mean_reversion": signal_analysis.get("mean_reversion", {}).get("signal_strength", 0),
         "momentum": signal_analysis.get("momentum", {}).get("signal_strength", 0),
-        "statistical_arbitrage": (arbitrage_score - 5) / 5,
+        "statistical_arbitrage": (directional_arb - 5) / 5,
         "risk_adjusted_return": aggregate_signal * (1 - risk_score / 10)
     }
 
@@ -570,7 +576,17 @@ def _analyze_mispricing(prices, intrinsic_estimates, metrics) -> Dict[str, Any]:
         mispricing_pct = (current_price - fair_value) / fair_value
         confidence = 0.5
         return {"fair_value": fair_value, "mispricing_pct": mispricing_pct, "confidence": confidence}
-    return {"fair_value": current_price, "mispricing_pct": 0.0, "confidence": 0.0}
+    return {"fair_value": None, "mispricing_pct": None, "confidence": 0.0}
+
+
+def _stat_arb_direction(stat_arb, pairs_result) -> int:
+    """Which way the opportunity points: +1 buy, -1 sell, 0 neither or mixed."""
+    direction = 0
+    if stat_arb.mispricing_detected:
+        direction += 1 if stat_arb.mispricing_pct < 0 else -1
+    if pairs_result:
+        direction += {"long_spread": 1, "short_spread": -1}.get(pairs_result.signal, 0)
+    return max(-1, min(1, direction))
 
 
 def _estimate_regime_duration(prices: List[float], current_regime: str) -> int:

@@ -166,9 +166,9 @@ class PairsTradingSignal(BaseModel):
 
 class MispricingDetection(BaseModel):
     """Statistical mispricing detection"""
-    fair_value_estimate: float = Field(..., ge=0)
+    fair_value_estimate: Optional[float] = Field(None, ge=0, description="None without estimates")
     current_price: float = Field(..., ge=0)
-    mispricing_percentage: float = Field(..., description="Percentage mispriced")
+    mispricing_percentage: Optional[float] = Field(None, description="Percentage mispriced; None without estimates")
     confidence: float = Field(..., ge=0, le=1)
 
 

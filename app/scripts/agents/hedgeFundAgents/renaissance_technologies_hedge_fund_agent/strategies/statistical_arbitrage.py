@@ -110,9 +110,13 @@ def detect_statistical_mispricing(
 
     # Calculate consensus fair value
     mean_estimate = sum(intrinsic_estimates) / len(intrinsic_estimates)
+
+    # One estimate has no spread, so nothing to judge the gap against
+    if len(intrinsic_estimates) < 2:
+        return (False, (current_price - mean_estimate) / mean_estimate, 0.0)
     std_estimate = math.sqrt(
         sum((e - mean_estimate) ** 2 for e in intrinsic_estimates) / len(intrinsic_estimates)
-    ) if len(intrinsic_estimates) > 1 else mean_estimate * 0.1
+    )
 
     # Mispricing percentage
     mispricing_pct = (current_price - mean_estimate) / mean_estimate

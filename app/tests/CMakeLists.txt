@@ -717,6 +717,13 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_agent_suites.py
     )
     set_tests_properties(agent_suites PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+    # The statistical arbitrage agent's peer prices and analyst estimates: real
+    # data or none, and an overvalued share never counts as a reason to buy.
+    add_test(
+        NAME stat_arb_inputs
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_stat_arb_inputs.py
+    )
+    set_tests_properties(stat_arb_inputs PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 endif()
 
 # ── Statement lines replaced by the filed figure ─────────────────────────────
