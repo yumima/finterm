@@ -1609,6 +1609,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_contract.py
     )
     set_tests_properties(quant_lab_contract PROPERTIES TIMEOUT 60)
+    # AI Quant Lab: the LightGBM and CatBoost settings the model list shows are those training uses
+    add_test(
+        NAME quant_lab_defaults
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_defaults.py
+    )
+    set_tests_properties(quant_lab_defaults PROPERTIES TIMEOUT 60)
     # docs/how-to/quant-features.md names the buttons, tabs, modules, models and tools the app has
     add_test(
         NAME quant_guide

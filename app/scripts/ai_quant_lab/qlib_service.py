@@ -350,16 +350,19 @@ MIN_CROSS_SECTION = 5
 # which leaves most names with one score; the slow learning rate keeps the extra trees small.
 _MIN_TREES = 100
 
-# LightGBM's default settings, for train_model and list_models. min_data_in_leaf is lowered for a
-# short training window (_leaf_rows).
-_LIGHTGBM_DEFAULTS = {"num_leaves": 15, "max_depth": 4, "learning_rate": 0.01, "min_data_in_leaf": 100,
-                      "feature_fraction": 0.3, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 50,
-                      "num_boost_round": 1000, "early_stopping_rounds": 100}
-
 # What qlib takes in fit() instead of the constructor. LightGBM otherwise throws away every tree
 # after the best one; CatBoost's value is overwritten when it is among the parameters.
 _FIT_ARGS = {"lightgbm": {"keep_training_booster": True},
              "catboost": {"early_stopping_rounds": 100}}
+
+# The default settings train_model uses and list_models shows; both take copies. LightGBM's
+# min_data_in_leaf is lowered for a short training window (_leaf_rows).
+_TREE_DEFAULTS = {
+    "lightgbm": {"num_leaves": 15, "max_depth": 4, "learning_rate": 0.01, "min_data_in_leaf": 100,
+                 "feature_fraction": 0.3, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 50,
+                 "num_boost_round": 1000, "early_stopping_rounds": 100},
+    "catboost": {"depth": 6, "learning_rate": 0.03, "iterations": 1000, "best_model_min_trees": _MIN_TREES},
+}
 
 
 def _tree_counts(model_type: str, model):
@@ -379,11 +382,11 @@ def _tree_counts(model_type: str, model):
 
 
 def _lightgbm_names(config: Dict[str, Any]) -> Dict[str, Any]:
-    """The caller's LightGBM settings under the names of _LIGHTGBM_DEFAULTS: reg_lambda becomes
+    """The caller's LightGBM settings under the names of _TREE_DEFAULTS: reg_lambda becomes
     lambda_l2. Given both names, LightGBM would use the default and ignore the caller's value."""
     from lightgbm.basic import _ConfigAliases
     config = dict(config)
-    for name in _LIGHTGBM_DEFAULTS:
+    for name in _TREE_DEFAULTS["lightgbm"]:
         # LightGBM prefers the main name, then the shortest alias.
         given = sorted(_ConfigAliases.get_by_alias(name) & config.keys(), key=lambda k: (k != name, len(k), k))
         values = [config.pop(key) for key in given]
@@ -395,7 +398,7 @@ def _lightgbm_names(config: Dict[str, Any]) -> Dict[str, Any]:
 def _leaf_rows(rows: int) -> int:
     """LightGBM's default min_data_in_leaf for that many training rows: at most a tenth of them.
     With 100 in a few hundred rows no split is allowed, and every name gets the same score."""
-    return max(1, min(_LIGHTGBM_DEFAULTS["min_data_in_leaf"], rows // 10))
+    return max(1, min(_TREE_DEFAULTS["lightgbm"]["min_data_in_leaf"], rows // 10))
 
 
 def _has_split(model_type: str, model) -> bool:
@@ -718,12 +721,15 @@ class QlibService:
             {
                 "id": "lightgbm",
                 "name": "LightGBM",
-                "description": "Fast gradient boosting model - Industry standard baseline with excellent performance",
+                # The leaf rule (_leaf_rows) depends on the training window, which the list does not know.
+                "description": "Fast gradient boosting model - Industry standard baseline with excellent performance. "
+                               "Training lowers the default min_data_in_leaf to a tenth of the training rows "
+                               "(at least 1) when that is fewer",
                 "type": "tree_based",
                 "available": avail.get('lightgbm', False),
                 "features": ["Fast training", "High accuracy", "Feature importance", "GPU support"],
                 "use_cases": ["General prediction", "Alpha generation", "Factor analysis", "Quick prototyping"],
-                "hyperparameters": dict(_LIGHTGBM_DEFAULTS)
+                "hyperparameters": dict(_TREE_DEFAULTS["lightgbm"])
             },
             {
                 "id": "xgboost",
@@ -747,11 +753,7 @@ class QlibService:
                 "available": avail.get('catboost', False),
                 "features": ["Categorical handling", "Low overfitting", "Fast prediction"],
                 "use_cases": ["Mixed data types", "Sector analysis", "Production systems"],
-                "hyperparameters": {
-                    "depth": 6,
-                    "learning_rate": 0.03,
-                    "iterations": 1000
-                }
+                "hyperparameters": dict(_TREE_DEFAULTS["catboost"])
             },
             {
                 "id": "linear",
@@ -1334,12 +1336,11 @@ class QlibService:
             else:
                 d_feat = 360
             default_configs = {
-                'lightgbm': dict(_LIGHTGBM_DEFAULTS),
+                'lightgbm': dict(_TREE_DEFAULTS['lightgbm']),
                 'xgboost': {'max_depth': 6, 'learning_rate': 0.1},
                 # allow_writing_files=False: CatBoost otherwise drops a catboost_info/ log folder into
                 # the process's working directory (the scripts tree).
-                'catboost': {'depth': 6, 'learning_rate': 0.03, 'iterations': 1000,
-                             'best_model_min_trees': _MIN_TREES, 'allow_writing_files': False},
+                'catboost': dict(_TREE_DEFAULTS['catboost'], allow_writing_files=False),
                 # LinearModel defaults to estimator='ols', which rejects an alpha; the old
                 # {'alpha': 0.001} alone made every 'linear' training run fail.
                 'linear': {'estimator': 'ridge', 'alpha': 0.001},
