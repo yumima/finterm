@@ -61,9 +61,9 @@ void EquityOptionsTab::build_ui() {
     const QString btn_css =
         QString("QPushButton { background:transparent; border:1px solid transparent; border-radius:3px; color:%1; padding:5px 14px; "
                 "font-size:12px; font-weight:700; }"
-                "QPushButton:hover { border-color:transparent; color:%2; }"
+                "QPushButton:hover { background:%2; }"
                 "QPushButton:checked { background:%3; color:%4; border-color:transparent; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_ACTION_HOVER())
             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
     const QStringList names = {QStringLiteral("SURFACE"), QStringLiteral("SMILE"), QStringLiteral("TERM"),
                                QStringLiteral("TABLE")};

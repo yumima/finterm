@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLocale>
+#include <QMouseEvent>
 #include <QSet>
 
 namespace finterm::screens::widgets {
@@ -198,8 +199,18 @@ void NewsWidget::populate(const QJsonArray& articles) {
         // Named, so the hairline is the row's alone and not drawn again round every label in it.
         row->setObjectName("newsRow");
         row->setAttribute(Qt::WA_StyledBackground, true);
-        row->setStyleSheet(QString("#newsRow { border-bottom:1px solid %1; } #newsRow:hover { background:%2; }")
-                               .arg(ui::colors::BORDER_DIM(), ui::colors::BG_HOVER()));
+        QString row_ss = QString("#newsRow { border-bottom:1px solid %1; }").arg(ui::colors::BORDER_DIM());
+        // The whole row opens the article. The URL comes from the feed: a row without one has no
+        // highlight and no hand, since an affordance that does nothing is worse than none.
+        const QString url = obj["url"].toString().trimmed();
+        if (!url.isEmpty()) {
+            row_ss += QString("#newsRow:hover { background:%1; }").arg(ui::colors::BG_HOVER());
+            row->setCursor(Qt::PointingHandCursor);
+            row->setToolTip(url);
+            row->setProperty("url", url);
+            row->installEventFilter(this);
+        }
+        row->setStyleSheet(row_ss);
         auto* rl = new QHBoxLayout(row);
         rl->setContentsMargins(4, 4, 4, 4);
         rl->setSpacing(8);
@@ -219,40 +230,11 @@ void NewsWidget::populate(const QJsonArray& articles) {
             rl->addWidget(time_lbl);
         }
 
-        // Clickable headline. The URL comes from the feed, so an article
-        // without one renders as plain text rather than a dead link — an
-        // affordance that does nothing is worse than no affordance.
-        //
-        // Rich text means the title must be escaped: headlines routinely
-        // contain & and quotes, and one containing a < would otherwise be
-        // parsed as markup and swallow the rest of the line.
-        const QString url = obj["url"].toString().trimmed();
-        auto* headline = new QLabel;
+        // Plain text: headlines routinely contain & and <, which must not be read as markup. A click on
+        // it goes to the row.
+        auto* headline = new QLabel(title);
+        headline->setTextFormat(Qt::PlainText);
         headline->setWordWrap(true);
-        headline->setTextInteractionFlags(Qt::TextBrowserInteraction);
-        if (url.isEmpty()) {
-            headline->setText(title);
-        } else {
-            // text-decoration:none on the anchor itself — a QLabel link is
-            // underlined by default, and a feed of underlined headlines reads
-            // as a wall of links rather than as news. The pointing-hand cursor
-            // and the hover tooltip carry the affordance instead.
-            headline->setText(QStringLiteral("<a href=\"%1\" style=\"text-decoration:none;color:%2;\">%3</a>")
-                                  .arg(url.toHtmlEscaped(), ui::colors::TEXT_PRIMARY(), title.toHtmlEscaped()));
-            headline->setToolTip(url);
-            headline->setCursor(Qt::PointingHandCursor);
-            // openExternalLinks would bypass the scheme check — route it
-            // through open_external_link instead. Matches NewsDetailPanel.
-            connect(headline, &QLabel::linkActivated, this, [](const QString& href) { ui::open_external_link(href); });
-        }
-        // Anchors otherwise render in the palette's link colour, which is not
-        // a terminal colour and reads as a blue misprint against the feed.
-        {
-            QPalette pal = headline->palette();
-            pal.setColor(QPalette::Link, QColor(ui::colors::TEXT_PRIMARY()));
-            pal.setColor(QPalette::LinkVisited, QColor(ui::colors::TEXT_SECONDARY()));
-            headline->setPalette(pal);
-        }
         headline->setStyleSheet(QString("color: %1; background: transparent; %2").arg(ui::colors::TEXT_PRIMARY(), fs));
         rl->addWidget(headline, 1);
 
@@ -265,6 +247,20 @@ void NewsWidget::populate(const QJsonArray& articles) {
         // Insert before the stretch
         news_layout_->insertWidget(news_layout_->count() - 1, row);
     }
+}
+
+bool NewsWidget::eventFilter(QObject* obj, QEvent* event) {
+    if (event->type() == QEvent::MouseButtonRelease) {
+        const QString url = obj->property("url").toString();
+        const auto* row = qobject_cast<QWidget*>(obj);
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        // Through open_external_link, which checks the scheme of a link that came from a feed.
+        if (row && !url.isEmpty() && mouse->button() == Qt::LeftButton && row->rect().contains(mouse->pos())) {
+            ui::open_external_link(url);
+            return true;
+        }
+    }
+    return BaseWidget::eventFilter(obj, event);
 }
 
 } // namespace finterm::screens::widgets

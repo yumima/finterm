@@ -16,6 +16,7 @@ class NewsWidget : public BaseWidget {
 
   protected:
     void on_theme_changed() override;
+    bool eventFilter(QObject* obj, QEvent* event) override; ///< a click on a news row
 
   private:
     void apply_styles();

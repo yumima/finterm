@@ -45,9 +45,11 @@ RangeChart::RangeChart(Builder build, int initial_days, QWidget* parent) : QWidg
         b->setCursor(Qt::PointingHandCursor);
         b->setFixedHeight(20);
         b->setStyleSheet(QString("QPushButton{ background:transparent; border:1px solid transparent; border-radius:3px; color:%1;padding:0 8px;"
-                                 "font-size:10px;}QPushButton:checked{ background:%2; color:%3; border-color:transparent; }")
+                                 "font-size:10px;}QPushButton:hover{ background:%4; }"
+                                 "QPushButton:checked{ background:%2; color:%3; border-color:transparent; }")
                              .arg(ui::colors::TEXT_ACTION())
-                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
+                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())
+                             .arg(finterm::ui::colors::BG_ACTION_HOVER()));
         connect(b, &QPushButton::clicked, this, [this, d = days]() { show_range(d); });
         row->addWidget(b);
         buttons_.append({days, b});

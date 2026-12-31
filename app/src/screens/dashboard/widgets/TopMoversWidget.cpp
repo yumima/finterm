@@ -202,8 +202,9 @@ void TopMoversWidget::style_tabs() {
                                   "font-weight: bold; padding: 4px; }")
                               .arg(ui::colors::NEGATIVE(), ui::colors::BG_BASE());
     const auto inactive = QString("QPushButton { background:transparent; border:1px solid transparent; border-radius:3px; color: %1; "
-                                  "font-weight: bold; padding: 4px; }")
-                              .arg(ui::colors::TEXT_ACTION());
+                                  "font-weight: bold; padding: 4px; }"
+                                  "QPushButton:hover { background:%2; }")
+                              .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_ACTION_HOVER());
     gainers_btn_->setStyleSheet(showing_gainers_ ? active_g : inactive);
     losers_btn_->setStyleSheet(showing_gainers_ ? inactive : active_l);
 }

@@ -2,11 +2,12 @@
 #include "screens/equity_research/EquityNewsTab.h"
 
 #include "services/equity/EquityResearchService.h"
+#include "ui/components/ExternalLink.h"
 #include "ui/theme/Theme.h"
 
-#include <QDesktopServices>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -140,10 +141,16 @@ void EquityNewsTab::populate(const QVector<services::equity::NewsArticle>& artic
     for (const auto& art : articles) {
         auto* card = new QFrame;
         card->setObjectName("newsRow");
-        card->setStyleSheet(QString("#newsRow { background:transparent; border:none; border-bottom:1px solid %1; }"
-                                    "#newsRow:hover { background:%2; }")
-                                .arg(ui::colors::BORDER_DIM(), ui::colors::BG_HOVER()));
-        card->setCursor(Qt::PointingHandCursor);
+        QString card_ss = QString("#newsRow { background:transparent; border:none; border-bottom:1px solid %1; }")
+                              .arg(ui::colors::BORDER_DIM());
+        // The whole row opens the article; a row without a link does not light up.
+        if (!art.url.isEmpty()) {
+            card_ss += QString("#newsRow:hover { background:%1; }").arg(ui::colors::BG_HOVER());
+            card->setCursor(Qt::PointingHandCursor);
+            card->setProperty("url", art.url);
+            card->installEventFilter(this);
+        }
+        card->setStyleSheet(card_ss);
 
         auto* cl = new QVBoxLayout(card);
         cl->setContentsMargins(14, 12, 14, 12);
@@ -197,28 +204,6 @@ void EquityNewsTab::populate(const QVector<services::equity::NewsArticle>& artic
                                             "background:transparent; border:0;")
                                         .arg(ui::colors::AMBER()));
             cl->addWidget(read_lbl);
-
-            // Whole card opens URL
-            QString url = art.url;
-            auto* click_filter = new QObject(card);
-            card->installEventFilter(click_filter);
-            connect(click_filter, &QObject::destroyed, this, [] {});
-            // Use QPushButton invisible overlay approach via event filter on card
-            QObject::connect(card, &QFrame::destroyed, click_filter, &QObject::deleteLater);
-
-            // Simpler: intercept mouse release via child button spanning the card
-            auto* link_btn = new QPushButton;
-            link_btn->setFlat(true);
-            link_btn->setCursor(Qt::PointingHandCursor);
-            link_btn->setStyleSheet("QPushButton { background:transparent; border:0; }");
-            link_btn->setFixedSize(0, 0); // invisible, just for signal
-            connect(link_btn, &QPushButton::clicked, this, [url]() { QDesktopServices::openUrl(QUrl(url)); });
-
-            // Make the read_lbl clickable
-            read_lbl->setCursor(Qt::PointingHandCursor);
-            read_lbl->installEventFilter(this);
-            read_lbl->setProperty("url", url);
-            cl->addWidget(link_btn);
         }
 
         cards_layout_->insertWidget(cards_layout_->count() - 1, card);
@@ -232,9 +217,12 @@ void EquityNewsTab::populate(const QVector<services::equity::NewsArticle>& artic
 
 bool EquityNewsTab::eventFilter(QObject* obj, QEvent* event) {
     if (event->type() == QEvent::MouseButtonRelease) {
-        QString url = obj->property("url").toString();
-        if (!url.isEmpty()) {
-            QDesktopServices::openUrl(QUrl(url));
+        const QString url = obj->property("url").toString();
+        const auto* row = qobject_cast<QWidget*>(obj);
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        // Through open_external_link, which checks the scheme of a link that came from a feed.
+        if (row && !url.isEmpty() && mouse->button() == Qt::LeftButton && row->rect().contains(mouse->pos())) {
+            ui::open_external_link(url);
             return true;
         }
     }

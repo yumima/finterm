@@ -295,8 +295,9 @@ void PortfolioPerfChart::build_ui() {
         QString("QPushButton { background:transparent; color:%1; border:1px solid transparent;"
                 "  font-size:12px; font-weight:700; border-radius:2px; }"
                 "QPushButton:checked { color:%4; background:%2; border:1px solid %2; }"
-                "QPushButton:hover:!checked { color:%3; }")
-            .arg(ui::colors::CYAN(), ui::colors::CYAN(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE()));
+                "QPushButton:hover:!checked { color:%3; background:%5; }")
+            .arg(ui::colors::CYAN(), ui::colors::CYAN(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE(),
+                     ui::colors::BG_ACTION_HOVER()));
     connect(benchmark_btn_, &QPushButton::clicked, this, [this]() {
         show_benchmark_ = benchmark_btn_->isChecked();
         update_chart();
@@ -1733,8 +1734,9 @@ void PortfolioPerfChart::refresh_theme() {
                     bsz +
                     "px; font-weight:700; border-radius:2px; }"
                     "QPushButton:checked { color:%4; background:%2; border:1px solid %2; }"
-                    "QPushButton:hover:!checked { color:%3; }")
-                .arg(ui::colors::CYAN(), ui::colors::CYAN(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE()));
+                    "QPushButton:hover:!checked { color:%3; background:%5; }")
+                .arg(ui::colors::CYAN(), ui::colors::CYAN(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE(),
+                     ui::colors::BG_ACTION_HOVER()));
     }
 
     // Chart background
