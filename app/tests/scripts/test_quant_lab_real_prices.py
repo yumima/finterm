@@ -140,6 +140,12 @@ def run() -> None:
         check(f"{model} scores every name on every day", len(rows) == 64 * len(TICKERS), pred.get("error") or len(rows))
         if not rows:
             continue
+        ranking = pred["latest_ranking"]
+        check(f"{model} ranks each name by its position, a tied one not at all",
+              len(ranking) == len(TICKERS)
+              and all(r["rank"] == (None if r["tied"] else k + 1) for k, r in enumerate(ranking)), ranking)
+        warnings = [r.get("warning", "") for r in (trained, pred, backtest(service, trained["model_id"]))]
+        check(f"{model} is never said to tie the names", not any("cannot tell" in w for w in warnings), warnings)
         tied = tied_share(rows)
         check(f"{model} gives most names a score of their own", tied < 0.5, f"{tied:.0%} share one on an average day")
         if model == "lightgbm":
@@ -151,8 +157,54 @@ def run() -> None:
             warned = f"lowest after {best} tree(s); {trees.get('kept')} were kept" in trained.get("warning", "")
             check(f"{model} says when fewer trees were best", best > 0 and warned == (best < trees["kept"]),
                   (trees, trained.get("warning")))
+    ties(qs)
+    equal_scores(service)
     small_windows(service)
     alias_settings(service)
+
+
+def backtest(service, model_id, **settings) -> dict:
+    result = service.run_backtest(model_id, start_date="2024-10-01", end_date="2024-12-31", account=10000, **settings)
+    check(f"{model_id} is backtested", result.get("success"), result.get("error"))
+    return result
+
+
+def ties(qs) -> None:
+    """Which names are tied, on scores made by hand."""
+    import pandas as pd
+    days = pd.to_datetime(["2024-01-02"] * 3 + ["2024-01-03"])
+    scores = pd.Series([0.1, 0.1 + 1e-9, 0.2, 0.3],
+                       index=pd.MultiIndex.from_arrays([days, list("abca")], names=["datetime", "instrument"]))
+    check("two equal names of three are tied", list(qs._tied(scores.iloc[:3])) == [True, True, False])
+    share = qs._tied_share(scores)
+    check("a day with one name does not count", abs(share - 2 / 3) < 1e-9, share)
+    check("no day with two scores gives a share of 0",
+          qs._tied_share(scores.iloc[3:]) == 0.0 and qs._tied_share(scores * float("nan")) == 0.0)
+    check("the warning starts at half of the names",
+          qs._tied_warning(0.49, "today", "") is None and "50% of them" in (qs._tied_warning(0.5, "today", "") or ""))
+
+
+def equal_scores(service) -> None:
+    """A model without a split gives every name one score: each result says so and no name has a rank.
+    It is an XGBoost model because training refuses a LightGBM or CatBoost one without a split."""
+    trained = service.train_model("xgboost", TICKERS, "2023-01-03", "2024-03-28", "2024-04-01", "2024-09-30",
+                                  model_config={"min_child_weight": 1e9})
+    check("a model with one score for all trains", trained.get("success"), trained.get("error"))
+    if not trained.get("success"):
+        return
+    pred = service.predict(trained["model_id"], [], "2024-10-01", "2024-12-31")
+    tested = backtest(service, trained["model_id"])
+    for what, result in (("training", trained), ("prediction", pred), ("backtest", tested)):
+        warning = result.get("warning", "")
+        check(f"{what} says that the names can't be told apart",
+              result.get("tied_share") == 1.0 and "cannot tell" in warning and "100% of them" in warning,
+              (result.get("error"), result.get("tied_share"), warning))
+    ranking = pred.get("latest_ranking", [])
+    check("tied names have no rank", len(ranking) == len(TICKERS)
+          and all(r["rank"] is None and r.get("tied") is True for r in ranking), ranking)
+    both = backtest(service, trained["model_id"], topk=len(TICKERS)).get("warning", "")
+    check("the backtest warns about Top-K, then about the ties", 0 <= both.find("Top-K") < both.find("cannot tell"),
+          both)
 
 
 def small_windows(service) -> None:

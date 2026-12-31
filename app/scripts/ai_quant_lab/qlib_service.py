@@ -442,6 +442,38 @@ def _daily_ic(pred, label, min_names: int = 2) -> Optional[Dict[str, Any]]:
             "icir": ratio(ic), "rank_icir": ratio(ric) if len(ric) else None, "days": int(len(ic))}
 
 
+# Scores that round to the same multiple of this count as equal: a network can give practically one
+# score with rounding noise.
+_SCORE_STEP = 1e-6
+
+# From this share of tied names on, a result warns that the model cannot tell them apart.
+_TIED_LIMIT = 0.5
+
+
+def _tied(scores):
+    """For one day's scores (a Series): True where another name has the same score."""
+    return scores.div(_SCORE_STEP).round().duplicated(keep=False)
+
+
+def _tied_share(pred) -> float:
+    """Of the names of a day, the share whose score is also another name's; the mean over the days
+    with at least two names. pred is indexed (datetime, instrument)."""
+    pred = pred.dropna()
+    if pred.empty:
+        return 0.0
+    by_day = pred.groupby(level="datetime")
+    shares = by_day.agg(lambda day: _tied(day).mean())[by_day.size() >= 2]
+    return float(shares.mean()) if len(shares) else 0.0
+
+
+def _tied_warning(share: float, when: str, consequence: str) -> Optional[str]:
+    """The warning for a result whose names mostly share their score, None when they don't."""
+    if share < _TIED_LIMIT:
+        return None
+    return (f"This model cannot tell most of these names apart: {share:.0%} of them share their score with "
+            f"another {when}. {consequence}")
+
+
 class QlibService:
     """
     Full-featured Qlib service with comprehensive quantitative research capabilities.
@@ -1403,15 +1435,16 @@ class QlibService:
                 model.input_scaling = dataset.handler.infer_processors
 
             # Generate predictions on test set
+            import pandas as pd
             predictions = model.predict(dataset)
+            pred_s = predictions.iloc[:, 0] if isinstance(predictions, pd.DataFrame) else predictions
+            tied_share = _tied_share(pred_s)
 
             # The validation IC, recorded with the model so a model picker can say how good it
             # is (list_trained_models). Best-effort: it never fails a training run.
             validation = None
             try:
-                import pandas as pd
                 from qlib.data.dataset.handler import DataHandlerLP
-                pred_s = predictions.iloc[:, 0] if isinstance(predictions, pd.DataFrame) else predictions
                 label = dataset.prepare("test", col_set="label", data_key=DataHandlerLP.DK_L)
                 label = label.iloc[:, 0] if isinstance(label, pd.DataFrame) else label
                 validation = _daily_ic(pred_s, label)
@@ -1456,6 +1489,7 @@ class QlibService:
                 "predictions_count": pred_count,
                 "trained_at": trained_at.isoformat(timespec="seconds"),
                 "validation_metrics": validation,
+                "tied_share": tied_share,
             }
             if trees is not None:
                 best, kept = trees
@@ -1464,6 +1498,10 @@ class QlibService:
                     result["warning"] = (f"The validation error was lowest after {best} tree(s); {kept} were kept so "
                                          "that the names get different scores. The model found little in these prices: "
                                          "look at its backtest before relying on it.")
+            tied_warning = _tied_warning(tied_share, "on an average validation day",
+                                         "Train it on more names or a longer period, or use another model.")
+            if tied_warning:
+                result["warning"] = " ".join(filter(None, [tied_warning, result.get("warning")]))
             return result
         except Exception as e:
             return {
@@ -1521,10 +1559,13 @@ class QlibService:
                     for d, i, v in zip(frame[date_col], frame[inst_col], frame["score"])]
             last_day = frame[date_col].max()
             latest = frame[frame[date_col] == last_day].sort_values("score", ascending=False)
-            ranking = [{"rank": k + 1, "instrument": str(i), "score": float(v)}
-                       for k, (i, v) in enumerate(zip(latest[inst_col], latest["score"]))]
+            tied = _tied(latest["score"])
+            tied_share = float(tied.mean())
+            # A tied name has no rank: its place among its equals is arbitrary.
+            ranking = [{"rank": None if t else k + 1, "instrument": str(i), "score": float(v), "tied": bool(t)}
+                       for k, (i, v, t) in enumerate(zip(latest[inst_col], latest["score"], tied))]
 
-            return {
+            result = {
                 "success": True,
                 "model_id": model_id,
                 "model_type": model_info.get("type"),
@@ -1532,11 +1573,16 @@ class QlibService:
                 "period": {"start": start_date, "end": end_date},
                 "latest_date": str(pd.Timestamp(last_day).date()),
                 "latest_ranking": ranking,
+                "tied_share": tied_share,
                 "predictions": rows[-2000:],
                 "prediction_count": len(rows),
                 "note": ("Scores are the model's prediction of each instrument's next-period return label; "
                          "they rank instruments against each other on the same date (higher = more attractive)."),
             }
+            warning = _tied_warning(tied_share, "on the latest day", "Tied names have no rank.")
+            if warning:
+                result["warning"] = warning
+            return result
         except Exception as e:
             return {
                 "success": False,
@@ -1633,6 +1679,12 @@ class QlibService:
                 pred = pred.iloc[:, 0]
             if pred is None or len(pred) == 0:
                 return {"success": False, "error": "The model produced no predictions for this period"}
+            tied_share = _tied_share(pred)
+            tied_warning = _tied_warning(tied_share, "on an average day of this period",
+                                         "Which of the tied names were bought is arbitrary, so the result says "
+                                         "little about the model.")
+            if tied_warning:
+                warning = " ".join(filter(None, [warning, tied_warning]))
 
             # US data has no daily price limit: the CN rule (limit_threshold 0.095) does not
             # belong here. The exchange is built over the backtest universe only -- with the
@@ -1721,6 +1773,7 @@ class QlibService:
                 "account": account,
                 "period": {"start": start_date, "end": end_date},
                 "metrics": metrics,
+                "tied_share": tied_share,
                 "equity_curve": curve,
                 "message": f"Backtest of {model_id} completed over {n_days} trading days"
             }

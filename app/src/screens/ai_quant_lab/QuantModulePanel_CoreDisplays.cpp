@@ -753,8 +753,10 @@ void QuantModulePanel::display_live_signals_result(const QString& command, const
 
     // ── predict ──────────────────────────────────────────────────────────────
     // {model_id, model_type, handler, period{start,end}, latest_date,
-    //  latest_ranking[{rank, instrument, score}], predictions[{date, instrument, score}], prediction_count, note}
+    //  latest_ranking[{rank, instrument, score, tied}], predictions[{date, instrument, score}], prediction_count,
+    //  note}. A tied name shares its score with another; its rank is null.
     if (command == "predict") {
+        int tied = 0;
         const auto ranking = payload.value("latest_ranking").toArray();
         const auto period = payload.value("period").toObject();
         QList<QWidget*> top = {
@@ -780,7 +782,11 @@ void QuantModulePanel::display_live_signals_result(const QString& command, const
             table->setMaximumHeight(qMin(static_cast<int>(ranking.size()) * row_px(24) + row_px(32), row_px(360)));
             for (int i = 0; i < ranking.size(); ++i) {
                 const auto r = ranking[i].toObject();
-                auto* rank = num_item(QString::number(r.value("rank").toInt()), r.value("rank").toInt());
+                const bool is_tied = r.value("tied").toBool();
+                if (is_tied)
+                    ++tied;
+                auto* rank = is_tied ? num_item(tr("tied"), i + 1)
+                                     : num_item(QString::number(r.value("rank").toInt()), r.value("rank").toInt());
                 rank->setTextAlignment(Qt::AlignCenter);
                 table->setItem(i, 0, rank);
                 table->setItem(i, 1, new QTableWidgetItem(r.value("instrument").toString().toUpper()));
@@ -801,9 +807,15 @@ void QuantModulePanel::display_live_signals_result(const QString& command, const
                                     .arg(ui::colors::TEXT_SECONDARY()));
             results_layout_->addWidget(note);
         }
-        status_label_->setText(tr("%1 instrument(s) ranked on %2")
-                                   .arg(ranking.size())
-                                   .arg(payload.value("latest_date").toString()));
+        const QString date = payload.value("latest_date").toString();
+        if (tied > 0)
+            status_label_->setText(tr("%1 of %2 instrument(s) ranked on %3, %4 tied")
+                                       .arg(ranking.size() - tied)
+                                       .arg(ranking.size())
+                                       .arg(date)
+                                       .arg(tied));
+        else
+            status_label_->setText(tr("%1 instrument(s) ranked on %2").arg(ranking.size()).arg(date));
         return;
     }
 
