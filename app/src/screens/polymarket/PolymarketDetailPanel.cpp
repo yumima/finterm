@@ -3,6 +3,7 @@
 #include "screens/polymarket/PolymarketActivityFeed.h"
 #include "screens/polymarket/PolymarketOrderBook.h"
 #include "screens/polymarket/PolymarketPriceChart.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QComboBox>
@@ -800,16 +801,7 @@ void PolymarketDetailPanel::set_related_markets(const QVector<PredictionMarket>&
     } else {
         for (const auto& m : markets) {
             auto* card = new QPushButton(related_container_);
-            card->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; "
-                                        "  color: %1;"
-                                        "  text-align: left;"
-                                        "  padding: 8px 12px;"
-                                        "  font-size: 10px;"
-                                        "  font-weight: 600;"
-                                        "}"
-                                        "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
-                                    .arg(colors::TEXT_ACTION(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                                    .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+            card->setStyleSheet(finterm::ui::styles::row_button(QStringLiteral("padding:8px 12px; font-size:10px; font-weight:600;")));
             card->setText(m.question.left(70) + (m.question.size() > 70 ? "…" : ""));
             card->setCursor(Qt::PointingHandCursor);
             connect(card, &QPushButton::clicked, this, [this, m]() { emit related_market_clicked(m); });

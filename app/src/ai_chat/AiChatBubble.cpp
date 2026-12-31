@@ -10,6 +10,7 @@
 #include "storage/repositories/ChatRepository.h"
 #include "storage/repositories/SettingsRepository.h"
 #include "ui/ReadAloudToggle.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -521,10 +522,7 @@ QWidget* AiChatBubble::build_panel_header() {
     close_btn_ = new QPushButton("✕");
     close_btn_->setFixedSize(28, 26);
     close_btn_->setCursor(Qt::PointingHandCursor);
-    close_btn_->setStyleSheet(QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;font-size:16px;}"
-                                      "QPushButton:hover{color:%2;}")
-                                  .arg(col::TEXT_PRIMARY(), col::NEGATIVE())
-                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    close_btn_->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:12px;")));
     connect(close_btn_, &QPushButton::clicked, this, &AiChatBubble::close_panel);
     hl->addWidget(close_btn_);
     return hdr;

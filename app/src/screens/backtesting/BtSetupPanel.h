@@ -251,7 +251,7 @@ class BtSetupPanel : public QScrollArea {
     QWidget* body_ = nullptr;
     QVBoxLayout* body_layout_ = nullptr;
     QHash<QString, QWidget*> section_bodies_;
-    QHash<QString, QToolButton*> section_heads_;
+    QHash<QString, QPushButton*> section_heads_;
     // STRATEGY
     QPushButton* strategy_btn_ = nullptr;
     QLabel* strategy_desc_ = nullptr;

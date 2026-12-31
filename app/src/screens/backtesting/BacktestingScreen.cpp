@@ -587,12 +587,12 @@ void BacktestingScreen::refresh_theme() {
     css += QStringLiteral("QPushButton#btToolButton:hover{border-color:%1;background:%2;}").arg(bbright, hover);
     css += QStringLiteral("QPushButton#btToolButton:disabled{color:%1;border-color:%2;}").arg(td, bdim);
     css += QStringLiteral("QPushButton#btToolButton[active=\"true\"]{color:%1;border-color:%1;}").arg(accent);
-    css += QStringLiteral("QPushButton#btSeg{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:2px 8px;"
+    css += QStringLiteral("QPushButton#btSeg{ background:transparent; border:1px solid transparent; border-radius:3px; color:%1;padding:2px 8px;"
                           "font-weight:700;font-size:%2px;}")
                .arg(finterm::ui::colors::TEXT_ACTION())
-               .arg(ui::fonts::px(-3))
-               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
-    css += QStringLiteral("QPushButton#btSeg:checked{background:%3;color:%2;border-color:%1;}").arg(accent, finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG());
+               .arg(ui::fonts::px(-3));
+    css += QStringLiteral("QPushButton#btSeg:hover{background:%1;}QPushButton#btSeg:checked{background:%2;color:%3;}")
+               .arg(finterm::ui::colors::BG_ACTION_HOVER(), finterm::ui::colors::ACCENT_BG(), accent);
     css += QStringLiteral("QPushButton#btSeg:disabled{color:%1;}").arg(td);
     css += QStringLiteral("QPushButton#btPrimary{background:%1;color:%2;border:1px solid %1;padding:3px 12px;"
                           "font-weight:700;font-size:%3px;}")
@@ -615,20 +615,22 @@ void BacktestingScreen::refresh_theme() {
     css += QStringLiteral("QScrollArea#btScroll{background:transparent;border:none;}");
     css += QStringLiteral("QScrollArea#btSetup,#btSetupBody{background:%1;border:none;}").arg(surface);
     css += QStringLiteral("QScrollArea#btSetup{border-right:1px solid %1;}").arg(bdim);
-    css += QStringLiteral("QToolButton#btSectionHead{ background:%3; border:1px solid %4; border-radius:3px; text-align:left;color:%1;"
+    css += QStringLiteral("QPushButton#btSectionHead{background:transparent;border:none;border-bottom:1px solid %3;text-align:left;color:%1;"
                           "padding:4px 8px;font-weight:700;font-size:%2px;}")
                .arg(finterm::ui::colors::TEXT_ACTION())
                .arg(ui::fonts::px(-3))
-               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
-    css += QStringLiteral("QToolButton#btSectionHead:hover{color:%1;}").arg(tp);
+               .arg(bdim);
+    css += QStringLiteral("QPushButton#btSectionHead:hover{background:%1;color:%2;}")
+               .arg(finterm::ui::colors::BG_ACTION_HOVER(), tp);
     css += QStringLiteral("QPushButton#btStrategyButton{ background:%3; border:1px solid %4; border-radius:3px; text-align:left;color:%1;"
                           "padding:4px 8px;font-weight:700;font-size:%2px;}")
                .arg(tp)
                .arg(ui::fonts::px(-1))
                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     css += QStringLiteral("QPushButton#btStrategyButton:hover{border-color:%1;}").arg(accent);
-    css += QStringLiteral("QToolButton#btParamReset{ background:%2; border:1px solid %3; border-radius:3px; color:%1;}").arg(accent)
-               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
+    css += QStringLiteral("QToolButton#btParamReset{background:transparent;border:none;border-radius:3px;color:%1;}"
+                          "QToolButton#btParamReset:hover{background:%2;}")
+               .arg(accent, finterm::ui::colors::BG_ACTION_HOVER());
     css += QStringLiteral("#btInputStrip,#btSettingsStrip{background:%1;border-bottom:1px solid %2;}").arg(surface, bdim);
     css += QStringLiteral("#btSettingsExtra{background:%1;border-bottom:1px solid %2;}").arg(surface, bdim);
     css += QStringLiteral("QToolButton#btSymbolChip{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:1px 6px;"

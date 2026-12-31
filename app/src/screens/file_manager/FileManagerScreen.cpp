@@ -3,6 +3,7 @@
 
 #include "core/logging/Logger.h"
 #include "core/session/ScreenStateManager.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QButtonGroup>
@@ -254,12 +255,11 @@ void FileManagerScreen::build_filter_bar(QVBoxLayout* root) {
     chip_group_ = new QButtonGroup(this);
     chip_group_->setExclusive(true);
 
-    QString chip_ss = QString("QPushButton{ background:%6; border:1px solid %7; color:%1;"
+    QString chip_ss = QString("QPushButton{ background:transparent; border:1px solid transparent; color:%1;"
                               "border-radius:10px;padding:2px 10px;font-size:12px;%2}"
-                              "QPushButton:checked{background:%3;color:#000;border-color:%3;}"
-                              "QPushButton:hover:!checked{ background:%4; border-color:%5; }")
-                          .arg(colors::TEXT_ACTION(), MF, colors::AMBER()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                          .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+                              "QPushButton:checked{background:%3;color:%5;}"
+                              "QPushButton:hover:!checked{ background:%4; border-color:transparent; }")
+                          .arg(colors::TEXT_ACTION(), MF, colors::ACCENT_BG(), colors::BG_ACTION_HOVER(), colors::AMBER());
 
     static const QStringList screens = {"All",          "portfolio",    "backtesting", "news",        "equity_research",
                                         "algo_trading", "ai_quant_lab", "notes",       "code_editor", "report_builder",
@@ -312,10 +312,7 @@ QWidget* FileManagerScreen::build_preview_panel() {
     auto* close_btn = new QPushButton("✕");
     close_btn->setFixedSize(20, 20);
     close_btn->setCursor(Qt::PointingHandCursor);
-    close_btn->setStyleSheet(QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;font-size:12px;}"
-                                     "QPushButton:hover{color:%2;}")
-                                 .arg(colors::TEXT_ACTION(), colors::NEGATIVE())
-                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    close_btn->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:12px;")));
     connect(close_btn, &QPushButton::clicked, this, &FileManagerScreen::clear_preview);
     hhl->addWidget(close_btn);
     vl->addWidget(hdr);
@@ -779,11 +776,9 @@ void FileManagerScreen::render_files() {
         auto* chk = new QPushButton("☐");
         chk->setCheckable(true);
         chk->setFixedSize(22, 22);
-        chk->setStyleSheet(QString("QPushButton{ background:%2; border:1px solid %3; border-radius:3px; color:%1;font-size:14px;}"
-                                   "QPushButton:checked{ background:%4; color:%5; border-color:%5; }")
-                               .arg(colors::TEXT_ACTION())
-                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
-                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
+        chk->setStyleSheet(QString("QPushButton{background:transparent;border:none;color:%1;font-size:14px;padding:0;}"
+                                   "QPushButton:hover,QPushButton:checked{color:%2;}")
+                               .arg(colors::TEXT_ACTION(), colors::AMBER()));
         connect(chk, &QPushButton::toggled, this, [this, chk](bool checked) {
             chk->setText(checked ? "☑" : "☐");
             update_bulk_bar();

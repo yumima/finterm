@@ -35,11 +35,11 @@ static const QString kStyle =
                    "#altLeftPanel { background: %7; border-right: 1px solid %8; }"
                    "#altLeftTitle  { color: %5; font-size: 9px; font-weight: 700; letter-spacing: 0.8px;"
                    "  background: %2; padding: 8px 12px; border-bottom: 1px solid %8; }"
-                   "#altCatBtn { background:%19; border:1px solid %20; border-radius:3px; color: %14; "
+                   "#altCatBtn { background:transparent; border:none; border-bottom:1px solid %8;"
+                   "  border-left:2px solid transparent; border-radius:0; color: %14; "
                    "  text-align: left; font-size: 11px; padding: 9px 14px; }"
-                   "#altCatBtn:hover { background:%17; border-color:%18; color: %4; }"
-                   "#altCatBtn[active=\"true\"] { background:%21; color:%22; border-color:%22; font-weight: 700;"
-                   "    padding-left: 11px; }"
+                   "#altCatBtn:hover { background:%17; color: %4; }"
+                   "#altCatBtn[active=\"true\"] { background:%18; color:%19; border-left-color:%19; font-weight: 700; }"
 
                    "#altCenterPanel { background: %1; }"
                    "#altCenterTitleBar { background: %2; border-bottom: 1px solid %8; }"
@@ -111,8 +111,7 @@ static const QString kStyle =
         .arg(colors::BORDER_BRIGHT())      // %10
         .arg(colors::TEXT_DIM())       // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_PRIMARY()).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::HEADING_MARK).arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_PRIMARY()).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::HEADING_MARK).arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BG_ACTION_HOVER())
         .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())       // %14
     ;
 } // namespace

@@ -8,6 +8,7 @@
 #include "services/relationship_map/RelationshipMapService.h"
 #include "ui/SearchFailedText.h"
 #include "ui/formatting/NumberFormat.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QCheckBox>
@@ -403,10 +404,7 @@ QWidget* RelationshipMapScreen::build_detail_panel() {
     auto* close_btn = new QPushButton("X");
     close_btn->setFixedSize(20, 20);
     close_btn->setCursor(Qt::PointingHandCursor);
-    close_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color: %1; "
-                                     "font-size: 11px; %2 } QPushButton:hover { background:%4; border-color:%5; color: %3; }")
-                                 .arg(colors::TEXT_ACTION(), MF(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    close_btn->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:12px;")));
     connect(close_btn, &QPushButton::clicked, this, [this]() {
         detail_panel_->hide();
         scene_->clearSelection();

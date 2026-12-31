@@ -6,6 +6,7 @@
 #include "screens/knowledge/HistoryChartPanel.h"
 #include "screens/knowledge/LiveDataPanel.h"
 #include "screens/knowledge/PeerChartPanel.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QDesktopServices>
@@ -54,12 +55,7 @@ QString link_button_ss() {
         .arg(ui::colors::CYAN(), MONO, ui::colors::AMBER());
 }
 QString action_button_ss() {
-    return QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; padding: 6px 10px;"
-                   " font-size: 11px; font-weight: 500; text-align: left; %2 }"
-                   "QPushButton:hover { color: %3; border-color: %3; background: %4; }")
-        .arg(ui::colors::TEXT_PRIMARY(), MONO, ui::colors::AMBER(),
-             ui::colors::ACCENT_BG())
-        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+    return finterm::ui::styles::row_button(QStringLiteral("padding:6px 10px; font-size:11px; font-weight:500; ") + MONO);
 }
 QString related_chip_ss() {
     return QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; padding: 4px 9px;"

@@ -1,5 +1,6 @@
 #include "screens/info/HelpScreen.h"
 
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QDesktopServices>
@@ -19,6 +20,15 @@ static const char* MF = "font-family:'Consolas','Courier New',monospace;";
 
 // ── Collapsible FAQ item ──────────────────────────────────────────────────────
 
+// A question is a row in a list: no box. The open one has the amber left edge its answer has.
+static QString question_row_style(bool open) {
+    const QString row = styles::row_button(
+        QString("border-left-width:3px; padding:11px 14px; font-size:12px; font-weight:600; %1").arg(MF));
+    return open ? row + QString("QPushButton, QPushButton:hover { background:%1; color:%2; border-left-color:%2; }")
+                            .arg(colors::BG_RAISED(), colors::AMBER())
+                : row;
+}
+
 static QWidget* make_faq(const QString& question, const QString& answer, const QString& icon = "?") {
     auto* container = new QWidget(nullptr);
     container->setStyleSheet("background: transparent;");
@@ -28,13 +38,7 @@ static QWidget* make_faq(const QString& question, const QString& answer, const Q
 
     auto* q_btn = new QPushButton(QString("  %1  %2").arg(icon, question));
     q_btn->setCursor(Qt::PointingHandCursor);
-    q_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color: %1; "
-                                 " padding: 11px 14px; text-align: left;"
-                                 " font-size: 12px; font-weight: 600; %2 }"
-                                 "QPushButton:hover { background: %3; border-color: %4; color: %5; }")
-                             .arg(colors::TEXT_PRIMARY(), MF,
-                                  colors::BG_RAISED(), colors::AMBER(), colors::AMBER())
-                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    q_btn->setStyleSheet(question_row_style(false));
 
     auto* a_lbl = new QLabel(answer);
     a_lbl->setWordWrap(true);
@@ -52,15 +56,7 @@ static QWidget* make_faq(const QString& question, const QString& answer, const Q
         QString arrow = show ? "▾" : "▸";
         q_btn->setText(QString("  %1  %2").arg(icon, question));
         // tint open state
-        q_btn->setStyleSheet(
-            QString("QPushButton { color: %1; background: %2; border: 1px solid %5;"
-                    " border-left: 3px solid %3;"
-                    " padding: 11px 14px; text-align: left;"
-                    " font-size: 12px; font-weight: 600; font-family:'Consolas','Courier New',monospace; }"
-                    "QPushButton:hover { background: %4; }")
-                .arg(show ? colors::AMBER() : colors::TEXT_PRIMARY(), show ? colors::BG_RAISED() : colors::BG_SURFACE(),
-                     show ? colors::AMBER() : colors::BORDER_DIM(), colors::BG_RAISED())
-                         .arg(show ? colors::AMBER() : colors::BORDER_ACTION()));
+        q_btn->setStyleSheet(question_row_style(show));
         Q_UNUSED(arrow);
     });
 

@@ -5,6 +5,7 @@
 // unity build compiles several of those .cpp files together. They read live
 // ThemeManager tokens, so a theme switch restyles on the next call.
 
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QString>
@@ -25,12 +26,7 @@ inline QString label_ss() {
     return QString("color:%1;background:transparent;").arg(ui::colors::TEXT_SECONDARY());
 }
 inline QString nav_btn_ss() {
-    return QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;text-align:left;padding:0 12px;}"
-                   "QPushButton:hover{ background:%3; border-color:%4; color:%2;}"
-                   "QPushButton:checked{ background:%7; color:%8; border-color:%8; }")
-        .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
-        .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
+    return finterm::ui::styles::row_button(QStringLiteral("padding:0 12px;"));
 }
 inline QString input_ss() {
     return QString("QLineEdit{background:%1;color:%2;border:1px solid %3;padding:6px;}"

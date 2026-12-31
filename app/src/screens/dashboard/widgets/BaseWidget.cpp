@@ -2,6 +2,7 @@
 
 #include "core/errors/DataFailure.h"
 #include "datahub/DataHub.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -65,12 +66,7 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     config_btn_->setToolTip("Configure widget");
     config_btn_->setCursor(Qt::PointingHandCursor);
     config_btn_->setVisible(false);
-    config_btn_->setStyleSheet(
-        QString("QPushButton { background:%5; border:1px solid %6; color: %1; border-radius: 2px; "
-                "padding: 0px; }"
-                "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    config_btn_->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::TEXT_PRIMARY()));
     connect(config_btn_, &QPushButton::clicked, this, &BaseWidget::on_config_clicked);
     hl->addWidget(config_btn_);
 
@@ -82,12 +78,7 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     refresh_btn_->setIconSize(QSize(12, 12));
     refresh_btn_->setToolTip("Refresh widget data");
     refresh_btn_->setCursor(Qt::PointingHandCursor);
-    refresh_btn_->setStyleSheet(
-        QString("QPushButton { background:%5; border:1px solid %6; color: %1; border-radius: 2px; "
-                "padding: 0px; }"
-                "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    refresh_btn_->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::TEXT_PRIMARY()));
     // A click is the user's own retry: it skips the hub's failure backoff.
     connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
         datahub::DataHub::UserRetry user;
@@ -103,13 +94,7 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     close_btn->setIconSize(QSize(11, 11));
     close_btn->setToolTip("Close widget");
     close_btn->setCursor(Qt::PointingHandCursor);
-    close_btn->setStyleSheet(
-        QString("QPushButton { background:%4; border:1px solid %5; color: %1; border-radius: 2px; "
-                "padding: 0px; }"
-                "QPushButton:hover { color: %2; border-color: %2; background: %3; }")
-            .arg(ui::colors::TEXT_ACTION(),
-                 ui::colors::NEGATIVE(), ui::colors::BG_HOVER())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    close_btn->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE()));
     connect(close_btn, &QPushButton::clicked, this, &BaseWidget::close_requested);
     hl->addWidget(close_btn);
 
@@ -220,11 +205,7 @@ void BaseWidget::apply_title_bar_style() {
         loading_label_->setStyleSheet(
             QString("color:%1;font-size:%2;background:transparent;").arg(ui::colors::AMBER(), ui::fonts::ui_px()));
     if (refresh_btn_)
-        refresh_btn_->setStyleSheet(
-            QString("QPushButton{ background:%5; border:1px solid %6; color:%1;border-radius:2px;padding:0;}"
-                    "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
-                .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+        refresh_btn_->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::TEXT_PRIMARY()));
 }
 
 void BaseWidget::refresh_base_theme() {

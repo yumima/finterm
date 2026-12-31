@@ -547,7 +547,7 @@ void EquityTechnicalsTab::switch_interval(QPushButton* btn, const QString& inter
 // static
 QString EquityTechnicalsTab::period_btn_style_active() {
     return QString(
-               "QPushButton{background:%1;color:%2;border:1px solid %2;"
+               "QPushButton{background:%1;color:%2;border:1px solid transparent;"
                "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
         .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
 }
@@ -555,11 +555,10 @@ QString EquityTechnicalsTab::period_btn_style_active() {
 // static
 QString EquityTechnicalsTab::period_btn_style_inactive() {
     return QString(
-               "QPushButton{ background:%4; border:1px solid %5; color:%1;"
+               "QPushButton{ background:transparent; border:1px solid transparent; color:%1;"
                "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
-               "QPushButton:hover{ background:%2; border-color:%3; }")
-        .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+               "QPushButton:hover{ background:%2; border-color:transparent; }")
+        .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER());
 }
 
 // ── build_ui ─────────────────────────────────────────────────────────────────

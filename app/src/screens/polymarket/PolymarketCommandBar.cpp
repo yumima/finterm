@@ -65,15 +65,15 @@ void PolymarketCommandBar::apply_accent() {
                        "#polyViewBtn:hover { background:%11; border-color:%12; color: %4; }"
                        "#polyViewBtn[active=\"true\"] { background:%15; color:%16; border-color:%16; }"
                        // Category chips
-                       "#polyCatBtn { background:%13; border:1px solid %14; border-radius:3px; "
+                       "#polyCatBtn { background:transparent; border:1px solid transparent; border-radius:3px; "
                        "  color: %10;"
                        "  font-size: 9px;"
                        "  font-weight: 600;"
                        "  padding: 2px 10px;"
                        "  letter-spacing: 0.3px;"
                        "}"
-                       "#polyCatBtn:hover { background:%11; border-color:%12; color: %4; }"
-                       "#polyCatBtn[active=\"true\"] { background:%15; color:%16; border-color:%16; }"
+                       "#polyCatBtn:hover { background:%11; border-color:transparent; color: %4; }"
+                       "#polyCatBtn[active=\"true\"] { background:%15; color:%16; border-color:transparent; }"
                        // Search
                        "#polySearchInput {"
                        "  background: %3;"

@@ -902,11 +902,10 @@ bool BtSetupPanel::eventFilter(QObject* watched, QEvent* event) {
 }
 
 QWidget* BtSetupPanel::add_section(const QString& id, const QString& title, QVBoxLayout** body) {
-    auto* head = new QToolButton(body_);
+    auto* head = new QPushButton(body_); // a tool button cannot set its text to the left
     head->setObjectName(QStringLiteral("btSectionHead"));
     head->setCheckable(true);
     head->setChecked(true);
-    head->setToolButtonStyle(Qt::ToolButtonTextOnly);
     head->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     head->setCursor(Qt::PointingHandCursor);
     QString shown = title;
@@ -921,7 +920,7 @@ QWidget* BtSetupPanel::add_section(const QString& id, const QString& title, QVBo
         head->setText((open ? QStringLiteral("▾  ") : QStringLiteral("▸  ")) + title);
     };
     set_text(true);
-    connect(head, &QToolButton::toggled, this, [this, box, id, set_text](bool open) {
+    connect(head, &QPushButton::toggled, this, [this, box, id, set_text](bool open) {
         box->setVisible(open);
         set_text(open);
         if (memory_)
@@ -1691,7 +1690,7 @@ void BtSetupPanel::open_picker(QWidget* anchor) {
 }
 
 void BtSetupPanel::reveal_section(const QString& id) {
-    if (QToolButton* head = section_heads_.value(id))
+    if (QPushButton* head = section_heads_.value(id))
         head->setChecked(true);
     if (QWidget* head = section_heads_.value(id))
         QTimer::singleShot(0, this, [this, head]() { ensureWidgetVisible(head, 0, 40); });

@@ -35,6 +35,14 @@ static QString PANEL() {
         .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM());
 }
 
+// A link: its colour says it opens a page, so it has no box. LINK_BTN is the boxed one, for actions.
+static QString PLAIN_LINK() {
+    return QString("QPushButton { background:transparent; border:none; color:%1; padding:8px 12px; font-size:12px;"
+                   "  text-align:left; font-family:'Consolas','Courier New',monospace; }"
+                   "QPushButton:hover { background:%2; text-decoration:underline; }")
+        .arg(ui::colors::CYAN(), ui::colors::BG_HOVER());
+}
+
 static QString LINK_BTN() {
     return QString("QPushButton { background: %1; color: %2; border: 1px solid %3; "
                    "border-radius: 2px; padding: 8px 12px; font-size: 12px; text-align: left; "
@@ -314,7 +322,7 @@ AboutScreen::AboutScreen(QWidget* parent) : QWidget(parent) {
 
         for (int i = 0; i < 3; ++i) {
             auto* btn = new QPushButton(links[i].label);
-            btn->setStyleSheet(LINK_BTN());
+            btn->setStyleSheet(PLAIN_LINK());
             btn->setFixedHeight(36);
             const QString url = links[i].url;
             connect(btn, &QPushButton::clicked, this, [url]() { QDesktopServices::openUrl(QUrl(url)); });

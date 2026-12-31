@@ -9,6 +9,7 @@
 #include "services/video/VideoBackend.h"
 #include "services/video/YtDlp.h"
 #include "storage/repositories/SettingsRepository.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 #include "ui/web/MediaWebProfile.h"
 
@@ -2850,12 +2851,7 @@ void VideoPlayerWidget::apply_styles() {
                                .arg(ui::colors::BORDER_MED()));
 
     for (int i = 0; i < channel_rows_.size() && i < channels_.size(); ++i) {
-        const auto& ch = channels_[i];
-        channel_rows_[i]->setStyleSheet(
-            QString("QPushButton { background: %1; border: 1px solid %2; border-radius: 2px; "
-                    "text-align: left; padding: 0 8px; }"
-                    "QPushButton:hover { background: %3; border-color: %4; }")
-                .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_ACTION(), ui::colors::BG_HOVER(), ch.color));
+        channel_rows_[i]->setStyleSheet(finterm::ui::styles::row_button(QStringLiteral("padding:0 8px;")));
     }
     for (auto* lbl : channel_name_labels_) {
         lbl->setStyleSheet(QString("color: %1; font-size: 10px; font-weight: bold; background: transparent;")

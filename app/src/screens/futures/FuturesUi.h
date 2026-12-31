@@ -107,16 +107,15 @@ inline QString stylesheet() {
                "QLabel#futNote{color:%6;padding:4px 8px;}"
                "QLabel#futTerms{color:%3;padding:10px;}"
                "QLabel#futTicketContract{color:%4;font-weight:700;}"
-               "QPushButton#futSeg{ background:%10; border:1px solid %11; border-radius:3px; color:%7;padding:3px 6px;font-family:'%1';"
+               "QPushButton#futSeg{ background:transparent; border:1px solid transparent; border-radius:3px; color:%7;padding:3px 6px;font-family:'%1';"
                "font-size:%2px;font-weight:700;}"
-               "QPushButton#futSeg:hover{ background:%8; border-color:%9; color:%4;}"
-               "QPushButton#futSeg:checked{ background:%12; color:%13; border-color:%13; }")
+               "QPushButton#futSeg:hover{ background:%8; border-color:transparent; color:%4;}"
+               "QPushButton#futSeg:checked{ background:%9; color:%10; border-color:transparent; }")
                .arg(family)
                .arg(px)
                .arg(TEXT_SECONDARY(), TEXT_PRIMARY())
                .arg(ui::fonts::font_px(1))
-               .arg(TEXT_TERTIARY()).arg(TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+               .arg(TEXT_TERTIARY()).arg(TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER())
                .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()) +
            QStringLiteral(
                "QTableWidget{background:%1;alternate-background-color:%2;border:none;font-family:'%3';font-size:%4px;"

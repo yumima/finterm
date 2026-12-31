@@ -1,5 +1,6 @@
 #include "screens/node_editor/properties/ExecutionResultsPanel.h"
 
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QClipboard>
@@ -211,11 +212,7 @@ void ExecutionResultsPanel::build_ui() {
     // Collapse toggle
     collapse_btn_ = new QPushButton("▸");
     collapse_btn_->setFixedSize(18, 18);
-    collapse_btn_->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1;"
-                                         "   font-size: 10px; }"
-                                         "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
-                                     .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                                     .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    collapse_btn_->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::TEXT_PRIMARY(), QStringLiteral("font-size:10px;")));
     collapse_btn_->setToolTip("Expand / Collapse");
     connect(collapse_btn_, &QPushButton::clicked, this, [this]() { set_collapsed(!collapsed_); });
     hl->addWidget(collapse_btn_);

@@ -39,16 +39,17 @@ QString sens_style() {
                    "#sensSub, #sensAxes, #sensNote { color: %2; font-size: " +
                    fonts::px(-2) +
                    "px; background: transparent; }"
-                   "QPushButton#sensSeg { background:%10; border:1px solid %11; border-radius:3px; color: %7; padding: 2px 8px;"
+                   "QPushButton#sensSeg { background:transparent; border:1px solid transparent; border-radius:3px; color: %7; padding: 2px 8px;"
                    "  font-size: " +
                    fonts::px(-2) +
                    "px; font-weight: 600; }"
-                   "QPushButton#sensSeg:checked { background:%12; color:%13; border-color:%13; }"
+                   "QPushButton#sensSeg:hover { background:%8; }"
+                   "QPushButton#sensSeg:checked { background:%12; color:%13; }"
                    "QPushButton#sensBtn { background:%10; border:1px solid %11; border-radius:3px; color: %7; padding: 2px 8px;"
                    "  font-size: " +
                    fonts::px(-2) +
                    "px; font-weight: 600; }"
-                   "QPushButton#sensBtn:hover, QPushButton#sensSeg:hover { background:%8; border-color:%9; color: %1; }"
+                   "QPushButton#sensBtn:hover { background:%8; border-color:%9; color: %1; }"
                    "QTableView#sensGrid { background: %5; color: %1; border: 1px solid %4; gridline-color: %4;"
                    "  font-family: %6; font-size: " +
                    fonts::px(-1) +

@@ -247,6 +247,7 @@ BtOverviewView::BtOverviewView(BtSelection* selection, QWidget* parent) : BtRunV
                                        .arg(kOvMarkerAutoCap)
                                        .arg(kOvMarkerMax),
                                    chart_panel_.header);
+    trades_btn_->setObjectName(QStringLiteral("btSeg")); // an option of the chart, like LOG
     trades_btn_->setCheckable(true);
     chart_panel_.header->add_control(trades_btn_);
     connect(trades_btn_, &QPushButton::toggled, this, [this](bool on) {

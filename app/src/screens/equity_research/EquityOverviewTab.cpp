@@ -12,6 +12,7 @@
 #include "services/markets/MarketDataService.h"
 #include "storage/repositories/SettingsRepository.h"
 #include "ui/formatting/NumberFormat.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QDateEdit>
@@ -1343,14 +1344,13 @@ QWidget* EquityOverviewTab::build_chart_panel() {
     btn_row->addWidget(period_lbl);
 
     auto btn_style_inactive =
-        QString("QPushButton{ background:%4; border:1px solid %5; color:%1;"
+        QString("QPushButton{ background:transparent; border:1px solid transparent; color:%1;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
-                "QPushButton:hover{ background:%2; border-color:%3; }")
-            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+                "QPushButton:hover{ background:%2; border-color:transparent; }")
+            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER());
 
     auto btn_style_active =
-        QString("QPushButton{background:%1;color:%2;border:1px solid %2;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid transparent;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
             .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
 
@@ -1415,13 +1415,12 @@ QWidget* EquityOverviewTab::build_chart_panel() {
         b->setChecked(initial);
         b->setCursor(Qt::PointingHandCursor);
         b->setToolTip(tooltip);
-        const QString ss = QString("QPushButton{ background:%6; border:1px solid %7; color:%1;"
+        const QString ss = QString("QPushButton{ background:transparent; border:1px solid transparent; color:%1;"
                                    "border-radius:2px;padding:3px 8px;font-size:11px;font-weight:700;"
                                    "font-family:'Consolas',monospace;}"
-                                   "QPushButton:hover{ background:%4; border-color:%5; }"
-                                   "QPushButton:checked{background:%2;color:%3;border-color:%2;}")
-                               .arg(ui::colors::TEXT_ACTION(), accent, ui::colors::BG_BASE()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+                                   "QPushButton:hover{ background:%4; border-color:transparent; }"
+                                   "QPushButton:checked{background:%2;color:%3;border-color:transparent;}")
+                               .arg(ui::colors::TEXT_ACTION(), accent, ui::colors::BG_BASE()).arg(finterm::ui::colors::BG_ACTION_HOVER());
         b->setStyleSheet(ss);
         QObject::connect(b, &QPushButton::toggled, this, on_toggle);
         btn_row->addWidget(b);
@@ -1468,12 +1467,11 @@ QWidget* EquityOverviewTab::build_chart_panel() {
     btn_comp_->setCursor(Qt::PointingHandCursor);
     btn_comp_->setToolTip(QStringLiteral("Comparison overlays"));
     btn_comp_->setStyleSheet(
-        QString("QPushButton{ background:%4; border:1px solid %5; color:%1;"
+        QString("QPushButton{ background:transparent; border:1px solid transparent; color:%1;"
                 "border-radius:2px;padding:3px 8px;font-size:11px;font-weight:700;"
                 "font-family:'Consolas',monospace;}"
-                "QPushButton:hover{ background:%2; border-color:%3; }")
-            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+                "QPushButton:hover{ background:%2; border-color:transparent; }")
+            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()));
     // Click the COMP label → focus the inline input. Keeps the keyboard
     // shortcut (C) cheap: also just focus the input.
     connect(btn_comp_, &QPushButton::clicked, this, [this]() {
@@ -1615,14 +1613,13 @@ void EquityOverviewTab::switch_period(QPushButton* btn, const QString& period) {
 
     // Update button styles
     auto inactive =
-        QString("QPushButton{ background:%4; border:1px solid %5; color:%1;"
+        QString("QPushButton{ background:transparent; border:1px solid transparent; color:%1;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
-                "QPushButton:hover{ background:%2; border-color:%3; }")
-            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+                "QPushButton:hover{ background:%2; border-color:transparent; }")
+            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER());
 
     auto active =
-        QString("QPushButton{background:%1;color:%2;border:1px solid %2;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid transparent;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
             .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
 
@@ -1742,13 +1739,12 @@ void EquityOverviewTab::load_chart_view(const QString& symbol) {
     sync_custom_tooltip();
 
     auto inactive_ss =
-        QString("QPushButton{ background:%4; border:1px solid %5; color:%1;"
+        QString("QPushButton{ background:transparent; border:1px solid transparent; color:%1;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
-                "QPushButton:hover{ background:%2; border-color:%3; }")
-            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+                "QPushButton:hover{ background:%2; border-color:transparent; }")
+            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER());
     auto active_ss =
-        QString("QPushButton{background:%1;color:%2;border:1px solid %2;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid transparent;"
                 "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}")
             .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER());
     for (auto* b : {btn_1m_, btn_3m_, btn_6m_, btn_1y_, btn_5y_, btn_custom_})
@@ -1859,11 +1855,7 @@ void EquityOverviewTab::rebuild_comp_strip() {
         rm->setToolTip(QStringLiteral("Remove from comparison")); // icon-only: the tooltip is its label
         rm->setCursor(Qt::PointingHandCursor);
         rm->setFixedSize(16, 16);
-        rm->setStyleSheet(QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;"
-                                  "padding:0;font-size:11px;font-weight:700;}"
-                                  "QPushButton:hover{color:%2;}")
-                              .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE())
-                              .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+        rm->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:11px;")));
         // Route through the public remove_comparison path so the chip ✕
         // shares the same removal + comparisons_changed emission as the
         // Peers-tab checkbox uncheck. deleteLater (via rebuild_comp_strip)

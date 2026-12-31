@@ -4,6 +4,7 @@
 #include "core/logging/Logger.h"
 #include "core/session/ScreenStateManager.h"
 #include "screens/ma_analytics/MAModulePanel.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -322,7 +323,7 @@ void MAAnalyticsScreen::on_module_selected(int index) {
 }
 
 void MAAnalyticsScreen::update_sidebar_selection() {
-    // The side menu and the quick row above it: a box each, the open module amber.
+    // The quick row above the side menu: a box each, the open module amber.
     const auto style = [](bool active, const QString& layout) {
         using namespace ui::colors;
         return QString("QPushButton { background:%1; color:%2; border:1px solid %3; border-radius:3px; %4 }")
@@ -340,7 +341,10 @@ void MAAnalyticsScreen::update_sidebar_selection() {
     for (int i = 0; i < module_buttons_.size(); ++i) {
         const bool active = i == active_index_;
         module_buttons_[i]->setStyleSheet(
-            style(active, layout(active, ui::fonts::SMALL, "text-align:left; padding:6px 10px; margin:1px 6px;")));
+            finterm::ui::styles::row_button(layout(active, ui::fonts::SMALL, "padding:6px 12px;")) +
+            (active ? QString("QPushButton, QPushButton:hover { background:%1; color:%2; border-left-color:%2; }")
+                          .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER())
+                    : QString()));
     }
     for (int i = 0; i < quick_buttons_.size(); ++i) {
         const bool active = i == active_index_;

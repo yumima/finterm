@@ -64,6 +64,14 @@ static QString btn_inactive() {
         .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
+// 3D, TABLE and LINE: options of one view, so plain text.
+static QString option_inactive() {
+    return QString("QPushButton { background:transparent; border:1px solid transparent; border-radius:3px; color:%1;"
+                   " font-size:12px; font-weight:bold; font-family:%2; padding:0 10px; }"
+                   "QPushButton:hover { background:%3; }")
+        .arg(colors::TEXT_ACTION(), MONO, colors::BG_ACTION_HOVER());
+}
+
 // ── Constructor ──────────────────────────────────────────────────────────────
 SurfaceAnalyticsScreen::SurfaceAnalyticsScreen(QWidget* parent) : QWidget(parent) {
     setup_ui();
@@ -1196,23 +1204,22 @@ void SurfaceAnalyticsScreen::update_line_view() {
 void SurfaceAnalyticsScreen::apply_view_mode_buttons() {
     auto active = [&]() {
         return QString("QPushButton { background:rgba(217,119,6,0.18); color:%1; "
-                       "border:1px solid %2; padding:0 10px; font-size:12px; "
-                       "font-weight:bold; font-family:%3; }")
+                       "border:1px solid transparent; border-radius:3px; padding:0 10px; font-size:12px; "
+                       "font-weight:bold; font-family:%2; }")
             .arg(colors::AMBER())
-            .arg(colors::AMBER_DIM())
             .arg(MONO);
     };
     if (btn_3d_) {
         btn_3d_->setChecked(view_mode_ == ViewMode::Surface3D);
-        btn_3d_->setStyleSheet(view_mode_ == ViewMode::Surface3D ? active() : btn_inactive());
+        btn_3d_->setStyleSheet(view_mode_ == ViewMode::Surface3D ? active() : option_inactive());
     }
     if (btn_table_) {
         btn_table_->setChecked(view_mode_ == ViewMode::Table);
-        btn_table_->setStyleSheet(view_mode_ == ViewMode::Table ? active() : btn_inactive());
+        btn_table_->setStyleSheet(view_mode_ == ViewMode::Table ? active() : option_inactive());
     }
     if (btn_line_) {
         btn_line_->setChecked(view_mode_ == ViewMode::Line);
-        btn_line_->setStyleSheet(view_mode_ == ViewMode::Line ? active() : btn_inactive());
+        btn_line_->setStyleSheet(view_mode_ == ViewMode::Line ? active() : option_inactive());
     }
 }
 

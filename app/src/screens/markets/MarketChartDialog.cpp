@@ -89,6 +89,16 @@ Prefs& prefs() {
     return p;
 }
 
+/// An option of the chart (1D, LINE, SMA20): plain text, the chosen one in its colour on a dark fill.
+QString option_style(const QString& accent) {
+    return QString("QPushButton{background:transparent;border:1px solid transparent;color:%1;font-size:12px;"
+                   "font-weight:700;padding:3px 9px;border-radius:2px;}"
+                   "QPushButton:checked{background:%2;color:%3;}"
+                   "QPushButton:hover:!checked{background:%4;color:%5;}")
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::ACCENT_BG(), accent, ui::colors::BG_ACTION_HOVER(),
+             ui::colors::TEXT_PRIMARY());
+}
+
 QString button_style(const QString& accent) {
     return QString("QPushButton{ background:%7; border:1px solid %8; color:%1;font-size:12px;"
                    "font-weight:700;padding:3px 9px;border-radius:2px;}"
@@ -104,7 +114,7 @@ QPushButton* make_button(const QString& text, const QString& accent, bool checka
     b->setCheckable(checkable);
     b->setCursor(Qt::PointingHandCursor);
     b->setFocusPolicy(Qt::NoFocus);
-    b->setStyleSheet(button_style(accent));
+    b->setStyleSheet(checkable ? option_style(accent) : button_style(accent));
     return b;
 }
 

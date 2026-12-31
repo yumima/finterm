@@ -25,21 +25,21 @@ QString news_screen_styles() {
             "#newsCommandBarSearch { background: %1; color: %4; border: 1px solid %3; "
             "  padding: 2px 8px; font-size: 12px; }"
             "#newsCommandBarSearch:focus { border-color: %5; }"
-            "#newsCommandBarPill { background:%25; border:1px solid %26; border-radius:3px; color: %19; "
+            "#newsCommandBarPill { background:transparent; border:1px solid transparent; border-radius:3px; color: %19; "
             "  padding: 0 5px; font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }"
-            "#newsCommandBarPill:hover { background:%27; border-color:%28; color: %4; }"
-            "#newsCommandBarPill[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
-            "#newsCommandBarPill:disabled { background:%31; border-color:%32; color: %20; }"
-            "#newsCommandBarPill:disabled:hover { background:%31; border-color:%32; color: %20; }"
+            "#newsCommandBarPill:hover { background:%27; border-color:transparent; color: %4; }"
+            "#newsCommandBarPill[active=\"true\"] { background:%29; color:%30; border-color:transparent; }"
+            "#newsCommandBarPill:disabled { background:%31; border-color:transparent; color: %20; }"
+            "#newsCommandBarPill:disabled:hover { background:%31; border-color:transparent; color: %20; }"
             "#newsCommandBarSep { color: %3; font-size: 12px; background: transparent; }"
             "#newsCommandBarCount { color: %7; font-size: 12px; background: transparent; padding: 0 4px; }"
             "#newsCommandBarAlert { color: %10; font-size: 11px; font-weight: 700; "
-            "  background: %25; border: 1px solid %26; border-radius: 3px; padding: 0 6px; outline: 0; "
+            "  background: transparent; border: none; border-radius: 3px; padding: 0 6px; outline: 0; "
             "  text-align: left; }"
-            "#newsCommandBarAlert:hover { color: %4; }"
+            "#newsCommandBarAlert:hover { color: %4; background: %27; }"
             "#newsCommandBarUnseen { color: %11; font-size: 11px; font-weight: 700; "
-            "  background: %25; border: 1px solid %26; border-radius: 3px; padding: 0 6px; outline: 0; }"
-            "#newsCommandBarUnseen:hover { color: %4; }"
+            "  background: transparent; border: none; border-radius: 3px; padding: 0 6px; outline: 0; }"
+            "#newsCommandBarUnseen:hover { color: %4; background: %27; }"
             "#newsCommandBarProgress { color: %6; font-size: 11px; background: transparent; padding: 0 4px; }"
             "#newsCommandBarRefresh { background: %25; border: 1px solid %26; border-radius: 3px; color: %19; "
             "  padding: 0 10px; font-size: 11px; font-weight: 700; }"
@@ -104,7 +104,7 @@ QString news_screen_styles() {
             "  letter-spacing: 1px; padding: 1px 4px; }"
             "#newsBreakingHeadline { color: %4; font-size: 12px; font-weight: 700; background: transparent; }"
             "#newsBreakingSource { color: %13; font-size: 11px; background: transparent; }"
-            "#newsBreakingDismiss { color: %19; background: %25; border: 1px solid %26; border-radius: 3px; font-size: 12px; padding: 0; }"
+            "#newsBreakingDismiss { color: %19; background: transparent; border: none; border-radius: 3px; font-size: 12px; padding: 0; }"
             "#newsBreakingDismiss:hover { color: %4; }"
 
             /* ── Intel drawer (left overlay) ── */
@@ -112,7 +112,7 @@ QString news_screen_styles() {
             "#newsDrawerHeader { background: %8; border-bottom: 1px solid %3; }"
             "#newsDrawerTitle { color: %23; font-size: 12px; font-weight: 700; "
             "  letter-spacing: 1px; background: transparent;%24 }"
-            "#newsDrawerCloseBtn { color: %19; background: %25; border: 1px solid %26; border-radius: 3px; "
+            "#newsDrawerCloseBtn { color: %19; background: transparent; border: none; border-radius: 3px; "
             "  font-size: 12px; font-weight: 700; padding: 0; }"
             "#newsDrawerCloseBtn:hover { color: %4; background: %8; }"
             "#newsDrawerScroll { background: transparent; }"
@@ -155,7 +155,7 @@ QString news_screen_styles() {
             "  font-size: 9px; font-weight: 700; }"
             "#newsMonitorToggleOff { background: transparent; color: %19; border: 1px solid %18; "
             "  font-size: 9px; }"
-            "#newsMonitorDeleteBtn { background:%25; border:1px solid %26; border-radius:3px; color: %19; font-size: 10px; }"
+            "#newsMonitorDeleteBtn { background:transparent; border:none; color: %19; font-size: 10px; }"
             "#newsMonitorDeleteBtn:hover { color: %10; }"
 
             /* ── Deviations ── */
@@ -306,7 +306,6 @@ QString news_screen_styles() {
             QString(finterm::ui::colors::ACCENT_BG()), // %29
             QString(finterm::ui::colors::AMBER()), // %30
             QString(finterm::ui::colors::BG_RAISED()), // %31
-            QString(finterm::ui::colors::BORDER_MED()), // %32
         });
 }
 
@@ -382,22 +381,22 @@ QString crypto_trading_styles() {
             "#cryptoChartHeader { background: %8; border-bottom: 1px solid %3; }"
             "#cryptoChartTitle { color: %23; font-weight: 700; font-size: 11px; "
             "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
-            "#cryptoTfBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "#cryptoTfBtn { background:transparent; border:1px solid transparent; border-radius:3px; color: %21; "
             "   padding: 2px 8px; "
             "  font-size: 11px; font-weight: 700; }"
-            "#cryptoTfBtn:hover { background:%27; border-color:%28; color: %4; }"
-            "#cryptoTfBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
+            "#cryptoTfBtn:hover { background:%27; border-color:transparent; color: %4; }"
+            "#cryptoTfBtn[active=\"true\"] { background:%29; color:%30; border-color:transparent; }"
 
             /* ── Order book ── */
             "#cryptoOrderBook { background: %2; border: 1px solid %3; }"
             "#cryptoObHeader { background: %8; border-bottom: 1px solid %3; }"
             "#cryptoObTitle { color: %23; font-weight: 700; font-size: 11px; "
             "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
-            "#cryptoObModeBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "#cryptoObModeBtn { background:transparent; border:1px solid transparent; border-radius:3px; color: %21; "
             "   padding: 1px 6px; "
             "  font-size: 10px; font-weight: 700; }"
-            "#cryptoObModeBtn:hover { background:%27; border-color:%28; color: %4; }"
-            "#cryptoObModeBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
+            "#cryptoObModeBtn:hover { background:%27; border-color:transparent; color: %4; }"
+            "#cryptoObModeBtn[active=\"true\"] { background:%29; color:%30; border-color:transparent; }"
             "#cryptoObSpread { background: %8; color: %7; font-size: 11px; font-weight: 700; "
             "  border-top: 1px solid %3; border-bottom: 1px solid %3; }"
 
@@ -422,11 +421,11 @@ QString crypto_trading_styles() {
             "#cryptoSellTab:hover { color: %11; }"
             "#cryptoSellTab[active=\"true\"] { background: %1; border-color:%11; color: %11; }"
 
-            "#cryptoOeTypeBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "#cryptoOeTypeBtn { background:transparent; border:1px solid transparent; border-radius:3px; color: %21; "
             "   padding: 1px 6px; "
             "  font-size: 10px; font-weight: 700; }"
-            "#cryptoOeTypeBtn:hover { background:%27; border-color:%28; color: %4; }"
-            "#cryptoOeTypeBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
+            "#cryptoOeTypeBtn:hover { background:%27; border-color:transparent; color: %4; }"
+            "#cryptoOeTypeBtn[active=\"true\"] { background:%29; color:%30; border-color:transparent; }"
 
             "#cryptoOeLabel { color: %7; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 0.5px; background: transparent; border: none; }"
@@ -600,11 +599,11 @@ QString equity_trading_styles() {
             "#eqChartHeader { background: %8; border-bottom: 1px solid %3; }"
             "#eqChartTitle { color: %23; font-weight: 700; font-size: 11px; "
             "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
-            "#eqTfBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "#eqTfBtn { background:transparent; border:1px solid transparent; border-radius:3px; color: %21; "
             "   padding: 2px 8px; "
             "  font-size: 11px; font-weight: 700; }"
-            "#eqTfBtn:hover { background:%27; border-color:%28; color: %4; }"
-            "#eqTfBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
+            "#eqTfBtn:hover { background:%27; border-color:transparent; color: %4; }"
+            "#eqTfBtn[active=\"true\"] { background:%29; color:%30; border-color:transparent; }"
 
             /* ── Order book ── */
             "#eqOrderBook { background: %2; border: 1px solid %3; }"
@@ -633,11 +632,11 @@ QString equity_trading_styles() {
             "#eqSellTab:hover { color: %11; }"
             "#eqSellTab[active=\"true\"] { background: %1; border-color:%11; color: %11; }"
 
-            "#eqOeTypeBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "#eqOeTypeBtn { background:transparent; border:1px solid transparent; border-radius:3px; color: %21; "
             "   padding: 1px 6px; "
             "  font-size: 10px; font-weight: 700; }"
-            "#eqOeTypeBtn:hover { background:%27; border-color:%28; color: %4; }"
-            "#eqOeTypeBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
+            "#eqOeTypeBtn:hover { background:%27; border-color:transparent; color: %4; }"
+            "#eqOeTypeBtn[active=\"true\"] { background:%29; color:%30; border-color:transparent; }"
 
             "#eqOeLabel { color: %7; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 0.5px; background: transparent; border: none; }"

@@ -59,11 +59,10 @@ QString secondary_btn_style() {
 }
 
 QString link_btn_style() {
-    return QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color:%1; "
+    return QString("QPushButton { background:transparent; color:%1; border:none; "
                    "  padding:6px 10px; font-size:12px; }"
                    "QPushButton:hover { color:%2; text-decoration:underline; }")
-               .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::AMBER())
-               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+               .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::AMBER());
 }
 
 } // namespace

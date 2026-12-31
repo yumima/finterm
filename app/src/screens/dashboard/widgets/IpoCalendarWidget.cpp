@@ -179,15 +179,14 @@ void IpoCalendarWidget::apply_styles() {
         QString("color: %1; padding: 16px; background: transparent;").arg(ui::colors::TEXT_SECONDARY()));
 
     // Same tab look as EARNINGS CALENDAR's THIS WEEK | PORTFOLIO.
-    const QString active = QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color:%1; font-weight:bold;"
+    const QString active = QString("QPushButton { background:%3; border:1px solid transparent; border-radius:3px; color:%1; font-weight:bold;"
                                    "  font-size:%2; padding:2px; }")
                                .arg(ui::colors::AMBER(), ui::fonts::ui_px())
-                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
+                               .arg(finterm::ui::colors::ACCENT_BG());
     const QString idle =
-        QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-size:%2; padding:2px; }"
-                "QPushButton:hover { background:%4; border-color:%5; color:%3; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::fonts::ui_px(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+        QString("QPushButton { background:transparent; border:1px solid transparent; border-radius:3px; color:%1; font-size:%2; padding:2px; }"
+                "QPushButton:hover { background:%4; border-color:transparent; color:%3; }")
+            .arg(ui::colors::TEXT_ACTION(), ui::fonts::ui_px(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER());
     const bool loaded = services::IpoDealsFeed::instance().loaded();
     auto label = [&](const char* name, Window w) {
         return loaded ? QStringLiteral("%1 %2").arg(QLatin1String(name)).arg(count_in(w)) : QString::fromLatin1(name);

@@ -5,6 +5,7 @@
 #include "network/http/HttpClient.h"
 #include "services/data_normalization/DataNormalizationService.h"
 #include "storage/repositories/DataMappingRepository.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QHBoxLayout>
@@ -799,9 +800,8 @@ QWidget* DataMappingScreen::create_left_panel() {
     const QStringList step_icons = {"1", "2", "3", "4", "5"};
     for (int i = 0; i < step_labels.size(); ++i) {
         auto* btn = new QPushButton(step_icons[i] + "  " + QString(step_labels[i]).replace("&", "&&"));
-        btn->setObjectName("dmSecondaryBtn");
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet("text-align: left; padding: 6px 10px; margin: 1px 6px;");
+        btn->setStyleSheet(finterm::ui::styles::row_button(QStringLiteral("font-size:9px; font-weight:700; padding:7px 10px;")));
         connect(btn, &QPushButton::clicked, this, [this, i]() {
             on_view_changed(2); // switch to create view
             on_step_changed(i);

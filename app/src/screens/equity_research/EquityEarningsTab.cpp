@@ -756,12 +756,11 @@ QWidget* EquityEarningsTab::build_chart_panel() {
         auto* btn = new QPushButton;
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; color:%1; "
+        btn->setStyleSheet(QString("QPushButton { background:transparent; border:1px solid transparent; color:%1; "
                                    "  font-size:12px; font-weight:700; border-radius:2px; padding:2px 8px; }"
-                                   "QPushButton:checked { background:%7; color:%8; border-color:%8; }"
-                                   "QPushButton:hover:!checked { background:%3; border-color:%4; color:%2; }")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                   "QPushButton:checked { background:%4; color:%5; border-color:transparent; }"
+                                   "QPushButton:hover:!checked { background:%3; border-color:transparent; color:%2; }")
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER())
                                .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
         connect(btn, &QPushButton::clicked, this, [this, m]() { set_metric(m); });
         metric_buttons_.insert(m, btn);

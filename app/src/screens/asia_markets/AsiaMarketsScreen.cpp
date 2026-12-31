@@ -34,10 +34,10 @@ static const QString kStyle =
                    "#asiaHeaderTitle { color: %4; font-size: 12px; font-weight: 700; background: transparent; }"
                    "#asiaHeaderSub { color: %5; font-size: 9px; letter-spacing: 0.5px; background: transparent; }"
 
-                   "#asiaRegionBtn { background:%18; border:1px solid %19; border-radius:3px; color: %13; "
+                   "#asiaRegionBtn { background:transparent; border:1px solid transparent; border-radius:3px; color: %13; "
                    "  font-size: 9px; font-weight: 700; padding: 3px 10px; }"
-                   "#asiaRegionBtn:hover { background:%16; border-color:%17; color: %4; }"
-                   "#asiaRegionBtn[active=\"true\"] { background:%20; color:%21; border-color:%21; }"
+                   "#asiaRegionBtn:hover { background:%16; border-color:transparent; color: %4; }"
+                   "#asiaRegionBtn[active=\"true\"] { background:%20; color:%21; border-color:transparent; }"
 
                    "#asiaCatBar { background: %1; border-bottom: 1px solid %7; }"
                    "#asiaCatBtn { background:%18; border:1px solid %19; border-radius:3px; color: %13; "

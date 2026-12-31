@@ -51,11 +51,10 @@ static QString btn_primary() {
 }
 
 static QString link_style() {
-    return QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1; padding: 2px 4px;"
+    return QString("QPushButton { background: transparent; color: %1; border: none; padding: 2px 4px;"
                    "  font-size: 12px; font-family: 'Consolas','Courier New',monospace; }"
                    "QPushButton:hover { color: %2; text-decoration: underline; }")
-        .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
-        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER());
 }
 
 static QString label_style() {

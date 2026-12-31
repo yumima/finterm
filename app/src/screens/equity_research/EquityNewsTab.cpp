@@ -104,7 +104,7 @@ void EquityNewsTab::build_ui() {
     cards_container_ = new QWidget(this);
     cards_layout_ = new QVBoxLayout(cards_container_);
     cards_layout_->setContentsMargins(12, 12, 12, 12);
-    cards_layout_->setSpacing(10);
+    cards_layout_->setSpacing(0);
     cards_layout_->addStretch();
 
     scroll->setWidget(cards_container_);
@@ -139,10 +139,10 @@ void EquityNewsTab::populate(const QVector<services::equity::NewsArticle>& artic
 
     for (const auto& art : articles) {
         auto* card = new QFrame;
-        card->setStyleSheet(
-            QString("QFrame { background:%1; border:1px solid %2; border-radius:4px; }"
-                    "QFrame:hover { border-color:%3; background:%4; }")
-                .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_DIM(), ui::colors::AMBER(), ui::colors::BG_RAISED()));
+        card->setObjectName("newsRow");
+        card->setStyleSheet(QString("#newsRow { background:transparent; border:none; border-bottom:1px solid %1; }"
+                                    "#newsRow:hover { background:%2; }")
+                                .arg(ui::colors::BORDER_DIM(), ui::colors::BG_HOVER()));
         card->setCursor(Qt::PointingHandCursor);
 
         auto* cl = new QVBoxLayout(card);

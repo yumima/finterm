@@ -1,6 +1,7 @@
 // src/screens/dbnomics/DBnomicsSelectionPanel.cpp
 #include "screens/dbnomics/DBnomicsSelectionPanel.h"
 
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QFrame>
@@ -727,12 +728,7 @@ void DBnomicsSelectionPanel::update_slot_series(int slot_index, const QVector<se
         const QString series_id = dp.series_id;
         auto* remove_btn = new QPushButton("\u00D7");
         remove_btn->setFixedSize(14, 14);
-        remove_btn->setStyleSheet(
-            QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1; font-size: 10px; }"
-                    "QPushButton:hover { color: %2; }")
-                .arg(col::TEXT_ACTION())
-                .arg(col::NEGATIVE())
-                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+        remove_btn->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:12px;")));
         connect(remove_btn, &QPushButton::clicked, this,
                 [this, slot_index, series_id]() { emit remove_from_slot_clicked(slot_index, series_id); });
         row_layout->addWidget(remove_btn);

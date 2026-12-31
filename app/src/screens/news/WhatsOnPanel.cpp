@@ -247,15 +247,14 @@ void WhatsOnPanel::apply_styles() {
                        "#whatsOnPanel QLabel#whatsOnNext { color:%2; padding:3px 4px; border:1px solid %3; }"
                        "#whatsOnPanel QWidget#whatsOnRow { background:transparent; border-bottom:1px solid %3; }"
                        "#whatsOnPanel QWidget#whatsOnRow:hover { background:%5; }"
-                       "#whatsOnPanel QPushButton#whatsOnFilter { background:%9; border:1px solid %10; border-radius:3px; %1 color:%7; "
+                       "#whatsOnPanel QPushButton#whatsOnFilter { background:transparent; border:1px solid transparent; border-radius:3px; %1 color:%7; "
                        "   padding:1px 6px; }"
-                       "#whatsOnPanel QPushButton#whatsOnFilter:checked { background:%11; color:%12; border-color:%12; }")
+                       "#whatsOnPanel QPushButton#whatsOnFilter:checked { background:%9; color:%10; border-color:transparent; }")
             .arg(font, ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_DIM(),
                  ui::colors::TEXT_SECONDARY(), ui::colors::BG_HOVER())
                      .arg(finterm::ui::colors::TEXT_PRIMARY())
                      .arg(ui::colors::TEXT_ACTION())
                      .arg(finterm::ui::colors::HEADING_MARK)
-                     .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
                      .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 }
 

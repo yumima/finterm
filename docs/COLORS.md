@@ -6,9 +6,16 @@ The values live in `app/src/ui/theme/ThemeManager.cpp`; screens read them throug
 
 ## The idea
 
-- **Anything to click has a box: a tab, a side-menu entry, a button. Text without a box is only read.**
-  The one exception is the main top bar (DASHBOARD, MARKETS …): plain text on one strip, no boxes.
-- Light text in the box; grey text is never clickable.
+- **A page tab and an action button have a box.** They open another page or do something, and the box is
+  what tells them from a label beside them.
+- **An option has no box**: 1D 5D 1M, AREA LINE CANDLES, LOG SMA20, HIGH MED+ ALL, a news filter. It only
+  changes what one panel shows. A row of short words with one in amber already reads as a choice.
+- **A list has no boxes.** News items, TV channels, side menus, questions that unfold and search results
+  are rows: a hairline between them, a fill under the mouse, amber with an amber left edge when open. The
+  list itself shows that its rows can be clicked; a box round each one is only noise.
+- No box either for the main top bar (DASHBOARD, MARKETS …), a link, a heading that folds its section, or
+  a small ×, refresh or configure button.
+- Clickable text is light; grey text is never clickable.
 - **Amber means selected, or the one main action.** Nothing else is amber, except the small mark
   beside a heading.
 - **Green and red mean something**: up, buy, connected; down, sell, stop, delete. They are not decoration.
@@ -35,9 +42,9 @@ Contrast is against the panel background `#0a0a0a`. Text needs at least 4.5 to 1
 | `WARNING` | `#ca8a04` | 6.7 | Needs attention |
 | `INFO` | `#3b82f6` | 5.4 | Information status |
 | `CYAN` | `#0891b2` | 5.4 | A link that leaves finterm |
-| `BORDER_ACTION` | `#626262` | 3.2 | Outline of anything to click. At least 3 to 1, or the box cannot be seen |
-| `BG_ACTION` | `#1c1c1c` | | Fill of anything to click |
-| `BG_ACTION_HOVER` | `#333333` | | The same, under the mouse |
+| `BORDER_ACTION` | `#626262` | 3.2 | Outline of a box. At least 3 to 1, or the box cannot be seen |
+| `BG_ACTION` | `#1c1c1c` | | Fill of a box |
+| `BG_ACTION_HOVER` | `#333333` | | A box, a row or a small button under the mouse |
 | `BORDER_BRIGHT` | `#3a3a3a` | | Dividers and scroll bars. Never the outline of a control |
 | `BORDER_MED`, `BORDER_DIM` | `#222222`, `#1a1a1a` | | Panel edges and separators |
 
@@ -48,16 +55,19 @@ Contrast is against the panel background `#0a0a0a`. Text needs at least 4.5 to 1
 | Main top bar | `TEXT_NAV`, no box | `TEXT_PRIMARY` on `BG_HOVER` | Filled amber, `TEXT_ON_ACCENT` |
 | The page row in a header | Box | `BG_ACTION_HOVER`, outline `TEXT_SECONDARY` | Filled amber, `TEXT_ON_ACCENT` |
 | Tabs inside a page | Box | the same | Amber text and outline on `ACCENT_BG` |
-| Side menu | Box | the same | Amber text and outline on `ACCENT_BG` |
-| Small toggles (1Y, 5Y, LINE) | Box | the same | Amber text and outline on `ACCENT_BG` |
+| Option or filter (1Y, LINE, SMA20, HIGH) | `TEXT_ACTION`, no box | `BG_ACTION_HOVER` | Amber text on `ACCENT_BG`, no outline |
+| Side menu, list row, fold heading | `TEXT_ACTION`, a `BORDER_DIM` line under it | `BG_ACTION_HOVER` | Amber text and left edge on `ACCENT_BG` |
 
 **Box** is `TEXT_ACTION` on `BG_ACTION`, a 1 px `BORDER_ACTION` outline and 3 px corners, with about
-6 px between two boxes.
+6 px between two boxes. For a row made of buttons use `ui::styles::row_button()`, and for a small ×,
+refresh or configure button `ui::styles::icon_button()` (`app/src/ui/theme/StyleSheets.h`).
 
 | Button | Look |
 |---|---|
 | Main action, at most one per panel | Filled amber, `TEXT_ON_ACCENT` |
 | Any other action | Box |
+| ×, refresh, configure in a panel header | No box, `BG_ACTION_HOVER` under the mouse |
+| Link | `CYAN`, or `TEXT_ACTION` inside finterm; underlined under the mouse |
 | Buy, sell | Green, red |
 | Stop, delete | Red outline and text |
 | Not available | `TEXT_DIM` on `BG_RAISED` |

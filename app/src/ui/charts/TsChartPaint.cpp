@@ -95,14 +95,16 @@ QString TimeSeriesChart::format_time(double x) const {
 
 // ── Layout ───────────────────────────────────────────────────────────────────
 
-/// A range or mode button in the header: the box of anything to click (docs/COLORS.md).
+/// A range or mode option in the header: plain text, the chosen one amber on a dark fill (docs/COLORS.md).
 static void tsp_draw_button(QPainter& p, const QRect& r, const QString& text, bool active) {
     const QColor amber(ui::colors::AMBER());
     p.save();
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setPen(QPen(active ? amber : QColor(ui::colors::BORDER_ACTION()), 1));
-    p.setBrush(QColor(active ? ui::colors::ACCENT_BG() : ui::colors::BG_ACTION()));
-    p.drawRoundedRect(QRectF(r).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+    if (active) {
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(ui::colors::ACCENT_BG()));
+        p.drawRoundedRect(QRectF(r), 3, 3);
+    }
     p.setPen(active ? amber : QColor(ui::colors::TEXT_ACTION()));
     p.drawText(r, Qt::AlignCenter, text);
     p.restore();

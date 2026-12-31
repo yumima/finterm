@@ -7,6 +7,7 @@
 #include "trading/BrokerTopic.h"
 #include "trading/DataStreamManager.h"
 #include "trading/UnifiedTrading.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QComboBox>
@@ -160,12 +161,7 @@ void OrderBookMiniWidget::populate(const QVector<trading::BrokerOrderInfo>& rows
         cancel_btn->setToolTip("Cancel order " + o.order_id);
         cancel_btn->setCursor(Qt::PointingHandCursor);
         cancel_btn->setFixedHeight(18);
-        cancel_btn->setStyleSheet(
-            QString("QPushButton{ background:%3; border:1px solid %4; color:%1;"
-                    "border-radius:2px;font-size:12px;font-weight:bold;}"
-                    "QPushButton:hover{color:%2;border-color:%2;}")
-                .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE())
-                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+        cancel_btn->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:14px;")));
         const QString oid = o.order_id;
         connect(cancel_btn, &QPushButton::clicked, this, [this, oid]() { cancel_order(oid); });
         table_->setCellWidget(i, 5, cancel_btn);

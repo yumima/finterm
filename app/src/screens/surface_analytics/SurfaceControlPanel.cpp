@@ -321,7 +321,10 @@ QGroupBox* SurfaceControlPanel::build_dates_section() {
     auto add_preset = [&](const QString& text, int days, QToolButton*& target) {
         target = new QToolButton(gb);
         target->setText(text);
-        target->setStyleSheet(small_btn_qss());
+        target->setStyleSheet(QString("QToolButton { background:transparent; border:1px solid transparent; color:%1; "
+                                      "padding:3px 8px; font-size:12px; border-radius:2px; }"
+                                      "QToolButton:hover { background:%2; }")
+                                  .arg(colors::TEXT_ACTION(), colors::BG_ACTION_HOVER()));
         connect(target, &QToolButton::clicked, this, [this, days]() { on_lookback_preset(days); });
         presets->addWidget(target);
     };

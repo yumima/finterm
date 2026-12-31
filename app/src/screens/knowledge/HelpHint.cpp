@@ -2,6 +2,7 @@
 
 #include "core/events/EventBus.h"
 #include "screens/knowledge/ContentLoader.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QApplication>
@@ -24,13 +25,9 @@ HelpHint::HelpHint(QString entry_id, QWidget* parent) : QPushButton(parent), ent
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::NoFocus);
     setToolTip(QString("Learn: %1").arg(entry_id_));
-    setStyleSheet(
-        QString("QPushButton { background:%4; border:1px solid %5; color: %1; "
-                " border-radius: 8px; font-size: 9px; font-weight: bold;"
-                " font-family: 'Consolas','Courier New',monospace; padding: 0; }"
-                "QPushButton:hover { color: %2; border-color: %2; background: %3; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER(), ui::colors::BG_RAISED())
-            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    setStyleSheet(ui::styles::icon_button(
+        ui::colors::AMBER(),
+        QStringLiteral("font-size:9px; font-weight:bold; font-family:'Consolas','Courier New',monospace;")));
     connect(this, &QPushButton::clicked, this, &HelpHint::show_popover);
 }
 

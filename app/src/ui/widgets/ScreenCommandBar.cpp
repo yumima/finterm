@@ -110,6 +110,8 @@ class ScreenCommandBarButton : public QPushButton {
         QColor bg = QColor(c::BG_ACTION());
         QColor border = QColor(c::BORDER_ACTION());
         QColor fg = QColor(c::TEXT_ACTION());
+        // One of a row of options (1Y, 3Y, 5Y): plain text, without the box of a button.
+        const bool option = segment_pos_ > 0 && look_ == Look::Normal;
         if (look_ == Look::Primary) {
             bg = hover || down ? QColor(c::ACCENT_BG()) : QColor(c::AMBER());
             border = QColor(c::AMBER());
@@ -133,16 +135,12 @@ class ScreenCommandBarButton : public QPushButton {
             border = QColor(c::BORDER_MED());
             fg = QColor(c::TEXT_DIM());
         }
-        if (bg.alpha() > 0)
+        if (!option || ((on || hover || down) && isEnabled()))
             p.fillRect(r, bg);
-        // Border: segments share their edges (only the first / checked draw a left edge).
-        p.setPen(border);
-        const bool draw_left = segment_pos_ <= 1 || on;
-        p.drawLine(r.left(), r.top(), r.right(), r.top());
-        p.drawLine(r.left(), r.bottom(), r.right(), r.bottom());
-        p.drawLine(r.right(), r.top(), r.right(), r.bottom());
-        if (draw_left)
-            p.drawLine(r.left(), r.top(), r.left(), r.bottom());
+        if (!option) {
+            p.setPen(border);
+            p.drawRect(r.adjusted(0, 0, -1, -1));
+        }
         if (hasFocus() && focusPolicy() != Qt::NoFocus) {
             p.setPen(QPen(QColor(c::AMBER_DIM()), 1, Qt::DotLine));
             p.drawRect(r.adjusted(2, 2, -3, -3));

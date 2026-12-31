@@ -195,7 +195,11 @@ void NewsWidget::populate(const QJsonArray& articles) {
         }
 
         auto* row = new QWidget(this);
-        row->setStyleSheet(QString("border-bottom: 1px solid %1;").arg(ui::colors::BORDER_DIM()));
+        // Named, so the hairline is the row's alone and not drawn again round every label in it.
+        row->setObjectName("newsRow");
+        row->setAttribute(Qt::WA_StyledBackground, true);
+        row->setStyleSheet(QString("#newsRow { border-bottom:1px solid %1; } #newsRow:hover { background:%2; }")
+                               .arg(ui::colors::BORDER_DIM(), ui::colors::BG_HOVER()));
         auto* rl = new QHBoxLayout(row);
         rl->setContentsMargins(4, 4, 4, 4);
         rl->setSpacing(8);

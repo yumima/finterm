@@ -8,6 +8,7 @@
 #include "services/pushpins/PushpinService.h"
 #include "storage/repositories/SettingsRepository.h"
 #include "ui/formatting/NumberFormat.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -124,11 +125,7 @@ TickerBar::TickerBar(QWidget* parent) : QWidget(parent) {
 
     edit_cancel_ = new QPushButton("✕", edit_bar_);
     edit_cancel_->setFixedWidth(24);
-    edit_cancel_->setStyleSheet(QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color:%1; "
-                                        " font-size:12px; padding:2px; }"
-                                        "QPushButton:hover { color:%2; }")
-                                    .arg(ui::colors::TEXT_ACTION(), ui::colors::RED())
-                                    .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    edit_cancel_->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:12px;")));
     connect(edit_cancel_, &QPushButton::clicked, this, &TickerBar::hide_edit_bar);
     hl->addWidget(edit_cancel_);
 

@@ -6,6 +6,7 @@
 #include "services/agents/AgentService.h"
 #include "ui/formatting/NumberFormat.h"
 #include "ui/markdown/MarkdownRenderer.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QComboBox>
@@ -224,12 +225,7 @@ void PortfolioInsightsPanel::build_ui() {
     close_btn->setFixedSize(28, 28);
     close_btn->setCursor(Qt::PointingHandCursor);
     close_btn->setToolTip("Close  (Esc)");
-    close_btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1;"
-                                     "  font-size:20px; font-weight:300; }"
-                                     "QPushButton:hover { background:%3; border-color:%4; color:%2; }")
-                                 .arg(finterm::ui::colors::TEXT_ACTION(), text1)
-                                 .arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    close_btn->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:16px;")));
     connect(close_btn, &QPushButton::clicked, this, [this]() {
         hide();
         emit close_requested();

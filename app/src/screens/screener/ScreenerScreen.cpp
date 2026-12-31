@@ -348,9 +348,9 @@ void ScreenerScreen::build_ui() {
     for (QPushButton* b : {passing_btn_, setup_btn_}) {
         b->setCheckable(true);
         b->setCursor(Qt::PointingHandCursor);
-        b->setStyleSheet(QString("QPushButton:checked{background:%3;color:%2;border-color:%1;}")
-                             .arg(ui::colors::AMBER(), finterm::ui::colors::AMBER())
-                             .arg(finterm::ui::colors::ACCENT_BG()));
+        b->setStyleSheet(QString("QPushButton{background:transparent;border:1px solid transparent;border-radius:3px;padding:3px 10px;}"
+                                 "QPushButton:hover{background:%1;}QPushButton:checked{background:%2;color:%3;}")
+                             .arg(ui::colors::BG_ACTION_HOVER(), ui::colors::ACCENT_BG(), ui::colors::AMBER()));
         vl->addWidget(b);
     }
     passing_btn_->setToolTip(QStringLiteral("The names that pass every rule today"));
@@ -447,10 +447,9 @@ void ScreenerScreen::build_ui() {
         b->setCheckable(true);
         b->setCursor(Qt::PointingHandCursor);
         b->setToolTip(lay_tips[i]);
-        b->setStyleSheet(QString("QPushButton{padding:1px 10px;}"
-                                 "QPushButton:checked{background:%3;color:%2;border-color:%1;}")
-                             .arg(ui::colors::AMBER(), finterm::ui::colors::AMBER())
-                             .arg(finterm::ui::colors::ACCENT_BG()));
+        b->setStyleSheet(QString("QPushButton{background:transparent;border:1px solid transparent;border-radius:3px;padding:1px 10px;}"
+                                 "QPushButton:hover{background:%1;}QPushButton:checked{background:%2;color:%3;}")
+                             .arg(ui::colors::BG_ACTION_HOVER(), ui::colors::ACCENT_BG(), ui::colors::AMBER()));
         lay_group->addButton(b, i);
         lay_row->addWidget(b);
     }

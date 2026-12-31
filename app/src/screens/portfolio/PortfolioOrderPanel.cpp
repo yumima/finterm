@@ -2,6 +2,7 @@
 #include "screens/portfolio/PortfolioOrderPanel.h"
 
 #include "ui/formatting/NumberFormat.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QColor>
@@ -62,11 +63,7 @@ void PortfolioOrderPanel::build_ui() {
     close_btn_->setFixedSize(20, 20);
     close_btn_->setCursor(Qt::PointingHandCursor);
     close_btn_->setToolTip("Close");
-    close_btn_->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1; "
-                                      "  font-size:18px; font-weight:700; }"
-                                      "QPushButton:hover { background:%3; border-color:%4; color:%2; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+    close_btn_->setStyleSheet(finterm::ui::styles::icon_button(finterm::ui::colors::NEGATIVE(), QStringLiteral("font-size:16px;")));
     connect(close_btn_, &QPushButton::clicked, this, &PortfolioOrderPanel::close_requested);
     header_row->addWidget(close_btn_);
 

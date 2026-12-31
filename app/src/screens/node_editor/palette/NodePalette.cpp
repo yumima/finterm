@@ -1,6 +1,7 @@
 #include "screens/node_editor/palette/NodePalette.h"
 
 #include "services/workflow/NodeRegistry.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 
 #include <QDrag>
@@ -151,16 +152,7 @@ void NodePalette::rebuild_categories(const QString& filter) {
             auto* btn = new QPushButton;
             btn->setFixedHeight(32);
             btn->setCursor(Qt::OpenHandCursor);
-            btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; "
-                                       "   color: %1; "
-                                       "   font-family: Consolas;"
-                                       "  font-size: 11px; text-align: left; padding: 0 10px;"
-                                       "}"
-                                       "QPushButton:hover { background:%2; border-color:%3; "
-                                       "   color: %1;"
-                                       "}")
-                                   .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+            btn->setStyleSheet(finterm::ui::styles::row_button(QStringLiteral("font-family:Consolas; font-size:11px; padding:0 10px;")));
 
             btn->setToolTip(n.description);
 

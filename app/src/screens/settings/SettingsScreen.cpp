@@ -45,6 +45,7 @@
 #include "storage/secure/SecureStorage.h"
 #include "storage/sqlite/CacheDatabase.h"
 #include "storage/sqlite/Database.h"
+#include "ui/theme/StyleSheets.h"
 #include "ui/theme/Theme.h"
 #include "ui/theme/ThemeManager.h"
 
@@ -2051,10 +2052,7 @@ QWidget* SettingsScreen::build_data_sources() {
                 del_btn->setFixedSize(22, 18);
                 del_btn->setCursor(Qt::PointingHandCursor);
                 del_btn->setStyleSheet(
-                    QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;font-weight:700;}"
-                            "QPushButton:hover{color:%2;}")
-                        .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE())
-                        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
+                    ui::styles::icon_button(ui::colors::NEGATIVE(), QStringLiteral("font-weight:700;")));
                 connect(del_btn, &QPushButton::clicked, this, [this, source_id, name, row]() {
                     auto answer = QMessageBox::warning(this, "Delete Connection",
                                                        "Delete connection \"" + name + "\"?\n\nThis cannot be undone.",
