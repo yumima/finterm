@@ -45,6 +45,7 @@ const ThemeTokens THEME_OBSIDIAN = {
     .text_tertiary = "#7f7f7f",
     .text_dim = "#666666",
     .text_action = "#e5e5e5",
+    .text_nav = "#c8c8c8",
     .accent = "#d97706",
     .accent_dim = "#78350f",
     .accent_hover = "#f28507",

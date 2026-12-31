@@ -7,6 +7,7 @@ The values live in `app/src/ui/theme/ThemeManager.cpp`; screens read them throug
 ## The idea
 
 - **Anything to click has a box: a tab, a side-menu entry, a button. Text without a box is only read.**
+  The one exception is the main top bar (DASHBOARD, MARKETS …): plain text on one strip, no boxes.
 - Light text in the box; grey text is never clickable.
 - **Amber means selected, or the one main action.** Nothing else is amber, except the small mark
   beside a heading.
@@ -21,6 +22,7 @@ Contrast is against the panel background `#0a0a0a`. Text needs at least 4.5 to 1
 |---|---|---|---|
 | `TEXT_PRIMARY` | `#e5e5e5` | 15.7 | Data, body text, headings, any control under the mouse |
 | `TEXT_ACTION` | `#e5e5e5` | 15.7 | A tab, menu entry or button that is not selected |
+| `TEXT_NAV` | `#c8c8c8` | 11.8 | A tab of the main top bar that is not open |
 | `TEXT_SECONDARY` | `#8a8a8a` | 5.7 | Captions, field labels, column heads |
 | `TEXT_TERTIARY` | `#7f7f7f` | 4.9 | Footnotes, units, sources |
 | `TEXT_DIM` | `#666666` | 3.5 | Not available, and placeholders. Never for text to be read |
@@ -43,7 +45,8 @@ Contrast is against the panel background `#0a0a0a`. Text needs at least 4.5 to 1
 
 | Control | Not selected | Under the mouse | Selected |
 |---|---|---|---|
-| Main navigation: top bar, the page row in a header | Box | `BG_ACTION_HOVER`, outline `TEXT_SECONDARY` | Filled amber, `TEXT_ON_ACCENT` |
+| Main top bar | `TEXT_NAV`, no box | `TEXT_PRIMARY` on `BG_HOVER` | Filled amber, `TEXT_ON_ACCENT` |
+| The page row in a header | Box | `BG_ACTION_HOVER`, outline `TEXT_SECONDARY` | Filled amber, `TEXT_ON_ACCENT` |
 | Tabs inside a page | Box | the same | Amber text and outline on `ACCENT_BG` |
 | Side menu | Box | the same | Amber text and outline on `ACCENT_BG` |
 | Small toggles (1Y, 5Y, LINE) | Box | the same | Amber text and outline on `ACCENT_BG` |

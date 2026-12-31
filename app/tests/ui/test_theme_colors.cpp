@@ -33,6 +33,7 @@ class TestThemeColors : public QObject {
         QTest::addColumn<QString>("text");
         QTest::newRow("primary") << QString(c::TEXT_PRIMARY());
         QTest::newRow("action") << QString(c::TEXT_ACTION());
+        QTest::newRow("nav") << QString(c::TEXT_NAV());
         QTest::newRow("secondary") << QString(c::TEXT_SECONDARY());
         QTest::newRow("tertiary") << QString(c::TEXT_TERTIARY());
         QTest::newRow("amber") << QString(c::AMBER());

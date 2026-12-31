@@ -31,6 +31,7 @@ struct ThemeTokens {
     const char* text_tertiary;  // disabled, placeholder
     const char* text_dim;       // near-invisible muted text
     const char* text_action;    // a tab, menu entry or button that can be clicked and is not selected
+    const char* text_nav;       // a tab of the main top bar, which has no box
 
     // --- Accent (theme-defining color) ---
     const char* accent;         // primary highlight (amber/green/blue/orange)

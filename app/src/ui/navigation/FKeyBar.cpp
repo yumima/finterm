@@ -15,7 +15,7 @@ TabBar::TabBar(QWidget* parent) : QWidget(parent) {
     auto* container = new QWidget(scroll_area);
     tab_layout_ = new QHBoxLayout(container);
     tab_layout_->setContentsMargins(4, 0, 4, 0);
-    tab_layout_->setSpacing(4);
+    tab_layout_->setSpacing(2);
 
     QVector<TabDef> tabs = {
         {"dashboard", "DASHBOARD"},
@@ -57,7 +57,7 @@ TabBar::TabBar(QWidget* parent) : QWidget(parent) {
 
 void TabBar::add_tab(const TabDef& def) {
     auto* btn = new QPushButton(def.label);
-    btn->setFixedHeight(24);
+    btn->setFixedHeight(32);
     btn->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
     btn->setCursor(Qt::PointingHandCursor);
     btn->setProperty("tab_id", def.id);
@@ -85,18 +85,18 @@ void TabBar::refresh_theme() {
 void TabBar::update_styles() {
     for (auto* btn : tab_buttons_) {
         bool active = btn->property("tab_id").toString() == active_id_;
-        btn->setStyleSheet(active ? QString("QPushButton{background:%1;color:%2;border:1px solid %3;"
-                                            "border-radius:3px;padding:0 8px;font-weight:600;letter-spacing:0.5px;}")
+        btn->setStyleSheet(active ? // No boxes here: the main bar is one strip of tabs. (Square: the app-wide button is rounded.)
+                                    QString("QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:0;"
+                                            "padding:0 8px;font-weight:600;letter-spacing:0.5px;}")
                                         .arg(colors::AMBER())
                                         .arg(colors::TEXT_ON_ACCENT())
-                                        .arg(colors::AMBER())
-                                  : QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;"
+                                        .arg(colors::AMBER_DIM())
+                                  : QString("QPushButton{background:transparent;color:%1;border:none;border-radius:0;"
                                             "padding:0 8px;letter-spacing:0.5px;}"
-                                            "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
-                                        .arg(colors::TEXT_ACTION())
-                                        .arg(colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
-                                        .arg(finterm::ui::colors::BG_ACTION())
-                                        .arg(finterm::ui::colors::BORDER_ACTION()));
+                                            "QPushButton:hover{color:%2;background:%3;}")
+                                        .arg(colors::TEXT_NAV())
+                                        .arg(colors::TEXT_PRIMARY())
+                                        .arg(colors::BG_HOVER()));
     }
 }
 

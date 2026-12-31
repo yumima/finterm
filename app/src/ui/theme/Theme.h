@@ -61,6 +61,7 @@ inline constexpr ColorToken TEXT_TERTIARY{&ThemeTokens::text_tertiary};
 inline constexpr ColorToken TEXT_DIM{&ThemeTokens::text_dim};
 /// Something to click (tab, side-menu entry, quiet button). Not for captions: those are TEXT_SECONDARY.
 inline constexpr ColorToken TEXT_ACTION{&ThemeTokens::text_action};
+inline constexpr ColorToken TEXT_NAV{&ThemeTokens::text_nav};
 
 inline constexpr ColorToken AMBER{&ThemeTokens::accent};
 inline constexpr ColorToken AMBER_DIM{&ThemeTokens::accent_dim};
