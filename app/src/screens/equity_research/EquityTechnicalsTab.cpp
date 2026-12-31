@@ -555,10 +555,11 @@ QString EquityTechnicalsTab::period_btn_style_active() {
 // static
 QString EquityTechnicalsTab::period_btn_style_inactive() {
     return QString(
-               "QPushButton{background:transparent;color:%1;border:1px solid %2;"
+               "QPushButton{ background:%4; border:1px solid %5; color:%1;"
                "border-radius:2px;padding:3px 10px;font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
-               "QPushButton:hover{border-color:%3;background:%4;}")
-        .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), ui::colors::BG_RAISED());
+               "QPushButton:hover{ background:%2; border-color:%3; }")
+        .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 // ── build_ui ─────────────────────────────────────────────────────────────────

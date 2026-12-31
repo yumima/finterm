@@ -109,13 +109,14 @@ void EquityBottomPanel::setup_holdings_tab() {
     holdings_import_btn_->setCursor(Qt::PointingHandCursor);
     holdings_import_btn_->setEnabled(false);
     holdings_import_btn_->setStyleSheet(
-        QString("QPushButton{background:%1;color:%2;border:1px solid %6;padding:4px 12px;"
+        QString("QPushButton{background:%1;color:%2;border:1px solid %5;padding:4px 12px;"
                 "font-size:12px;font-weight:700;letter-spacing:0.5px;}"
-                "QPushButton:hover{background:%4;color:#000;}"
-                "QPushButton:disabled{color:%5;border-color:%3;}")
-            .arg(finterm::ui::colors::PANEL(), finterm::ui::colors::ORANGE(), finterm::ui::colors::BORDER(),
+                "QPushButton:hover{background:%3;color:#000;}"
+                "QPushButton:disabled{ background:%6; border-color:%7; color:%4;}")
+            .arg(finterm::ui::colors::PANEL(), finterm::ui::colors::ORANGE(),
                  finterm::ui::colors::ORANGE(), finterm::ui::colors::TEXT_DIM())
-                     .arg(finterm::ui::colors::BORDER_BRIGHT()));
+            .arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
     connect(holdings_import_btn_, &QPushButton::clicked, this, [this]() {
         if (!last_holdings_.isEmpty())
             emit import_holdings_requested(last_holdings_);

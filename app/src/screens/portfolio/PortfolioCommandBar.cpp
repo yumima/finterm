@@ -363,16 +363,18 @@ void PortfolioCommandBar::build_tools_cluster(QHBoxLayout* layout) {
 
 void PortfolioCommandBar::apply_row1_styles() {
     selector_btn_->setStyleSheet(
-        QString("QPushButton { background:%1; color:%2; border:1px solid %3; border-radius:2px;"
+        QString("QPushButton { background:%3; border:1px solid %4; color:%1; border-radius:2px;"
                 "  padding:0 12px; font-size:12px; font-weight:700; letter-spacing:0.5px; text-align:left; }"
-                "QPushButton:hover { border-color:%4; color:%4; }")
-            .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
+                "QPushButton:hover { border-color:%2; color:%2; }")
+            .arg(ui::colors::TEXT_PRIMARY(), ui::colors::AMBER())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     refresh_btn_->setStyleSheet(QString("QPushButton#pfIconBtn { background:transparent; color:%1;"
                                         "  border:1px solid %2; border-radius:2px; font-size:13px; }"
                                         "QPushButton#pfIconBtn:hover { border-color:%1; color:%1; }"
-                                        "QPushButton#pfIconBtn:disabled { color:%3; }")
-                                    .arg(ui::colors::AMBER(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_DIM()));
+                                        "QPushButton#pfIconBtn:disabled { background:%4; border-color:%5; color:%3; }")
+                                    .arg(ui::colors::AMBER(), ui::colors::BORDER_ACTION(), ui::colors::TEXT_DIM())
+                                    .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
 
     interval_cb_->setStyleSheet(
         QString("QComboBox { background:%1; color:%2; border:1px solid %3; border-radius:2px;"
@@ -396,23 +398,25 @@ void PortfolioCommandBar::apply_row2_styles() {
 
     // Neutral pill tabs — single style, color reserved for data, not navigation.
     const QString tab_qss =
-        QString("QPushButton#pfTab { background:transparent; color:%1; border:1px solid transparent;"
+        QString("QPushButton#pfTab { background:%5; border:1px solid %6; color:%1; "
                 "  border-radius:11px; padding:0 10px; font-size:12px; font-weight:600; letter-spacing:0.4px; }"
-                "QPushButton#pfTab:hover { color:%2; background:%3; }"
-                "QPushButton#pfTab[active=\"true\"] { color:%4; background:%5; border-color:%4; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER(), ui::colors::AMBER(),
-                 ui::colors::ACCENT_BG());
+                "QPushButton#pfTab:hover { background:%3; border-color:%4; color:%2; }"
+                "QPushButton#pfTab[active=\"true\"] { background:%7; color:%8; border-color:%8; }")
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
     for (auto* btn : detail_btns_) {
         btn->setStyleSheet(tab_qss);
     }
 
     auto tool_style = [](QPushButton* btn) {
-        btn->setStyleSheet(QString("QPushButton#pfToolBtn { background:transparent; color:%1; border:1px solid %2;"
+        btn->setStyleSheet(QString("QPushButton#pfToolBtn { background:%5; border:1px solid %6; color:%1; "
                                    "  border-radius:2px; padding:0 10px; font-size:12px; font-weight:700;"
                                    "  letter-spacing:0.5px; }"
-                                   "QPushButton#pfToolBtn:hover { background:%3; color:%4; }")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
-                                    ui::colors::TEXT_PRIMARY()));
+                                   "QPushButton#pfToolBtn:hover { background:%3; border-color:%4; color:%2; }")
+                               .arg(ui::colors::TEXT_ACTION(),
+                                    ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     };
     tool_style(ai_btn_);
     tool_style(agent_btn_);

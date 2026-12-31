@@ -29,11 +29,11 @@ static const QString kStyle =
                    "  background: rgba(22,163,74,0.2); padding: 2px 6px; }"
 
                    "#akSourceGrid { background: %1; }"
-                   "#akSourceBtn { background: %7; color: %14; border: 1px solid %15; "
+                   "#akSourceBtn { background:%19; border:1px solid %20; border-radius:3px; color: %14; "
                    "  font-size: 9px; font-weight: 700; padding: 6px 4px; text-align: center; }"
-                   "#akSourceBtn:hover { color: %4; border-color: %9; }"
-                   "#akSourceBtn[active=\"true\"] { background: rgba(217,119,6,0.15); "
-                   "  color: %3; border-color: %3; }"
+                   "#akSourceBtn:hover { background:%17; border-color:%18; color: %4; }"
+                   "#akSourceBtn[active=\"true\"] { background:%21; color:%22; border-color:%22; "
+                   "    }"
 
                    "#akEndpointPanel { background: %7; border-right: 1px solid %8; }"
                    "#akSearchInput { background: %1; color: %4; border: 1px solid %8; "
@@ -60,16 +60,16 @@ static const QString kStyle =
                    "#akExecBtn { background: %3; color: %1; border: none; padding: 4px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#akExecBtn:hover { background: #FF8800; }"
-                   "#akExecBtn:disabled { background: %17; color: %16; }"
+                   "#akExecBtn:disabled { background: %16; color: %15; }"
 
-                   "#akViewToggle { background: %7; color: %14; border: 1px solid %15; "
+                   "#akViewToggle { background:%19; border:1px solid %20; border-radius:3px; color: %14; "
                    "  padding: 4px 10px; font-size: 9px; font-weight: 700; }"
-                   "#akViewToggle:hover { color: %4; }"
+                   "#akViewToggle:hover { background:%17; border-color:%18; color: %4; }"
 
-                   "#akRefreshBtn { background: %7; color: %14; border: 1px solid %15; "
+                   "#akRefreshBtn { background:%19; border:1px solid %20; border-radius:3px; color: %14; "
                    "  padding: 4px 10px; font-size: 9px; font-weight: 700; }"
-                   "#akRefreshBtn:hover { color: %4; }"
-                   "#akRefreshBtn:disabled { color: %16; }"
+                   "#akRefreshBtn:hover { background:%17; border-color:%18; color: %4; }"
+                   "#akRefreshBtn:disabled { background:%23; border-color:%24; color: %15; }"
 
                    "#akDataPanel { background: %1; }"
                    "#akDataStatus { color: %5; font-size: 11px; background: transparent; }"
@@ -115,7 +115,10 @@ static const QString kStyle =
         .arg(colors::BG_HOVER())      // %11
         .arg(colors::TEXT_SECONDARY()) // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT()).arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED())       // %14
+        .arg(colors::NEGATIVE()).arg(colors::TEXT_ACTION()).arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::BG_RAISED())
+        .arg(finterm::ui::colors::BORDER_MED())       // %14
     ;
 } // namespace
 

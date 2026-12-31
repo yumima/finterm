@@ -66,11 +66,11 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     config_btn_->setCursor(Qt::PointingHandCursor);
     config_btn_->setVisible(false);
     config_btn_->setStyleSheet(
-        QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: 2px; "
+        QString("QPushButton { background:%5; border:1px solid %6; color: %1; border-radius: 2px; "
                 "padding: 0px; }"
-                "QPushButton:hover { color: %4; border-color: %4; background: %5; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
-                 ui::colors::BG_HOVER()));
+                "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(config_btn_, &QPushButton::clicked, this, &BaseWidget::on_config_clicked);
     hl->addWidget(config_btn_);
 
@@ -83,11 +83,11 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     refresh_btn_->setToolTip("Refresh widget data");
     refresh_btn_->setCursor(Qt::PointingHandCursor);
     refresh_btn_->setStyleSheet(
-        QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: 2px; "
+        QString("QPushButton { background:%5; border:1px solid %6; color: %1; border-radius: 2px; "
                 "padding: 0px; }"
-                "QPushButton:hover { color: %4; border-color: %4; background: %5; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
-                 ui::colors::BG_HOVER()));
+                "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     // A click is the user's own retry: it skips the hub's failure backoff.
     connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
         datahub::DataHub::UserRetry user;
@@ -104,11 +104,12 @@ BaseWidget::BaseWidget(const QString& title, QWidget* parent, const QString& acc
     close_btn->setToolTip("Close widget");
     close_btn->setCursor(Qt::PointingHandCursor);
     close_btn->setStyleSheet(
-        QString("QPushButton { color: %1; background: %2; border: 1px solid %3; border-radius: 2px; "
+        QString("QPushButton { background:%4; border:1px solid %5; color: %1; border-radius: 2px; "
                 "padding: 0px; }"
-                "QPushButton:hover { color: %4; border-color: %4; background: %5; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(),
-                 ui::colors::NEGATIVE(), ui::colors::BG_HOVER()));
+                "QPushButton:hover { color: %2; border-color: %2; background: %3; }")
+            .arg(ui::colors::TEXT_ACTION(),
+                 ui::colors::NEGATIVE(), ui::colors::BG_HOVER())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(close_btn, &QPushButton::clicked, this, &BaseWidget::close_requested);
     hl->addWidget(close_btn);
 
@@ -192,9 +193,10 @@ void BaseWidget::refresh_error_style() {
         QString("color:%1; font-size:9px; font-family:monospace; background:%2;"
                 " border:1px solid %3; padding:4px;")
             .arg(ui::colors::TEXT_TERTIARY(), ui::colors::BG_BASE(), ui::colors::BORDER_DIM()));
-    const QString btn = QString("QPushButton{color:%1;background:transparent;border:1px solid %2;padding:2px 10px;"
-                                "font-size:10px;}QPushButton:hover{color:%3;border-color:%3;}")
-                            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER());
+    const QString btn = QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:2px 10px;"
+                                "font-size:10px;}QPushButton:hover{color:%2;border-color:%2;}")
+                            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+                            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     error_retry_->setStyleSheet(btn);
     error_details_btn_->setStyleSheet(btn);
 }
@@ -219,10 +221,10 @@ void BaseWidget::apply_title_bar_style() {
             QString("color:%1;font-size:%2;background:transparent;").arg(ui::colors::AMBER(), ui::fonts::ui_px()));
     if (refresh_btn_)
         refresh_btn_->setStyleSheet(
-            QString("QPushButton{color:%1;background:%2;border:1px solid %3;border-radius:2px;padding:0;}"
-                    "QPushButton:hover{color:%4;border-color:%4;background:%5;}")
-                .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
-                     ui::colors::BG_HOVER()));
+            QString("QPushButton{ background:%5; border:1px solid %6; color:%1;border-radius:2px;padding:0;}"
+                    "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+                .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 }
 
 void BaseWidget::refresh_base_theme() {

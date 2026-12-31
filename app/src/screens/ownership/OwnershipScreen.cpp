@@ -24,14 +24,16 @@ using namespace finterm::screens::ownership_ui;
 OwnershipScreen::OwnershipScreen(QWidget* parent) : QWidget(parent) {
     build_ui();
     setStyleSheet(table_stylesheet() +
-                  QString("QTabBar::tab{color:%1;background:%2;padding:6px 16px;font-size:12px;"
-                          "letter-spacing:1px;border:none;border-bottom:2px solid transparent;margin-right:2px;}"
-                          "QTabBar::tab:selected{color:%6;background:%5;border-bottom-color:%6;}"
+                  QString("QTabBar::tab{ background:%5; border:1px solid %6; margin:4px 6px 4px 0; border-radius:3px; color:%1;padding:6px 16px;font-size:12px;"
+                          "letter-spacing:1px;}"
+                          "QTabBar::tab:selected{ background:%7; color:%8; border-color:%8; }"
                           "QTabWidget::pane{border:0;}"
                           "QLineEdit{color:%4;background:%2;border:1px solid %3;padding:4px 8px;font-size:12px;}"
                           "QListWidget{background:%2;border:1px solid %3;font-size:12px;}")
                       .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_RAISED(), ui::colors::BORDER_DIM(),
-                           ui::colors::TEXT_PRIMARY(), ui::colors::BG_SURFACE(), ui::colors::AMBER()));
+                           ui::colors::TEXT_PRIMARY())
+                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                      .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     connect(&ui::ThemeManager::instance(), &ui::ThemeManager::theme_changed, this,
             [this]() { setStyleSheet(table_stylesheet()); });
 

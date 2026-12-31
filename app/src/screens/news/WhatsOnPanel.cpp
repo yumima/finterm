@@ -237,25 +237,26 @@ void WhatsOnPanel::apply_styles() {
                              .arg(QString(ui::fonts::DATA_FAMILY), QString::number(ui::fonts::TINY));
     setStyleSheet(
         QStringLiteral("#whatsOnPanel QLabel { %1 color:%2; background:transparent; }"
-                       "#whatsOnPanel QLabel#whatsOnSection { color:%7; font-weight:700; "
-                       "  border-bottom:1px solid %4; padding:6px 0 2px;%10 }"
-                       "#whatsOnPanel QLabel#whatsOnWhen { color:%5; }"
-                       "#whatsOnPanel QLabel#whatsOnFigures { color:%5; }"
-                       "#whatsOnPanel QLabel#whatsOnDetail { color:%5; padding:2px 0 4px 8px; }"
-                       "#whatsOnPanel QLabel#whatsOnStatus { color:%5; }"
+                       "#whatsOnPanel QLabel#whatsOnSection { color:%6; font-weight:700; "
+                       "  border-bottom:1px solid %3; padding:6px 0 2px;%8 }"
+                       "#whatsOnPanel QLabel#whatsOnWhen { color:%4; }"
+                       "#whatsOnPanel QLabel#whatsOnFigures { color:%4; }"
+                       "#whatsOnPanel QLabel#whatsOnDetail { color:%4; padding:2px 0 4px 8px; }"
+                       "#whatsOnPanel QLabel#whatsOnStatus { color:%4; }"
                        "#whatsOnPanel QLabel#whatsOnRates { color:%2; padding:2px 0; }"
-                       "#whatsOnPanel QLabel#whatsOnNext { color:%2; padding:3px 4px; border:1px solid %4; }"
-                       "#whatsOnPanel QWidget#whatsOnRow { background:transparent; border-bottom:1px solid %4; }"
-                       "#whatsOnPanel QWidget#whatsOnRow:hover { background:%6; }"
-                       "#whatsOnPanel QPushButton#whatsOnFilter { %1 color:%9; background:transparent; "
-                       "  border:1px solid %8; padding:1px 6px; }"
-                       "#whatsOnPanel QPushButton#whatsOnFilter:checked { color:%3; border-color:%3; }")
-            .arg(font, ui::colors::TEXT_PRIMARY(), ui::colors::AMBER(), ui::colors::BORDER_DIM(),
+                       "#whatsOnPanel QLabel#whatsOnNext { color:%2; padding:3px 4px; border:1px solid %3; }"
+                       "#whatsOnPanel QWidget#whatsOnRow { background:transparent; border-bottom:1px solid %3; }"
+                       "#whatsOnPanel QWidget#whatsOnRow:hover { background:%5; }"
+                       "#whatsOnPanel QPushButton#whatsOnFilter { background:%9; border:1px solid %10; border-radius:3px; %1 color:%7; "
+                       "   padding:1px 6px; }"
+                       "#whatsOnPanel QPushButton#whatsOnFilter:checked { background:%11; color:%12; border-color:%12; }")
+            .arg(font, ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_DIM(),
                  ui::colors::TEXT_SECONDARY(), ui::colors::BG_HOVER())
                      .arg(finterm::ui::colors::TEXT_PRIMARY())
-                     .arg(ui::colors::BORDER_BRIGHT())
                      .arg(ui::colors::TEXT_ACTION())
-                     .arg(finterm::ui::colors::HEADING_MARK));
+                     .arg(finterm::ui::colors::HEADING_MARK)
+                     .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                     .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 }
 
 void WhatsOnPanel::showEvent(QShowEvent* e) {

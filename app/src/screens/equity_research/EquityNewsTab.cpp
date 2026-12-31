@@ -71,10 +71,11 @@ void EquityNewsTab::build_ui() {
     hl->addStretch();
 
     auto* refresh_btn = new QPushButton("REFRESH");
-    refresh_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2; "
+    refresh_btn->setStyleSheet(QString("QPushButton { background:%3; border:1px solid %4; color:%1; "
                                        "border-radius:3px; padding:4px 12px; font-size:12px; font-weight:700; }"
-                                       "QPushButton:hover { border-color:%3; color:%3; }")
-                                   .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
+                                       "QPushButton:hover { border-color:%2; color:%2; }")
+                                   .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(refresh_btn, &QPushButton::clicked, this, [this]() {
         if (!current_symbol_.isEmpty()) {
             clear_cards();

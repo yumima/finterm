@@ -44,8 +44,8 @@ void PolymarketDetailPanel::build_ui() {
                                .arg(colors::BG_RAISED(), colors::BORDER_DIM()));
 
     auto* thl = new QHBoxLayout(tab_bar);
-    thl->setContentsMargins(0, 0, 0, 0);
-    thl->setSpacing(0);
+    thl->setContentsMargins(8, 4, 8, 4);
+    thl->setSpacing(6);
 
     for (int i = 0; i < TAB_NAMES.size(); ++i) {
         auto* btn = new QPushButton(TAB_NAMES[i]);
@@ -800,18 +800,16 @@ void PolymarketDetailPanel::set_related_markets(const QVector<PredictionMarket>&
     } else {
         for (const auto& m : markets) {
             auto* card = new QPushButton(related_container_);
-            card->setStyleSheet(QString("QPushButton {"
-                                        "  background: %1;"
-                                        "  color: %2;"
-                                        "  border: 1px solid %3;"
+            card->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; "
+                                        "  color: %1;"
                                         "  text-align: left;"
                                         "  padding: 8px 12px;"
                                         "  font-size: 10px;"
                                         "  font-weight: 600;"
                                         "}"
-                                        "QPushButton:hover { background: %4; color: %5; border-color: %6; }")
-                                    .arg(colors::BG_SURFACE(), colors::TEXT_ACTION(), colors::BORDER_BRIGHT(),
-                                         colors::BG_HOVER(), colors::TEXT_PRIMARY(), colors::BORDER_BRIGHT()));
+                                        "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+                                    .arg(colors::TEXT_ACTION(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                    .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
             card->setText(m.question.left(70) + (m.question.size() > 70 ? "…" : ""));
             card->setCursor(Qt::PointingHandCursor);
             connect(card, &QPushButton::clicked, this, [this, m]() { emit related_market_clicked(m); });
@@ -912,35 +910,24 @@ void PolymarketDetailPanel::set_presentation(const ExchangePresentation& p) {
 }
 
 void PolymarketDetailPanel::apply_accent_to_tabs() {
-    const QColor& a = presentation_.accent;
-    const QString accent_str = QStringLiteral("rgba(%1,%2,%3,1.0)").arg(a.red()).arg(a.green()).arg(a.blue());
-    const QString accent_bg = QStringLiteral("rgba(%1,%2,%3,0.12)").arg(a.red()).arg(a.green()).arg(a.blue());
-
-    const QString css = QStringLiteral("QPushButton {"
-                                       "  background: transparent;"
+    const QString css = QStringLiteral("QPushButton { background:%5; border:1px solid %6; border-radius:3px; "
                                        "  color: %1;"
-                                       "  border: none;"
-                                       "  border-bottom: 2px solid transparent;"
                                        "  font-size: 9px;"
                                        "  font-weight: 700;"
                                        "  letter-spacing: 0.5px;"
                                        "  padding: 0 14px;"
-                                       "  min-height: 34px;"
+                                       "  min-height: 22px;"
                                        "}"
-                                       "QPushButton:hover {"
+                                       "QPushButton:hover { background:%3; border-color:%4; "
                                        "  color: %2;"
-                                       "  border-bottom-color: %3;"
                                        "}"
-                                       "QPushButton[active=\"true\"] {"
-                                       "  color: %4;"
-                                       "  border-bottom-color: %4;"
-                                       "  background: %5;"
+                                       "QPushButton[active=\"true\"] { background:%7; color:%8; border-color:%8; "
                                        "}")
                             .arg(colors::TEXT_ACTION()) // inactive text
-                            .arg(colors::TEXT_PRIMARY())   // hover text
-                            .arg(colors::BORDER_BRIGHT())  // hover underline
-                            .arg(accent_str)               // active text + underline
-                            .arg(accent_bg);               // active background tint
+                            .arg(colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                            .arg(finterm::ui::colors::ACCENT_BG())
+                            .arg(finterm::ui::colors::AMBER());
 
     for (auto* btn : tab_btns_) {
         btn->setStyleSheet(css);

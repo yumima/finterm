@@ -139,16 +139,17 @@ void TradeAnalysisPanel::build_ui() {
     // ── Tab widget for params per analysis type ───────────────────────────────
     tabs_ = new QTabWidget(content);
     tabs_->setStyleSheet(QString("QTabWidget::pane { border:1px solid %1; background:%2; }"
-                                 "QTabBar::tab { background:transparent; color:%4; padding:5px 16px;"
-                                 "font-family:%5; font-size:%6px; border:none; border-bottom:2px solid transparent; }"
-                                 "QTabBar::tab:hover:!selected { background:%3; }"
-                                 "QTabBar::tab:selected { color:%7; font-weight:700;"
-                                 "border-bottom:2px solid %7; }")
-                             .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE(), ui::colors::BG_RAISED())
+                                 "QTabBar::tab { background:%8; border:1px solid %9; margin:4px 6px 4px 0; border-radius:3px; color:%3; padding:5px 16px;"
+                                 "font-family:%4; font-size:%5px; }"
+                                 "QTabBar::tab:hover:!selected { background:%6; border-color:%7; }"
+                                 "QTabBar::tab:selected { background:%10; color:%11; border-color:%11; font-weight:700;"
+                                 " }")
+                             .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE())
                              .arg(ui::colors::TEXT_ACTION())
                              .arg(ui::fonts::DATA_FAMILY)
-                             .arg(ui::fonts::SMALL)
-                             .arg(ui::colors::AMBER()));
+                             .arg(ui::fonts::SMALL).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 
     // ── Page 0: Benefits & Costs ──────────────────────────────────────────────
     auto* p0 = new QWidget(this);

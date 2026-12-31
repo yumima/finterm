@@ -130,11 +130,12 @@ NewsSidePanel::NewsSidePanel(QWidget* parent) : QWidget(parent) {
     more_btn_->setObjectName("newsDrawerMoreBtn");
     more_btn_->setCheckable(true);
     more_btn_->setCursor(Qt::PointingHandCursor);
-    more_btn_->setStyleSheet(QString("QPushButton#newsDrawerMoreBtn { text-align:left; background:transparent; "
-                                     "border:none; border-bottom:1px solid %1; color:%2; font-weight:700; "
+    more_btn_->setStyleSheet(QString("QPushButton#newsDrawerMoreBtn { background:%3; border:1px solid %4; border-radius:3px; text-align:left; "
+                                     "  color:%1; font-weight:700; "
                                      "padding:4px 0 2px; }"
-                                     "QPushButton#newsDrawerMoreBtn:hover { color:%3; }")
-                                 .arg(ui::colors::BORDER_DIM(), ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+                                     "QPushButton#newsDrawerMoreBtn:hover { color:%2; }")
+                                 .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     layout->addWidget(more_btn_);
     more_container_ = new QWidget(content);
     auto* more_layout = new QVBoxLayout(more_container_);

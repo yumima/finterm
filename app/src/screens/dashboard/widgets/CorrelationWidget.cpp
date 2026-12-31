@@ -288,9 +288,10 @@ void CorrelationWidget::rebuild_chips() {
         delete item;
     }
     const QString chip_ss =
-        QString("QPushButton{background:transparent;color:%1;border:1px solid %2;padding:1px 6px;font-size:11px;}"
-                "QPushButton:hover{color:%3;border-color:%3;}")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::NEGATIVE());
+        QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:1px 6px;font-size:11px;}"
+                "QPushButton:hover{color:%2;border-color:%2;}")
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     for (int i = 0; i < rows_.size(); ++i) {
         auto* b = new QPushButton(label_of(rows_[i]).replace("&", "&&") + QStringLiteral("  ×"));
         b->setCursor(Qt::PointingHandCursor);

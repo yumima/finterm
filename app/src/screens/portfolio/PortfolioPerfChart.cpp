@@ -267,13 +267,14 @@ void PortfolioPerfChart::build_ui() {
         btn->setFixedSize(44, 22);
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid transparent;"
+        btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; color:%1; "
                                    "  font-size:12px; font-weight:700; border-radius:2px; }"
-                                   "QPushButton:checked { color:%4; background:%6;"
-                                   "  border:1px solid %2; }"
-                                   "QPushButton:hover:!checked { color:%3; border-color:%5; }")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY(), finterm::ui::colors::AMBER(), ui::colors::BORDER_MED())
-                               .arg(finterm::ui::colors::ACCENT_BG()));
+                                   "QPushButton:checked { background:%7; color:%8; border-color:%8; "
+                                   "   }"
+                                   "QPushButton:hover:!checked { background:%3; border-color:%4; color:%2; }")
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 
         if (p == current_period_)
             btn->setChecked(true);
@@ -314,13 +315,14 @@ void PortfolioPerfChart::build_ui() {
     indexed_btn_->setCursor(Qt::PointingHandCursor);
     indexed_btn_->setToolTip(QStringLiteral("Rebase portfolio and benchmark to 100"));
     indexed_btn_->setStyleSheet(
-        QString("QPushButton { background:transparent; color:%5; border:1px solid %1;"
+        QString("QPushButton { background:%5; border:1px solid %6; color:%2; "
                 "  font-size:12px; font-weight:700; border-radius:2px; }"
-                "QPushButton:checked { color:%4; background:%6; border:1px solid %2; }"
-                "QPushButton:hover:!checked { color:%3; border-color:%3; }")
-            .arg(ui::colors::TEXT_SECONDARY(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY(), finterm::ui::colors::AMBER())
-            .arg(ui::colors::TEXT_ACTION())
-            .arg(finterm::ui::colors::ACCENT_BG()));
+                "QPushButton:checked { background:%7; color:%8; border-color:%8; }"
+                "QPushButton:hover:!checked { background:%3; border-color:%4; color:%1; }")
+            .arg(ui::colors::TEXT_PRIMARY())
+            .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     connect(indexed_btn_, &QPushButton::clicked, this, [this]() {
         indexed_mode_ = indexed_btn_->isChecked();
         update_chart();
@@ -1716,15 +1718,16 @@ void PortfolioPerfChart::refresh_theme() {
     const QString bsz = QString::number(ui::fonts::font_px(-3));
     // Re-style period buttons
     for (auto* btn : period_btns_) {
-        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid transparent;"
+        btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; color:%1; "
                                    "  font-size:" +
                                    bsz +
                                    "px; font-weight:700; border-radius:2px; }"
-                                   "QPushButton:checked { color:%4; background:%6;"
-                                   "  border:1px solid %2; }"
-                                   "QPushButton:hover:!checked { color:%3; border-color:%5; }")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY(), finterm::ui::colors::AMBER(), ui::colors::BORDER_MED())
-                               .arg(finterm::ui::colors::ACCENT_BG()));
+                                   "QPushButton:checked { background:%7; color:%8; border-color:%8; "
+                                   "   }"
+                                   "QPushButton:hover:!checked { background:%3; border-color:%4; color:%2; }")
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     }
     if (benchmark_btn_) {
         benchmark_btn_->setStyleSheet(

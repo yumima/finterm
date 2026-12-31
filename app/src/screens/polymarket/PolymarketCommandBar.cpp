@@ -55,30 +55,25 @@ void PolymarketCommandBar::apply_accent() {
                        // Separator
                        "#polyCmdSep { background: %2; }"
                        // View tabs
-                       "#polyViewBtn {"
-                       "  background: transparent;"
-                       "  color: %12;"
-                       "  border: none;"
-                       "  border-bottom: 2px solid transparent;"
+                       "#polyViewBtn { background:%13; border:1px solid %14; border-radius:3px; "
+                       "  color: %10;"
                        "  font-size: 10px;"
                        "  font-weight: 700;"
                        "  padding: 0 14px;"
                        "  letter-spacing: 0.5px;"
                        "}"
-                       "#polyViewBtn:hover { color: %4; border-bottom-color: %5; }"
-                       "#polyViewBtn[active=\"true\"] { color: %8; border-bottom-color: %8; }"
+                       "#polyViewBtn:hover { background:%11; border-color:%12; color: %4; }"
+                       "#polyViewBtn[active=\"true\"] { background:%15; color:%16; border-color:%16; }"
                        // Category chips
-                       "#polyCatBtn {"
-                       "  background: transparent;"
-                       "  color: %12;"
-                       "  border: 1px solid %11;"
+                       "#polyCatBtn { background:%13; border:1px solid %14; border-radius:3px; "
+                       "  color: %10;"
                        "  font-size: 9px;"
                        "  font-weight: 600;"
                        "  padding: 2px 10px;"
                        "  letter-spacing: 0.3px;"
                        "}"
-                       "#polyCatBtn:hover { color: %4; border-color: %9; }"
-                       "#polyCatBtn[active=\"true\"] { background: %6; color: %8; border-color: %8; }"
+                       "#polyCatBtn:hover { background:%11; border-color:%12; color: %4; }"
+                       "#polyCatBtn[active=\"true\"] { background:%15; color:%16; border-color:%16; }"
                        // Search
                        "#polySearchInput {"
                        "  background: %3;"
@@ -102,30 +97,26 @@ void PolymarketCommandBar::apply_accent() {
                        "  background: %3; color: %4; border: 1px solid %5;"
                        "}"
                        // Refresh
-                       "#polyRefreshBtn {"
-                       "  background: transparent;"
-                       "  color: %12;"
-                       "  border: 1px solid %11;"
+                       "#polyRefreshBtn { background:%13; border:1px solid %14; border-radius:3px; "
+                       "  color: %10;"
                        "  padding: 3px 10px;"
                        "  font-size: 9px;"
                        "  font-weight: 700;"
                        "}"
-                       "#polyRefreshBtn:hover { color: %4; border-color: %9; }"
-                       "#polyRefreshBtn:disabled { color: %10; }"
+                       "#polyRefreshBtn:hover { background:%11; border-color:%12; color: %4; }"
+                       "#polyRefreshBtn:disabled { background:%17; border-color:%18; color: %9; }"
                        // WS indicator
                        "#polyWsIndicator { font-size: 9px; font-weight: 700; padding: 2px 8px; }"
                        // Count label
                        "#polyCountLabel { color: %7; font-size: 9px; background: transparent; padding: 0 4px; }"
                        // Account chip
-                       "#polyAccountChip {"
-                       "  background: transparent;"
-                       "  color: %12;"
-                       "  border: 1px solid %11;"
+                       "#polyAccountChip { background:%13; border:1px solid %14; border-radius:3px; "
+                       "  color: %10;"
                        "  font-size: 9px;"
                        "  font-weight: 700;"
                        "  padding: 3px 10px;"
                        "}"
-                       "#polyAccountChip:hover { color: %4; border-color: %9; }")
+                       "#polyAccountChip:hover { background:%11; border-color:%12; color: %4; }")
             .arg(colors::BG_RAISED())       // %1
             .arg(colors::BORDER_DIM())      // %2
             .arg(colors::BG_BASE())         // %3
@@ -133,9 +124,11 @@ void PolymarketCommandBar::apply_accent() {
             .arg(colors::BORDER_MED())      // %5
             .arg(accent_dim)                // %6
             .arg(colors::TEXT_SECONDARY())  // %7
-            .arg(accent)                    // %8
-            .arg(colors::BORDER_BRIGHT())   // %9
-            .arg(colors::TEXT_DIM()).arg(colors::BORDER_BRIGHT()).arg(colors::TEXT_ACTION()); // %10
+            .arg(accent)   // %9
+            .arg(colors::TEXT_DIM()).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())
+            .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()); // %10
 
     setStyleSheet(css);
 }
@@ -182,8 +175,8 @@ void PolymarketCommandBar::build_ui() {
     view_pills_container_ = new QWidget(this);
     view_pills_container_->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     auto* pl = new QHBoxLayout(view_pills_container_);
-    pl->setContentsMargins(0, 0, 0, 0);
-    pl->setSpacing(0);
+    pl->setContentsMargins(8, 0, 0, 0);
+    pl->setSpacing(6);
     hl->addWidget(view_pills_container_);
 
     // ── Right separator ───────────────────────────────────────────────────
@@ -291,7 +284,7 @@ void PolymarketCommandBar::rebuild_view_pills() {
         auto* btn = new QPushButton(name);
         btn->setObjectName("polyViewBtn");
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setFixedHeight(48); // full bar height for flush underline
+        btn->setFixedHeight(26);
         btn->setProperty("active", name == active_view_);
         connect(btn, &QPushButton::clicked, this, [this, name]() { emit view_changed(name); });
         layout->addWidget(btn);
@@ -446,10 +439,11 @@ void PolymarketCommandBar::set_account_status(bool connected, const QString& lab
     } else {
         account_chip_->setText(tr("CONNECT"));
         account_chip_->setStyleSheet(
-            QString("#polyAccountChip { background: transparent; color: %1; "
-                    "border: 1px solid %2; font-size: 9px; font-weight: 700; padding: 3px 10px; }"
-                    "#polyAccountChip:hover { color: %3; border-color: %4; }")
-                .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), colors::TEXT_PRIMARY(), colors::BORDER_BRIGHT()));
+            QString("#polyAccountChip { background:%5; border:1px solid %6; border-radius:3px; color: %1; "
+                    " font-size: 9px; font-weight: 700; padding: 3px 10px; }"
+                    "#polyAccountChip:hover { background:%3; border-color:%4; color: %2; }")
+                .arg(colors::TEXT_ACTION(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     }
 }
 

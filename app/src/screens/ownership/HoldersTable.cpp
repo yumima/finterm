@@ -46,12 +46,13 @@ QPushButton* chip(const QString& text, const QString& key) {
     b->setCheckable(true);
     b->setProperty("key", key);
     b->setCursor(Qt::PointingHandCursor);
-    b->setStyleSheet(QString("QPushButton{color:%1;background:transparent;border:1px solid %2;"
+    b->setStyleSheet(QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;"
                              "padding:2px 10px;font-size:12px;}"
-                             "QPushButton:checked{color:%3;border-color:%4;background:%5;}"
-                             "QPushButton:hover{color:%3;}")
-                         .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
-                              ui::colors::AMBER(), ui::colors::BG_RAISED()));
+                             "QPushButton:checked{ background:%7; color:%8; border-color:%8; }"
+                             "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+                         .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                         .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                         .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     return b;
 }
 

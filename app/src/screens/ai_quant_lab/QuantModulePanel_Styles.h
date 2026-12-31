@@ -132,28 +132,31 @@ inline QString dateedit_ss() {
                    "QCalendarWidget QWidget { background:%1; color:%2; }"
                    "QCalendarWidget QAbstractItemView { background:%1; color:%2;"
                    "selection-background-color:%5; selection-color:%2; }"
-                   "QCalendarWidget QToolButton { background:%1; color:%2; }"
-                   "QCalendarWidget QToolButton:hover { background:%5; }")
+                   "QCalendarWidget QToolButton { background:%8; border:1px solid %9; border-radius:3px; color:%2; }"
+                   "QCalendarWidget QToolButton:hover { background:%6; border-color:%7; }")
         .arg(ui::colors::BG_RAISED())
         .arg(ui::colors::TEXT_PRIMARY())
         .arg(ui::colors::BORDER_MED())
         .arg(ui::colors::BORDER_BRIGHT())
-        .arg(ui::colors::BG_HOVER());
+        .arg(ui::colors::BG_HOVER()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 /// Tab rows inside a module: light text, the selected one amber and underlined.
 inline QString tab_rules(const QString& accent, const QString& padding) {
-    return QString("QTabBar::tab { background:transparent; color:%1; padding:%2; border:none;"
-                   "border-bottom:2px solid transparent; }"
-                   "QTabBar::tab:hover:!selected { color:%3; background:%4; }"
-                   "QTabBar::tab:selected { color:%5; font-weight:700; border-bottom:2px solid %5; }"
+    return QString("QTabBar::tab { background:%9; border:1px solid %10; margin:4px 6px 4px 0; border-radius:3px; color:%1; padding:%2; "
+                   " }"
+                   "QTabBar::tab:hover:!selected { background:%7; border-color:%8; color:%3; }"
+                   "QTabBar::tab:selected { background:%11; color:%12; border-color:%12; font-weight:700; }"
                    // Scroll arrows for a tab row wider than the panel (Statsmodels has 11 tabs): the
                    // default buttons are drawn dark on dark and cannot be seen.
                    "QTabBar::scroller { width:44px; }"
-                   "QTabBar QToolButton { background:%6; color:%3; border:1px solid %7; }"
-                   "QTabBar QToolButton:hover { border-color:%5; }")
-        .arg(ui::colors::TEXT_ACTION(), padding, ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER(), accent,
-             ui::colors::BG_RAISED(), ui::colors::BORDER_BRIGHT());
+                   "QTabBar QToolButton { background:%5; color:%3; border:1px solid %6; }"
+                   "QTabBar QToolButton:hover { border-color:%4; }")
+        .arg(ui::colors::TEXT_ACTION(), padding, ui::colors::TEXT_PRIMARY(), accent,
+             ui::colors::BG_RAISED(), ui::colors::BORDER_BRIGHT()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
 }
 
 inline QString tab_ss(const QString& accent) {

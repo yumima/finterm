@@ -78,15 +78,17 @@ inline QString primary_button(const QString& accent) {
 
 /// A quiet button (add / remove / secondary actions); `dashed` for "+ add" rows.
 inline QString ghost_button(bool dashed = false) {
-    return QStringLiteral("QPushButton { background: transparent; color: %1; border: 1px %2 %3;"
-                          " font-size: %4px; font-weight: 700; %5 padding: 3px 10px; }"
-                          "QPushButton:hover { color: %6; border-color: %6; }"
-                          "QPushButton:disabled { color: %7; border-color: %3; }")
-        .arg(ui::colors::TEXT_ACTION(), dashed ? QStringLiteral("dashed") : QStringLiteral("solid"),
-             ui::colors::BORDER_BRIGHT())
+    return QStringLiteral("QPushButton { background:%8; border:1px %12 %9; border-radius:3px; color: %1; "
+                          " font-size: %2px; font-weight: 700; %3 padding: 3px 10px; }"
+                          "QPushButton:hover { background:%6; border-color:%7; color: %4; }"
+                          "QPushButton:disabled { background:%10; border-color:%11; color: %5; }")
+        .arg(ui::colors::TEXT_ACTION())
         .arg(ui::fonts::font_px(-2))
         .arg(mono())
-        .arg(ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_DIM());
+        .arg(ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED())
+        .arg(dashed ? QStringLiteral("dashed") : QStringLiteral("solid"));
 }
 
 inline QString table() {

@@ -124,10 +124,10 @@ void KeybindingsSection::build_ui() {
     // Reset All button
     auto* reset_all_btn = new QPushButton("Reset All to Defaults");
     reset_all_btn->setStyleSheet(
-        QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 12px;height:32px;}"
-                "QPushButton:hover{background:%4;}")
-            .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(),
-                 ui::colors::BG_HOVER()));
+        QString("QPushButton{ background:%4; border:1px solid %5; border-radius:3px; color:%1;padding:0 12px;height:32px;}"
+                "QPushButton:hover{ background:%2; border-color:%3; }")
+            .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(reset_all_btn, &QPushButton::clicked, this, []() { KeyConfigManager::instance().reset_all(); });
 
     root->addWidget(search_input_);
@@ -200,10 +200,10 @@ QWidget* KeybindingsSection::build_group(const QString& group_name, const QList<
 
         auto* reset_btn = new QPushButton("Reset");
         reset_btn->setFixedSize(56, 24);
-        reset_btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;}"
-                                         "QPushButton:hover{background:%4;}")
-                                     .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(),
-                                          ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+        reset_btn->setStyleSheet(QString("QPushButton{ background:%4; border:1px solid %5; border-radius:3px; color:%1;}"
+                                         "QPushButton:hover{ background:%2; border-color:%3; }")
+                                     .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                     .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         // Use a captured copy of a for the lambda
         connect(reset_btn, &QPushButton::clicked, this, [a]() { KeyConfigManager::instance().reset_key(a); });
 

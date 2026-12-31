@@ -108,10 +108,11 @@ QPushButton* plain_button(const QString& label) {
     auto* b = new QPushButton(label);
     b->setCursor(Qt::PointingHandCursor);
     b->setFixedHeight(32);
-    b->setStyleSheet(QStringLiteral("QPushButton { background:transparent; color:%1; border:1px solid %2;"
-                                    " padding:0 14px; font-size:12px; %4 }"
-                                    "QPushButton:hover { color:%3; border-color:%3; }")
-                         .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), mono()));
+    b->setStyleSheet(QStringLiteral("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1; "
+                                    " padding:0 14px; font-size:12px; %3 }"
+                                    "QPushButton:hover { color:%2; border-color:%2; }")
+                         .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER(), mono())
+                         .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     return b;
 }
 

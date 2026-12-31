@@ -217,10 +217,11 @@ void SetupScreen::build_ui() {
     skip_btn_->setCursor(Qt::PointingHandCursor);
     skip_btn_->setVisible(false);
     skip_btn_->setStyleSheet(
-        QString("QPushButton { background:transparent; color:%4; border:1px solid %1;"
-                " font-family:%2; font-size:12px; font-weight:600; letter-spacing:1px; border-radius:3px; }"
-                "QPushButton:hover { background:%3; }")
-            .arg(colors::TEXT_SECONDARY(), fonts::DATA_FAMILY, colors::BG_RAISED()).arg(colors::TEXT_ACTION()));
+        QString("QPushButton { background:%5; border:1px solid %6; color:%2; "
+                " font-family:%1; font-size:12px; font-weight:600; letter-spacing:1px; border-radius:3px; }"
+                "QPushButton:hover { background:%3; border-color:%4; }")
+            .arg(fonts::DATA_FAMILY).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(skip_btn_, &QPushButton::clicked, this, &SetupScreen::on_skip_clicked);
     cl->addWidget(skip_btn_);
 

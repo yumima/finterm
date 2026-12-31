@@ -110,9 +110,11 @@ FirmDetailPanel::FirmDetailPanel(QWidget* parent) : QWidget(parent) {
     follow_->setCheckable(true);
     follow_->setCursor(Qt::PointingHandCursor);
     follow_->setToolTip(QStringLiteral("Alert me when this fund files its next 13F, with its biggest buy and sell"));
-    follow_->setStyleSheet(QString("QPushButton{color:%1;background:transparent;border:1px solid %2;padding:2px 8px;"
-                                   "font-size:11px;font-weight:700;} QPushButton:checked{color:%3;border-color:%3;}")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
+    follow_->setStyleSheet(QString("QPushButton{ background:%2; border:1px solid %3; border-radius:3px; color:%1;padding:2px 8px;"
+                                   "font-size:11px;font-weight:700;} QPushButton:checked{ background:%4; color:%5; border-color:%5; }")
+                               .arg(ui::colors::TEXT_ACTION())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     follow_->hide();
     connect(follow_, &QPushButton::clicked, this, [this](bool on) {
         alerts::AlertService::instance().set_fund_followed(raw_cik_, manager_, on);

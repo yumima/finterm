@@ -63,10 +63,11 @@ EnginePanel::EnginePanel(Mode mode, QWidget* parent) : QWidget(parent), mode_(mo
         b->setFixedHeight(28);
         b->setCursor(Qt::PointingHandCursor);
         b->setStyleSheet(
-            QString("QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:3px;padding:0 12px;}"
-                    "QPushButton:hover{background:%4;}QPushButton:disabled{color:%5;}")
-                .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(),
-                     ui::colors::BG_HOVER(), ui::colors::TEXT_DIM()));
+            QString("QPushButton{ background:%5; border:1px solid %6; color:%1;border-radius:3px;padding:0 12px;}"
+                    "QPushButton:hover{ background:%3; border-color:%4; }QPushButton:disabled{ background:%7; border-color:%8; color:%2;}")
+                .arg(ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
         row->addWidget(b);
     }
     row->addStretch();

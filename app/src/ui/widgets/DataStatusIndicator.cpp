@@ -37,7 +37,7 @@ QPushButton* ds_link(const QString& label) {
     b->setStyleSheet(QStringLiteral("QPushButton { color:%1; background:transparent; border:1px solid %2;"
                                     " padding:2px 10px; font-size:11px; }"
                                     "QPushButton:hover { border-color:%1; }")
-                         .arg(colors::AMBER(), colors::BORDER_BRIGHT()));
+                         .arg(colors::AMBER(), colors::BORDER_ACTION()));
     return b;
 }
 } // namespace

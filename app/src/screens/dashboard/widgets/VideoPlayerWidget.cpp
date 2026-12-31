@@ -2855,7 +2855,7 @@ void VideoPlayerWidget::apply_styles() {
             QString("QPushButton { background: %1; border: 1px solid %2; border-radius: 2px; "
                     "text-align: left; padding: 0 8px; }"
                     "QPushButton:hover { background: %3; border-color: %4; }")
-                .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(), ch.color));
+                .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_ACTION(), ui::colors::BG_HOVER(), ch.color));
     }
     for (auto* lbl : channel_name_labels_) {
         lbl->setStyleSheet(QString("color: %1; font-size: 10px; font-weight: bold; background: transparent;")

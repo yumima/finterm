@@ -430,14 +430,14 @@ static QPushButton* make_cta_card(const QString& glyph, const QString& title, co
     btn->setObjectName("pfCtaCard");
     btn->setProperty("accent", accent_hex);
     btn->setStyleSheet(
-        QString("QPushButton#pfCtaCard { background:%1; color:%2; border:1px solid %3; border-radius:4px;"
+        QString("QPushButton#pfCtaCard { background:%4; border:1px solid %5; color:%1; border-radius:4px;"
                 "  text-align:left; padding:16px; }"
-                "QPushButton#pfCtaCard:hover { border-color:%4; background:%5; }")
-            .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), accent_hex,
-                 ui::colors::BG_HOVER()));
+                "QPushButton#pfCtaCard:hover { background:%2; border-color:%3; }")
+            .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     auto* v = new QVBoxLayout(btn);
-    v->setContentsMargins(0, 0, 0, 0);
+    v->setContentsMargins(14, 12, 14, 8);
     v->setSpacing(6);
     v->setAlignment(Qt::AlignTop | Qt::AlignLeft);
 

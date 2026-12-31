@@ -43,7 +43,7 @@ inline QString kStyle() {
                "#mcpHeaderTitle { color:%4; font-weight:700; background:transparent; }"
 
                // Tab buttons
-               "#mcpViewBtn { background:transparent; color:%17; border:1px solid %18; "
+               "#mcpViewBtn { background:%19; border-radius:3px; color:%17; border:1px solid %18; "
                "  font-weight:700; padding:4px 14px; }"
                "#mcpViewBtn:hover { color:%4; border-color:%9; }"
                "#mcpViewBtn[active=\"true\"] { background:%16; color:%15; border-color:%3; }"
@@ -52,7 +52,7 @@ inline QString kStyle() {
                "#mcpSearchInput { background:%1; color:%4; border:1px solid %8; "
                "  padding:4px 8px; min-width:200px; }"
                "#mcpSearchInput:focus { border-color:%9; }"
-               "#mcpRefreshBtn { background:%7; color:%17; border:1px solid %18; "
+               "#mcpRefreshBtn { background:%19; border-radius:3px; color:%17; border:1px solid %18; "
                "  padding:4px 10px; font-weight:700; }"
                "#mcpRefreshBtn:hover { color:%4; }"
 
@@ -105,7 +105,7 @@ inline QString kStyle() {
                "#cardToggleOff { background:%7; color:%17; border:1px solid %18; "
                "  padding:4px 12px; font-weight:700; }"
                "#cardToggleOff:hover { color:%4; border-color:%9; }"
-               "#cardLogsBtn   { background:transparent; color:%17; border:1px solid %18; "
+               "#cardLogsBtn   { background:%19; border-radius:3px; color:%17; border:1px solid %18; "
                "  padding:4px 12px; font-weight:700; }"
                "#cardLogsBtn:hover   { color:%4; }"
                "#cardRemoveBtn { background:transparent; color:%14; border:1px solid %14; "
@@ -150,7 +150,10 @@ inline QString kStyle() {
         .arg(colors::TEXT_SECONDARY()) // %11
         .arg(colors::BG_HOVER())       // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT())       // %14
+        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG())
+        .arg(colors::TEXT_ACTION())    // %17
+        .arg(colors::BORDER_ACTION())  // %18
+        .arg(colors::BG_ACTION())      // %19
         ;
 }
 

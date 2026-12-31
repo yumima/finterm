@@ -158,7 +158,8 @@ void AccountManagementDialog::setup_ui() {
     auto* action_row = new QHBoxLayout;
     rename_btn_ = new QPushButton("RENAME");
     rename_btn_->setStyleSheet(
-        QString("QPushButton { background: %1; color: %2; }").arg(colors::BG_RAISED(), colors::TEXT_PRIMARY()));
+        QString("QPushButton { background:%2; border:1px solid %3; border-radius:3px; color: %1; }").arg(colors::TEXT_PRIMARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(rename_btn_, &QPushButton::clicked, this, &AccountManagementDialog::on_rename_account);
     action_row->addWidget(rename_btn_);
 

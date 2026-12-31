@@ -24,14 +24,14 @@ QString tab_button_ss(bool active) {
     // subtle raised bg with a visible mid-gray border, so it reads as a
     // tappable button rather than a faint label.
     const QString fg = active ? ui::colors::AMBER() : ui::colors::TEXT_PRIMARY();
-    const QString bg = active ? ui::colors::BG_RAISED() : ui::colors::BG_SURFACE();
-    const QString border = active ? ui::colors::AMBER() : ui::colors::BORDER_BRIGHT();
-    return QString("QToolButton { color: %1; background: %2; border: 1px solid %3;"
+    const QString bg = active ? ui::colors::ACCENT_BG() : ui::colors::BG_ACTION();
+    const QString border = active ? ui::colors::AMBER() : ui::colors::BORDER_ACTION();
+    return QString("QToolButton { color: %1; background: %2; border: 1px solid %3; border-radius: 3px;"
                    " padding: 3px 9px; font-size: 10px; font-weight: bold;"
                    " letter-spacing: 1px; %4 }"
                    "QToolButton:hover { color: %5; border-color: %5;"
                    "                    background: %6; }")
-        .arg(fg, bg, border, MONO, ui::colors::AMBER(), ui::colors::BG_RAISED());
+        .arg(fg, bg, border, MONO, ui::colors::AMBER(), active ? ui::colors::ACCENT_BG() : ui::colors::BG_ACTION_HOVER());
 }
 
 } // namespace

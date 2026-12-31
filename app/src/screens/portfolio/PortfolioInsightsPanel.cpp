@@ -224,10 +224,12 @@ void PortfolioInsightsPanel::build_ui() {
     close_btn->setFixedSize(28, 28);
     close_btn->setCursor(Qt::PointingHandCursor);
     close_btn->setToolTip("Close  (Esc)");
-    close_btn->setStyleSheet(QString("QPushButton { background:transparent; border:none; color:%1;"
+    close_btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1;"
                                      "  font-size:20px; font-weight:300; }"
-                                     "QPushButton:hover { color:%2; background:%3; }")
-                                 .arg(finterm::ui::colors::TEXT_ACTION(), text1, hover));
+                                     "QPushButton:hover { background:%3; border-color:%4; color:%2; }")
+                                 .arg(finterm::ui::colors::TEXT_ACTION(), text1)
+                                 .arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(close_btn, &QPushButton::clicked, this, [this]() {
         hide();
         emit close_requested();
@@ -247,13 +249,16 @@ void PortfolioInsightsPanel::build_ui() {
         auto* b = new QPushButton(txt);
         b->setCheckable(true);
         b->setCursor(Qt::PointingHandCursor);
-        b->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:none;"
-                                 "  border-bottom:2px solid transparent; padding:8px 0;"
+        b->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1; "
+                                 "   padding:8px 0;"
                                  "  font-size:12px; font-weight:700; letter-spacing:1.5px; }"
-                                 "QPushButton:checked { color:%2; border-bottom:2px solid %2;"
-                                 "  background:rgba(217,119,6,0.06); }"
-                                 "QPushButton:hover:!checked { color:%3; }")
-                             .arg(finterm::ui::colors::TEXT_ACTION(), amber, text1));
+                                 "QPushButton:checked { background:%7; color:%8; border-color:%8; "
+                                 "   }"
+                                 "QPushButton:hover:!checked { background:%3; border-color:%4; color:%2; }")
+                             .arg(finterm::ui::colors::TEXT_ACTION(), text1).arg(finterm::ui::colors::BG_ACTION_HOVER())
+                             .arg(finterm::ui::colors::TEXT_SECONDARY())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
         return b;
     };
     tab_ai_btn_ = make_tab("AI ANALYSIS");
@@ -338,12 +343,15 @@ QWidget* PortfolioInsightsPanel::build_ai_page() {
         p->setCheckable(true);
         p->setCursor(Qt::PointingHandCursor);
         p->setFixedHeight(28);
-        p->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:1px solid %3;"
+        p->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1; "
                                  "  padding:0 14px; font-size:12px; font-weight:700; letter-spacing:1px; }"
-                                 "QPushButton:checked { background:rgba(217,119,6,0.15); color:%4;"
-                                 "  border:1px solid %4; }"
-                                 "QPushButton:hover:!checked { color:%5; border:1px solid %5; }")
-                             .arg(bg, finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT(), amber, text1));
+                                 "QPushButton:checked { background:%7; color:%8; border-color:%8; "
+                                 "   }"
+                                 "QPushButton:hover:!checked { background:%3; border-color:%4; color:%2; }")
+                             .arg(finterm::ui::colors::TEXT_ACTION(), text1).arg(finterm::ui::colors::BG_ACTION_HOVER())
+                             .arg(finterm::ui::colors::TEXT_SECONDARY())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
         connect(p, &QPushButton::clicked, this, [this, id]() { set_ai_type(id); });
         pill_row->addWidget(p);
         return p;

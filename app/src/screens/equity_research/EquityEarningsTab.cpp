@@ -575,9 +575,10 @@ QWidget* EquityEarningsTab::build_next_report() {
     refresh_btn_->setFlat(true);
     refresh_btn_->setCursor(Qt::PointingHandCursor);
     refresh_btn_->setStyleSheet(
-        QString("QPushButton { color:%1; font-size:14px; font-weight:700; background:transparent; "
-                "border:0; padding:0 4px; } QPushButton:hover { color:%2; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+        QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color:%1; font-size:14px; font-weight:700; "
+                " padding:0 4px; } QPushButton:hover { color:%2; }")
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     refresh_btn_->setToolTip(QStringLiteral("Update the earnings data now"));
     connect(refresh_btn_, &QPushButton::clicked, this, [this]() {
         if (!current_symbol_.isEmpty())
@@ -755,12 +756,13 @@ QWidget* EquityEarningsTab::build_chart_panel() {
         auto* btn = new QPushButton;
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+        btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; color:%1; "
                                    "  font-size:12px; font-weight:700; border-radius:2px; padding:2px 8px; }"
-                                   "QPushButton:checked { background:%6; color:%4; border-color:%3; }"
-                                   "QPushButton:hover:!checked { color:%5; border-color:%5; }")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), finterm::ui::colors::AMBER(), ui::colors::TEXT_PRIMARY())
-                               .arg(finterm::ui::colors::ACCENT_BG()));
+                                   "QPushButton:checked { background:%7; color:%8; border-color:%8; }"
+                                   "QPushButton:hover:!checked { background:%3; border-color:%4; color:%2; }")
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
         connect(btn, &QPushButton::clicked, this, [this, m]() { set_metric(m); });
         metric_buttons_.insert(m, btn);
         switch_row->addWidget(btn);

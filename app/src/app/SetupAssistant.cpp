@@ -82,12 +82,12 @@ void use_setup_look() {
         "QCheckBox::indicator { width:14px; height:14px; border:1px solid %5; border-radius:2px; background:%6; }"
         "QCheckBox::indicator:checked { background:%7; border-color:%7; }"
         "QCheckBox:disabled { color:%8; }"
-        "QPushButton { background:%6; color:%2; border:1px solid %10; border-radius:3px; padding:6px 16px;"
+        "QPushButton { background:%13; border:1px solid %14; color:%2; border-radius:3px; padding:6px 16px;"
         " font-family:%3; font-size:13px; min-width:70px; }"
         "QPushButton:hover { border-color:%4; color:%4; }"
-        "QPushButton:default { background:%4; color:%12; border-color:%4; font-weight:700; }"
-        "QPushButton:default:hover { background:%13; color:%12; }"
-        "QPushButton:disabled { color:%11; }"
+        "QPushButton:default { background:%4; color:%11; border-color:%4; font-weight:700; }"
+        "QPushButton:default:hover { background:%12; color:%11; }"
+        "QPushButton:disabled { background:%15; border-color:%16; color:%10; }"
         "QProgressBar { background:%6; border:1px solid %5; border-radius:5px; max-height:10px; }"
         "QProgressBar::chunk { background:%4; border-radius:5px; }"
         "QToolTip { background:%6; color:%2; border:1px solid %5; }")
@@ -95,10 +95,11 @@ void use_setup_look() {
                                  colors::BORDER_MED(), colors::BG_RAISED(), colors::POSITIVE(),
                                  colors::TEXT_TERTIARY())
                                      .arg(finterm::ui::colors::TEXT_PRIMARY())
-                                     .arg(colors::BORDER_BRIGHT())
                                      .arg(colors::TEXT_DIM())
                                      .arg(colors::TEXT_ON_ACCENT())
-                                     .arg(colors::AMBER_HOVER());
+                                     .arg(colors::AMBER_HOVER())
+                                     .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                     .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
     qApp->setStyleSheet(css);
 }
 

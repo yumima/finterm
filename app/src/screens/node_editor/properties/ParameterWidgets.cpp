@@ -217,12 +217,12 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
         import_btn->setFixedHeight(24);
         import_btn->setToolTip("Import a file from your PC into the File Manager");
         import_btn->setStyleSheet(
-            QString("QPushButton { background: %1; color: %2;"
-                    " border: 1px solid %3; font-family: Consolas;"
+            QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color: %1;"
+                    "  font-family: Consolas;"
                     " font-size: 10px; padding: 0 6px; }"
-                    "QPushButton:hover { background: %4; }")
-                .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-                     ui::colors::BG_HOVER()));
+                    "QPushButton:hover { background:%2; border-color:%3; }")
+                .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         rl->addWidget(import_btn);
 
         layout->addWidget(row);
@@ -325,11 +325,12 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
         auto* refresh_btn = new QPushButton("↻");
         refresh_btn->setFixedSize(24, 24);
         refresh_btn->setToolTip("Refresh agent list");
-        refresh_btn->setStyleSheet(QString("QPushButton { background:%1; color:%4;"
-                                           " border:1px solid %3; font-size:13px; }"
-                                           "QPushButton:hover { background:%2; }")
-                                       .arg(ui::colors::BG_RAISED(), ui::colors::BG_HOVER())
-                                       .arg(ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_ACTION()));
+        refresh_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1;"
+                                           "  font-size:13px; }"
+                                           "QPushButton:hover { background:%2; border-color:%3; }")
+                                       .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                       .arg(finterm::ui::colors::BG_ACTION())
+                                       .arg(finterm::ui::colors::BORDER_ACTION()));
         rl->addWidget(refresh_btn);
         layout->addWidget(row);
 
@@ -432,11 +433,12 @@ QWidget* ParameterWidgetFactory::create(const ParamDef& param, const QJsonValue&
         auto* refresh_btn = new QPushButton("↻");
         refresh_btn->setFixedSize(24, 24);
         refresh_btn->setToolTip("Refresh tool list");
-        refresh_btn->setStyleSheet(QString("QPushButton { background:%1; color:%4;"
-                                           " border:1px solid %3; font-size:13px; }"
-                                           "QPushButton:hover { background:%2; }")
-                                       .arg(ui::colors::BG_RAISED(), ui::colors::BG_HOVER())
-                                       .arg(ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_ACTION()));
+        refresh_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1;"
+                                           "  font-size:13px; }"
+                                           "QPushButton:hover { background:%2; border-color:%3; }")
+                                       .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                       .arg(finterm::ui::colors::BG_ACTION())
+                                       .arg(finterm::ui::colors::BORDER_ACTION()));
         rl->addWidget(refresh_btn);
         layout->addWidget(row);
 

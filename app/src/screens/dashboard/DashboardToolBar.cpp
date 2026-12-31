@@ -177,8 +177,8 @@ void DashboardToolBar::refresh_theme() {
         "text-align:left; }"
         "QPushButton#dtClock:hover { color:%9; }"
         "#dtWidgetCount { color:%6; font-weight:bold; background:transparent; }"
-        "#dtBtn { background:%7; border:1px solid %3; color:%5; padding:0 10px; font-weight:bold; }"
-        "#dtBtn:hover { background:%8; color:%9; border-color:%10; }"
+        "#dtBtn { background:%13; border:1px solid %14; border-radius:3px; color:%5; padding:0 10px; font-weight:bold; }"
+        "#dtBtn:hover { background:%15; color:%9; border-color:%10; }"
         "#dtAddBtn { background:%7; border:1px solid %11; color:%4; padding:0 10px; font-weight:bold; }"
         "#dtAddBtn:hover { background:%8; color:%9; border-color:%10; }"
         "#dtResetBtn { background:%7; border:1px solid %12; color:%12; padding:0 10px; font-weight:bold; }"
@@ -192,9 +192,12 @@ void DashboardToolBar::refresh_theme() {
                       .arg(ui::colors::BG_RAISED())      // %7
                       .arg(ui::colors::BG_HOVER())       // %8
                       .arg(ui::colors::TEXT_PRIMARY())   // %9
-                      .arg(ui::colors::BORDER_BRIGHT())  // %10
+                      .arg(ui::colors::TEXT_SECONDARY()) // %10
                       .arg(ui::colors::AMBER())          // %11
-                      .arg(ui::colors::NEGATIVE()));     // %12
+                      .arg(ui::colors::NEGATIVE())       // %12
+                      .arg(ui::colors::BG_ACTION())      // %13
+                      .arg(ui::colors::BORDER_ACTION())  // %14
+                      .arg(ui::colors::BG_ACTION_HOVER())); // %15
 
     // Force child containers to re-evaluate their background after stylesheet change.
     // Without this, Qt may repaint them with the default palette grey on show events.

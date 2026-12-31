@@ -54,17 +54,14 @@ static QLabel* make_sep(QWidget* parent) {
 }
 
 static QString btn_inactive() {
-    return QString("QPushButton { background:%1; border:1px solid %2; color:%3;"
-                   " font-size:12px; font-weight:bold; font-family:%4;"
+    return QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1;"
+                   " font-size:12px; font-weight:bold; font-family:%2;"
                    " padding:0 10px; }"
-                   "QPushButton:hover { background:%5; color:%6; border-color:%7; }")
-        .arg(colors::BG_RAISED())
-        .arg(colors::BORDER_BRIGHT())
+                   "QPushButton:hover { background:%4; border-color:%5; color:%3; }")
         .arg(colors::TEXT_ACTION())
         .arg(MONO)
-        .arg(colors::BG_HOVER())
-        .arg(colors::TEXT_PRIMARY())
-        .arg(colors::BORDER_BRIGHT());
+        .arg(colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 // ── Constructor ──────────────────────────────────────────────────────────────
@@ -195,13 +192,13 @@ QWidget* SurfaceAnalyticsScreen::build_category_bar() {
 
     auto* hl = new QHBoxLayout(bar);
     hl->setContentsMargins(8, 0, 8, 0);
-    hl->setSpacing(0);
+    hl->setSpacing(6);
 
     const auto categories = get_surface_categories();
     for (int i = 0; i < (int)categories.size(); i++) {
         bool active = (i == active_category_);
         auto* btn = new QPushButton(categories[i].name, bar);
-        btn->setFixedHeight(32);
+        btn->setFixedHeight(24);
 
         if (active) {
             btn->setStyleSheet(QString("QPushButton { background:%1; color:%2;"
@@ -213,13 +210,13 @@ QWidget* SurfaceAnalyticsScreen::build_category_bar() {
                                    .arg(colors::TEXT_ON_ACCENT())
                                    .arg(MONO));
         } else {
-            btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1;"
-                                       " border:none; padding:0 14px; font-size:12px;"
+            btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1;"
+                                       "  padding:0 14px; font-size:12px;"
                                        " font-family:%2; }"
-                                       "QPushButton:hover { background:%3; color:%4; }")
+                                       "QPushButton:hover { background:%4; border-color:%5; color:%3; }")
                                    .arg(colors::TEXT_ACTION())
-                                   .arg(MONO)
-                                   .arg(colors::BG_RAISED()).arg(finterm::ui::colors::TEXT_PRIMARY()));
+                                   .arg(MONO).arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         }
 
         btn->setProperty("cat_index", i);
@@ -319,13 +316,13 @@ QWidget* SurfaceAnalyticsScreen::build_surface_bar() {
                                    .arg(MONO)
                                    .arg(colors::BG_BASE()));
         } else {
-            btn->setStyleSheet(QString("QPushButton { background:transparent; border:none; color:%1;"
+            btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1;"
                                        " font-size:12px; font-family:%2; padding:0 8px; }"
-                                       "QPushButton:hover { color:%3; border-bottom:1px solid %4; }")
+                                       "QPushButton:hover { background:%4; border-color:%5; color:%3; }")
                                    .arg(colors::TEXT_ACTION())
                                    .arg(MONO)
-                                   .arg(colors::TEXT_PRIMARY())
-                                   .arg(colors::AMBER()));
+                                   .arg(colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         }
 
         connect(btn, &QPushButton::clicked, this, [this, i]() { on_surface_clicked(active_category_, i); });

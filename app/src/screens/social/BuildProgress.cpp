@@ -125,9 +125,10 @@ BuildProgressView::BuildProgressView(QWidget* parent) : QWidget(parent) {
     top->addWidget(head_);
     top->addStretch(1);
     cancel_ = new QPushButton(QStringLiteral("Cancel"));
-    cancel_->setStyleSheet(QStringLiteral("QPushButton{background:transparent;color:%1;border:none;font-size:11px;}"
+    cancel_->setStyleSheet(QStringLiteral("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;font-size:11px;}"
                                           "QPushButton:hover{color:%2;}")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE()));
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     cancel_->setCursor(Qt::PointingHandCursor);
     connect(cancel_, &QPushButton::clicked, this, &BuildProgressView::cancel);
     top->addWidget(cancel_);

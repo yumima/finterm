@@ -268,10 +268,11 @@ void QuickTradeWidget::on_side_changed(int idx) {
     // BUY = green, SELL/SHORT = red
     QString color = (idx == 0) ? ui::colors::POSITIVE() : ui::colors::NEGATIVE();
     submit_btn_->setText(idx == 0 ? "PLACE BUY ORDER" : idx == 1 ? "PLACE SELL ORDER" : "PLACE SHORT ORDER");
-    submit_btn_->setStyleSheet(QString("QPushButton { background: %1; color: %3; border: none; "
+    submit_btn_->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color: %1; "
                                        "font-weight: bold; }"
-                                       "QPushButton:hover { background: %2; }")
-                                   .arg(color, color, ui::colors::TEXT_PRIMARY()));
+                                       "QPushButton:hover { background:%2; border-color:%3; }")
+                                   .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 }
 
 void QuickTradeWidget::submit_order() {

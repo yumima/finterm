@@ -70,12 +70,14 @@ static QString btn_primary_style() {
 }
 
 static QString btn_secondary_style() {
-    return QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
+    return QString("QPushButton{ background:%6; border:1px solid %7; border-radius:3px; color:%1;"
                    "padding:5px 10px;font-size:12px;font-weight:600;}"
-                   "QPushButton:hover{background:%3;color:%4;}"
-                   "QPushButton:disabled{color:%5;border-color:%6;}")
-        .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY(),
-             ui::colors::TEXT_DIM(), ui::colors::BORDER_DIM());
+                   "QPushButton:hover{ background:%4; border-color:%5; color:%2;}"
+                   "QPushButton:disabled{ background:%8; border-color:%9; color:%3;}")
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY(),
+             ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
 }
 
 static QString btn_danger_style() {

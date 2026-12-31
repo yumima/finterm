@@ -70,10 +70,11 @@ QWidget* ProfileScreen::make_data_row(const QString& label, QLabel*& value_out) 
 }
 
 static QString button_ss() {
-    return QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 10px;"
-                   "font-size:12px;font-weight:700;font-family:'Consolas',monospace;}QPushButton:hover{color:%4;}")
-        .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-             ui::colors::TEXT_PRIMARY());
+    return QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;padding:0 10px;"
+                   "font-size:12px;font-weight:700;font-family:'Consolas',monospace;}QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+        .arg(ui::colors::TEXT_ACTION(),
+             ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 static QString danger_button_ss(const char* bg_alpha) {
@@ -142,8 +143,8 @@ void ProfileScreen::build_tab_nav(QVBoxLayout* root) {
     nav->setStyleSheet(
         QString("background:%1;border-bottom:1px solid %2;").arg(ui::colors::BG_RAISED(), ui::colors::BORDER_DIM()));
     auto* hl = new QHBoxLayout(nav);
-    hl->setContentsMargins(4, 0, 4, 0);
-    hl->setSpacing(0);
+    hl->setContentsMargins(8, 0, 8, 0);
+    hl->setSpacing(6);
     const QStringList tabs = {"OVERVIEW", "SECURITY"};
     for (int i = 0; i < tabs.size(); i++) {
         auto* btn = new QPushButton(tabs[i]);
@@ -162,13 +163,14 @@ void ProfileScreen::on_section_changed(int index) {
     for (int i = 0; i < nav_buttons_.size(); ++i) {
         nav_buttons_[i]->setStyleSheet(
             i == index
-                ? QString("QPushButton{background:%1;color:%2;border:none;padding:0 14px;"
+                ? QString("QPushButton{background:%1;color:%2;border:1px solid %1;border-radius:3px;padding:0 14px;"
                           "font-size:12px;font-weight:700;letter-spacing:0.5px;font-family:'Consolas',monospace;}")
                       .arg(ui::colors::AMBER(), ui::colors::BG_BASE())
-                : QString("QPushButton{background:transparent;color:%1;border:none;padding:0 14px;"
+                : QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;padding:0 14px;"
                           "font-size:12px;font-weight:700;letter-spacing:0.5px;font-family:'Consolas',monospace;}"
-                          "QPushButton:hover{color:%2;}")
-                      .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::TEXT_PRIMARY()));
+                          "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+                      .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     }
     // The PIN can change from Settings → Security & Lock without an auth
     // event, so re-read on every tab switch.
@@ -445,7 +447,7 @@ void ProfileScreen::show_delete_account_dialog() {
     auto* confirm = new QPushButton("DELETE MY ACCOUNT");
     confirm->setFixedHeight(26);
     confirm->setEnabled(false);
-    confirm->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:none;padding:0 14px;"
+    confirm->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %1;border-radius:3px;padding:0 14px;"
                                    "font-size:12px;font-weight:700;font-family:'Consolas',monospace;}"
                                    "QPushButton:disabled{background:#3f1515;color:#7f3333;}")
                                .arg(ui::colors::NEGATIVE()).arg(finterm::ui::colors::TEXT_ON_ACCENT()));

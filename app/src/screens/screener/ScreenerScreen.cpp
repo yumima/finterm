@@ -202,16 +202,18 @@ void ScreenerScreen::build_ui() {
                           "QListWidget::item:selected{background:%4;color:%5;}"
                           "QComboBox,QLineEdit,QDoubleSpinBox{background:%6;color:%2;border:1px solid %3;"
                           "padding:2px 6px;}"
-                          "QPushButton{background:%6;color:%2;border:1px solid %8;padding:3px 12px;"
+                          "QPushButton{ background:%10; border:1px solid %11; border-radius:3px; color:%2;padding:3px 12px;"
                           "font-weight:700;}"
-                          "QPushButton:hover{background:%4;}"
-                          "QPushButton:disabled{color:%7;}"
+                          "QPushButton:hover{ background:%8; border-color:%9; }"
+                          "QPushButton:disabled{ background:%12; border-color:%13; color:%7;}"
                           "QProgressBar{background:%6;border:1px solid %3;height:6px;text-align:center;}"
                           "QProgressBar::chunk{background:%5;}"
                           "QSplitter::handle{background:%3;}")
                       .arg(ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_DIM(),
                            ui::colors::BG_HOVER(), ui::colors::AMBER(), ui::colors::BG_SURFACE(),
-                           ui::colors::TEXT_DIM()).arg(ui::colors::BORDER_BRIGHT()));
+                           ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                      .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
 
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(10, 8, 10, 8);

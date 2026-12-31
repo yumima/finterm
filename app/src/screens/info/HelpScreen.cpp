@@ -28,12 +28,13 @@ static QWidget* make_faq(const QString& question, const QString& answer, const Q
 
     auto* q_btn = new QPushButton(QString("  %1  %2").arg(icon, question));
     q_btn->setCursor(Qt::PointingHandCursor);
-    q_btn->setStyleSheet(QString("QPushButton { color: %1; background: %2; border: 1px solid %3;"
+    q_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color: %1; "
                                  " padding: 11px 14px; text-align: left;"
-                                 " font-size: 12px; font-weight: 600; %4 }"
-                                 "QPushButton:hover { background: %5; border-color: %6; color: %7; }")
-                             .arg(colors::TEXT_PRIMARY(), colors::BG_SURFACE(), colors::BORDER_BRIGHT(), MF,
-                                  colors::BG_RAISED(), colors::AMBER(), colors::AMBER()));
+                                 " font-size: 12px; font-weight: 600; %2 }"
+                                 "QPushButton:hover { background: %3; border-color: %4; color: %5; }")
+                             .arg(colors::TEXT_PRIMARY(), MF,
+                                  colors::BG_RAISED(), colors::AMBER(), colors::AMBER())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     auto* a_lbl = new QLabel(answer);
     a_lbl->setWordWrap(true);
@@ -59,7 +60,7 @@ static QWidget* make_faq(const QString& question, const QString& answer, const Q
                     "QPushButton:hover { background: %4; }")
                 .arg(show ? colors::AMBER() : colors::TEXT_PRIMARY(), show ? colors::BG_RAISED() : colors::BG_SURFACE(),
                      show ? colors::AMBER() : colors::BORDER_DIM(), colors::BG_RAISED())
-                         .arg(show ? colors::AMBER() : colors::BORDER_BRIGHT()));
+                         .arg(show ? colors::AMBER() : colors::BORDER_ACTION()));
         Q_UNUSED(arrow);
     });
 
@@ -171,11 +172,11 @@ HelpScreen::HelpScreen(QWidget* parent) : QWidget(parent) {
             auto* btn = new QPushButton;
             btn->setCursor(Qt::PointingHandCursor);
             btn->setFixedHeight(60);
-            btn->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: 1px solid %3;"
+            btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color: %1; "
                                        " text-align: left; padding: 0; }"
-                                       "QPushButton:hover { background: %4; border-color: %5; }")
-                                   .arg(colors::BG_SURFACE(), colors::TEXT_PRIMARY(), colors::BORDER_BRIGHT(),
-                                        colors::BG_RAISED(), colors::AMBER()));
+                                       "QPushButton:hover { background:%2; border-color:%3; }")
+                                   .arg(colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
             auto* bl = new QVBoxLayout(btn);
             bl->setContentsMargins(12, 8, 12, 8);

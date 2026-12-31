@@ -73,11 +73,12 @@ static QString kActionBtn() {
 
 // §5.5 — Standard button
 static QString kSecondaryBtn() {
-    return QString("QPushButton { background: %1; color: %2; border: 1px solid %3; "
+    return QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; "
                    "padding: 0 10px; height: 24px; "
                    "font-size: 11px; font-weight: 700; font-family: 'Consolas','Courier New',monospace; }"
-                   "QPushButton:hover { color: %4; background: %5; }")
-        .arg(BG_RAISED(), TEXT_ACTION(), BORDER_BRIGHT(), TEXT_PRIMARY(), BG_HOVER());
+                   "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+        .arg(TEXT_ACTION(), TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 // §5.5 — Danger button (red): rgba bg + red text + dark red border

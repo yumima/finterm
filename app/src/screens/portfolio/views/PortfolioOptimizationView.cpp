@@ -76,13 +76,14 @@ void PortfolioOptimizationView::build_ui() {
     tabs_ = new QTabWidget;
     tabs_->setDocumentMode(true);
     tabs_->setStyleSheet(QString("QTabWidget::pane { border:0; background:%1; }"
-                                 "QTabBar::tab { background:%2; color:%3; padding:6px 14px; border:0;"
-                                 "  border-bottom:2px solid transparent; font-size:12px; font-weight:700;"
+                                 "QTabBar::tab { background:%6; border:1px solid %7; margin:4px 6px 4px 0; border-radius:3px; color:%2; padding:6px 14px; "
+                                 "   font-size:12px; font-weight:700;"
                                  "  letter-spacing:0.5px; }"
-                                 "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4; }"
-                                 "QTabBar::tab:hover { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
-                                  ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
+                                 "QTabBar::tab:selected { background:%8; color:%9; border-color:%9; }"
+                                 "QTabBar::tab:hover { background:%4; border-color:%5; color:%3; }")
+                             .arg(ui::colors::BG_BASE(), ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 
     tabs_->addTab(build_optimize_tab(), "OPTIMIZE");
     tabs_->addTab(build_frontier_tab(), "FRONTIER");

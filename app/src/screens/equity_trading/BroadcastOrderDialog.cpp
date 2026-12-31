@@ -133,7 +133,8 @@ void BroadcastOrderDialog::setup_ui() {
 
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setStyleSheet(
-        QString("QPushButton { background: %1; color: %2; }").arg(colors::BG_RAISED(), colors::TEXT_PRIMARY()));
+        QString("QPushButton { background:%2; border:1px solid %3; border-radius:3px; color: %1; }").arg(colors::TEXT_PRIMARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_row->addWidget(cancel_btn);
 

@@ -48,17 +48,15 @@ static QString accent_btn_style() {
 }
 
 static QString std_btn_style() {
-    return QString("QPushButton { background:%1; color:%2; border:1px solid %3; "
+    return QString("QPushButton { background:%7; border:1px solid %8; border-radius:3px; color:%1; "
                    "padding:0 10px; height:24px; "
-                   "font-size:%4px; font-weight:700; font-family:%5; }"
-                   "QPushButton:hover { color:%6; background:%7; }")
-        .arg(colors::BG_RAISED())
+                   "font-size:%2px; font-weight:700; font-family:%3; }"
+                   "QPushButton:hover { background:%5; border-color:%6; color:%4; }")
         .arg(colors::TEXT_ACTION())
-        .arg(colors::BORDER_BRIGHT())
         .arg(fonts::TINY)
         .arg(fonts::DATA_FAMILY())
-        .arg(colors::TEXT_PRIMARY())
-        .arg(colors::BG_HOVER());
+        .arg(colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 static QString danger_btn_style() {

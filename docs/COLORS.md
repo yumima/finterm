@@ -6,7 +6,8 @@ The values live in `app/src/ui/theme/ThemeManager.cpp`; screens read them throug
 
 ## The idea
 
-- **Light text can be clicked. Grey text is only read.**
+- **Anything to click has a box: a tab, a side-menu entry, a button. Text without a box is only read.**
+- Light text in the box; grey text is never clickable.
 - **Amber means selected, or the one main action.** Nothing else is amber, except the small mark
   beside a heading.
 - **Green and red mean something**: up, buy, connected; down, sell, stop, delete. They are not decoration.
@@ -19,35 +20,41 @@ Contrast is against the panel background `#0a0a0a`. Text needs at least 4.5 to 1
 | Token | Value | Contrast | Use |
 |---|---|---|---|
 | `TEXT_PRIMARY` | `#e5e5e5` | 15.7 | Data, body text, headings, any control under the mouse |
-| `TEXT_ACTION` | `#c8c8c8` | 11.8 | A tab, menu entry or button that is not selected |
+| `TEXT_ACTION` | `#e5e5e5` | 15.7 | A tab, menu entry or button that is not selected |
 | `TEXT_SECONDARY` | `#8a8a8a` | 5.7 | Captions, field labels, column heads |
 | `TEXT_TERTIARY` | `#7f7f7f` | 4.9 | Footnotes, units, sources |
 | `TEXT_DIM` | `#666666` | 3.5 | Not available, and placeholders. Never for text to be read |
 | `AMBER` | `#d97706` | 6.2 | Selected, the main action, focus, the heading mark |
 | `AMBER_HOVER` | `#f28507` | | A filled amber button under the mouse. Not `AMBER_DIM`: dark text cannot be read on it |
 | `TEXT_ON_ACCENT` | `#0a0a0a` | 6.2 on amber | Text on filled amber, green or red. White on amber would be 3.2 |
-| `ACCENT_BG` | `#1a1000` | | Background of a selected small toggle |
+| `ACCENT_BG` | `#241600` | | Fill of a selected tab, menu entry or toggle |
 | `POSITIVE` | `#16a34a` | 6.0 | Up, buy, connected |
 | `NEGATIVE`, `DANGER` | `#e5403f` | 4.8 | Down, sell, stop, delete, error |
 | `WARNING` | `#ca8a04` | 6.7 | Needs attention |
 | `INFO` | `#3b82f6` | 5.4 | Information status |
 | `CYAN` | `#0891b2` | 5.4 | A link that leaves finterm |
-| `BORDER_BRIGHT` | `#3a3a3a` | | Outline of anything to click |
+| `BORDER_ACTION` | `#626262` | 3.2 | Outline of anything to click. At least 3 to 1, or the box cannot be seen |
+| `BG_ACTION` | `#1c1c1c` | | Fill of anything to click |
+| `BG_ACTION_HOVER` | `#333333` | | The same, under the mouse |
+| `BORDER_BRIGHT` | `#3a3a3a` | | Dividers and scroll bars. Never the outline of a control |
 | `BORDER_MED`, `BORDER_DIM` | `#222222`, `#1a1a1a` | | Panel edges and separators |
 
 ## Controls
 
 | Control | Not selected | Under the mouse | Selected |
 |---|---|---|---|
-| Main navigation: top bar, the page row in a header | `TEXT_ACTION` | `TEXT_PRIMARY` on `BG_HOVER` | Filled amber, `TEXT_ON_ACCENT` |
-| Tabs inside a page | `TEXT_ACTION` | `TEXT_PRIMARY` on `BG_HOVER` | Amber text with an amber underline |
-| Side menu | `TEXT_ACTION` | `TEXT_PRIMARY` on `BG_HOVER` | Amber text with an amber edge |
-| Small toggles (1Y, 5Y, LINE) | `TEXT_ACTION`, outline `BORDER_BRIGHT` | `TEXT_PRIMARY` on `BG_HOVER` | Amber text and outline on `ACCENT_BG` |
+| Main navigation: top bar, the page row in a header | Box | `BG_ACTION_HOVER`, outline `TEXT_SECONDARY` | Filled amber, `TEXT_ON_ACCENT` |
+| Tabs inside a page | Box | the same | Amber text and outline on `ACCENT_BG` |
+| Side menu | Box | the same | Amber text and outline on `ACCENT_BG` |
+| Small toggles (1Y, 5Y, LINE) | Box | the same | Amber text and outline on `ACCENT_BG` |
+
+**Box** is `TEXT_ACTION` on `BG_ACTION`, a 1 px `BORDER_ACTION` outline and 3 px corners, with about
+6 px between two boxes.
 
 | Button | Look |
 |---|---|
 | Main action, at most one per panel | Filled amber, `TEXT_ON_ACCENT` |
-| Any other action | Transparent, `TEXT_ACTION`, outline `BORDER_BRIGHT` |
+| Any other action | Box |
 | Buy, sell | Green, red |
 | Stop, delete | Red outline and text |
 | Not available | `TEXT_DIM` on `BG_RAISED` |
@@ -71,4 +78,4 @@ For text that comes from data, use `.replace("&", "&&")`.
 ## Checking
 
 `test_theme_colors` fails when a text colour falls under its minimum contrast, or when clickable text
-gets close to the grey of captions.
+gets close to the grey of captions, or the outline of a control falls under 3 to 1.

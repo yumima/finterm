@@ -36,9 +36,10 @@ static QString build_treasury_style() {
     QString s;
     s += QString("#govTreasuryToolbar { background:%1; border-bottom:1px solid %2; }").arg(t.bg_raised, t.border_dim);
 
-    s += QString("#govTreasTab { background:transparent; color:%1; border:1px solid %2;"
+    s += QString("#govTreasTab { background:%2; border:1px solid %3; border-radius:3px; color:%1; "
                  "  font-size:12px; font-weight:700; padding:4px 12px; letter-spacing:0.5px; }")
-             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
+             .arg(finterm::ui::colors::TEXT_ACTION())
+             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     s += QString("#govTreasTab:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
     s += QString("#govTreasTab:checked { background:rgba(%1,%2,%3,0.12); color:%4;"
                  "  border:1px solid %4; }")
@@ -49,9 +50,10 @@ static QString build_treasury_style() {
              .arg(c, t.bg_base);
     s += QString("#govFetchBtn:hover { background:%1; }").arg(cc.lighter(120).name());
     s += QString("#govFetchBtn:disabled { background:%1; color:%2; }").arg(t.border_dim, t.text_dim);
-    s += QString("#govCsvBtn { background:transparent; color:%1; border:1px solid %2;"
+    s += QString("#govCsvBtn { background:%2; border:1px solid %3; border-radius:3px; color:%1; "
                  "  font-size:12px; font-weight:700; padding:4px 10px; }")
-             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
+             .arg(finterm::ui::colors::TEXT_ACTION())
+             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     s += QString("#govCsvBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
 
     // Filter bar

@@ -56,15 +56,15 @@ NewsPeekPane::NewsPeekPane(QWidget* parent) : QWidget(parent) {
 void NewsPeekPane::apply_styles() {
     setStyleSheet(QStringLiteral("#newsPeekPane { border-left:1px solid %1; border-right:1px solid %1; }"
                                  "#newsPeekHead { background:%2; border-bottom:1px solid %1; }"
-                                 "#newsPeekTitle { color:%6; font-weight:700; background:transparent;%7 }"
-                                 "QPushButton#newsPeekButton { color:%4; background:transparent; border:1px solid %5;"
+                                 "#newsPeekTitle { color:%5; font-weight:700; background:transparent;%6 }"
+                                 "QPushButton#newsPeekButton { background:%7; border:1px solid %8; border-radius:3px; color:%4; "
                                  "  padding:1px 6px; }"
                                  "QPushButton#newsPeekButton:hover { color:%3; border-color:%3; }")
                       .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE(), ui::colors::AMBER(),
                            ui::colors::TEXT_ACTION())
-                               .arg(ui::colors::BORDER_BRIGHT())
                                .arg(finterm::ui::colors::TEXT_PRIMARY())
-                               .arg(finterm::ui::colors::HEADING_MARK));
+                               .arg(finterm::ui::colors::HEADING_MARK)
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 }
 
 QWidget* NewsPeekPane::show_view(const QString& key, const QString& title, const std::function<QWidget*()>& make,

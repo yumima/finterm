@@ -73,7 +73,7 @@ void AgentConfigScreen::build_nav_bar(QVBoxLayout* root) {
 
     auto* hl = new QHBoxLayout(nav_bar);
     hl->setContentsMargins(12, 0, 12, 0);
-    hl->setSpacing(0);
+    hl->setSpacing(6);
 
     auto* title = new QLabel("AGENT STUDIO");
     title->setStyleSheet(QString("color:%1;font-size:13px;font-weight:700;letter-spacing:2px;padding-right:16px;%2")
@@ -138,11 +138,13 @@ QPushButton* AgentConfigScreen::make_nav_btn(const QString& text, services::Agen
     btn->setChecked(mode == services::AgentViewMode::Agents);
     btn->setCursor(Qt::PointingHandCursor);
     btn->setStyleSheet(
-        QString("QPushButton { background: transparent; color: %1; font-size: 11px; font-weight: 600; "
-                "letter-spacing: 1px; padding: 8px 12px; border: none; border-bottom: 2px solid transparent; }"
+        QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1; font-size: 11px; font-weight: 600; "
+                "letter-spacing: 1px; padding: 4px 10px; }"
                 "QPushButton:hover { color: %2; }"
-                "QPushButton:checked { color: %2; border-bottom: 2px solid %2; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+                "QPushButton:checked { background:%5; color:%6; border-color:%6; }")
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 
     connect(btn, &QPushButton::clicked, this, [this, mode]() { set_view(mode); });
     return btn;

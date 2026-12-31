@@ -1059,13 +1059,15 @@ void EarningsCalendarWidget::populate() {
 // ── Styling ──────────────────────────────────────────────────────────────────
 
 void EarningsCalendarWidget::apply_styles() {
-    const QString active = QString("QPushButton { background:%1; color:%2; border:none; font-weight:bold;"
-                                   "  font-size:%3; padding:2px; }")
-                               .arg(ui::colors::ACCENT_BG(), ui::colors::AMBER(), ui::fonts::ui_px());
+    const QString active = QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color:%1; font-weight:bold;"
+                                   "  font-size:%2; padding:2px; }")
+                               .arg(ui::colors::AMBER(), ui::fonts::ui_px())
+                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
     const QString idle =
-        QString("QPushButton { background:transparent; color:%1; border:none; font-size:%2; padding:2px; }"
-                "QPushButton:hover { color:%3; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::fonts::ui_px(), ui::colors::TEXT_PRIMARY());
+        QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-size:%2; padding:2px; }"
+                "QPushButton:hover { background:%4; border-color:%5; color:%3; }")
+            .arg(ui::colors::TEXT_ACTION(), ui::fonts::ui_px(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 
     if (week_btn_)
         week_btn_->setStyleSheet(mode_ == Mode::ThisWeek ? active : idle);

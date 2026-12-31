@@ -39,18 +39,20 @@ QString make_gov_panel_style(const QString& extra_qss) {
     s += QString("#govPanelToolbar { background:%1; border-bottom:1px solid %2; }").arg(t.bg_raised, t.border_dim);
 
     // Tab buttons
-    s += QString("#govTabBtn { background:transparent; color:%1; border:1px solid %2;"
+    s += QString("#govTabBtn { background:%2; border:1px solid %3; border-radius:3px; color:%1; "
                  "  font-size:12px; font-weight:700; padding:4px 12px; letter-spacing:0.5px; }")
-             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
+             .arg(finterm::ui::colors::TEXT_ACTION())
+             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     s += QString("#govTabBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
     s += QString("#govTabBtn:checked { background:rgba(%1,%2,%3,0.12); color:%4;"
                  "  border:1px solid %4; }")
              .arg(cr, cg, cb, color);
 
     // Back button
-    s += QString("#govBackBtn { background:transparent; color:%1; border:1px solid %2;"
+    s += QString("#govBackBtn { background:%2; border:1px solid %3; border-radius:3px; color:%1; "
                  "  font-size:12px; font-weight:700; padding:4px 10px; }")
-             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
+             .arg(finterm::ui::colors::TEXT_ACTION())
+             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     s += QString("#govBackBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
 
     // Fetch / action buttons
@@ -59,9 +61,10 @@ QString make_gov_panel_style(const QString& extra_qss) {
              .arg(color, t.bg_base);
     s += QString("#govFetchBtn:hover { background:%1; }").arg(cc.lighter(120).name());
     s += QString("#govFetchBtn:disabled { background:%1; color:%2; }").arg(t.border_dim, t.text_dim);
-    s += QString("#govCsvBtn { background:transparent; color:%1; border:1px solid %2;"
+    s += QString("#govCsvBtn { background:%2; border:1px solid %3; border-radius:3px; color:%1; "
                  "  font-size:12px; font-weight:700; padding:4px 10px; }")
-             .arg(finterm::ui::colors::TEXT_ACTION(), finterm::ui::colors::BORDER_BRIGHT());
+             .arg(finterm::ui::colors::TEXT_ACTION())
+             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     s += QString("#govCsvBtn:hover { color:%1; background:%2; }").arg(t.text_primary, t.bg_hover);
 
     // Search
@@ -625,13 +628,16 @@ void GovDataProviderPanel::update_breadcrumb() {
         auto* btn = new QPushButton(label);
         btn->setFlat(true);
         btn->setCursor(active ? Qt::ArrowCursor : Qt::PointingHandCursor);
-        btn->setStyleSheet(active ? QString("QPushButton { color:%1; font-size:12px; font-weight:700;"
-                                            "  background:transparent; border:none; padding:0 2px; }")
+        btn->setStyleSheet(active ? QString("QPushButton { background:%2; border:1px solid %3; border-radius:3px; color:%1; font-size:12px; font-weight:700;"
+                                            "    padding:0 2px; }")
                                         .arg(ui::colors::AMBER())
-                                  : QString("QPushButton { color:%1; font-size:12px; background:transparent;"
-                                            "  border:none; padding:0 2px; }"
-                                            "QPushButton:hover { color:%2; text-decoration:underline; }")
-                                        .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()));
+                                        .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())
+                                  : QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1; font-size:12px; "
+                                            "   padding:0 2px; }"
+                                            "QPushButton:hover { background:%3; border-color:%4; color:%2; text-decoration:underline; }")
+                                        .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                        .arg(finterm::ui::colors::BG_ACTION())
+                                        .arg(finterm::ui::colors::BORDER_ACTION()));
         if (!active)
             connect(btn, &QPushButton::clicked, this, nav_fn);
         return btn;

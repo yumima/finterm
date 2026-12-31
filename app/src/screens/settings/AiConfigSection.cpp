@@ -20,12 +20,14 @@ AiConfigSection::AiConfigSection(QWidget* parent) : QWidget(parent) {
     tabs_ = new QTabWidget();
     tabs_->setDocumentMode(true);
     tabs_->setStyleSheet(QString("QTabWidget::pane{border:none;}"
-                                 "QTabBar::tab{background:transparent;color:%1;padding:8px 16px;"
-                                 "font-size:12px;font-weight:600;border-bottom:2px solid transparent;}"
-                                 "QTabBar::tab:selected{color:%2;border-bottom:2px solid %2;}"
+                                 "QTabBar::tab{ background:%3; border:1px solid %4; margin:4px 6px 4px 0; border-radius:3px; color:%1;padding:8px 16px;"
+                                 "font-size:12px;font-weight:600;}"
+                                 "QTabBar::tab:selected{ background:%5; color:%6; border-color:%6; }"
                                  "QTabBar::tab:hover{color:%2;}")
                              .arg(ui::colors::TEXT_ACTION())
-                             .arg(ui::colors::AMBER()));
+                             .arg(ui::colors::AMBER())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 
     models_ = new LlmConfigSection();
     roles_ = new AiRolesSection();

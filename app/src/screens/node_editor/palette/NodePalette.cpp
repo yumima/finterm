@@ -151,16 +151,16 @@ void NodePalette::rebuild_categories(const QString& filter) {
             auto* btn = new QPushButton;
             btn->setFixedHeight(32);
             btn->setCursor(Qt::OpenHandCursor);
-            btn->setStyleSheet(QString("QPushButton {"
-                                       "  background: %1; color: %2; border: none;"
-                                       "  border-bottom: 1px solid %3; font-family: Consolas;"
+            btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; "
+                                       "   color: %1; "
+                                       "   font-family: Consolas;"
                                        "  font-size: 11px; text-align: left; padding: 0 10px;"
                                        "}"
-                                       "QPushButton:hover {"
-                                       "  background: %4; color: %2;"
+                                       "QPushButton:hover { background:%2; border-color:%3; "
+                                       "   color: %1;"
                                        "}")
-                                   .arg(ui::colors::BG_SURFACE(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER(),
-                                        ui::colors::BG_HOVER()));
+                                   .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
             btn->setToolTip(n.description);
 

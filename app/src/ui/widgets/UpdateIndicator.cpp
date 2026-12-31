@@ -139,15 +139,17 @@ void UpdateIndicator::refresh() {
 void UpdateIndicator::refresh_theme() {
     setStyleSheet(QString("#sbUpdateQuestion { color:%1; background:transparent; padding-right:6px; }"
                           "#sbUpdateSep { color:%2; background:transparent; }"
-                          "QPushButton#sbUpdatePrimary { background:transparent; color:%3; border:none; "
+                          "QPushButton#sbUpdatePrimary { background:%6; border:1px solid %7; border-radius:3px; color:%3; "
                           "  font-size:11px; font-weight:bold; padding:0 4px; }"
-                          "QPushButton#sbUpdateSecondary { background:transparent; color:%5; border:none; "
+                          "QPushButton#sbUpdateSecondary { background:%8; border:1px solid %9; border-radius:3px; color:%5; "
                           "  font-size:11px; padding:0 4px; }"
                           "QPushButton:hover { color:%4; text-decoration:underline; }")
                       .arg(colors::TEXT_SECONDARY())
                       .arg(colors::BORDER_DIM())
                       .arg(colors::AMBER())
-                      .arg(colors::TEXT_PRIMARY()).arg(colors::TEXT_ACTION()));
+                      .arg(colors::TEXT_PRIMARY()).arg(colors::TEXT_ACTION())
+                      .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())
+                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 }
 
 } // namespace finterm::ui

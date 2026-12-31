@@ -448,7 +448,7 @@ void PropertiesPanel::show_properties(const ReportComponent* component, int inde
         paste_btn->setStyleSheet(
             QString("QPushButton { background: %1; color: %2; border: 1px solid %3; }"
                     "QPushButton:hover { background: %4; }")
-                .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                .arg(ui::colors::BG_RAISED(), ui::colors::AMBER(), ui::colors::BORDER_ACTION(), ui::colors::BG_HOVER()));
         connect(paste_btn, &QPushButton::clicked, this, [this, path_lbl]() {
             const QClipboard* cb = QApplication::clipboard();
             const QMimeData* mime = cb->mimeData();

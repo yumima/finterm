@@ -20,6 +20,11 @@ struct ThemeTokens {
     const char* border_med;    // standard separator
     const char* border_bright; // active / focused border
 
+    // --- Anything to click has a box: this outline and fill (docs/COLORS.md) ---
+    const char* border_action;   // outline, 3:1 against every background
+    const char* bg_action;       // fill
+    const char* bg_action_hover; // fill under the mouse
+
     // --- Text hierarchy ---
     const char* text_primary;   // body / data text
     const char* text_secondary; // labels, captions

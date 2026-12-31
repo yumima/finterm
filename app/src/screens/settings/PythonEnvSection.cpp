@@ -55,12 +55,14 @@ static QString btn_primary_ss() {
              ui::colors::TEXT_DIM()).arg(finterm::ui::colors::AMBER_HOVER());
 }
 static QString btn_secondary_ss() {
-    return QString("QPushButton{background:%1;color:%2;border:1px solid %3;"
+    return QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;"
                    "padding:0 12px;height:30px;}"
-                   "QPushButton:hover{background:%4;}"
-                   "QPushButton:disabled{color:%5;border-color:%6;}")
-        .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
-             ui::colors::TEXT_DIM(), ui::colors::BORDER_DIM());
+                   "QPushButton:hover{ background:%3; border-color:%4; }"
+                   "QPushButton:disabled{ background:%7; border-color:%8; color:%2;}")
+        .arg(ui::colors::TEXT_PRIMARY(),
+             ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
 }
 static QString table_ss() {
     return QString("QTableWidget{background:%1;color:%2;border:1px solid %3;"
@@ -575,10 +577,11 @@ void PythonEnvSection::merge_and_populate_table() {
                                   "font-weight:700;}"
                                   "QPushButton:hover{background:%3;}")
                               .arg(ui::colors::AMBER(), ui::colors::BG_BASE()).arg(finterm::ui::colors::AMBER_HOVER())
-                        : QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
+                        : QString("QPushButton{ background:%4; border:1px solid %5; border-radius:3px; color:%1;"
                                   "font-size:12px;}"
-                                  "QPushButton:hover{background:%3;}")
-                              .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_RAISED()));
+                                  "QPushButton:hover{ background:%2; border-color:%3; }")
+                              .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                              .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         btn->setCursor(Qt::PointingHandCursor);
         connect(btn, &QPushButton::clicked, this, [this, i]() { on_row_action_clicked(i); });
         pkg_table_->setCellWidget(i, 6, btn);

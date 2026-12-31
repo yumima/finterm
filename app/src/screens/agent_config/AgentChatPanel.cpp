@@ -219,11 +219,12 @@ void AgentChatPanel::build_ui() {
     route_toggle_->setFixedHeight(28);
     route_toggle_->setToolTip("When ON, the system picks the best agent for each query.");
     route_toggle_->setStyleSheet(
-        QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
+        QString("QPushButton{ background:%5; border:1px solid %6; color:%1;"
                 "padding:3px 10px;font-size:12px;font-weight:600;border-radius:3px;}"
-                "QPushButton:checked{color:%3;border-color:%3;background:rgba(34,197,94,0.08);}"
-                "QPushButton:hover{background:%4;}")
-            .arg(col::TEXT_ACTION(), col::BORDER_BRIGHT(), col::POSITIVE(), col::BG_HOVER()));
+                "QPushButton:checked{color:%2;border-color:%2;background:rgba(34,197,94,0.08);}"
+                "QPushButton:hover{ background:%3; border-color:%4; }")
+            .arg(col::TEXT_ACTION(), col::POSITIVE()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     hl->addWidget(route_toggle_);
 
     // Clear button
@@ -231,11 +232,13 @@ void AgentChatPanel::build_ui() {
     clear_btn_->setCursor(Qt::PointingHandCursor);
     clear_btn_->setFixedHeight(28);
     clear_btn_->setStyleSheet(
-        QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
+        QString("QPushButton{ background:%5; border:1px solid %6; color:%1;"
                 "padding:3px 10px;font-size:12px;font-weight:600;border-radius:3px;}"
-                "QPushButton:hover{background:%3;color:%5;border-color:%4;}")
-            .arg(col::TEXT_ACTION(), col::BORDER_BRIGHT(), col::BG_HOVER(), col::TEXT_PRIMARY())
-            .arg(finterm::ui::colors::TEXT_PRIMARY()));
+                "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+            .arg(col::TEXT_ACTION())
+            .arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER())
+            .arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     hl->addWidget(clear_btn_);
     root->addWidget(header);
 
@@ -270,7 +273,7 @@ void AgentChatPanel::build_ui() {
         b->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
                                  "font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;}"
                                  "QPushButton:hover{background:rgba(255,255,255,0.05);border-color:%1;}")
-                             .arg(clr, col::BORDER_BRIGHT()));
+                             .arg(clr, col::BORDER_ACTION()));
         return b;
     };
     analyze_btn_ = qbtn("ANALYZE", col::TEXT_ACTION);
@@ -342,7 +345,7 @@ void AgentChatPanel::build_ui() {
         btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;"
                                    "padding:6px 14px;font-size:12px;font-weight:600;border-radius:4px;}"
                                    "QPushButton:hover{background:%4;}")
-                               .arg(col::BG_RAISED(), c.color, col::BORDER_BRIGHT(), col::BG_HOVER()));
+                               .arg(col::BG_RAISED(), c.color, col::BORDER_ACTION(), col::BG_HOVER()));
         const QString q = c.query;
         connect(btn, &QPushButton::clicked, this, [this, q]() {
             input_edit_->setPlainText(q);

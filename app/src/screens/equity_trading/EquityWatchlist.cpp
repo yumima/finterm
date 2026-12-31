@@ -60,6 +60,7 @@ EquityWatchlist::EquityWatchlist(QWidget* parent) : QWidget(parent) {
     add_btn_ = new QPushButton("+");
     add_btn_->setObjectName("eqWatchlistAddBtn");
     add_btn_->setFixedSize(22, 22);
+    add_btn_->setStyleSheet(QStringLiteral("padding:0;")); // the default padding leaves the + no room
     add_btn_->setCursor(Qt::PointingHandCursor);
     connect(add_btn_, &QPushButton::clicked, this, &EquityWatchlist::on_add_symbol_entered);
 

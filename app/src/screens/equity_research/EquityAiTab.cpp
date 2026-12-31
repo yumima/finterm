@@ -672,9 +672,9 @@ void EquityAiTab::build_ui() {
     run_btn_->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;border-radius:4px;"
                                     "padding:6px 14px;font-weight:700;}"
                                     "QPushButton:hover{background:%4;border-color:%2;}"
-                                    "QPushButton:disabled{color:%5;border-color:%6;}")
-                                .arg(colors::BG_SURFACE(), colors::AMBER(), colors::BORDER_BRIGHT(), colors::BG_RAISED(),
-                                     colors::TEXT_DIM(), colors::BORDER_DIM()));
+                                    "QPushButton:disabled{ background:%6; border-color:%7; color:%5;}")
+                                .arg(colors::BG_SURFACE(), colors::AMBER(), colors::BORDER_ACTION(), colors::BG_RAISED(),
+                                     colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
     connect(run_btn_, &QPushButton::clicked, this, [this]() { run_all(false); });
     ctl->addWidget(run_btn_);
 
@@ -847,11 +847,13 @@ QWidget* EquityAiTab::build_analysis_pane() {
         btn->setCursor(Qt::PointingHandCursor);
         btn->setToolTip(QString::fromLatin1(kLenses[i].tip));
         btn->setStyleSheet(
-            QString("QPushButton{background:transparent;color:%1;border:none;border-bottom:2px solid transparent;"
+            QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;"
                     "padding:4px 12px;font-size:10px;font-weight:700;letter-spacing:0.5px;}"
-                    "QPushButton:hover{color:%2;}"
-                    "QPushButton[active=\"true\"]{color:%3;border-bottom:2px solid %3;}")
-                .arg(colors::TEXT_ACTION(), colors::TEXT_PRIMARY(), colors::AMBER()));
+                    "QPushButton:hover{ background:%3; border-color:%4; color:%2;}"
+                    "QPushButton[active=\"true\"]{ background:%7; color:%8; border-color:%8; }")
+                .arg(colors::TEXT_ACTION(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
         connect(btn, &QPushButton::clicked, this, [this, i]() { set_lens(Lens(i)); });
         lens_row->addWidget(btn);
         lens_btns_.append(btn);

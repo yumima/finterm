@@ -234,9 +234,10 @@ EquityOrderEntry::EquityOrderEntry(QWidget* parent) : QWidget(parent) {
     broadcast_btn_->setCursor(Qt::PointingHandCursor);
     broadcast_btn_->setToolTip("Broadcast this order to multiple accounts");
     broadcast_btn_->setStyleSheet(
-        QString("QPushButton { background: %1; color: %2; font-weight: 700; font-size: 11px; border-radius: 2px; }"
-                "QPushButton:hover { background: %3; }")
-            .arg(colors::BG_RAISED(), colors::AMBER(), colors::BORDER_MED()));
+        QString("QPushButton { background:%3; border:1px solid %4; color: %1; font-weight: 700; font-size: 11px; border-radius: 2px; }"
+                "QPushButton:hover { background: %2; }")
+            .arg(colors::AMBER(), colors::BORDER_MED())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     connect(broadcast_btn_, &QPushButton::clicked, this, [this]() {
         const double qty = qty_edit_->text().toDouble();
         if (qty <= 0) {

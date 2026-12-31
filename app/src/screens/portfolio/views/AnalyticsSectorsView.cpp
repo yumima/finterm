@@ -139,15 +139,16 @@ void AnalyticsSectorsView::build_ui() {
     tabs_ = new QTabWidget;
     tabs_->setDocumentMode(true);
     tabs_->setStyleSheet(QString("QTabWidget::pane { border:0; background:%1; }"
-                                 "QTabBar::tab { background:%2; color:%3; padding:8px 18px; border:0;"
-                                 "  border-bottom:2px solid transparent; font-size:%6px; font-weight:700;"
+                                 "QTabBar::tab { background:%7; border:1px solid %8; margin:4px 6px 4px 0; border-radius:3px; color:%2; padding:8px 18px; "
+                                 "   font-size:%4px; font-weight:700;"
                                  "  letter-spacing:1px; }"
-                                 "QTabBar::tab:selected { color:%4; border-bottom:2px solid %4;"
-                                 "  background:rgba(217,119,6,0.08); }"
-                                 "QTabBar::tab:hover:!selected { color:%5; }")
-                             .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION(),
-                                  ui::colors::AMBER(), ui::colors::TEXT_PRIMARY())
-                             .arg(ui::fonts::font_px(-3)));
+                                 "QTabBar::tab:selected { background:%9; color:%10; border-color:%10; "
+                                 "   }"
+                                 "QTabBar::tab:hover:!selected { background:%5; border-color:%6; color:%3; }")
+                             .arg(ui::colors::BG_BASE(), ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY())
+                             .arg(ui::fonts::font_px(-3)).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                             .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 
     tabs_->addTab(build_overview_tab(), "OVERVIEW");
     tabs_->addTab(build_correlation_tab(), "CORRELATION");

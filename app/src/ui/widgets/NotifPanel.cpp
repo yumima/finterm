@@ -44,9 +44,10 @@ NotifPanel::NotifPanel(QWidget* parent) : QFrame(parent, Qt::Popup | Qt::Framele
     auto* mark_all_btn = new QPushButton("Mark all read");
     mark_all_btn->setFlat(true);
     mark_all_btn->setStyleSheet(
-        QString("QPushButton { color: %1; background: transparent; border: none; font-size: 11px; }"
+        QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1; font-size: 11px; }"
                 "QPushButton:hover { color: %2; }")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(mark_all_btn, &QPushButton::clicked, this, [this]() {
         NotificationService::instance().mark_all_read();
         refresh();
@@ -58,10 +59,11 @@ NotifPanel::NotifPanel(QWidget* parent) : QFrame(parent, Qt::Popup | Qt::Framele
     manage_btn->setFlat(true);
     manage_btn->setCursor(Qt::PointingHandCursor);
     manage_btn->setStyleSheet(
-        QString("QPushButton { color: %1; background: transparent; border: none; font-size: 11px; "
+        QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1; font-size: 11px; "
                 "font-weight: bold; padding-left: 8px; }"
                 "QPushButton:hover { color: %2; }")
-            .arg(ui::colors::AMBER(), ui::colors::TEXT_PRIMARY()));
+            .arg(ui::colors::AMBER(), ui::colors::TEXT_PRIMARY())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     connect(manage_btn, &QPushButton::clicked, this, [this]() {
         QWidget* anchor = parentWidget();
         hide();

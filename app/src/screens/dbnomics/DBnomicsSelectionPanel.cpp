@@ -45,12 +45,13 @@ static QString kInputStyle() {
 }
 
 static QString kLoadMoreStyle() {
-    return QString("QPushButton {"
-                   "  background: transparent; color: %1;"
-                   "  border: 1px solid %2; padding: 3px 8px;"
+    return QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; "
+                   "   color: %1;"
+                   "   padding: 3px 8px;"
                    "  font-family: 'Consolas','Courier New',monospace; font-size: 10px; }"
-                   "QPushButton:hover { color: %3; border-color: %3; }")
-        .arg(col::TEXT_ACTION(), col::BORDER_BRIGHT(), col::AMBER());
+                   "QPushButton:hover { color: %2; border-color: %2; }")
+        .arg(col::TEXT_ACTION(), col::AMBER())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 } // namespace
@@ -363,11 +364,12 @@ QWidget* DBnomicsSelectionPanel::build_comparison_slots_section() {
     auto* add_slot_btn = new QPushButton("+ ADD SLOT");
     add_slot_btn->setFixedHeight(24);
     add_slot_btn->setStyleSheet(
-        QString("QPushButton { background: transparent; color: %1; "
-                "border: 1px solid %2; padding: 3px 8px; "
+        QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; "
+                " padding: 3px 8px; "
                 "font-family: 'Consolas','Courier New',monospace; font-size: 10px; font-weight: 700; }"
-                "QPushButton:hover { background: %3; color: %4; }")
-            .arg(col::TEXT_ACTION(), col::BORDER_BRIGHT(), col::BG_HOVER(), col::TEXT_PRIMARY()));
+                "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+            .arg(col::TEXT_ACTION(), col::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(add_slot_btn, &QPushButton::clicked, this, [this]() { emit add_slot_clicked(); });
     layout->addWidget(add_slot_btn);
 
@@ -469,13 +471,12 @@ void DBnomicsSelectionPanel::add_comparison_slot() {
     // "+ ADD CURRENT SERIES" button
     auto* add_series_btn = new QPushButton("+ ADD CURRENT SERIES");
     add_series_btn->setFixedHeight(20);
-    add_series_btn->setStyleSheet(QString("QPushButton { background: transparent; color: %1; "
-                                          "border: 1px solid %2; "
+    add_series_btn->setStyleSheet(QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1; "
                                           "font-family: 'Consolas','Courier New',monospace; font-size: 9px; }"
-                                          "QPushButton:hover { color: %3; border-color: %3; }")
+                                          "QPushButton:hover { color: %2; border-color: %2; }")
                                       .arg(col::TEXT_ACTION())
-                                      .arg(col::BORDER_BRIGHT())
-                                      .arg(col::AMBER()));
+                                      .arg(col::AMBER())
+                                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(add_series_btn, &QPushButton::clicked, this, [this, slot_idx]() { emit add_to_slot_clicked(slot_idx); });
     slot_layout->addWidget(add_series_btn);
 
@@ -727,10 +728,11 @@ void DBnomicsSelectionPanel::update_slot_series(int slot_index, const QVector<se
         auto* remove_btn = new QPushButton("\u00D7");
         remove_btn->setFixedSize(14, 14);
         remove_btn->setStyleSheet(
-            QString("QPushButton { background: transparent; color: %1; border: none; font-size: 10px; }"
+            QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1; font-size: 10px; }"
                     "QPushButton:hover { color: %2; }")
                 .arg(col::TEXT_ACTION())
-                .arg(col::NEGATIVE()));
+                .arg(col::NEGATIVE())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         connect(remove_btn, &QPushButton::clicked, this,
                 [this, slot_index, series_id]() { emit remove_from_slot_clicked(slot_index, series_id); });
         row_layout->addWidget(remove_btn);

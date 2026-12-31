@@ -783,15 +783,15 @@ void MarketsScreen::refresh_theme() {
     using namespace ui::colors;
     header_bar_->setStyleSheet(
         QString("QWidget{background:%1;}"
-                "QPushButton#mkPage{background:transparent;color:%2;border:1px solid %14;font-size:%4px;"
+                "QPushButton#mkPage{ background:%17; border:1px solid %18; border-radius:3px; color:%2;font-size:%4px;"
                 "font-family:'%5';font-weight:700;padding:0 8px;}"
                 "QPushButton#mkPage:checked{background:%6;color:%7;border-color:%6;}"
-                "QPushButton#mkPage:hover:!checked{color:%8;}"
+                "QPushButton#mkPage:hover:!checked{ background:%15; border-color:%16; color:%8;}"
                 "QToolButton{background:transparent;color:%6;border:1px solid %14;font-weight:700;padding:0;}"
                 "QToolButton:hover{border-color:%6;}"
                 "QFrame#mkRule{background:%3;}"
-                "#dtBtn{background:%9;border:1px solid %14;color:%2;padding:0 10px;font-weight:bold;}"
-                "#dtBtn:hover{background:%10;color:%8;border-color:%11;}"
+                "#dtBtn{ background:%17; border:1px solid %18; border-radius:3px; color:%2;padding:0 10px;font-weight:bold;}"
+                "#dtBtn:hover{ background:%15; border-color:%16; color:%8;}"
                 "#dtAddBtn{background:%9;border:1px solid %12;color:%6;padding:0 10px;font-weight:bold;}"
                 "#dtAddBtn:hover{background:%10;color:%8;border-color:%11;}"
                 "#dtResetBtn{background:%9;border:1px solid %13;color:%13;padding:0 10px;font-weight:bold;}"
@@ -800,7 +800,8 @@ void MarketsScreen::refresh_theme() {
             .arg(ui::fonts::font_px(-3))
             .arg(ui::fonts::DATA_FAMILY())
             .arg(AMBER(), TEXT_ON_ACCENT(), TEXT_PRIMARY(), BG_RAISED(), BG_HOVER(), BORDER_BRIGHT(), AMBER_DIM(),
-                 NEGATIVE()).arg(BORDER_BRIGHT()));
+                 NEGATIVE()).arg(BORDER_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     header_bar_->setObjectName(QStringLiteral("mkHeader"));
 }
 

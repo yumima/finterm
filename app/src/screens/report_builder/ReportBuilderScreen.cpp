@@ -407,11 +407,12 @@ QWidget* ReportBuilderScreen::build_toolbar() {
         b->setToolTip(tooltip);
         if (shortcut)
             b->setShortcut(QKeySequence(shortcut));
-        b->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
+        b->setStyleSheet(QString("QPushButton{ background:%4; border:1px solid %5; color:%1;"
                                  "border-radius:0px;font-size:14px;font-weight:700;padding:0;}"
-                                 "QPushButton:hover{background:%3;color:%4;border-color:%4;}")
-                             .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
-                                  ui::colors::AMBER()));
+                                 "QPushButton:hover{background:%2;color:%3;border-color:%3;}")
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_HOVER(),
+                                  ui::colors::AMBER())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         hl->addWidget(b);
         return b;
     };
@@ -445,7 +446,10 @@ QWidget* ReportBuilderScreen::build_toolbar() {
     connect(undo_stack, &QUndoStack::canRedoChanged, redo_btn, &QPushButton::setEnabled);
     connect(redo_btn, &QPushButton::clicked, undo_stack, &QUndoStack::redo);
 
-    make_btn("|")->setEnabled(false);
+    auto* rule = new QFrame;
+    rule->setFixedSize(1, 18);
+    rule->setStyleSheet(QString("background:%1;border:none;").arg(ui::colors::BORDER_BRIGHT()));
+    hl->addWidget(rule);
 
     auto* open_btn = make_btn("Open");
     connect(open_btn, &QPushButton::clicked, this, &ReportBuilderScreen::on_open);
@@ -454,7 +458,8 @@ QWidget* ReportBuilderScreen::build_toolbar() {
     connect(save_btn, &QPushButton::clicked, this, &ReportBuilderScreen::on_save);
 
     auto* pdf_btn = make_btn("Export PDF");
-    pdf_btn->setStyleSheet(QString("QPushButton { color: %1; font-weight: bold; }").arg(ui::colors::AMBER()));
+    pdf_btn->setStyleSheet(QString("QPushButton { background:%2; border:1px solid %3; border-radius:3px; color: %1; font-weight: bold; }").arg(ui::colors::AMBER())
+                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     connect(pdf_btn, &QPushButton::clicked, this, &ReportBuilderScreen::on_export_pdf);
 
     auto* preview_btn = make_btn("Preview");
@@ -714,10 +719,11 @@ void ReportBuilderScreen::show_recent_dialog() {
                                "QListWidget { background: %3; color: %2; border: 1px solid %4; }"
                                "QListWidget::item { padding: 6px; }"
                                "QListWidget::item:selected { background: %5; }"
-                               "QPushButton { background: %3; color: %2; border: 1px solid %6; padding: 6px 16px; }"
-                               "QPushButton:hover { background: %5; }")
+                               "QPushButton { background:%8; border:1px solid %9; border-radius:3px; color: %2; padding: 6px 16px; }"
+                               "QPushButton:hover { background:%6; border-color:%7; }")
                            .arg(ui::colors::DARK(), ui::colors::WHITE(), ui::colors::PANEL(), ui::colors::BORDER(),
-                                ui::colors::BG_RAISED()).arg(ui::colors::BORDER_BRIGHT()));
+                                ui::colors::BG_RAISED()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                           .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     auto* vl = new QVBoxLayout(dlg);
     auto* lbl = new QLabel("Select a report to open:");
@@ -811,14 +817,14 @@ void ReportBuilderScreen::show_template_dialog() {
     dlg->setStyleSheet(QString("QDialog    { background: %1; color: %2; }"
                                "QListWidget { background: %3; color: %2; border: 1px solid %4; }"
                                "QListWidget::item { padding: 6px 8px; font-size: 12px; }"
-                               "QListWidget::item:selected { background: %8; color: %6; }"
-                               "QPushButton { background: %3; color: %2; border: 1px solid %7; padding: 6px 16px; }"
+                               "QListWidget::item:selected { background: %7; color: %6; }"
+                               "QPushButton { background:%8; border:1px solid %9; border-radius:3px; color: %2; padding: 6px 16px; }"
                                "QPushButton:hover { background: %5; }"
                                "QLabel { background: transparent; }")
                            .arg(ui::colors::DARK(), ui::colors::WHITE(), ui::colors::PANEL(), ui::colors::BORDER(),
                                 ui::colors::AMBER_DIM(), ui::colors::AMBER())
-                                    .arg(ui::colors::BORDER_BRIGHT())
-                                    .arg(finterm::ui::colors::ACCENT_BG()));
+                           .arg(finterm::ui::colors::ACCENT_BG())
+                           .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     auto* hl = new QHBoxLayout(dlg);
     hl->setSpacing(0);
@@ -917,7 +923,7 @@ void ReportBuilderScreen::show_theme_dialog() {
     dlg->setMinimumWidth(380);
     dlg->setStyleSheet(
         QString("QDialog { background: %1; color: %2; }"
-                "QComboBox, QPushButton { background: %3; color: %2; border: 1px solid %4; padding: 4px 8px; }"
+                "QComboBox { background: %3; color: %2; border: 1px solid %4; padding: 4px 8px; }"
                 "QLabel { background: transparent; color: %2; }")
             .arg(ui::colors::DARK(), ui::colors::WHITE(), ui::colors::PANEL(), ui::colors::BORDER()));
 
@@ -968,10 +974,10 @@ void ReportBuilderScreen::show_metadata_dialog() {
     dlg->setStyleSheet(QString("QDialog { background: %1; color: %2; }"
                                "QLineEdit { background: %3; color: %2; border: 1px solid %4; padding: 4px; }"
                                "QLabel { background: transparent; color: %2; }"
-                               "QPushButton { background: %3; color: %2; border: 1px solid %6; padding: 6px 16px; }"
-                               "QPushButton:hover { background: %5; }")
-                           .arg(ui::colors::DARK(), ui::colors::WHITE(), ui::colors::PANEL(), ui::colors::BORDER(),
-                                ui::colors::BG_RAISED()).arg(ui::colors::BORDER_BRIGHT()));
+                               "QPushButton { background:%7; border:1px solid %8; border-radius:3px; color: %2; padding: 6px 16px; }"
+                               "QPushButton:hover { background:%5; border-color:%6; }")
+                           .arg(ui::colors::DARK(), ui::colors::WHITE(), ui::colors::PANEL(), ui::colors::BORDER()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                           .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     auto* vl = new QVBoxLayout(dlg);
     auto* form = new QFormLayout;

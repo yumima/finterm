@@ -223,10 +223,11 @@ void EquityTalippTab::build_ui() {
 
     for (const auto& cat : categories()) {
         auto* btn = new QPushButton(cat.label);
-        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%3; "
-                                   "border:1px solid %1; padding:5px 14px; font-size:12px; font-weight:700; }"
-                                   "QPushButton:hover { border-color:%2; color:%2; }")
-                               .arg(ui::colors::BORDER_BRIGHT(), cat.color, ui::colors::TEXT_ACTION()));
+        btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%2; "
+                                   " padding:5px 14px; font-size:12px; font-weight:700; }"
+                                   "QPushButton:hover { background:%3; border-color:%4; color:%1; }")
+                               .arg(cat.color, ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         btn->setProperty("cat_id", cat.id);
         connect(btn, &QPushButton::clicked, this, [this, id = cat.id]() { on_category_clicked(id); });
         cat_buttons_[cat.id] = btn;
@@ -351,7 +352,7 @@ void EquityTalippTab::on_category_clicked(const QString& cat_id) {
                                           "QPushButton:hover { background:%4; }")
                                       .arg(active ? ui::colors::ACCENT_BG() : "transparent",
                                            active ? ui::colors::AMBER() : ui::colors::TEXT_ACTION(),
-                                           active ? ui::colors::AMBER() : ui::colors::BORDER_BRIGHT(),
+                                           active ? ui::colors::AMBER() : ui::colors::BORDER_ACTION(),
                                            ui::colors::BG_HOVER()));
     }
 

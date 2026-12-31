@@ -30,72 +30,73 @@ static const QString kScreenStyle =
                    "#derivHeaderBadge { color: %6; font-size: 8px; font-weight: 700; background: rgba(22,163,74,0.2); "
                    "  padding: 2px 6px; }"
                    "#derivInstrBar { background: %1; }"
-                   "#derivInstrBtn { background: transparent; color: %16; border: none; font-size: 9px; "
+                   "#derivInstrBtn { background:%17; border:1px solid %18; border-radius:3px; color: %13; font-size: 9px; "
                    "  font-weight: 700; letter-spacing: 0.5px; padding: 6px 12px; }"
-                   "#derivInstrBtn:hover { color: %4; background: %7; }"
-                   "#derivInstrBtn[active=\"true\"] { background: %15; color: %14; }"
-                   "#derivPanel { background: %8; border: 1px solid %9; }"
-                   "#derivPanelHeader { background: %2; border-bottom: 1px solid %9; }"
+                   "#derivInstrBtn:hover { background:%15; border-color:%16; color: %4; }"
+                   "#derivInstrBtn[active=\"true\"] { background:%19; color:%20; border-color:%20; }"
+                   "#derivPanel { background: %7; border: 1px solid %8; }"
+                   "#derivPanelHeader { background: %2; border-bottom: 1px solid %8; }"
                    "#derivPanelTitle { color: %4; font-size: 11px; font-weight: 700; background: transparent; }"
                    "#derivPanelIcon { color: %3; font-size: 14px; background: transparent; }"
                    "#derivLabel { color: %5; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; "
                    "  background: transparent; }"
-                   "#derivInput { background: %1; color: %4; border: 1px solid %9; padding: 4px 8px; "
+                   "#derivInput { background: %1; color: %4; border: 1px solid %8; padding: 4px 8px; "
                    "  font-size: 12px; }"
-                   "#derivInput:focus { border-color: %10; }"
-                   "QDoubleSpinBox { background: %1; color: %4; border: 1px solid %9; padding: 4px 8px; "
+                   "#derivInput:focus { border-color: %9; }"
+                   "QDoubleSpinBox { background: %1; color: %4; border: 1px solid %8; padding: 4px 8px; "
                    "  font-size: 12px; }"
-                   "QDoubleSpinBox:focus { border-color: %10; }"
+                   "QDoubleSpinBox:focus { border-color: %9; }"
                    "QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0; }"
-                   "QDateEdit { background: %1; color: %4; border: 1px solid %9; padding: 4px 8px; "
+                   "QDateEdit { background: %1; color: %4; border: 1px solid %8; padding: 4px 8px; "
                    "  font-size: 12px; }"
-                   "QDateEdit:focus { border-color: %10; }"
+                   "QDateEdit:focus { border-color: %9; }"
                    "QDateEdit::drop-down { border: none; width: 20px; }"
-                   "QComboBox { background: %1; color: %4; border: 1px solid %9; padding: 4px 8px; "
+                   "QComboBox { background: %1; color: %4; border: 1px solid %8; padding: 4px 8px; "
                    "  font-size: 12px; }"
-                   "QComboBox:focus { border-color: %10; }"
+                   "QComboBox:focus { border-color: %9; }"
                    "QComboBox::drop-down { border: none; width: 20px; }"
-                   "QComboBox QAbstractItemView { background: %2; color: %4; border: 1px solid %9; "
+                   "QComboBox QAbstractItemView { background: %2; color: %4; border: 1px solid %8; "
                    "  selection-background-color: %3; }"
                    "#derivCalcBtn { background: %3; color: %1; border: none; padding: 6px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#derivCalcBtn:hover { background: #FF8800; }"
-                   "#derivCalcBtn:disabled { background: %17; color: %11; }"
-                   "#derivCalcBtnAlt { background: %12; color: %1; border: none; padding: 6px 16px; "
+                   "#derivCalcBtn:disabled { background: %14; color: %10; }"
+                   "#derivCalcBtnAlt { background: %11; color: %1; border: none; padding: 6px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#derivCalcBtnAlt:hover { background: #00F5FF; }"
-                   "#derivCalcBtnAlt:disabled { background: %17; color: %11; }"
-                   "#derivResultsPanel { background: %8; border: 1px solid %9; }"
-                   "#derivResultsHeader { background: %2; border-bottom: 1px solid %9; }"
+                   "#derivCalcBtnAlt:disabled { background: %14; color: %10; }"
+                   "#derivResultsPanel { background: %7; border: 1px solid %8; }"
+                   "#derivResultsHeader { background: %2; border-bottom: 1px solid %8; }"
                    "#derivResultsTitle { color: %4; font-size: 11px; font-weight: 700; background: transparent; }"
                    "#derivResultLabel { color: %5; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; "
                    "  background: transparent; }"
-                   "#derivResultValue { color: %12; font-size: 13px; font-weight: 700; background: transparent; }"
+                   "#derivResultValue { color: %11; font-size: 13px; font-weight: 700; background: transparent; }"
                    "#derivResultBigValue { color: %3; font-size: 16px; font-weight: 700; background: transparent; }"
                    "#derivResultCard { background: %2; padding: 8px; }"
-                   "#derivErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %13; }"
-                   "#derivErrorText { color: %13; font-size: 10px; background: transparent; }"
-                   "#derivErrorLabel { color: %13; font-size: 9px; font-weight: 700; background: transparent; }"
-                   "#derivStatusBar { background: %2; border-top: 1px solid %9; }"
+                   "#derivErrorPanel { background: rgba(220,38,38,0.1); border: 1px solid %12; }"
+                   "#derivErrorText { color: %12; font-size: 10px; background: transparent; }"
+                   "#derivErrorLabel { color: %12; font-size: 9px; font-weight: 700; background: transparent; }"
+                   "#derivStatusBar { background: %2; border-top: 1px solid %8; }"
                    "#derivStatusText { color: %5; font-size: 9px; background: transparent; }"
-                   "#derivStatusEngine { color: %12; font-size: 9px; background: transparent; }"
+                   "#derivStatusEngine { color: %11; font-size: 9px; background: transparent; }"
                    "QScrollArea { background: %1; border: none; }"
                    "QScrollBar:vertical { background: %1; width: 6px; }"
-                   "QScrollBar::handle:vertical { background: %9; min-height: 20px; }"
+                   "QScrollBar::handle:vertical { background: %8; min-height: 20px; }"
                    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }")
         .arg(colors::BG_BASE())        // %1
         .arg(colors::BG_RAISED())      // %2
         .arg(colors::AMBER())          // %3
         .arg(colors::TEXT_PRIMARY())   // %4
         .arg(colors::TEXT_SECONDARY()) // %5
-        .arg(colors::POSITIVE())       // %6
-        .arg(colors::BG_HOVER())       // %7
+        .arg(colors::POSITIVE())       // %7
         .arg(colors::BG_SURFACE())     // %8
         .arg(colors::BORDER_DIM())     // %9
         .arg(colors::BORDER_BRIGHT())      // %11
         .arg(colors::TEXT_DIM()) // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG()).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_RAISED())       // %14
+        .arg(colors::NEGATIVE()).arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())       // %14
     ;
 
 // ── Constructor ─────────────────────────────────────────────────────────────

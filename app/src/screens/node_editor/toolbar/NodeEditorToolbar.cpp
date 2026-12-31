@@ -10,15 +10,16 @@
 namespace finterm::workflow {
 
 static QString btn_style() {
-    return QString("QPushButton {"
-                   "  background: %1; color: %2; border: 1px solid %3;"
+    return QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; "
+                   "   color: %1; "
                    "  font-family: Consolas; font-size: 11px; font-weight: bold;"
                    "  padding: 0 10px; min-height: 22px;"
                    "}"
-                   "QPushButton:hover { color: %4; background: %5; }"
-                   "QPushButton:disabled { color: %6; }")
-        .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
-             ui::colors::BG_HOVER(), ui::colors::TEXT_DIM());
+                   "QPushButton:hover { background:%4; border-color:%5; color: %2; }"
+                   "QPushButton:disabled { background:%8; border-color:%9; color: %3; }")
+        .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
 }
 
 static QString accent_btn_style() {

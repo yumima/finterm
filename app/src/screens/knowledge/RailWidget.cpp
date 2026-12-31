@@ -54,18 +54,20 @@ QString link_button_ss() {
         .arg(ui::colors::CYAN(), MONO, ui::colors::AMBER());
 }
 QString action_button_ss() {
-    return QString("QPushButton { color: %1; background: %2; border: 1px solid %3; padding: 6px 10px;"
-                   " font-size: 11px; font-weight: 500; text-align: left; %4 }"
-                   "QPushButton:hover { color: %5; border-color: %5; background: %6; }")
-        .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE(), ui::colors::BORDER_BRIGHT(), MONO, ui::colors::AMBER(),
-             ui::colors::ACCENT_BG());
+    return QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; padding: 6px 10px;"
+                   " font-size: 11px; font-weight: 500; text-align: left; %2 }"
+                   "QPushButton:hover { color: %3; border-color: %3; background: %4; }")
+        .arg(ui::colors::TEXT_PRIMARY(), MONO, ui::colors::AMBER(),
+             ui::colors::ACCENT_BG())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 QString related_chip_ss() {
-    return QString("QPushButton { color: %1; background: %2; border: 1px solid %3; padding: 4px 9px;"
-                   " font-size: 11px; %4 }"
-                   "QPushButton:hover { color: %5; border-color: %5; background: %6; }")
-        .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_BASE(), ui::colors::BORDER_BRIGHT(), MONO, ui::colors::AMBER(),
-             ui::colors::BG_RAISED());
+    return QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; padding: 4px 9px;"
+                   " font-size: 11px; %2 }"
+                   "QPushButton:hover { color: %3; border-color: %3; background: %4; }")
+        .arg(ui::colors::TEXT_PRIMARY(), MONO, ui::colors::AMBER(),
+             ui::colors::BG_RAISED())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 QString scroll_ss() {
     return QString("QScrollArea { border: none; background: transparent; }"

@@ -134,19 +134,22 @@ QWidget* AgentsViewPanel::build_config_panel() {
     json_toggle_btn_->setCursor(Qt::PointingHandCursor);
     json_toggle_btn_->setStyleSheet(
         QString(
-            "QPushButton{background:transparent;color:%1;border:none;font-size:12px;font-weight:600;padding:4px 8px;}"
-            "QPushButton:checked{color:%2;}")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+            "QPushButton{ background:%2; border:1px solid %3; border-radius:3px; color:%1;font-size:12px;font-weight:600;padding:4px 8px;}"
+            "QPushButton:checked{ background:%4; color:%5; border-color:%5; }")
+            .arg(ui::colors::TEXT_ACTION())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     tbl->addWidget(json_toggle_btn_);
     tbl->addStretch();
 
     add_team_btn_ = new QPushButton("+ ADD TO TEAM");
     add_team_btn_->setCursor(Qt::PointingHandCursor);
     add_team_btn_->setStyleSheet(
-        QString("QPushButton{background:transparent;color:%1;border:1px solid %3;font-size:12px;"
-                "font-weight:600;padding:3px 8px;}QPushButton:hover{background:%2;color:%4;}")
-            .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_HOVER(), ui::colors::BORDER_BRIGHT(),
-                 ui::colors::TEXT_PRIMARY()));
+        QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;font-size:12px;"
+                "font-weight:600;padding:3px 8px;}QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+            .arg(ui::colors::TEXT_ACTION(),
+                 ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     tbl->addWidget(add_team_btn_);
     wl->addWidget(toggle_bar);
 

@@ -59,9 +59,10 @@ static QString btn_primary_ss() {
         .arg(ui::colors::AMBER(), ui::colors::BG_BASE()).arg(finterm::ui::colors::AMBER_HOVER());
 }
 static QString btn_secondary_ss() {
-    return QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 12px;height:32px;}"
-                   "QPushButton:hover{background:%4;}")
-        .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER());
+    return QString("QPushButton{ background:%4; border:1px solid %5; border-radius:3px; color:%1;padding:0 12px;height:32px;}"
+                   "QPushButton:hover{ background:%2; border-color:%3; }")
+        .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 // ── Construction ─────────────────────────────────────────────────────────────

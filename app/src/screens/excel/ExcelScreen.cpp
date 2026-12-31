@@ -68,14 +68,15 @@ void ExcelScreen::build_ui() {
     sheet_tabs_->setTabsClosable(false); // We handle close via button
     sheet_tabs_->setStyleSheet(QString("QTabWidget::pane { border:none; background:%1; }"
                                        "QTabBar { background:%2; }"
-                                       "QTabBar::tab { background:transparent; color:%3; border:none;"
-                                       "  border-top:2px solid transparent; padding:4px 14px; font-family:%4;"
-                                       "  font-size:12px; margin-right:2px; }"
-                                       "QTabBar::tab:hover:!selected { background:%5; color:%6; }"
-                                       "QTabBar::tab:selected { color:%7; border-top:2px solid %7; font-weight:700; }")
+                                       "QTabBar::tab { background:%8; border:1px solid %9; margin:4px 6px 4px 0; border-radius:3px; color:%3; "
+                                       "   padding:4px 14px; font-family:%4;"
+                                       "  font-size:12px; }"
+                                       "QTabBar::tab:hover:!selected { background:%6; border-color:%7; color:%5; }"
+                                       "QTabBar::tab:selected { background:%10; color:%11; border-color:%11; font-weight:700; }")
                                    .arg(colors::BG_BASE(), colors::BG_RAISED(), colors::TEXT_ACTION(),
-                                        fonts::DATA_FAMILY, colors::BG_HOVER(), colors::TEXT_PRIMARY(),
-                                        colors::AMBER()));
+                                        fonts::DATA_FAMILY, colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                   .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 
     // Add initial sheet
     auto* sheet1 = new SpreadsheetWidget("Sheet1", 100, 26, sheet_tabs_);
@@ -126,11 +127,11 @@ QWidget* ExcelScreen::build_toolbar() {
     auto make_btn = [&](const QString& text, const QString& tooltip = {}) -> QPushButton* {
         auto* btn = new QPushButton(text, bar);
         btn->setToolTip(tooltip);
-        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%2; border:1px solid %3;"
+        btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%2; "
                                    " font-family:%1; font-size:12px; font-weight:600; padding:5px 12px; }"
-                                   "QPushButton:hover { background:%4; color:%5; }")
-                               .arg(fonts::DATA_FAMILY, colors::TEXT_ACTION(), colors::BORDER_BRIGHT(),
-                                    colors::BG_HOVER(), colors::TEXT_PRIMARY()));
+                                   "QPushButton:hover { background:%4; border-color:%5; color:%3; }")
+                               .arg(fonts::DATA_FAMILY, colors::TEXT_ACTION(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         return btn;
     };
 

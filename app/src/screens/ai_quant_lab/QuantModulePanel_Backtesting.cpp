@@ -578,13 +578,13 @@ void QuantModulePanel::display_backtest_result(const QJsonObject& payload) {
     auto* export_btn = new QPushButton(tr("EXPORT JSON"));
     export_btn->setCursor(Qt::PointingHandCursor);
     export_btn->setMinimumHeight(28);
-    export_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
-                                      "font-size:%3px; font-family:%4; padding:0 14px; border-radius:3px; }"
-                                      "QPushButton:hover { background:%5; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT())
+    export_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; color:%1; "
+                                      "font-size:%2px; font-family:%3; padding:0 14px; border-radius:3px; }"
+                                      "QPushButton:hover { background:%4; border-color:%5; }")
+                                  .arg(ui::colors::TEXT_ACTION())
                                   .arg(fs_sm)
-                                  .arg(font_data)
-                                  .arg(ui::colors::overlay(0.05)));
+                                  .arg(font_data).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     QString json_str = QJsonDocument(payload).toJson(QJsonDocument::Indented);
     connect(export_btn, &QPushButton::clicked, this, [this, json_str]() {

@@ -39,29 +39,28 @@ QString sens_style() {
                    "#sensSub, #sensAxes, #sensNote { color: %2; font-size: " +
                    fonts::px(-2) +
                    "px; background: transparent; }"
-                   "QPushButton#sensSeg { background: %3; color: %9; border: 1px solid %10; padding: 2px 8px;"
+                   "QPushButton#sensSeg { background:%10; border:1px solid %11; border-radius:3px; color: %7; padding: 2px 8px;"
                    "  font-size: " +
                    fonts::px(-2) +
                    "px; font-weight: 600; }"
-                   "QPushButton#sensSeg:checked { background: %11; color: %6; border-color: %5; }"
-                   "QPushButton#sensBtn { background: transparent; color: %9; border: 1px solid %10; padding: 2px 8px;"
+                   "QPushButton#sensSeg:checked { background:%12; color:%13; border-color:%13; }"
+                   "QPushButton#sensBtn { background:%10; border:1px solid %11; border-radius:3px; color: %7; padding: 2px 8px;"
                    "  font-size: " +
                    fonts::px(-2) +
                    "px; font-weight: 600; }"
-                   "QPushButton#sensBtn:hover, QPushButton#sensSeg:hover { color: %1; border-color: %5; }"
-                   "QTableView#sensGrid { background: %7; color: %1; border: 1px solid %4; gridline-color: %4;"
-                   "  font-family: %8; font-size: " +
+                   "QPushButton#sensBtn:hover, QPushButton#sensSeg:hover { background:%8; border-color:%9; color: %1; }"
+                   "QTableView#sensGrid { background: %5; color: %1; border: 1px solid %4; gridline-color: %4;"
+                   "  font-family: %6; font-size: " +
                    fonts::px(-1) +
                    "px; }"
                    "QTableView#sensGrid QHeaderView::section { background: %3; color: %2; border: none;"
                    "  border-right: 1px solid %4; border-bottom: 1px solid %4; padding: 3px 6px; font-weight: 600;"
                    "  font-size: " +
                    fonts::px(-2) + "px; }")
-        .arg(colors::TEXT_PRIMARY(), colors::TEXT_SECONDARY(), colors::BG_RAISED(), colors::BORDER_DIM(),
-             colors::AMBER(), finterm::ui::colors::AMBER(), colors::BG_SURFACE(), fonts::DATA_FAMILY())
-                 .arg(colors::TEXT_ACTION())
-                 .arg(colors::BORDER_BRIGHT())
-                 .arg(finterm::ui::colors::ACCENT_BG());
+        .arg(colors::TEXT_PRIMARY(), colors::TEXT_SECONDARY(), colors::BG_RAISED(), colors::BORDER_DIM(), colors::BG_SURFACE(), fonts::DATA_FAMILY())
+                 .arg(colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                 .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
 }
 
 } // namespace

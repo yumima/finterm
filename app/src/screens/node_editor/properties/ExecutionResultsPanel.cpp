@@ -211,10 +211,11 @@ void ExecutionResultsPanel::build_ui() {
     // Collapse toggle
     collapse_btn_ = new QPushButton("▸");
     collapse_btn_->setFixedSize(18, 18);
-    collapse_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
-                                         "  border: none; font-size: 10px; }"
-                                         "QPushButton:hover { color: %2; }")
-                                     .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()));
+    collapse_btn_->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1;"
+                                         "   font-size: 10px; }"
+                                         "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+                                     .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                     .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     collapse_btn_->setToolTip("Expand / Collapse");
     connect(collapse_btn_, &QPushButton::clicked, this, [this]() { set_collapsed(!collapsed_); });
     hl->addWidget(collapse_btn_);
@@ -249,20 +250,22 @@ void ExecutionResultsPanel::build_ui() {
     // Clear button
     clear_btn_ = new QPushButton("CLEAR");
     clear_btn_->setFixedHeight(20);
-    clear_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
-                                      "  border: none; font-family: Consolas; font-size: 10px; }"
-                                      "QPushButton:hover { color: %2; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()));
+    clear_btn_->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1;"
+                                      "   font-family: Consolas; font-size: 10px; }"
+                                      "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(clear_btn_, &QPushButton::clicked, this, &ExecutionResultsPanel::clear);
     hl->addWidget(clear_btn_);
 
     // Copy button
     copy_btn_ = new QPushButton("COPY");
     copy_btn_->setFixedHeight(20);
-    copy_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
-                                     "  border: none; font-family: Consolas; font-size: 10px; }"
+    copy_btn_->setStyleSheet(QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1;"
+                                     "   font-family: Consolas; font-size: 10px; }"
                                      "QPushButton:hover { color: %2; }")
-                                 .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+                                 .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     copy_btn_->setToolTip("Copy all results to clipboard");
     connect(copy_btn_, &QPushButton::clicked, this, [this]() {
         QGuiApplication::clipboard()->setText(copy_buffer_);
@@ -272,10 +275,12 @@ void ExecutionResultsPanel::build_ui() {
                                      .arg(ui::colors::POSITIVE()));
         QTimer::singleShot(1500, copy_btn_, [this]() {
             copy_btn_->setText("COPY");
-            copy_btn_->setStyleSheet(QString("QPushButton { background: transparent; color: %1;"
-                                             "  border: none; font-family: Consolas; font-size: 10px; }"
+            copy_btn_->setStyleSheet(QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color: %1;"
+                                             "   font-family: Consolas; font-size: 10px; }"
                                              "QPushButton:hover { color: %2; }")
-                                         .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+                                         .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+                                         .arg(finterm::ui::colors::BG_ACTION())
+                                         .arg(finterm::ui::colors::BORDER_ACTION()));
         });
     });
     hl->addWidget(copy_btn_);

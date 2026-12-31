@@ -163,11 +163,12 @@ void StockOwnershipPanel::build_ui() {
     fp->setSpacing(6);
     back_btn_ = new QPushButton;
     back_btn_->setCursor(Qt::PointingHandCursor);
-    back_btn_->setStyleSheet(QString("QPushButton{color:%1;background:%2;border:1px solid %3;"
+    back_btn_->setStyleSheet(QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;"
                                      "padding:4px 12px;text-align:left;font-size:12px;}"
-                                     "QPushButton:hover{color:%4;}")
-                                 .arg(ui::colors::TEXT_ACTION(), ui::colors::BG_RAISED(), ui::colors::BORDER_BRIGHT(),
-                                      ui::colors::TEXT_PRIMARY()));
+                                     "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+                                 .arg(ui::colors::TEXT_ACTION(),
+                                      ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(back_btn_, &QPushButton::clicked, this, [this]() { show_stock(); });
     auto* bh = new QHBoxLayout;
     bh->addWidget(back_btn_);

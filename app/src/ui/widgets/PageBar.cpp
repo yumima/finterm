@@ -33,7 +33,7 @@ PageBar::PageBar(Style style, const QString& title, QWidget* parent) : QWidget(p
     row_ = new QWidget;
     layout_ = new QHBoxLayout(row_);
     layout_->setContentsMargins(12, 0, 12, 0);
-    layout_->setSpacing(style_ == Style::Header ? 6 : 2);
+    layout_->setSpacing(6);
     if (!title.isEmpty()) {
         auto* label = new QLabel(title, row_);
         label->setObjectName(QStringLiteral("pbTitle"));
@@ -60,7 +60,7 @@ void PageBar::add_page(const QString& id, const QString& text, const QString& to
     b->setProperty("page_id", id);
     b->setCheckable(true);
     b->setChecked(id == current_);
-    b->setFixedHeight(style_ == Style::Header ? 22 : 31);
+    b->setFixedHeight(22);
     b->setCursor(Qt::PointingHandCursor);
     b->setToolTip(tooltip);
     b->setAccessibleDescription(tooltip);
@@ -132,16 +132,19 @@ void PageBar::refresh_theme() {
                       .arg(fonts::DATA_FAMILY())
                       .arg(fonts::font_px(-3))
                       .arg(TEXT_PRIMARY(), TEXT_TERTIARY(), BORDER_BRIGHT(), HEADING_MARK) +
-                  QString("QPushButton{font-family:'%1';font-size:%2px;background:transparent;color:%3;}"
-                          "QPushButton:hover:!checked{color:%4;background:%8;}"
-                          "QPushButton#pbPage{border:1px solid %5;font-weight:700;padding:0 8px;}"
-                          "QPushButton#pbPage:checked{background:%6;color:%7;border-color:%6;}")
+                  // Every page is a box; the open one is filled amber in a header, tinted amber in the row below.
+                  QString("QPushButton{ background:%7; border:1px solid %8; border-radius:3px; color:%3;padding:0 8px;"
+                          "font-family:'%1';font-size:%2px;}"
+                          "QPushButton:hover:!checked{background:%4;border-color:%5;color:%6;}")
                       .arg(fonts::DATA_FAMILY())
                       .arg(fonts::font_px(-3))
-                      .arg(TEXT_ACTION(), TEXT_PRIMARY(), BORDER_BRIGHT(), AMBER(), TEXT_ON_ACCENT(), BG_HOVER()) +
-                  QString("QPushButton#pbTab{border:none;border-bottom:2px solid transparent;padding:0 10px;}"
-                          "QPushButton#pbTab:checked{color:%1;border-bottom-color:%1;font-weight:700;}")
-                      .arg(AMBER()));
+                      .arg(TEXT_ACTION(), BG_ACTION_HOVER(), TEXT_SECONDARY(),
+                           TEXT_PRIMARY())
+                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()) +
+                  QString("QPushButton#pbPage{font-weight:700;}"
+                          "QPushButton#pbPage:checked{background:%1;color:%2;border-color:%1;}"
+                          "QPushButton#pbTab:checked{background:%3;color:%1;border-color:%1;font-weight:700;}")
+                      .arg(AMBER(), TEXT_ON_ACCENT(), ACCENT_BG()));
 }
 
 } // namespace finterm::ui

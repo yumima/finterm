@@ -202,16 +202,14 @@ static const QString kScreenStylesheet = R"(
     /* ── Tab bar ── */
     #dsTabBar { background: %2; border-bottom: 1px solid %4; }
     #dsTab {
-        background: transparent; color: %16; border: none;
-        border-bottom: 2px solid transparent;
-        padding: 0 18px; font-size: 12px; font-weight: 700;
+        background: %17; color: %16; border: 1px solid %18; border-radius: 3px;
+        margin: 4px 6px 4px 0; padding: 0 18px; font-size: 12px; font-weight: 700;
         letter-spacing: 0.5px;
     }
-    #dsTab:hover { color: %10; background: %9; }
+    #dsTab:hover { color: %10; background: %19; border-color: %6; }
     #dsTabActive {
-        background: transparent; color: %5; border: none;
-        border-bottom: 2px solid %5;
-        padding: 0 18px; font-size: 12px; font-weight: 700;
+        background: %20; color: %5; border: 1px solid %5; border-radius: 3px;
+        margin: 4px 6px 4px 0; padding: 0 18px; font-size: 12px; font-weight: 700;
         letter-spacing: 0.5px;
     }
 
@@ -373,11 +371,11 @@ static const QString kScreenStylesheet = R"(
 
     /* ── Buttons ── */
     #dsBtn {
-        background: %2; color: %16; border: 1px solid %11;
+        background: %17; color: %16; border: 1px solid %18; border-radius: 3px;
         padding: 0 10px; font-size: 11px; font-weight: 700;
         letter-spacing: 0.5px;
     }
-    #dsBtn:hover:enabled { background: %9; color: %10; border-color: %7; }
+    #dsBtn:hover:enabled { background: %19; color: %10; border-color: %6; }
     #dsBtn:disabled { color: %8; opacity: 0.4; }
     #dsBtnAccent {
         background: rgba(217,119,6,0.08); color: %5;
@@ -493,7 +491,11 @@ void DataSourcesScreen::setup_ui() {
                               .arg(col::POSITIVE())       // %13
                               .arg(col::NEGATIVE())       // %14
                               .arg(col::NEGATIVE_DIM())   // %15
-                              .arg(col::TEXT_ACTION());   // %16
+                              .arg(col::TEXT_ACTION())    // %16
+                              .arg(col::BG_ACTION())      // %17
+                              .arg(col::BORDER_ACTION())  // %18
+                              .arg(col::BG_ACTION_HOVER()) // %19
+                              .arg(col::ACCENT_BG());     // %20
     setStyleSheet(style);
 
     auto* root = new QVBoxLayout(this);
@@ -1362,10 +1364,10 @@ void DataSourcesScreen::show_config_dialog(const ConnectorConfig& config, const 
 
     auto* cancel = new QPushButton("Cancel");
     cancel->setCursor(Qt::PointingHandCursor);
-    cancel->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %5;}"
-                                  "QPushButton:hover{background:%3;color:%4;}")
-                              .arg(col::BG_BASE(), col::TEXT_ACTION(), col::BORDER_MED(), col::TEXT_PRIMARY())
-                              .arg(col::BORDER_BRIGHT()));
+    cancel->setStyleSheet(QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;}"
+                                  "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+                              .arg(col::TEXT_ACTION(), col::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                              .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     footer_hl->addWidget(cancel);
 
     auto* save = new QPushButton(editing ? "Update Connection" : "Save Connection");
@@ -2289,11 +2291,11 @@ void DataSourcesScreen::on_connection_test(const QString& conn_id) {
         result_dlg.setStyleSheet(
             QString("QDialog{background:%1;color:%2;font-family:'Consolas','Courier New',monospace;}"
                     "QLabel{font-size:13px;background:transparent;}"
-                    "QPushButton{background:%3;color:%2;border:1px solid %5;"
+                    "QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%2;"
                     "padding:6px 18px;font-size:12px;font-weight:700;}"
-                    "QPushButton:hover{background:%4;}")
-                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
-                .arg(col::BORDER_BRIGHT()));
+                    "QPushButton:hover{ background:%3; border-color:%4; }")
+                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         auto* vl = new QVBoxLayout(&result_dlg);
         vl->setContentsMargins(24, 20, 24, 16);
         vl->setSpacing(10);
@@ -2456,11 +2458,11 @@ void DataSourcesScreen::on_connection_test(const QString& conn_id) {
         result_dlg.setStyleSheet(
             QString("QDialog{background:%1;color:%2;font-family:'Consolas','Courier New',monospace;}"
                     "QLabel{font-size:13px;background:transparent;}"
-                    "QPushButton{background:%3;color:%2;border:1px solid %5;"
+                    "QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%2;"
                     "padding:6px 18px;font-size:12px;font-weight:700;}"
-                    "QPushButton:hover{background:%4;}")
-                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
-                .arg(col::BORDER_BRIGHT()));
+                    "QPushButton:hover{ background:%3; border-color:%4; }")
+                .arg(col::BG_SURFACE(), col::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         auto* vl = new QVBoxLayout(&result_dlg);
         vl->setContentsMargins(24, 20, 24, 16);
         vl->setSpacing(10);
@@ -2536,11 +2538,11 @@ void DataSourcesScreen::on_connection_test(const QString& conn_id) {
                     result_dlg.setStyleSheet(
                         QString("QDialog{background:%1;color:%2;font-family:'Consolas','Courier New',monospace;}"
                                 "QLabel{font-size:13px;background:transparent;}"
-                                "QPushButton{background:%3;color:%2;border:1px solid %5;"
+                                "QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%2;"
                                 "padding:6px 18px;font-size:12px;font-weight:700;}"
-                                "QPushButton:hover{background:%4;}")
-                            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
-                            .arg(col::BORDER_BRIGHT()));
+                                "QPushButton:hover{ background:%3; border-color:%4; }")
+                            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
                     auto* vl = new QVBoxLayout(&result_dlg);
                     vl->setContentsMargins(24, 20, 24, 16);
@@ -2738,11 +2740,11 @@ void DataSourcesScreen::on_bulk_delete_selected() {
     confirm.setStyleSheet(
         QString("QMessageBox { background:%1; color:%2; font-family:'Consolas','Courier New',monospace; }"
                 "QLabel { color:%2; font-size:13px; background:transparent; }"
-                "QPushButton { background:%3; color:%2; border:1px solid %5;"
+                "QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%2; "
                 " padding:6px 18px; font-size:12px; font-weight:700; }"
-                "QPushButton:hover { background:%4; }")
-            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY(), col::BG_RAISED(), col::BORDER_DIM())
-            .arg(col::BORDER_BRIGHT()));
+                "QPushButton:hover { background:%3; border-color:%4; }")
+            .arg(col::BG_SURFACE(), col::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     if (confirm.exec() != QMessageBox::Yes)
         return;
 

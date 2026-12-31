@@ -878,11 +878,12 @@ QWidget* NewsScreen::build_whats_on_tabs() {
     auto* stack = new QStackedWidget;
     stack->addWidget(whats_on_);
     stack->addWidget(weekly_brief_);
-    const QString ss = QStringLiteral("QPushButton{background:transparent;color:%1;border:none;border-bottom:2px solid "
-                                      "transparent;font-weight:700;padding:3px 8px;letter-spacing:1px;}"
-                                      "QPushButton:checked{color:%2;border-bottom:2px solid %2;}"
-                                      "QPushButton:hover{color:%3;}")
-                           .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER(), ui::colors::TEXT_PRIMARY());
+    const QString ss = QStringLiteral("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;font-weight:700;padding:3px 8px;letter-spacing:1px;}"
+                                      "QPushButton:checked{ background:%7; color:%8; border-color:%8; }"
+                                      "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+                           .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                           .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                           .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
     auto* group = new QButtonGroup(box);
     int i = 0;
     for (const char* t : {"WHAT'S ON", "WEEKLY BRIEF"}) {

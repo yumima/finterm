@@ -146,13 +146,12 @@ void DBnomicsScreen::build_ui() {
                                  .arg(ui::fonts::DATA_FAMILY);
 
     auto btn_style_unchecked =
-        QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
-                " font-family:%3; font-size:12px; font-weight:700; padding:0 12px; height:26px; }"
-                "QPushButton:hover { background:%4; }")
+        QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1; "
+                " font-family:%2; font-size:12px; font-weight:700; padding:0 12px; height:26px; }"
+                "QPushButton:hover { background:%3; border-color:%4; }")
             .arg(ui::colors::TEXT_ACTION())
-            .arg(ui::colors::BORDER_BRIGHT())
-            .arg(ui::fonts::DATA_FAMILY)
-            .arg(ui::colors::BG_HOVER());
+            .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 
     single_btn_ = new QPushButton("SINGLE", toggle_bar);
     single_btn_->setCheckable(true);

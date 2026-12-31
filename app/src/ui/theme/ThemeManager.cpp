@@ -25,6 +25,9 @@ const ThemeTokens THEME_OBSIDIAN = {
     .border_dim = "#1a1a1a",
     .border_med = "#222222",
     .border_bright = "#3a3a3a",
+    .border_action = "#626262",
+    .bg_action = "#1c1c1c",
+    .bg_action_hover = "#333333",
     .text_primary = "#e5e5e5",
     .text_secondary = "#8a8a8a",
     // Contrast floors, not aesthetic choices. Against the #0a0a0a ground the
@@ -35,13 +38,13 @@ const ThemeTokens THEME_OBSIDIAN = {
     //
     // Raised to clear 3:1 while keeping the hierarchy visible:
     //   primary   #e5e5e5  15.72:1
-    //   action    #c8c8c8  11.8:1   (anything to click that is not selected)
+    //   action    #e5e5e5  15.7:1   (anything to click that is not selected)
     //   secondary #8a8a8a   5.7:1   (captions, labels: only read)
     //   tertiary  #7f7f7f   4.9:1
     //   dim       #666666   3.45:1  (not available)
     .text_tertiary = "#7f7f7f",
     .text_dim = "#666666",
-    .text_action = "#c8c8c8",
+    .text_action = "#e5e5e5",
     .accent = "#d97706",
     .accent_dim = "#78350f",
     .accent_hover = "#f28507",
@@ -55,7 +58,7 @@ const ThemeTokens THEME_OBSIDIAN = {
     .warning = "#ca8a04",
     .info = "#3b82f6",
     .cyan = "#0891b2",
-    .accent_bg = "#1a1000",
+    .accent_bg = "#241600",
     .positive_bg = "#0a1a0f",
     .negative_bg = "#1a0a0a",
     .row_alt = "#0c0c0c",
@@ -252,12 +255,12 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
             border: 1px solid %4;
         }
         QPushButton {
-            background: %5; color: %21; border: 1px solid %4;
+            background: %23; color: %21; border: 1px solid %22; border-radius: 3px;
             padding: %7px %8px;
         }
-        QPushButton:hover { background: %11; color: %2; }
+        QPushButton:hover { background: %24; color: %2; border-color: %10; }
         QPushButton:pressed { background: %12; }
-        QPushButton:disabled { color: %13; }
+        QPushButton:disabled { background: %12; color: %13; border-color: %3; }
         QComboBox {
             background: %5; color: %2; border: 1px solid %6;
             padding: %7px %8px;
@@ -285,13 +288,12 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
         QSplitter::handle { background: %6; }
         QSplitter::handle:hover { background: %4; }
         QTabBar::tab {
-            background: transparent; color: %21; border: none;
-            border-bottom: 2px solid transparent;
-            padding: %7px %8px;
+            background: %23; color: %21; border: 1px solid %22; border-radius: 3px;
+            padding: %7px %8px; margin: 4px 6px 4px 0;
         }
-        QTabBar::tab:hover { background: %11; color: %2; }
-        QTabBar::tab:selected { background: transparent; color: %9; border-bottom: 2px solid %9; }
-        QTabBar::tab:disabled { color: %13; }
+        QTabBar::tab:hover { background: %24; color: %2; border-color: %10; }
+        QTabBar::tab:selected { background: %25; color: %9; border-color: %9; }
+        QTabBar::tab:disabled { background: %12; color: %13; border-color: %3; }
         /* QToolTip is re-asserted after the QFrame transparent rule below
            — QToolTip's internal widget (QTipLabel) inherits from
            QLabel → QFrame, so the broad `QFrame { background: transparent }`
@@ -300,7 +302,7 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
            so it wins at same specificity. */
         QCheckBox { color: %21; }
         QCheckBox::indicator {
-            width: 12px; height: 12px; border: 1px solid %4; background: %5;
+            width: 12px; height: 12px; border: 1px solid %22; background: %23;
         }
         QCheckBox::indicator:checked { background: %9; border-color: %9; }
         QProgressBar {
@@ -561,7 +563,11 @@ QssSlotFill ThemeManager::build_global_qss_fill() const {
                                                       QString::fromUtf8(t.positive),       // %18 positive
                                                       QString::fromUtf8(t.negative),       // %19 negative
                                                       QString::fromUtf8(t.warning),        // %20 warning
-                                                      QString::fromUtf8(t.text_action)     // %21 text_action
+                                                      QString::fromUtf8(t.text_action),    // %21 text_action
+                                                      QString::fromUtf8(t.border_action),  // %22 border_action
+                                                      QString::fromUtf8(t.bg_action),      // %23 bg_action
+                                                      QString::fromUtf8(t.bg_action_hover), // %24 bg_action_hover
+                                                      QString::fromUtf8(t.accent_bg)       // %25 accent_bg
                                                   });
     QssSlotFill out = fill;
     QString& qss = out.text;

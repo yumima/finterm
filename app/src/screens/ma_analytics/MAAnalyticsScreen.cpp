@@ -322,43 +322,29 @@ void MAAnalyticsScreen::on_module_selected(int index) {
 }
 
 void MAAnalyticsScreen::update_sidebar_selection() {
+    // The side menu and the quick row above it: a box each, the open module amber.
+    const auto style = [](bool active, const QString& layout) {
+        using namespace ui::colors;
+        return QString("QPushButton { background:%1; color:%2; border:1px solid %3; border-radius:3px; %4 }")
+                   .arg(active ? ACCENT_BG() : BG_ACTION(), active ? AMBER() : TEXT_ACTION(),
+                        active ? AMBER() : BORDER_ACTION(), layout) +
+               (active ? QString()
+                       : QString("QPushButton:hover { background:%1; color:%2; border-color:%3; }")
+                             .arg(BG_ACTION_HOVER(), TEXT_PRIMARY(), TEXT_SECONDARY()));
+    };
+    const auto layout = [](bool active, int px, const char* rest) {
+        return QString("font-size:%1px; font-family:%2; font-weight:%3; %4")
+            .arg(px)
+            .arg(ui::fonts::DATA_FAMILY, active ? "700" : "400", rest);
+    };
     for (int i = 0; i < module_buttons_.size(); ++i) {
-        const auto& mod = modules_[i];
-        bool active = (i == active_index_);
-        auto rgb = QString("%1,%2,%3").arg(mod.color.red()).arg(mod.color.green()).arg(mod.color.blue());
-        module_buttons_[i]->setStyleSheet(QString("QPushButton { text-align:left; padding:8px 12px; border:none;"
-                                                  "border-left:2px solid %1; color:%2;"
-                                                  "font-size:%3px; font-family:%4; font-weight:%5;"
-                                                  "background:%6; }"
-                                                  "QPushButton:hover { background:rgba(%7,0.1); color:%8;"
-                                                  "border-left:2px solid %8; }")
-                                              .arg(active ? mod.color.name() : "transparent")
-                                              .arg(active ? mod.color.name() : ui::colors::TEXT_ACTION())
-                                              .arg(ui::fonts::SMALL)
-                                              .arg(ui::fonts::DATA_FAMILY)
-                                              .arg(active ? "700" : "400")
-                                              .arg(active ? QString("rgba(%1,0.08)").arg(rgb) : "transparent")
-                                              .arg(rgb)
-                                              .arg(active ? mod.color.name() : ui::colors::TEXT_PRIMARY()));
+        const bool active = i == active_index_;
+        module_buttons_[i]->setStyleSheet(
+            style(active, layout(active, ui::fonts::SMALL, "text-align:left; padding:6px 10px; margin:1px 6px;")));
     }
-
-    // Update quick buttons
     for (int i = 0; i < quick_buttons_.size(); ++i) {
-        const auto& mod = modules_[i];
-        bool active = (i == active_index_);
-        auto rgb = QString("%1,%2,%3").arg(mod.color.red()).arg(mod.color.green()).arg(mod.color.blue());
-        quick_buttons_[i]->setStyleSheet(QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
-                                                 "padding:4px 8px; border:1px solid %4;"
-                                                 "background:%5; font-weight:%6; }"
-                                                 "QPushButton:hover { background:rgba(%7,0.1); color:%8; }")
-                                             .arg(active ? mod.color.name() : ui::colors::TEXT_ACTION())
-                                             .arg(ui::fonts::TINY)
-                                             .arg(ui::fonts::DATA_FAMILY)
-                                             .arg(active ? QString("rgba(%1,0.3)").arg(rgb) : "transparent")
-                                             .arg(active ? QString("rgba(%1,0.12)").arg(rgb) : "transparent")
-                                             .arg(active ? "700" : "400")
-                                             .arg(rgb)
-                                             .arg(active ? mod.color.name() : ui::colors::TEXT_PRIMARY()));
+        const bool active = i == active_index_;
+        quick_buttons_[i]->setStyleSheet(style(active, layout(active, ui::fonts::TINY, "padding:4px 8px;")));
     }
 }
 

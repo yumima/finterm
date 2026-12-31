@@ -181,19 +181,19 @@ void SocialScreen::apply_styles() {
             "#socialScreen QSplitter::handle { background:%3; width:1px; }"
             "#socialScreen QLabel { background:transparent; font-size:12px; }"
             "#socialScreen QLabel#socialDim { color:%2; }"
-            "#socialScreen QLabel#socialTitle { color:%11; font-weight:700; font-size:13px;%12 }"
+            "#socialScreen QLabel#socialTitle { color:%10; font-weight:700; font-size:13px;%11 }"
             "#socialScreen QLabel#socialError { color:%5; }"
             "#socialScreen QLabel#socialChip { border:1px solid %3; padding:1px 6px; }"
             "#socialScreen QWidget#socialRow { border-bottom:1px solid %3; }"
-            "#socialScreen QPushButton#socialBtn { color:%9; background:transparent; "
-            "  border:1px solid %10; padding:2px 8px; font-size:12px; }"
-            "#socialScreen QPushButton#socialBtn:hover { color:%1; border-color:%2; }"
-            "#socialScreen QPushButton#socialBtn:checked { color:%4; border-color:%4; }"
-            "#socialScreen QPushButton#socialBtn:disabled { color:%6; border-color:%3; }"
+            "#socialScreen QPushButton#socialBtn { background:%14; border:1px solid %15; border-radius:3px; color:%9; "
+            "   padding:2px 8px; font-size:12px; }"
+            "#socialScreen QPushButton#socialBtn:hover { background:%12; border-color:%13; color:%1; }"
+            "#socialScreen QPushButton#socialBtn:checked { background:%16; color:%17; border-color:%17; }"
+            "#socialScreen QPushButton#socialBtn:disabled { background:%18; border-color:%19; color:%6; }"
             "#socialScreen QPushButton#socialPublish { color:%4; background:transparent; "
             "  border:1px solid %4; padding:4px 10px; font-weight:700; }"
             "#socialScreen QPushButton#socialPublish:hover { background:%7; }"
-            "#socialScreen QPushButton#socialPublish:disabled { color:%6; border-color:%3; }"
+            "#socialScreen QPushButton#socialPublish:disabled { background:%18; border-color:%19; color:%6; }"
             "#socialScreen QPlainTextEdit { background:%8; color:%1; border:1px solid %3; "
             "  font-size:13px; }"
             "#socialScreen QLineEdit#socialLine { background:%8; color:%1; border:1px solid %3; "
@@ -206,9 +206,12 @@ void SocialScreen::apply_styles() {
                  ui::colors::AMBER(), ui::colors::NEGATIVE(), ui::colors::TEXT_DIM(), ui::colors::BG_HOVER(),
                  ui::colors::BG_SURFACE())
                      .arg(ui::colors::TEXT_ACTION())
-                     .arg(ui::colors::BORDER_BRIGHT())
                      .arg(finterm::ui::colors::TEXT_PRIMARY())
-                     .arg(finterm::ui::colors::HEADING_MARK));
+                     .arg(finterm::ui::colors::HEADING_MARK).arg(finterm::ui::colors::BG_ACTION_HOVER())
+                     .arg(finterm::ui::colors::TEXT_SECONDARY())
+                     .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                     .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())
+                     .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
 }
 
 // ── Panes ───────────────────────────────────────────────────────────────────

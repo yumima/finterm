@@ -89,11 +89,12 @@ CreatePortfolioDialog::CreatePortfolioDialog(QWidget* parent) : QDialog(parent) 
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setFixedSize(90, 30);
     cancel_btn->setCursor(Qt::PointingHandCursor);
-    cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+    cancel_btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1; "
                                       "  font-size:12px; font-weight:700; }"
-                                      "QPushButton:hover { background:%3; color:%4; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
-                                       ui::colors::TEXT_PRIMARY()));
+                                      "QPushButton:hover { background:%3; border-color:%4; color:%2; }")
+                                  .arg(ui::colors::TEXT_ACTION(),
+                                       ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -177,10 +178,11 @@ ConfirmDeleteDialog::ConfirmDeleteDialog(const QString& portfolio_name, QWidget*
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setFixedSize(90, 30);
     cancel_btn->setCursor(Qt::PointingHandCursor);
-    cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+    cancel_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1; "
                                       "  font-size:12px; font-weight:700; }"
-                                      "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                                      "QPushButton:hover { background:%2; border-color:%3; }")
+                                  .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -252,10 +254,11 @@ AddAssetDialog::AddAssetDialog(QWidget* parent) : QDialog(parent) {
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setFixedSize(80, 28);
     cancel_btn->setCursor(Qt::PointingHandCursor);
-    cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+    cancel_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1; "
                                       "  font-size:12px; font-weight:700; }"
-                                      "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                                      "QPushButton:hover { background:%2; border-color:%3; }")
+                                  .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -551,10 +554,11 @@ SellAssetDialog::SellAssetDialog(const QVector<portfolio::HoldingWithQuote>& hol
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setFixedSize(80, 28);
     cancel_btn->setCursor(Qt::PointingHandCursor);
-    cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+    cancel_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1; "
                                       "  font-size:12px; font-weight:700; }"
-                                      "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                                      "QPushButton:hover { background:%2; border-color:%3; }")
+                                  .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -687,10 +691,11 @@ ImportPortfolioDialog::ImportPortfolioDialog(const QVector<portfolio::Portfolio>
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setFixedSize(80, 28);
     cancel_btn->setCursor(Qt::PointingHandCursor);
-    cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+    cancel_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1; "
                                       "  font-size:12px; font-weight:700; }"
-                                      "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                                      "QPushButton:hover { background:%2; border-color:%3; }")
+                                  .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -814,10 +819,11 @@ EditTransactionDialog::EditTransactionDialog(const portfolio::Transaction& txn, 
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setFixedSize(80, 28);
     cancel_btn->setCursor(Qt::PointingHandCursor);
-    cancel_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+    cancel_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1; "
                                       "  font-size:12px; font-weight:700; }"
-                                      "QPushButton:hover { background:%3; }")
-                                  .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                                      "QPushButton:hover { background:%2; border-color:%3; }")
+                                  .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_layout->addWidget(cancel_btn);
 
@@ -916,10 +922,11 @@ AddDividendDialog::AddDividendDialog(const QStringList& symbols, QWidget* parent
 
     auto* cancel = new QPushButton("CANCEL");
     cancel->setFixedHeight(32);
-    cancel->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+    cancel->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1; "
                                   "  font-size:12px; font-weight:700; padding:0 16px; }"
-                                  "QPushButton:hover { background:%3; }")
-                              .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                                  "QPushButton:hover { background:%2; border-color:%3; }")
+                              .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                              .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     btn_row->addWidget(cancel);
 

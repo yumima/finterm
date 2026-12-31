@@ -202,10 +202,11 @@ void RelationshipMapScreen::build_ui() {
     fit_btn->setCursor(Qt::PointingHandCursor);
     fit_btn->setFixedHeight(28);
     fit_btn->setToolTip("Fit graph to view (or press Home)");
-    fit_btn->setStyleSheet(QString("QPushButton { background: transparent; color: %1; border: 1px solid %2; "
-                                   "padding: 0 10px; font-size: 10px; %3 }"
-                                   "QPushButton:hover { color: %4; border-color: %4; }")
-                               .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF(), colors::TEXT_PRIMARY()));
+    fit_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color: %1; "
+                                   "padding: 0 10px; font-size: 10px; %2 }"
+                                   "QPushButton:hover { background:%4; border-color:%5; color: %3; }")
+                               .arg(colors::TEXT_ACTION(), MF(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(fit_btn, &QPushButton::clicked, this, [this]() {
         if (view_)
             view_->fit_to_content();
@@ -234,12 +235,13 @@ void RelationshipMapScreen::build_ui() {
     filter_btn_->setCheckable(true);
     filter_btn_->setFixedHeight(28);
     filter_btn_->setStyleSheet(
-        QString("QPushButton { background: transparent; color: %1; border: 1px solid %2; "
-                "padding: 0 10px; font-size: 10px; %3 }"
-                "QPushButton:hover { color: %5; } "
-                "QPushButton:checked { background: rgba(217,119,6,0.1); color: %4; border-color: %6; }")
-            .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), MF(), colors::AMBER(), colors::TEXT_PRIMARY(),
-                 colors::AMBER_DIM()));
+        QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color: %1; "
+                "padding: 0 10px; font-size: 10px; %2 }"
+                "QPushButton:hover { background:%4; border-color:%5; color: %3; } "
+                "QPushButton:checked { background:%8; color:%9; border-color:%9; }")
+            .arg(colors::TEXT_ACTION(), MF(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     connect(filter_btn_, &QPushButton::toggled, this, [this](bool checked) { filter_panel_->setVisible(checked); });
     hhl->addWidget(filter_btn_);
 
@@ -401,9 +403,10 @@ QWidget* RelationshipMapScreen::build_detail_panel() {
     auto* close_btn = new QPushButton("X");
     close_btn->setFixedSize(20, 20);
     close_btn->setCursor(Qt::PointingHandCursor);
-    close_btn->setStyleSheet(QString("QPushButton { color: %1; background: transparent; border: none; "
-                                     "font-size: 11px; %2 } QPushButton:hover { color: %3; }")
-                                 .arg(colors::TEXT_ACTION(), MF(), colors::TEXT_PRIMARY()));
+    close_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color: %1; "
+                                     "font-size: 11px; %2 } QPushButton:hover { background:%4; border-color:%5; color: %3; }")
+                                 .arg(colors::TEXT_ACTION(), MF(), colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(close_btn, &QPushButton::clicked, this, [this]() {
         detail_panel_->hide();
         scene_->clearSelection();

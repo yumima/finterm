@@ -60,15 +60,16 @@ void HDXDataPanel::build_ui() {
     for (int i = 0; i < views.size(); ++i) {
         auto* btn = new QPushButton(views[i].toUpper(), header);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
-                                   "padding:4px 12px; border:none; background:transparent;"
+        btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-size:%2px; font-family:%3;"
+                                   "padding:4px 12px; "
                                    "font-weight:400; }"
                                    "QPushButton:hover { color:%4; background:rgba(%5,0.04); }")
                                .arg(ui::colors::TEXT_ACTION())
                                .arg(ui::fonts::TINY)
                                .arg(ui::fonts::DATA_FAMILY)
                                .arg(ui::colors::AMBER())
-                               .arg(rgb));
+                               .arg(rgb)
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         connect(btn, &QPushButton::clicked, this, [this, i]() { on_view_changed(i); });
         hhl->addWidget(btn);
         view_buttons_.append(btn);
@@ -243,15 +244,17 @@ void HDXDataPanel::on_view_changed(int index) {
                     .arg(ui::fonts::DATA_FAMILY)
                     .arg(rgb));
         } else {
-            view_buttons_[i]->setStyleSheet(QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
-                                                    "padding:4px 12px; border:none; background:transparent;"
+            view_buttons_[i]->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-size:%2px; font-family:%3;"
+                                                    "padding:4px 12px; "
                                                     "font-weight:400; }"
                                                     "QPushButton:hover { color:%4; background:rgba(%5,0.04); }")
                                                 .arg(ui::colors::TEXT_ACTION())
                                                 .arg(ui::fonts::TINY)
                                                 .arg(ui::fonts::DATA_FAMILY)
                                                 .arg(ui::colors::AMBER())
-                                                .arg(rgb));
+                                                .arg(rgb)
+                                                .arg(finterm::ui::colors::BG_ACTION())
+                                                .arg(finterm::ui::colors::BORDER_ACTION()));
         }
     }
 

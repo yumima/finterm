@@ -29,17 +29,17 @@ static const QString kStyle =
                    "#dmHeaderBadge { color: %6; font-size: 8px; font-weight: 700; "
                    "  background: rgba(22,163,74,0.2); padding: 2px 6px; }"
 
-                   "#dmViewBtn { background: transparent; color: %16; border: 1px solid %17; "
+                   "#dmViewBtn { background:%19; border:1px solid %20; border-radius:3px; color: %14; "
                    "  font-size: 9px; font-weight: 700; padding: 4px 12px; }"
-                   "#dmViewBtn:hover { color: %4; }"
-                   "#dmViewBtn[active=\"true\"] { background: %15; color: %14; border-color: %3; }"
+                   "#dmViewBtn:hover { background:%17; border-color:%18; color: %4; }"
+                   "#dmViewBtn[active=\"true\"] { background:%21; color:%22; border-color:%22; }"
 
                    "#dmStepBar { background: %7; border-bottom: 1px solid %8; }"
-                   "#dmStepBtn { background: transparent; color: %16; border: none; "
-                   "  font-size: 9px; font-weight: 700; padding: 6px 14px; border-bottom: 2px solid transparent; }"
-                   "#dmStepBtn:hover { color: %4; }"
-                   "#dmStepBtn[active=\"true\"] { color: %3; border-bottom-color: %3; }"
-                   "#dmStepBtn[complete=\"true\"] { color: %6; }"
+                   "#dmStepBtn { background:%19; border:1px solid %20; border-radius:3px; color: %14; "
+                   "  font-size: 9px; font-weight: 700; padding: 6px 14px; }"
+                   "#dmStepBtn:hover { background:%17; border-color:%18; color: %4; }"
+                   "#dmStepBtn[active=\"true\"] { background:%21; color:%22; border-color:%22; }"
+                   "#dmStepBtn[complete=\"true\"] { border-color:%6; color: %6; }"
 
                    "#dmLeftPanel { background: %7; border-right: 1px solid %8; }"
                    "#dmRightPanel { background: %7; border-left: 1px solid %8; }"
@@ -73,14 +73,14 @@ static const QString kStyle =
                    "#dmCalcBtn { background: %3; color: %1; border: none; padding: 5px 16px; "
                    "  font-size: 9px; font-weight: 700; }"
                    "#dmCalcBtn:hover { background: #FF8800; }"
-                   "#dmCalcBtn:disabled { background: %19; color: %18; }"
-                   "#dmSecondaryBtn { background: %7; color: %16; border: 1px solid %17; "
+                   "#dmCalcBtn:disabled { background: %16; color: %15; }"
+                   "#dmSecondaryBtn { background:%19; border:1px solid %20; border-radius:3px; color: %14; "
                    "  padding: 5px 16px; font-size: 9px; font-weight: 700; }"
-                   "#dmSecondaryBtn:hover { color: %4; }"
+                   "#dmSecondaryBtn:hover { background:%17; border-color:%18; color: %4; }"
                    "#dmSaveBtn { background: %6; color: %1; border: none; padding: 6px 20px; "
                    "  font-size: 10px; font-weight: 700; }"
                    "#dmSaveBtn:hover { background: %6; }"
-                   "#dmSaveBtn:disabled { background: %19; color: %18; }"
+                   "#dmSaveBtn:disabled { background: %16; color: %15; }"
 
                    "QTableWidget { background: %1; color: %4; border: none; gridline-color: %8; "
                    "  font-size: 11px; }"
@@ -94,7 +94,7 @@ static const QString kStyle =
                    "QTreeWidget::item:selected { background: rgba(217,119,6,0.1); color: %3; }"
 
                    "QListWidget { background: %1; border: none; font-size: 11px; }"
-                   "QListWidget::item { color: %16; padding: 6px 10px; border-bottom: 1px solid %8; }"
+                   "QListWidget::item { color: %14; padding: 6px 10px; border-bottom: 1px solid %8; }"
                    "QListWidget::item:hover { color: %4; background: %11; }"
                    "QListWidget::item:selected { color: %3; background: rgba(217,119,6,0.1); }"
 
@@ -131,7 +131,9 @@ static const QString kStyle =
         .arg(colors::TEXT_SECONDARY()) // %11
         .arg(colors::BG_HOVER())       // %12
         .arg(colors::CYAN())           // %13
-        .arg(colors::NEGATIVE()).arg(finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG()).arg(colors::TEXT_ACTION()).arg(colors::BORDER_BRIGHT()).arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED())       // %14
+        .arg(colors::NEGATIVE()).arg(colors::TEXT_ACTION()).arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())       // %14
     ;
 } // namespace
 
@@ -705,7 +707,7 @@ QWidget* DataMappingScreen::create_step_bar() {
 
     auto* hl = new QHBoxLayout(bar);
     hl->setContentsMargins(16, 0, 16, 0);
-    hl->setSpacing(0);
+    hl->setSpacing(6);
 
     const QStringList steps = {"API CONFIG", "SCHEMA", "FIELD MAPPING", "CACHE", "TEST & SAVE"};
     for (int i = 0; i < steps.size(); ++i) {
@@ -799,8 +801,7 @@ QWidget* DataMappingScreen::create_left_panel() {
         auto* btn = new QPushButton(step_icons[i] + "  " + QString(step_labels[i]).replace("&", "&&"));
         btn->setObjectName("dmSecondaryBtn");
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet("text-align: left; padding: 6px 10px; border: none; border-bottom: 1px solid " +
-                           QLatin1String(colors::BORDER_DIM()) + ";");
+        btn->setStyleSheet("text-align: left; padding: 6px 10px; margin: 1px 6px;");
         connect(btn, &QPushButton::clicked, this, [this, i]() {
             on_view_changed(2); // switch to create view
             on_step_changed(i);

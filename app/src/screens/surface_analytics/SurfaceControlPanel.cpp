@@ -66,15 +66,15 @@ QString combo_qss() {
 }
 
 QString small_btn_qss() {
-    return QString("QToolButton, QPushButton { background:%1; color:%2; border:1px solid %6; "
+    return QString("QToolButton, QPushButton { background:%6; border:1px solid %7; color:%1; "
                    "padding:3px 8px; font-size:12px; border-radius:2px; }"
-                   "QToolButton:hover, QPushButton:hover { background:%3; color:%4; }"
-                   "QPushButton:disabled { background:%1; color:%5; border-color:%1; }")
-        .arg(colors::BG_RAISED())
+                   "QToolButton:hover, QPushButton:hover { background:%4; border-color:%5; color:%2; }"
+                   "QPushButton:disabled { background:%8; border-color:%9; color:%3; }")
         .arg(colors::TEXT_ACTION())
-        .arg(colors::BORDER_MED())
         .arg(colors::TEXT_PRIMARY())
-        .arg(colors::TEXT_DIM()).arg(colors::BORDER_BRIGHT());
+        .arg(colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
 }
 
 QString fetch_btn_qss(bool enabled) {
@@ -83,7 +83,7 @@ QString fetch_btn_qss(bool enabled) {
                        "padding:8px 12px; font-size:12px; font-weight:bold; border-radius:2px; }")
             .arg(colors::BG_HOVER())
             .arg(colors::TEXT_DIM())
-            .arg(colors::BORDER_BRIGHT());
+            .arg(colors::BORDER_ACTION());
     }
     return QString("QPushButton { background:%1; color:%2; border:1px solid %1; padding:8px 12px; "
                    "font-size:12px; font-weight:bold; border-radius:2px; }"

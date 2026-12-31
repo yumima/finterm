@@ -172,18 +172,16 @@ void LlmConfigSection::build_ui() {
 
     tab_widget_ = new QTabWidget;
     tab_widget_->setDocumentMode(true);
-    tab_widget_->setStyleSheet("QTabWidget::pane{border:none;background:" + QString(ui::colors::BG_BASE()) +
-                               ";}"
-                               "QTabBar::tab{background:" +
-                               QString(ui::colors::BG_SURFACE()) + ";color:" + QString(ui::colors::TEXT_ACTION()) +
-                               ";padding:8px 20px;"
-                               "font-weight:600;letter-spacing:1px;border-bottom:2px solid transparent;}"
-                               "QTabBar::tab:selected{color:" +
-                               QString(ui::colors::AMBER()) + ";border-bottom:2px solid " +
-                               QString(ui::colors::AMBER()) +
-                               ";}"
-                               "QTabBar::tab:hover{color:" +
-                               QString(ui::colors::TEXT_PRIMARY()) + ";}");
+    tab_widget_->setStyleSheet(
+        QString("QTabWidget::pane{border:none;background:%1;}"
+                "QTabBar::tab{ background:%6; border:1px solid %7; margin:4px 6px 4px 0;color:%2;border-radius:3px;"
+                "padding:4px 20px;font-weight:600;letter-spacing:1px;}"
+                "QTabBar::tab:hover{background:%3;border-color:%4;color:%5;}"
+                "QTabBar::tab:selected{ background:%8; color:%9; border-color:%9;}")
+            .arg(ui::colors::BG_BASE(), ui::colors::TEXT_ACTION(), ui::colors::BG_ACTION_HOVER(), ui::colors::TEXT_SECONDARY(),
+                 ui::colors::TEXT_PRIMARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+            .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     tab_widget_->addTab(build_providers_tab(), "PROVIDERS");
     tab_widget_->addTab(build_profiles_tab(), "PROFILES");
     root->addWidget(tab_widget_, 1);
@@ -290,14 +288,14 @@ QWidget* LlmConfigSection::build_provider_list_panel() {
     delete_btn_->setEnabled(false);
     delete_btn_->setStyleSheet(
         "QPushButton{background:" + QString(ui::colors::BG_RAISED()) + ";color:" + QString(ui::colors::NEGATIVE()) +
-        ";border:1px solid " + QString(ui::colors::BG_RAISED()) +
+        ";border:1px solid " + QString(ui::colors::NEGATIVE()) +
         ";"
         "border-radius:3px;padding:5px 10px;}"
         "QPushButton:hover{background:" +
         QString(ui::colors::BG_RAISED()) +
         ";}"
         "QPushButton:disabled{color:" +
-        QString(ui::colors::BORDER_BRIGHT()) + ";border-color:" + QString(ui::colors::BORDER_MED()) + ";}");
+        QString(ui::colors::TEXT_DIM()) + ";border-color:" + QString(ui::colors::BORDER_MED()) + ";}");
     connect(delete_btn_, &QPushButton::clicked, this, &LlmConfigSection::on_delete_provider);
 
     btn_row->addWidget(add_btn_);
@@ -317,7 +315,7 @@ QWidget* LlmConfigSection::build_form_panel() {
                           QString(ui::colors::BG_RAISED()) +
                           ";width:6px;}"
                           "QScrollBar::handle:vertical{background:" +
-                          QString(ui::colors::BORDER_BRIGHT()) +
+                          QString(ui::colors::BORDER_ACTION()) +
                           ";border-radius:3px;}"
                           "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}");
 
@@ -408,7 +406,7 @@ QWidget* LlmConfigSection::build_form_panel() {
     fetch_btn_->setFixedWidth(60);
     fetch_btn_->setStyleSheet(
         "QPushButton{background:" + QString(ui::colors::BG_RAISED()) + ";color:" + QString(ui::colors::AMBER()) +
-        ";border:1px solid " + QString(ui::colors::BORDER_BRIGHT()) +
+        ";border:1px solid " + QString(ui::colors::BORDER_ACTION()) +
         ";"
         "border-radius:3px;font-weight:600;}"
         "QPushButton:hover{background:" +
@@ -492,7 +490,7 @@ QWidget* LlmConfigSection::build_form_panel() {
     set_default_btn_->setCursor(Qt::PointingHandCursor);
     set_default_btn_->setStyleSheet("QPushButton{background:" + QString(ui::colors::BG_RAISED()) +
                                     ";color:" + QString(ui::colors::TEXT_PRIMARY()) + ";border:1px solid " +
-                                    QString(ui::colors::BORDER_BRIGHT()) +
+                                    QString(ui::colors::BORDER_ACTION()) +
                                     ";border-radius:3px;padding:0 10px;}"
                                     "QPushButton:hover{background:" +
                                     QString(ui::colors::BG_HOVER()) + ";}");
@@ -532,7 +530,7 @@ QWidget* LlmConfigSection::build_form_panel() {
     test_btn_->setFixedHeight(34);
     test_btn_->setStyleSheet("QPushButton{background:" + QString(ui::colors::BG_RAISED()) +
                              ";color:" + QString(ui::colors::TEXT_PRIMARY()) + ";border:1px solid " +
-                             QString(ui::colors::BORDER_BRIGHT()) +
+                             QString(ui::colors::BORDER_ACTION()) +
                              ";"
                              "border-radius:4px;padding:0 16px;}"
                              "QPushButton:hover{background:" +
@@ -1160,7 +1158,7 @@ QWidget* LlmConfigSection::build_profile_list_panel() {
                                        QString(ui::colors::BG_RAISED()) +
                                        ";}"
                                        "QPushButton:disabled{color:" +
-                                       QString(ui::colors::BORDER_BRIGHT()) +
+                                       QString(ui::colors::BORDER_ACTION()) +
                                        ";border-color:" + QString(ui::colors::BORDER_BRIGHT()) + ";}");
     connect(profile_delete_btn_, &QPushButton::clicked, this, &LlmConfigSection::on_delete_profile);
     btn_row->addWidget(profile_delete_btn_);
@@ -1281,7 +1279,7 @@ QWidget* LlmConfigSection::build_profile_form_panel() {
                                         QString(ui::colors::BG_RAISED()) +
                                         ";}"
                                         "QPushButton:disabled{color:" +
-                                        QString(ui::colors::BORDER_BRIGHT()) +
+                                        QString(ui::colors::BORDER_ACTION()) +
                                         ";border-color:" + QString(ui::colors::BORDER_BRIGHT()) + ";}");
     connect(profile_default_btn_, &QPushButton::clicked, this, &LlmConfigSection::on_set_default_profile);
     btn_row->addWidget(profile_default_btn_);

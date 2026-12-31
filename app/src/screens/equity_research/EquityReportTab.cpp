@@ -163,14 +163,16 @@ void EquityReportTab::apply_theme() {
     using namespace ui::colors;
     setStyleSheet(QStringLiteral("QWidget#reportBar{background:%1;border-bottom:1px solid %2;}"
                                  "QLabel#reportStatus{color:%3;font-size:%4px;background:transparent;}"
-                                 "QPushButton#reportBtn{background:transparent;color:%5;border:1px solid %9;"
+                                 "QPushButton#reportBtn{ background:%9; border:1px solid %10; border-radius:3px; color:%5;"
                                  "padding:4px 12px;font-size:%4px;font-weight:700;letter-spacing:1px;}"
                                  "QPushButton#reportBtn:hover{color:%6;border-color:%6;}"
-                                 "QPushButton#reportBtn:disabled{color:%7;}"
+                                 "QPushButton#reportBtn:disabled{ background:%11; border-color:%12; color:%7;}"
                                  "QTextBrowser{background:%8;border:none;}")
                       .arg(BG_SURFACE(), BORDER_DIM(), TEXT_SECONDARY())
                       .arg(ui::fonts::font_px(-2))
-                      .arg(TEXT_PRIMARY(), AMBER(), TEXT_DIM(), BG_BASE()).arg(BORDER_BRIGHT()));
+                      .arg(TEXT_PRIMARY(), AMBER(), TEXT_DIM(), BG_BASE())
+                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                      .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
 }
 
 // ── loading ────────────────────────────────────────────────────────────────

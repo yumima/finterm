@@ -77,11 +77,11 @@ WeeklyBriefPanel::WeeklyBriefPanel(QWidget* parent) : QWidget(parent) {
                                  "QPushButton{background:%2;color:%3;border:1px solid %4;padding:3px 10px;"
                                  "font-weight:700;}"
                                  "QPushButton:hover{color:%5;border-color:%5;}"
-                                 "QPushButton:disabled{color:%6;border-color:%7;}"
+                                 "QPushButton:disabled{ background:%8; border-color:%9; color:%6;}"
                                  "QComboBox{background:%2;color:%1;border:1px solid %7;padding:2px 6px;}")
                       .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::AMBER(),
                            ui::colors::AMBER_DIM(), ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_DIM(),
-                           ui::colors::BORDER_DIM()));
+                           ui::colors::BORDER_DIM()).arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
     auto* v = new QVBoxLayout(this);
     v->setContentsMargins(8, 6, 8, 6);
     v->setSpacing(4);

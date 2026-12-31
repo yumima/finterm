@@ -50,6 +50,10 @@ inline constexpr ColorToken BG_HOVER{&ThemeTokens::bg_hover};
 inline constexpr ColorToken BORDER_DIM{&ThemeTokens::border_dim};
 inline constexpr ColorToken BORDER_MED{&ThemeTokens::border_med};
 inline constexpr ColorToken BORDER_BRIGHT{&ThemeTokens::border_bright};
+/// The box of anything to click (tab, side-menu entry, button): its outline, fill and fill under the mouse.
+inline constexpr ColorToken BORDER_ACTION{&ThemeTokens::border_action};
+inline constexpr ColorToken BG_ACTION{&ThemeTokens::bg_action};
+inline constexpr ColorToken BG_ACTION_HOVER{&ThemeTokens::bg_action_hover};
 
 inline constexpr ColorToken TEXT_PRIMARY{&ThemeTokens::text_primary};
 inline constexpr ColorToken TEXT_SECONDARY{&ThemeTokens::text_secondary};

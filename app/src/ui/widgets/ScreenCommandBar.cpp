@@ -107,8 +107,8 @@ class ScreenCommandBarButton : public QPushButton {
         const bool on = isChecked() || active_;
         const bool hover = underMouse() && isEnabled();
         const bool down = isDown();
-        QColor bg = Qt::transparent;
-        QColor border = QColor(c::BORDER_BRIGHT());
+        QColor bg = QColor(c::BG_ACTION());
+        QColor border = QColor(c::BORDER_ACTION());
         QColor fg = QColor(c::TEXT_ACTION());
         if (look_ == Look::Primary) {
             bg = hover || down ? QColor(c::ACCENT_BG()) : QColor(c::AMBER());
@@ -124,14 +124,13 @@ class ScreenCommandBarButton : public QPushButton {
             border = QColor(c::AMBER());
             fg = QColor(c::AMBER());
         } else if (hover || down) {
-            border = QColor(c::TEXT_DIM());
+            bg = QColor(c::BG_ACTION_HOVER());
+            border = QColor(c::TEXT_SECONDARY());
             fg = QColor(c::TEXT_PRIMARY());
-            if (down)
-                bg = QColor(c::BG_HOVER());
         }
         if (!isEnabled()) {
-            bg = Qt::transparent;
-            border = QColor(c::BORDER_DIM());
+            bg = QColor(c::BG_RAISED());
+            border = QColor(c::BORDER_MED());
             fg = QColor(c::TEXT_DIM());
         }
         if (bg.alpha() > 0)
@@ -237,7 +236,7 @@ QString cb_sheet() {
                "font-weight:700;letter-spacing:1px;}"
                "QFrame#uiCommandRule{background:%2;border:none;}"
                "QWidget#uiCommandRight{background:transparent;}"
-               "QToolButton#uiCommandOverflow{background:transparent;color:%13;border:1px solid %14;"
+               "QToolButton#uiCommandOverflow{ background:%14; border:1px solid %15; border-radius:3px; color:%13;"
                "font-family:%5;font-size:%9px;font-weight:700;padding:0px 6px;}"
                "QToolButton#uiCommandOverflow:hover{color:%3;border-color:%8;}"
                "QToolButton#uiCommandOverflow::menu-indicator{image:none;width:0px;}")
@@ -247,7 +246,8 @@ QString cb_sheet() {
         .arg(fonts::px(-2))
         .arg(c::TEXT_ON_ACCENT(), c::TEXT_TERTIARY())
         .arg(fonts::px(-5))
-        .arg(c::TEXT_ACTION()).arg(c::BORDER_BRIGHT());
+        .arg(c::TEXT_ACTION())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 } // namespace

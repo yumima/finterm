@@ -128,10 +128,11 @@ AddWidgetDialog::AddWidgetDialog(QWidget* parent) : QDialog(parent) {
     cancel_btn->setFixedSize(90, 30);
     cancel_btn->setCursor(Qt::PointingHandCursor);
     cancel_btn->setStyleSheet(
-        QString("QPushButton { background: %1; border: 1px solid %2; color: %3; "
+        QString("QPushButton { background:%3; border:1px solid %4; color: %1; "
                 "font-size: 10px; font-weight: bold; border-radius: 2px; }"
-                "QPushButton:hover { border-color: %4; color: %4; }")
-            .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(), ui::colors::AMBER()));
+                "QPushButton:hover { border-color: %2; color: %2; }")
+            .arg(ui::colors::TEXT_PRIMARY(), ui::colors::AMBER())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     bot->addWidget(cancel_btn);
 
@@ -180,13 +181,14 @@ void AddWidgetDialog::build_category_bar(QVBoxLayout* root) {
         btn->setCursor(Qt::PointingHandCursor);
 
         QString accent = (cat == "All") ? ui::colors::AMBER() : accent_for_category(cat);
-        btn->setStyleSheet(QString("QPushButton { background: %1; border: 1px solid %2; color: %3; "
+        btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; color: %1; "
                                    "padding: 2px 12px; font-size: 10px; font-weight: bold; "
                                    "letter-spacing: 0.5px; border-radius: 2px; }"
-                                   "QPushButton:hover { border-color: %4; color: %4; }"
-                                   "QPushButton:checked { background: %4; color: %5; border-color: %4; }")
-                               .arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(), ui::colors::TEXT_PRIMARY(),
-                                    accent, ui::colors::BG_BASE()));
+                                   "QPushButton:hover { background:%4; border-color:%5; color: %2; }"
+                                   "QPushButton:checked { background: %2; color: %3; border-color: %2; }")
+                               .arg(ui::colors::TEXT_PRIMARY(),
+                                    accent, ui::colors::BG_BASE()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
         if (cat == "All")
             btn->setChecked(true);

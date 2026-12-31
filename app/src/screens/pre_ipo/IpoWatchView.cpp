@@ -366,7 +366,7 @@ void IpoWatchView::build_title_bar(QVBoxLayout* root) {
     bar->setFixedHeight(kTitleHeight);
     auto* h = new QHBoxLayout(bar);
     h->setContentsMargins(12, 0, 12, 0);
-    h->setSpacing(0);
+    h->setSpacing(6);
 
     title_lbl_ = new QLabel("PRIVATE MARKET");
     h->addWidget(title_lbl_);
@@ -966,13 +966,15 @@ void IpoWatchView::apply_styles() {
         title_lbl_->setStyleSheet(
             QString("color:%1;font-size:14px;font-weight:800;letter-spacing:2px;background:transparent;%2").arg(finterm::ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::HEADING_MARK));
 
-    const QString lens_qss = QString("QPushButton{background:transparent;color:%1;border:none;padding:0 14px;"
-                                     "font-size:%4px;font-weight:700;letter-spacing:1px;"
-                                     "border-bottom:2px solid transparent;}"
-                                     "QPushButton:checked{color:%2;border-bottom-color:%2;}"
-                                     "QPushButton:hover:!checked{color:%3;}")
-                                 .arg(finterm::ui::colors::TEXT_ACTION(), AMBER(), TEXT_PRIMARY())
-                                 .arg(ui::fonts::font_px(-1));
+    const QString lens_qss = QString("QPushButton{ background:%6; border:1px solid %7; border-radius:3px; color:%1;padding:0 14px;"
+                                     "font-size:%3px;font-weight:700;letter-spacing:1px;"
+                                     "}"
+                                     "QPushButton:checked{ background:%8; color:%9; border-color:%9; }"
+                                     "QPushButton:hover:!checked{ background:%4; border-color:%5; color:%2;}")
+                                 .arg(finterm::ui::colors::TEXT_ACTION(), TEXT_PRIMARY())
+                                 .arg(ui::fonts::font_px(-1)).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                 .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
     for (int i = 0; i < LensCount; ++i)
         if (lens_btns_[i])
             lens_btns_[i]->setStyleSheet(lens_qss);
@@ -1060,12 +1062,11 @@ void IpoWatchView::apply_styles() {
                                    .arg(ui::fonts::font_px(-1)));
 
     const QString tabs_qss = QString("QTabWidget::pane{background:%1;border:none;border-top:1px solid %2;}"
-                                     "QTabBar::tab{background:transparent;color:%7;padding:5px 9px;"
-                                     "  border:none;border-bottom:2px solid transparent;"
+                                     "QTabBar::tab{ background:%11; border:1px solid %12; margin:4px 6px 4px 0; border-radius:3px; color:%7;padding:5px 9px;"
                                      "  font-size:%5px;font-weight:600;letter-spacing:1px;}"
-                                     "QTabBar::tab:selected{color:%3;border-bottom-color:%3;}"
-                                     "QTabBar::tab:hover:!selected{color:%4;}"
-                                     "QTabBar::tab:disabled{color:%8;}"
+                                     "QTabBar::tab:selected{ background:%13; color:%14; border-color:%14; }"
+                                     "QTabBar::tab:hover:!selected{ background:%9; border-color:%10; color:%4;}"
+                                     "QTabBar::tab:disabled{ background:%15; border-color:%16; color:%8;}"
                                      // The scroll arrows were unstyled and blended into the
                                      // bar, so a clipped "FIL" was the only hint of more tabs.
                                      "QTabBar QToolButton{background:%1;color:%3;border:1px solid %6;"
@@ -1075,7 +1076,11 @@ void IpoWatchView::apply_styles() {
                                  .arg(ui::fonts::font_px(-1))
                                  .arg(finterm::ui::colors::BORDER_BRIGHT())
                                  .arg(finterm::ui::colors::TEXT_ACTION())
-                                 .arg(finterm::ui::colors::TEXT_DIM());
+                                 .arg(finterm::ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER())
+                                 .arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                 .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())
+                                 .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
     if (tabs_facts_)
         tabs_facts_->setStyleSheet(tabs_qss);
     if (tabs_charts_)
@@ -6228,9 +6233,10 @@ void IpoWatchView::build_market_page() {
         b->setCursor(Qt::PointingHandCursor);
         b->setFixedHeight(22);
         b->setToolTip(tip);
-        b->setStyleSheet(QString("QPushButton{color:%1;background:transparent;border:1px solid %2;padding:0 10px;"
-                                 "font-size:11px;}QPushButton:hover{color:%3;border-color:%3;}")
-                             .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER()));
+        b->setStyleSheet(QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:0 10px;"
+                                 "font-size:11px;}QPushButton:hover{color:%2;border-color:%2;}")
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         h->addWidget(b);
         return b;
     };

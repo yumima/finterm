@@ -49,24 +49,21 @@ QString table_qss() {
 }
 
 QString tab_qss() {
-    return QString("QTabBar::tab { background:%1; color:%2; padding:4px 12px; "
-                   "border:1px solid %3; border-bottom:none; font-size:12px; }"
-                   "QTabBar::tab:selected { background:%4; color:%5; }")
-        .arg(colors::BG_BASE())
+    return QString("QTabBar::tab { background:%2; border:1px solid %3; margin:4px 6px 4px 0; border-radius:3px; color:%1; padding:4px 12px; "
+                   "  font-size:12px; }"
+                   "QTabBar::tab:selected { background:%4; color:%5; border-color:%5; }")
         .arg(colors::TEXT_ACTION())
-        .arg(colors::BORDER_DIM())
-        .arg(colors::BG_SURFACE())
-        .arg(colors::TEXT_PRIMARY());
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+        .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
 }
 
 QString small_btn_qss() {
-    return QString("QPushButton { background:%1; color:%2; border:1px solid %5; "
+    return QString("QPushButton { background:%5; border:1px solid %6; color:%1; "
                    "padding:3px 10px; font-size:12px; border-radius:2px; }"
-                   "QPushButton:hover { background:%3; color:%4; }")
-        .arg(colors::BG_RAISED())
+                   "QPushButton:hover { background:%3; border-color:%4; color:%2; }")
         .arg(colors::TEXT_ACTION())
-        .arg(colors::BORDER_MED())
-        .arg(colors::TEXT_PRIMARY()).arg(colors::BORDER_BRIGHT());
+        .arg(colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 } // namespace

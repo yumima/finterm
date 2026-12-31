@@ -218,9 +218,10 @@ void PolymarketOrderBlotter::install_row_controls(int row, const OpenOrder& orde
     refresh_btn->setFixedSize(22, 20);
     refresh_btn->setCursor(Qt::PointingHandCursor);
     refresh_btn->setToolTip(QStringLiteral("Refresh order state"));
-    refresh_btn->setStyleSheet(QString("QPushButton { background: transparent; color: %1; border: 1px solid %2; "
-                                       "font-size: 11px; } QPushButton:hover { color: %3; border-color: %3; }")
-                                   .arg(colors::TEXT_ACTION(), colors::BORDER_BRIGHT(), presentation_.accent.name()));
+    refresh_btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; "
+                                       "font-size: 11px; } QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+                                   .arg(colors::TEXT_ACTION(), presentation_.accent.name()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     const QString oid = order.order_id;
     connect(refresh_btn, &QPushButton::clicked, this, [this, oid]() { emit refresh_order(oid); });
     rhl->addWidget(refresh_btn);

@@ -447,10 +447,11 @@ QWidget* CreateAgentPanel::build_form_panel() {
 
     auto* clr_btn = new QPushButton("CLEAR");
     clr_btn->setCursor(Qt::PointingHandCursor);
-    clr_btn->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;"
+    clr_btn->setStyleSheet(QString("QPushButton{ background:%4; border:1px solid %5; border-radius:3px; color:%1;"
                                    "padding:8px 14px;font-size:12px;font-weight:600;}"
-                                   "QPushButton:hover{background:%3;}")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                                   "QPushButton:hover{ background:%2; border-color:%3; }")
+                               .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(clr_btn, &QPushButton::clicked, this, &CreateAgentPanel::clear_form);
     act->addWidget(clr_btn);
 

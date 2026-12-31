@@ -645,12 +645,14 @@ QPushButton* QuantModulePanel::make_run_button(const QString& text, QWidget* par
 QPushButton* QuantModulePanel::make_second_button(const QString& text, QWidget* parent) {
     auto* btn = make_run_button(text, parent);
     btn->setProperty(kAccentShapeProp, QVariant()); // refresh_theme() leaves it outlined
-    btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2; padding:0 20px;"
+    btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; color:%1; padding:0 20px;"
                                "font-weight:700; border-radius:2px; letter-spacing:0.8px; }"
-                               "QPushButton:hover { background:%3; color:%4; }"
-                               "QPushButton:disabled { background:%5; color:%6; }")
-                           .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
-                                ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::TEXT_DIM()));
+                               "QPushButton:hover { background:%4; border-color:%5; color:%2; }"
+                               "QPushButton:disabled { background:%8; border-color:%9; color:%3; }")
+                           .arg(ui::colors::TEXT_ACTION(),
+                                ui::colors::TEXT_PRIMARY(), ui::colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                           .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                           .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED()));
     return btn;
 }
 
@@ -818,13 +820,14 @@ void QuantModulePanel::refresh_theme() {
     qmp_set_sheet(this,
                   QString("* { background:%1; color:%2; }").arg(ui::colors::BG_BASE(), ui::colors::TEXT_PRIMARY()) +
                       table_ss() +
-                      QString("QPushButton#quantSampleButton, QPushButton#quantQuietButton { color:%1; "
-                              "background:transparent; border:1px solid %2; padding:0 8px; font-size:%5px; "
+                      QString("QPushButton#quantSampleButton, QPushButton#quantQuietButton { background:%6; border:1px solid %7; color:%1; "
+                              "  padding:0 8px; font-size:%3px; "
                               "font-weight:700; letter-spacing:0.5px; border-radius:2px; }"
-                              "QPushButton#quantSampleButton:hover, QPushButton#quantQuietButton:hover { color:%3;"
-                              "border-color:%3; background:%4; }")
-                          .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-                               ui::colors::legible(module_.color), ui::colors::overlay(0.04), ui::fonts::px(-5)));
+                              "QPushButton#quantSampleButton:hover, QPushButton#quantQuietButton:hover { background:%4; border-color:%5; color:%2;"
+                              "  }")
+                          .arg(ui::colors::TEXT_ACTION(),
+                               ui::colors::legible(module_.color), ui::fonts::px(-5)).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                          .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     qmp_set_sheet(panel_header_, QString("background:%1; border-bottom:1px solid %2;")
                                      .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_MED()));

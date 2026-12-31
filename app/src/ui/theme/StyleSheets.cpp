@@ -25,28 +25,25 @@ QString news_screen_styles() {
             "#newsCommandBarSearch { background: %1; color: %4; border: 1px solid %3; "
             "  padding: 2px 8px; font-size: 12px; }"
             "#newsCommandBarSearch:focus { border-color: %5; }"
-            "#newsCommandBarPill { background: transparent; color: %21; border: 1px solid %19; "
+            "#newsCommandBarPill { background:%25; border:1px solid %26; border-radius:3px; color: %19; "
             "  padding: 0 5px; font-size: 10px; font-weight: 600; letter-spacing: 0.3px; }"
-            "#newsCommandBarPill:hover { color: %4; background: %8; }"
-            "#newsCommandBarPill[active=\"true\"] { background: %9; color: %20; border-color: %10; }"
-            "#newsCommandBarPill:disabled { color: %22; border-color: %3; background: transparent; }"
-            "#newsCommandBarPill:disabled:hover { color: %22; background: transparent; }"
+            "#newsCommandBarPill:hover { background:%27; border-color:%28; color: %4; }"
+            "#newsCommandBarPill[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
+            "#newsCommandBarPill:disabled { background:%31; border-color:%32; color: %20; }"
+            "#newsCommandBarPill:disabled:hover { background:%31; border-color:%32; color: %20; }"
             "#newsCommandBarSep { color: %3; font-size: 12px; background: transparent; }"
             "#newsCommandBarCount { color: %7; font-size: 12px; background: transparent; padding: 0 4px; }"
-            "#newsCommandBarAlert { color: %11; font-size: 11px; font-weight: 700; "
-            "  background: transparent; padding: 0 6px; border: 0; outline: 0; "
+            "#newsCommandBarAlert { color: %10; font-size: 11px; font-weight: 700; "
+            "  background: %25; border: 1px solid %26; border-radius: 3px; padding: 0 6px; outline: 0; "
             "  text-align: left; }"
             "#newsCommandBarAlert:hover { color: %4; }"
-            "#newsCommandBarAlert:pressed { background: transparent; }"
-            "#newsCommandBarAlert:focus { outline: 0; border: 0; }"
-            "#newsCommandBarUnseen { color: %12; font-size: 11px; font-weight: 700; "
-            "  background: transparent; padding: 0 6px; border: 0; }"
+            "#newsCommandBarUnseen { color: %11; font-size: 11px; font-weight: 700; "
+            "  background: %25; border: 1px solid %26; border-radius: 3px; padding: 0 6px; outline: 0; }"
             "#newsCommandBarUnseen:hover { color: %4; }"
-            "#newsCommandBarUnseen:focus { outline: 0; border: 0; }"
             "#newsCommandBarProgress { color: %6; font-size: 11px; background: transparent; padding: 0 4px; }"
-            "#newsCommandBarRefresh { background: %8; color: %21; border: 1px solid %5; "
+            "#newsCommandBarRefresh { background: %25; border: 1px solid %26; border-radius: 3px; color: %19; "
             "  padding: 0 10px; font-size: 11px; font-weight: 700; }"
-            "#newsCommandBarRefresh:hover { color: %4; background: %13; }"
+            "#newsCommandBarRefresh:hover { color: %4; background: %27; border-color: %28; }"
             "#newsCommandBarRefresh:disabled { color: %6; }"
             "#newsCommandBarCombo { background: %1; color: %7; border: 1px solid %3; "
             "  padding: 1px 4px; font-size: 11px; }"
@@ -54,30 +51,29 @@ QString news_screen_styles() {
             "#newsCommandRowScroll { background: transparent; border: none; }"
 
             /* ── Drawer toggle button ── */
-            "#newsDrawerBtn { background: rgba(217,119,6,0.08); color: %12; "
-            "  border: 1px solid %10; padding: 0 10px; font-size: 11px; "
+            "#newsDrawerBtn { background: rgba(217,119,6,0.08); color: %11; "
+            "  border: 1px solid %9; padding: 0 10px; font-size: 11px; "
             "  font-weight: 700; letter-spacing: 0.5px; }"
             "#newsDrawerBtn:hover { background: rgba(217,119,6,0.15); }"
-            "#newsDrawerBtn:checked { background: %24; color: %18; }"
+            "#newsDrawerBtn:checked { background: %22; color: %17; }"
 
             /* ── Intel strip (row 2 of header) ── */
             "#newsIntelStrip { background: %8; border-bottom: 1px solid %3; }"
             "#newsIntelLabel { color: %6; font-size: 10px; font-weight: 700; "
             "  letter-spacing: 0.5px; background: transparent; }"
-            "#newsIntelValue { color: %14; font-size: 11px; font-weight: 700; background: transparent; }"
+            "#newsIntelValue { color: %13; font-size: 11px; font-weight: 700; background: transparent; }"
             "#newsIntelSep { color: %3; font-size: 10px; background: transparent; }"
             "#newsIntelScore { color: %7; font-size: 11px; font-weight: 700; background: transparent; }"
             "#newsIntelMonitors { color: %7; font-size: 11px; background: transparent; }"
-            "#newsIntelTldr { color: %21; font-size: 11px; font-weight: 700; "
-            "  background: transparent; padding: 0 6px; border: 0; "
+            "#newsIntelTldr { color: %19; font-size: 11px; font-weight: 700; "
+            "  background: %25; border: 1px solid %26; border-radius: 3px; padding: 0 6px; outline: 0; "
             "  letter-spacing: 0.5px; text-align: left; }"
-            "#newsIntelTldr:hover { color: %4; }"
+            "#newsIntelTldr:hover { color: %4; background: %27; border-color: %28; }"
             "#newsIntelTldr:disabled { color: %6; }"
-            "#newsIntelTldr:focus { outline: 0; border: 0; }"
-            "#newsIntelDeviations { color: %11; font-size: 11px; font-weight: 700; background: transparent; }"
-            "#newsSentimentBull { background: %15; }"
-            "#newsSentimentNeut { background: %16; }"
-            "#newsSentimentBear { background: %11; }"
+            "#newsIntelDeviations { color: %10; font-size: 11px; font-weight: 700; background: transparent; }"
+            "#newsSentimentBull { background: %14; }"
+            "#newsSentimentNeut { background: %15; }"
+            "#newsSentimentBear { background: %10; }"
 
             /* ── Content area ── */
             /* Warm-dark surface matching the Knowledge body palette       */
@@ -99,31 +95,31 @@ QString news_screen_styles() {
                looks like a thin rule. Hover tints it amber to advertise
                that it drags. */
             "#newsFeedSplitter::handle:horizontal { background: %3; margin: 0px 2px; }"
-            "#newsFeedSplitter::handle:horizontal:hover { background: %12; margin: 0px 2px; }"
-            "#newsFeedSplitter::handle:horizontal:pressed { background: %12; margin: 0px 2px; }"
+            "#newsFeedSplitter::handle:horizontal:hover { background: %11; margin: 0px 2px; }"
+            "#newsFeedSplitter::handle:horizontal:pressed { background: %11; margin: 0px 2px; }"
 
             /* ── Breaking banner ── */
-            "#newsBreakingBanner { background: %17; border-bottom: 1px solid %11; }"
-            "#newsBreakingTag { color: %4; background: %11; font-size: 10px; font-weight: 700; "
+            "#newsBreakingBanner { background: %16; border-bottom: 1px solid %10; }"
+            "#newsBreakingTag { color: %4; background: %10; font-size: 10px; font-weight: 700; "
             "  letter-spacing: 1px; padding: 1px 4px; }"
             "#newsBreakingHeadline { color: %4; font-size: 12px; font-weight: 700; background: transparent; }"
-            "#newsBreakingSource { color: %14; font-size: 11px; background: transparent; }"
-            "#newsBreakingDismiss { color: %6; background: transparent; border: none; font-size: 12px; }"
+            "#newsBreakingSource { color: %13; font-size: 11px; background: transparent; }"
+            "#newsBreakingDismiss { color: %19; background: %25; border: 1px solid %26; border-radius: 3px; font-size: 12px; padding: 0; }"
             "#newsBreakingDismiss:hover { color: %4; }"
 
             /* ── Intel drawer (left overlay) ── */
             "#newsDrawerPanel { background: %2; border-right: 1px solid %5; }"
             "#newsDrawerHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#newsDrawerTitle { color: %25; font-size: 12px; font-weight: 700; "
-            "  letter-spacing: 1px; background: transparent;%26 }"
-            "#newsDrawerCloseBtn { color: %21; background: transparent; border: 1px solid %19; "
-            "  font-size: 12px; font-weight: 700; }"
+            "#newsDrawerTitle { color: %23; font-size: 12px; font-weight: 700; "
+            "  letter-spacing: 1px; background: transparent;%24 }"
+            "#newsDrawerCloseBtn { color: %19; background: %25; border: 1px solid %26; border-radius: 3px; "
+            "  font-size: 12px; font-weight: 700; padding: 0; }"
             "#newsDrawerCloseBtn:hover { color: %4; background: %8; }"
             "#newsDrawerScroll { background: transparent; }"
             "#newsDrawerContent { background: transparent; }"
-            "#newsDrawerSectionTitle { color: %25; font-size: 11px; font-weight: 700; "
+            "#newsDrawerSectionTitle { color: %23; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 0.5px; background: transparent; padding: 4px 0 2px; "
-            "  border-bottom: 1px solid %3;%26 }"
+            "  border-bottom: 1px solid %3;%24 }"
 
             /* ── Top stories ──
                Primary text, not secondary: these are headlines to be read at
@@ -132,7 +128,7 @@ QString news_screen_styles() {
                distinct affordance now that the resting state is bright. */
             "#newsTopStoryBtn { background: transparent; color: %4; font-size: 11px; "
             "  text-align: left; border: none; border-bottom: 1px solid %3; padding: 3px 4px; }"
-            "#newsTopStoryBtn:hover { color: %12; background: %8; }"
+            "#newsTopStoryBtn:hover { color: %11; background: %8; }"
 
             /* ── DIGEST (INTEL drawer) ──
                Body is prose, so it gets the same primary text colour the
@@ -142,7 +138,7 @@ QString news_screen_styles() {
             "  padding: 2px 0 4px; }"
 
             /* ── Categories ── */
-            "#newsCategoryBtn { background: transparent; color: %23; font-size: 11px; "
+            "#newsCategoryBtn { background: transparent; color: %21; font-size: 11px; "
             "  text-align: left; border: none; border-bottom: 1px solid %3; padding: 2px 4px; }"
             "#newsCategoryBtn:hover { color: %4; background: %8; }"
 
@@ -152,33 +148,33 @@ QString news_screen_styles() {
             "#newsMonitorInput { background: %1; color: %4; border: 1px solid %3; "
             "  padding: 2px 6px; font-size: 11px; }"
             "#newsMonitorInput:focus { border-color: %5; }"
-            "#newsMonitorAddBtn { background: %8; color: %12; border: 1px solid %19; "
+            "#newsMonitorAddBtn { background: %8; color: %11; border: 1px solid %18; "
             "  font-size: 12px; font-weight: 700; }"
             "#newsMonitorAddBtn:hover { color: %4; }"
-            "#newsMonitorToggleOn { background: transparent; color: %15; border: 1px solid %19; "
+            "#newsMonitorToggleOn { background: transparent; color: %14; border: 1px solid %18; "
             "  font-size: 9px; font-weight: 700; }"
-            "#newsMonitorToggleOff { background: transparent; color: %21; border: 1px solid %19; "
+            "#newsMonitorToggleOff { background: transparent; color: %19; border: 1px solid %18; "
             "  font-size: 9px; }"
-            "#newsMonitorDeleteBtn { background: transparent; color: %21; border: 1px solid %19; font-size: 10px; }"
-            "#newsMonitorDeleteBtn:hover { color: %11; }"
+            "#newsMonitorDeleteBtn { background:%25; border:1px solid %26; border-radius:3px; color: %19; font-size: 10px; }"
+            "#newsMonitorDeleteBtn:hover { color: %10; }"
 
             /* ── Deviations ── */
             "#newsDeviationCategory { color: %7; font-size: 11px; background: transparent; }"
-            "#newsDeviationScore { color: %11; font-size: 11px; font-weight: 700; background: transparent; }"
+            "#newsDeviationScore { color: %10; font-size: 11px; font-weight: 700; background: transparent; }"
 
             /* ── Detail reading pane (permanent right pane) ── */
             "#newsDetailOverlay { background: %2; border-left: 1px solid %5; }"
             "#newsDetailHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#newsDetailHeaderTitle { color: %25; font-size: 12px; font-weight: 700; "
-            "  letter-spacing: 1px; background: transparent;%26 }"
+            "#newsDetailHeaderTitle { color: %23; font-size: 12px; font-weight: 700; "
+            "  letter-spacing: 1px; background: transparent;%24 }"
             "#newsDetailContent { background: transparent; }"
             "#newsDetailEmpty { color: %6; font-size: 13px; background: transparent; }"
             "#newsDetailHeadline { color: %4; font-size: 15px; font-weight: 700; background: transparent; }"
             "#newsDetailPriorityBadge { font-size: 10px; font-weight: 700; padding: 1px 6px; }"
             "#newsDetailSentimentBadge { font-size: 11px; background: transparent; }"
-            "#newsDetailTierBadge { color: %12; font-size: 10px; font-weight: 700; background: transparent; }"
+            "#newsDetailTierBadge { color: %11; font-size: 10px; font-weight: 700; background: transparent; }"
             "#newsDetailCategory { color: %7; font-size: 11px; background: transparent; }"
-            "#newsDetailSource { color: %14; font-size: 12px; font-weight: 700; background: transparent; }"
+            "#newsDetailSource { color: %13; font-size: 12px; font-weight: 700; background: transparent; }"
             "#newsDetailTime { color: %6; font-size: 11px; background: transparent; }"
             /* Summary block — matches the WIRE-feed headline style the user pointed
                at as the reference: cream #f0e8d0 (kNewsTextPrimary from
@@ -187,8 +183,8 @@ QString news_screen_styles() {
                the headline / body which sit on the panel's BG_SURFACE. */
             "#newsDetailSummary { color: #f0e8d0; font-size: 12pt;"
             "  background: %1; padding: 4px 6px; }"
-            "#newsDetailImpact { color: %16; font-size: 11px; background: transparent; }"
-            "#newsDetailTickers { color: %16; font-size: 11px; font-weight: 700; background: transparent; }"
+            "#newsDetailImpact { color: %15; font-size: 11px; background: transparent; }"
+            "#newsDetailTickers { color: %15; font-size: 11px; font-weight: 700; background: transparent; }"
             "#newsDetailSep { background: %3; }"
             /* Article body extracted by NewsService::extract_article_body. The
                target style is the WIRE-mode feed headline rendered by
@@ -222,35 +218,35 @@ QString news_screen_styles() {
             "  border-bottom: 1px solid %3; }"
             "#newsDetailBody { color: #f0e8d0; font-size: 12pt; background: transparent; }"
             "#newsDetailBodyStatus { color: #f0e8d0; font-size: 12pt; background: transparent; }"
-            "#newsDetailSectionTitle { color: %25; font-size: 11px; font-weight: 700; "
+            "#newsDetailSectionTitle { color: %23; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 0.5px; background: transparent; padding: 2px 0; "
-            "  border-bottom: 1px solid %3;%26 }"
+            "  border-bottom: 1px solid %3;%24 }"
             "#newsDetailSubTitle { color: %6; font-size: 10px; font-weight: 700; background: transparent; }"
-            "#newsDetailOpenBtn, #newsDetailCopyBtn, #newsDetailCopyTitleBtn, #newsDetailSaveBtn { "
-            "  background: %8; color: %23; "
-            "  border: 1px solid %19; font-size: 11px; font-weight: 700; padding: 0 8px; }"
+            "#newsDetailOpenBtn, #newsDetailCopyBtn, #newsDetailCopyTitleBtn, #newsDetailSaveBtn { background:%25; border:1px solid %26; border-radius:3px; "
+            "   color: %21; "
+            "   font-size: 11px; font-weight: 700; padding: 0 8px; }"
             "#newsDetailOpenBtn:hover, #newsDetailCopyBtn:hover, #newsDetailCopyTitleBtn:hover, "
-            "#newsDetailSaveBtn:hover { color: %4; background: %13; }"
+            "#newsDetailSaveBtn:hover { background:%27; border-color:%28; color: %4; }"
             // Read-aloud STOP is laid out even when there is nothing to stop
             // (so nothing shifts under the cursor): greyed, it must look off.
-            "#newsDetailOpenBtn:disabled { color: %22; border-color: %3; }"
-            "#newsDetailAnalyzeBtn { background: rgba(217,119,6,0.1); color: %12; "
-            "  border: 1px solid %10; font-size: 11px; font-weight: 700; padding: 0 10px; }"
-            "#newsDetailAnalyzeBtn:hover { background: %12; color: %1; }"
-            "#newsDetailAnalyzeBtn:disabled { color: %22; background: %8; border-color: %3; }"
-            "#newsDetailHeaderBtn { background: %8; border: 1px solid %10; padding: 0; }"
+            "#newsDetailOpenBtn:disabled { color: %20; border-color: %3; }"
+            "#newsDetailAnalyzeBtn { background: rgba(217,119,6,0.1); color: %11; "
+            "  border: 1px solid %9; font-size: 11px; font-weight: 700; padding: 0 10px; }"
+            "#newsDetailAnalyzeBtn:hover { background: %11; color: %1; }"
+            "#newsDetailAnalyzeBtn:disabled { color: %20; background: %8; border-color: %3; }"
+            "#newsDetailHeaderBtn { background: %8; border: 1px solid %9; padding: 0; }"
             // Not the solid-accent hover of the text buttons: the glyph IS
             // the accent colour and would vanish into it.
-            "#newsDetailHeaderBtn:hover { background: %13; border-color: %12; }"
+            "#newsDetailHeaderBtn:hover { background: %12; border-color: %11; }"
             "#newsDetailHeaderBtn:disabled { border-color: %3; }"
             "#newsDetailAiSummary { color: #f0e8d0; font-size: 12pt; background: transparent; }"
             "#newsDetailAiSentiment { font-size: 12px; font-weight: 700; background: transparent; }"
-            "#newsDetailAiUrgency { color: %16; font-size: 12px; background: transparent; }"
+            "#newsDetailAiUrgency { color: %15; font-size: 12px; background: transparent; }"
             "#newsDetailKeyPoint { color: #f0e8d0; font-size: 11px; background: transparent; }"
-            "#newsDetailRisk { color: %11; font-size: 11px; background: transparent; }"
-            "#newsDetailTopicBadge { color: %14; font-size: 10px; background: %8; "
+            "#newsDetailRisk { color: %10; font-size: 11px; background: transparent; }"
+            "#newsDetailTopicBadge { color: %13; font-size: 10px; background: %8; "
             "  border: 1px solid %3; padding: 1px 6px; }"
-            "#newsRelatedBtn { background: transparent; color: %23; font-size: 11px; "
+            "#newsRelatedBtn { background: transparent; color: %21; font-size: 11px; "
             "  text-align: left; border: none; border-bottom: 1px solid %3; padding: 3px 4px; }"
             "#newsRelatedBtn:hover { color: %4; background: %8; }"
 
@@ -258,7 +254,7 @@ QString news_screen_styles() {
             /* Cyan border-bottom to echo the intel-strip TL;DR accent so */
             /* the click-target and the destination are visually linked.  */
             "#newsTldrSection { background: transparent; border-bottom: 1px solid %3; }"
-            "#newsTldrTitle { color: %14; font-size: 11px; font-weight: 700; "
+            "#newsTldrTitle { color: %13; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 1px; background: transparent; padding: 2px 0; }"
             "#newsTldrBody { color: #f0e8d0; font-size: 12pt; "
             "  background: transparent; padding: 2px 0 4px; }"
@@ -275,36 +271,42 @@ QString news_screen_styles() {
 
             /* ── Empty state ── */
             "#newsEmptyState { background: #13110f; }"
-            "#newsEmptyStateTitle { color: %25; font-size: 13px; font-weight: 700; "
-            "  letter-spacing: 0.5px; background: transparent;%26 }"
+            "#newsEmptyStateTitle { color: %23; font-size: 13px; font-weight: 700; "
+            "  letter-spacing: 0.5px; background: transparent;%24 }"
             "#newsEmptyStateHint { color: %6; font-size: 11px; background: transparent; }"),
         {
-            QString::fromLatin1(colors::BG_BASE()),        // %1
-            QString::fromLatin1(colors::BG_SURFACE()),     // %2
-            QString::fromLatin1(colors::BORDER_DIM()),     // %3
-            QString::fromLatin1(colors::TEXT_PRIMARY()),   // %4
-            QString::fromLatin1(colors::BORDER_BRIGHT()),  // %5
+            QString::fromLatin1(colors::BG_BASE()), // %1
+            QString::fromLatin1(colors::BG_SURFACE()), // %2
+            QString::fromLatin1(colors::BORDER_DIM()), // %3
+            QString::fromLatin1(colors::TEXT_PRIMARY()), // %4
+            QString::fromLatin1(colors::BORDER_BRIGHT()), // %5
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %6
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %7
-            QString::fromLatin1(colors::BG_RAISED()),      // %8
-            QString::fromLatin1(colors::ACCENT_BG()),      // %9
-            QString::fromLatin1(colors::AMBER_DIM()),      // %10
-            QString::fromLatin1(colors::NEGATIVE()),       // %11
-            QString::fromLatin1(colors::AMBER()),          // %12
-            QString::fromLatin1(colors::BG_HOVER()),       // %13
-            QString::fromLatin1(colors::CYAN()),           // %14
-            QString::fromLatin1(colors::POSITIVE()),       // %15
-            QString::fromLatin1(colors::WARNING()),        // %16
-            QString::fromLatin1(colors::NEGATIVE_BG()),    // %17
-            QString(finterm::ui::colors::AMBER()), // %18
-            QString::fromLatin1(colors::BORDER_BRIGHT()), // %19
-            QString(finterm::ui::colors::AMBER()), // %20
+            QString::fromLatin1(colors::BG_RAISED()), // %8
+            QString::fromLatin1(colors::AMBER_DIM()), // %9
+            QString::fromLatin1(colors::NEGATIVE()), // %10
+            QString::fromLatin1(colors::AMBER()), // %11
+            QString::fromLatin1(colors::BG_HOVER()), // %12
+            QString::fromLatin1(colors::CYAN()), // %13
+            QString::fromLatin1(colors::POSITIVE()), // %14
+            QString::fromLatin1(colors::WARNING()), // %15
+            QString::fromLatin1(colors::NEGATIVE_BG()), // %16
+            QString(finterm::ui::colors::AMBER()), // %17
+            QString::fromLatin1(colors::BORDER_BRIGHT()), // %18
+            QString::fromLatin1(colors::TEXT_ACTION()), // %19
+            QString::fromLatin1(colors::TEXT_DIM()), // %20
             QString::fromLatin1(colors::TEXT_ACTION()), // %21
-            QString::fromLatin1(colors::TEXT_DIM()), // %22
-            QString::fromLatin1(colors::TEXT_ACTION()), // %23
-            QString(finterm::ui::colors::ACCENT_BG()), // %24
-            QString(finterm::ui::colors::TEXT_PRIMARY()), // %25
-            QString(finterm::ui::colors::HEADING_MARK), // %26
+            QString(finterm::ui::colors::ACCENT_BG()), // %22
+            QString(finterm::ui::colors::TEXT_PRIMARY()), // %23
+            QString(finterm::ui::colors::HEADING_MARK), // %24
+            QString(finterm::ui::colors::BG_ACTION()), // %25
+            QString(finterm::ui::colors::BORDER_ACTION()), // %26
+            QString(finterm::ui::colors::BG_ACTION_HOVER()), // %27
+            QString(finterm::ui::colors::TEXT_SECONDARY()), // %28
+            QString(finterm::ui::colors::ACCENT_BG()), // %29
+            QString(finterm::ui::colors::AMBER()), // %30
+            QString(finterm::ui::colors::BG_RAISED()), // %31
+            QString(finterm::ui::colors::BORDER_MED()), // %32
         });
 }
 
@@ -317,8 +319,8 @@ QString crypto_trading_styles() {
 
             /* ── Command bar ── */
             "#cryptoCommandBar { background: %8; border-bottom: 1px solid %3; }"
-            "#cryptoCommandBarTitle { color: %24; font-weight: 700; font-size: 12px; "
-            "  letter-spacing: 1px; background: transparent; border: none;%25 }"
+            "#cryptoCommandBarTitle { color: %23; font-weight: 700; font-size: 12px; "
+            "  letter-spacing: 1px; background: transparent; border: none;%24 }"
             "#cryptoCommandBarSep { color: %3; font-size: 14px; background: transparent; border: none; }"
 
             "#cryptoExchangeBtn { background: %16; color: %12; "
@@ -346,9 +348,9 @@ QString crypto_trading_styles() {
             "%19; }"
             "#cryptoModeBtn[mode=\"live\"] { background: %18; color: %11; border: 1px solid "
             "%20; }"
-            "#cryptoApiBtn { background: %8; color: %23; border: 1px solid %21; "
+            "#cryptoApiBtn { background:%25; border:1px solid %26; border-radius:3px; color: %22; "
             "  padding: 2px 10px; font-size: 11px; font-weight: 700; }"
-            "#cryptoApiBtn:hover { color: %4; background: %13; }"
+            "#cryptoApiBtn:hover { background:%27; border-color:%28; color: %4; }"
 
             "#cryptoWsStatus { font-size: 10px; font-weight: 700; letter-spacing: 0.5px; "
             "  background: transparent; border: none; }"
@@ -363,8 +365,8 @@ QString crypto_trading_styles() {
             /* ── Watchlist ── */
             "#cryptoWatchlist { background: %2; border-right: 1px solid %3; }"
             "#cryptoWatchlistHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#cryptoWatchlistTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
+            "#cryptoWatchlistTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
             "#cryptoWatchlistCount { color: %6; font-size: 11px; background: transparent; border: none; }"
             "#cryptoWatchlistSearch { background: %1; border: none; border-bottom: 1px solid %3; "
             "  color: %4; padding: 3px 10px; font-size: 12px; }"
@@ -378,53 +380,53 @@ QString crypto_trading_styles() {
             /* ── Chart ── */
             "#cryptoChart { background: %2; border: 1px solid %3; }"
             "#cryptoChartHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#cryptoChartTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
-            "#cryptoTfBtn { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 2px 8px; "
+            "#cryptoChartTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
+            "#cryptoTfBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 2px 8px; "
             "  font-size: 11px; font-weight: 700; }"
-            "#cryptoTfBtn:hover { color: %4; }"
-            "#cryptoTfBtn[active=\"true\"] { color: %12; border-bottom-color: %12; }"
+            "#cryptoTfBtn:hover { background:%27; border-color:%28; color: %4; }"
+            "#cryptoTfBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
 
             /* ── Order book ── */
             "#cryptoOrderBook { background: %2; border: 1px solid %3; }"
             "#cryptoObHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#cryptoObTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
-            "#cryptoObModeBtn { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 1px 6px; "
+            "#cryptoObTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
+            "#cryptoObModeBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 1px 6px; "
             "  font-size: 10px; font-weight: 700; }"
-            "#cryptoObModeBtn:hover { color: %4; }"
-            "#cryptoObModeBtn[active=\"true\"] { color: %12; border-bottom-color: %12; }"
+            "#cryptoObModeBtn:hover { background:%27; border-color:%28; color: %4; }"
+            "#cryptoObModeBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
             "#cryptoObSpread { background: %8; color: %7; font-size: 11px; font-weight: 700; "
             "  border-top: 1px solid %3; border-bottom: 1px solid %3; }"
 
             /* ── Order entry ── */
             "#cryptoOrderEntry { background: %2; border: 1px solid %3; }"
             "#cryptoOeHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#cryptoOeTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
+            "#cryptoOeTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
             "#cryptoOeMode { font-weight: 700; font-size: 11px; letter-spacing: 0.5px; "
             "  background: transparent; border: none; }"
             "#cryptoOeMode[mode=\"paper\"] { color: %15; }"
             "#cryptoOeMode[mode=\"live\"] { color: %11; }"
 
-            "#cryptoBuyTab { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 4px 0; "
+            "#cryptoBuyTab { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 4px 0; "
             "  font-size: 12px; font-weight: 700; }"
             "#cryptoBuyTab:hover { color: %15; }"
-            "#cryptoBuyTab[active=\"true\"] { color: %15; border-bottom-color: %15; }"
-            "#cryptoSellTab { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 4px 0; "
+            "#cryptoBuyTab[active=\"true\"] { background: %1; border-color:%15; color: %15; }"
+            "#cryptoSellTab { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 4px 0; "
             "  font-size: 12px; font-weight: 700; }"
             "#cryptoSellTab:hover { color: %11; }"
-            "#cryptoSellTab[active=\"true\"] { color: %11; border-bottom-color: %11; }"
+            "#cryptoSellTab[active=\"true\"] { background: %1; border-color:%11; color: %11; }"
 
-            "#cryptoOeTypeBtn { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 1px 6px; "
+            "#cryptoOeTypeBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 1px 6px; "
             "  font-size: 10px; font-weight: 700; }"
-            "#cryptoOeTypeBtn:hover { color: %4; }"
-            "#cryptoOeTypeBtn[active=\"true\"] { color: %12; border-bottom-color: %12; }"
+            "#cryptoOeTypeBtn:hover { background:%27; border-color:%28; color: %4; }"
+            "#cryptoOeTypeBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
 
             "#cryptoOeLabel { color: %7; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 0.5px; background: transparent; border: none; }"
@@ -432,9 +434,9 @@ QString crypto_trading_styles() {
             "  padding: 3px 6px; font-size: 12px; }"
             "#cryptoOeInput:focus { border-color: %5; }"
             "#cryptoOeInput:disabled { color: %9; }"
-            "#cryptoOePctBtn { background: %8; color: %23; border: 1px solid %21; "
+            "#cryptoOePctBtn { background:%25; border:1px solid %26; border-radius:3px; color: %22; "
             "  font-size: 10px; font-weight: 700; padding: 0 4px; }"
-            "#cryptoOePctBtn:hover { color: %4; background: %13; }"
+            "#cryptoOePctBtn:hover { background:%27; border-color:%28; color: %4; }"
 
             "#cryptoOeBalance { color: %14; font-size: 12px; font-weight: 700; "
             "  background: transparent; border: none; }"
@@ -450,18 +452,19 @@ QString crypto_trading_styles() {
             "  border: 1px solid %20; padding: 8px; font-weight: 700; font-size: 13px; }"
             "#cryptoSellSubmit:hover { background: %11; color: %1; }"
 
-            "#cryptoAdvToggle { background: transparent; color: %22; border: none; "
+            "#cryptoAdvToggle { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
             "  font-size: 10px; font-weight: 700; letter-spacing: 0.5px; padding: 2px 0; }"
-            "#cryptoAdvToggle:hover { color: %4; }"
+            "#cryptoAdvToggle:hover { background:%27; border-color:%28; color: %4; }"
 
             /* ── Bottom panel ── */
             "#cryptoBottomPanel { background: %2; border: 1px solid %3; }"
             "#cryptoBottomTabs::pane { border: none; background: %2; }"
-            "#cryptoBottomTabs QTabBar::tab { background: transparent; color: %22; "
-            "  padding: 3px 10px; border: none; border-bottom: 2px solid transparent; "
+            "#cryptoBottomTabs::tab-bar { left: 6px; }"
+            "#cryptoBottomTabs QTabBar::tab { background:%25; border:1px solid %26; margin:4px 6px 4px 0; border-radius:3px; color: %21; "
+            "  padding: 3px 10px; "
             "  font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }"
-            "#cryptoBottomTabs QTabBar::tab:selected { color: %12; border-bottom-color: %12; }"
-            "#cryptoBottomTabs QTabBar::tab:hover:!selected { color: %4; }"
+            "#cryptoBottomTabs QTabBar::tab:selected { background:%29; color:%30; border-color:%30; }"
+            "#cryptoBottomTabs QTabBar::tab:hover:!selected { background:%27; border-color:%28; color: %4; }"
 
             "#cryptoBottomTable { background: %1; border: none; color: %4; font-size: 12px; }"
             "#cryptoBottomTable::item { padding: 0 4px; border-bottom: 1px solid %3; }"
@@ -492,31 +495,36 @@ QString crypto_trading_styles() {
             /* ── Depth Chart ── */
             "#cryptoDepthChart { background: %1; }"),
         {
-            QString::fromLatin1(colors::BG_BASE()),        // %1
-            QString::fromLatin1(colors::BG_SURFACE()),     // %2
-            QString::fromLatin1(colors::BORDER_DIM()),     // %3
-            QString::fromLatin1(colors::TEXT_PRIMARY()),   // %4
-            QString::fromLatin1(colors::BORDER_BRIGHT()),  // %5
+            QString::fromLatin1(colors::BG_BASE()), // %1
+            QString::fromLatin1(colors::BG_SURFACE()), // %2
+            QString::fromLatin1(colors::BORDER_DIM()), // %3
+            QString::fromLatin1(colors::TEXT_PRIMARY()), // %4
+            QString::fromLatin1(colors::BORDER_BRIGHT()), // %5
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %6
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %7
-            QString::fromLatin1(colors::BG_RAISED()),      // %8
+            QString::fromLatin1(colors::BG_RAISED()), // %8
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %9
-            QString::fromLatin1(colors::AMBER_DIM()),      // %10
-            QString::fromLatin1(colors::NEGATIVE()),       // %11
-            QString::fromLatin1(colors::AMBER()),          // %12
-            QString::fromLatin1(colors::BG_HOVER()),       // %13
-            QString::fromLatin1(colors::CYAN()),           // %14
-            QString::fromLatin1(colors::POSITIVE()),       // %15
-            QString::fromLatin1(colors::ACCENT_BG()),      // %16
-            QString::fromLatin1(colors::POSITIVE_BG()),    // %17
-            QString::fromLatin1(colors::NEGATIVE_BG()),    // %18
-            QString::fromLatin1(colors::POSITIVE_DIM()),   // %19
-            QString::fromLatin1(colors::NEGATIVE_DIM()),   // %20
-            QString::fromLatin1(colors::BORDER_BRIGHT()), // %21
+            QString::fromLatin1(colors::AMBER_DIM()), // %10
+            QString::fromLatin1(colors::NEGATIVE()), // %11
+            QString::fromLatin1(colors::AMBER()), // %12
+            QString::fromLatin1(colors::BG_HOVER()), // %13
+            QString::fromLatin1(colors::CYAN()), // %14
+            QString::fromLatin1(colors::POSITIVE()), // %15
+            QString::fromLatin1(colors::ACCENT_BG()), // %16
+            QString::fromLatin1(colors::POSITIVE_BG()), // %17
+            QString::fromLatin1(colors::NEGATIVE_BG()), // %18
+            QString::fromLatin1(colors::POSITIVE_DIM()), // %19
+            QString::fromLatin1(colors::NEGATIVE_DIM()), // %20
+            QString::fromLatin1(colors::TEXT_ACTION()), // %21
             QString::fromLatin1(colors::TEXT_ACTION()), // %22
-            QString::fromLatin1(colors::TEXT_ACTION()), // %23
-            QString(finterm::ui::colors::TEXT_PRIMARY()), // %24
-            QString(finterm::ui::colors::HEADING_MARK), // %25
+            QString(finterm::ui::colors::TEXT_PRIMARY()), // %23
+            QString(finterm::ui::colors::HEADING_MARK), // %24
+            QString(finterm::ui::colors::BG_ACTION()), // %25
+            QString(finterm::ui::colors::BORDER_ACTION()), // %26
+            QString(finterm::ui::colors::BG_ACTION_HOVER()), // %27
+            QString(finterm::ui::colors::TEXT_SECONDARY()), // %28
+            QString(finterm::ui::colors::ACCENT_BG()), // %29
+            QString(finterm::ui::colors::AMBER()), // %30
         });
 }
 
@@ -547,8 +555,8 @@ QString equity_trading_styles() {
 
             /* ── Price ribbon ── */
             "#eqPriceRibbon { background: transparent; border: none; }"
-            "#eqCommandBarTitle { color: %24; font-weight: 700; font-size: 12px; "
-            "  letter-spacing: 1px; background: transparent; border: none;%25 }"
+            "#eqCommandBarTitle { color: %23; font-weight: 700; font-size: 12px; "
+            "  letter-spacing: 1px; background: transparent; border: none;%24 }"
             "#eqHeroPrice { color: %4; font-size: 18px; font-weight: 700; "
             "  background: transparent; border: none; }"
             "#eqChange { font-size: 12px; font-weight: 700; background: transparent; border: none; }"
@@ -560,9 +568,9 @@ QString equity_trading_styles() {
             "#eqModeBtn { padding: 2px 10px; font-weight: 700; font-size: 11px; letter-spacing: 0.5px; }"
             "#eqModeBtn[mode=\"paper\"] { background: %17; color: %15; border: 1px solid %19; }"
             "#eqModeBtn[mode=\"live\"] { background: %18; color: %11; border: 1px solid %20; }"
-            "#eqApiBtn { background: %8; color: %23; border: 1px solid %21; "
+            "#eqApiBtn { background:%25; border:1px solid %26; border-radius:3px; color: %22; "
             "  padding: 2px 10px; font-size: 11px; font-weight: 700; }"
-            "#eqApiBtn:hover { color: %4; background: %13; }"
+            "#eqApiBtn:hover { background:%27; border-color:%28; color: %4; }"
 
             "#eqClock { color: %6; font-size: 11px; font-weight: 600; "
             "  background: transparent; border: none; }"
@@ -575,8 +583,8 @@ QString equity_trading_styles() {
             /* ── Watchlist ── */
             "#eqWatchlist { background: %2; border-right: 1px solid %3; }"
             "#eqWatchlistHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#eqWatchlistTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
+            "#eqWatchlistTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
             "#eqWatchlistCount { color: %6; font-size: 11px; background: transparent; border: none; }"
             "#eqWatchlistSearch { background: %1; border: none; border-bottom: 1px solid %3; "
             "  color: %4; padding: 3px 10px; font-size: 12px; }"
@@ -590,46 +598,46 @@ QString equity_trading_styles() {
             /* ── Chart ── */
             "#eqChart { background: %2; border: 1px solid %3; }"
             "#eqChartHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#eqChartTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
-            "#eqTfBtn { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 2px 8px; "
+            "#eqChartTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
+            "#eqTfBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 2px 8px; "
             "  font-size: 11px; font-weight: 700; }"
-            "#eqTfBtn:hover { color: %4; }"
-            "#eqTfBtn[active=\"true\"] { color: %12; border-bottom-color: %12; }"
+            "#eqTfBtn:hover { background:%27; border-color:%28; color: %4; }"
+            "#eqTfBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
 
             /* ── Order book ── */
             "#eqOrderBook { background: %2; border: 1px solid %3; }"
             "#eqObHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#eqObTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
+            "#eqObTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
             "#eqObSpread { background: %8; color: %7; font-size: 11px; font-weight: 700; "
             "  border-top: 1px solid %3; border-bottom: 1px solid %3; }"
 
             /* ── Order entry ── */
             "#eqOrderEntry { background: %2; border: 1px solid %3; }"
             "#eqOeHeader { background: %8; border-bottom: 1px solid %3; }"
-            "#eqOeTitle { color: %24; font-weight: 700; font-size: 11px; "
-            "  letter-spacing: 0.5px; background: transparent; border: none;%25 }"
+            "#eqOeTitle { color: %23; font-weight: 700; font-size: 11px; "
+            "  letter-spacing: 0.5px; background: transparent; border: none;%24 }"
             "#eqOeMode { font-weight: 700; font-size: 11px; letter-spacing: 0.5px; "
             "  background: transparent; border: none; }"
 
-            "#eqBuyTab { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 4px 0; "
+            "#eqBuyTab { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 4px 0; "
             "  font-size: 12px; font-weight: 700; }"
             "#eqBuyTab:hover { color: %15; }"
-            "#eqBuyTab[active=\"true\"] { color: %15; border-bottom-color: %15; }"
-            "#eqSellTab { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 4px 0; "
+            "#eqBuyTab[active=\"true\"] { background: %1; border-color:%15; color: %15; }"
+            "#eqSellTab { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 4px 0; "
             "  font-size: 12px; font-weight: 700; }"
             "#eqSellTab:hover { color: %11; }"
-            "#eqSellTab[active=\"true\"] { color: %11; border-bottom-color: %11; }"
+            "#eqSellTab[active=\"true\"] { background: %1; border-color:%11; color: %11; }"
 
-            "#eqOeTypeBtn { background: transparent; color: %22; border: none; "
-            "  border-bottom: 2px solid transparent; padding: 1px 6px; "
+            "#eqOeTypeBtn { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
+            "   padding: 1px 6px; "
             "  font-size: 10px; font-weight: 700; }"
-            "#eqOeTypeBtn:hover { color: %4; }"
-            "#eqOeTypeBtn[active=\"true\"] { color: %12; border-bottom-color: %12; }"
+            "#eqOeTypeBtn:hover { background:%27; border-color:%28; color: %4; }"
+            "#eqOeTypeBtn[active=\"true\"] { background:%29; color:%30; border-color:%30; }"
 
             "#eqOeLabel { color: %7; font-size: 11px; font-weight: 700; "
             "  letter-spacing: 0.5px; background: transparent; border: none; }"
@@ -656,49 +664,55 @@ QString equity_trading_styles() {
             "  border: 1px solid %20; padding: 8px; font-weight: 700; font-size: 13px; }"
             "#eqSellSubmit:hover { background: %11; color: %1; }"
 
-            "#eqAdvToggle { background: transparent; color: %22; border: none; "
+            "#eqAdvToggle { background:%25; border:1px solid %26; border-radius:3px; color: %21; "
             "  font-size: 10px; font-weight: 700; letter-spacing: 0.5px; padding: 2px 0; }"
-            "#eqAdvToggle:hover { color: %4; }"
+            "#eqAdvToggle:hover { background:%27; border-color:%28; color: %4; }"
 
             /* ── Bottom panel ── */
             "#eqBottomPanel { background: %2; border: 1px solid %3; }"
             "#eqBottomTabs::pane { border: none; background: %2; }"
-            "#eqBottomTabs QTabBar::tab { background: transparent; color: %22; "
-            "  padding: 3px 10px; border: none; border-bottom: 2px solid transparent; "
+            "#eqBottomTabs::tab-bar { left: 6px; }"
+            "#eqBottomTabs QTabBar::tab { background:%25; border:1px solid %26; margin:4px 6px 4px 0; border-radius:3px; color: %21; "
+            "  padding: 3px 10px; "
             "  font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }"
-            "#eqBottomTabs QTabBar::tab:selected { color: %12; border-bottom-color: %12; }"
-            "#eqBottomTabs QTabBar::tab:hover:!selected { color: %4; }"
+            "#eqBottomTabs QTabBar::tab:selected { background:%29; color:%30; border-color:%30; }"
+            "#eqBottomTabs QTabBar::tab:hover:!selected { background:%27; border-color:%28; color: %4; }"
 
             "#eqTable { background: %1; border: none; color: %4; font-size: 12px; }"
             "#eqTable::item { padding: 0 4px; border-bottom: 1px solid %3; }"
             "#eqTable QHeaderView::section { background: %2; color: %9; "
             "  font-size: 11px; font-weight: 700; border: none; border-bottom: 1px solid %3; padding: 0 4px; }"),
         {
-            QString::fromLatin1(colors::BG_BASE()),        // %1
-            QString::fromLatin1(colors::BG_SURFACE()),     // %2
-            QString::fromLatin1(colors::BORDER_DIM()),     // %3
-            QString::fromLatin1(colors::TEXT_PRIMARY()),   // %4
-            QString::fromLatin1(colors::BORDER_BRIGHT()),  // %5
+            QString::fromLatin1(colors::BG_BASE()), // %1
+            QString::fromLatin1(colors::BG_SURFACE()), // %2
+            QString::fromLatin1(colors::BORDER_DIM()), // %3
+            QString::fromLatin1(colors::TEXT_PRIMARY()), // %4
+            QString::fromLatin1(colors::BORDER_BRIGHT()), // %5
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %6
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %7
-            QString::fromLatin1(colors::BG_RAISED()),      // %8
+            QString::fromLatin1(colors::BG_RAISED()), // %8
             QString::fromLatin1(colors::TEXT_SECONDARY()), // %9
-            QString::fromLatin1(colors::AMBER_DIM()),      // %10
-            QString::fromLatin1(colors::NEGATIVE()),       // %11
-            QString::fromLatin1(colors::AMBER()),          // %12
-            QString::fromLatin1(colors::BG_HOVER()),       // %13
-            QString::fromLatin1(colors::CYAN()),           // %14
-            QString::fromLatin1(colors::POSITIVE()),       // %15
-            QString::fromLatin1(colors::ACCENT_BG()),      // %16
-            QString::fromLatin1(colors::POSITIVE_BG()),    // %17
-            QString::fromLatin1(colors::NEGATIVE_BG()),    // %18
-            QString::fromLatin1(colors::POSITIVE_DIM()),   // %19
-            QString::fromLatin1(colors::NEGATIVE_DIM()),   // %20
-            QString::fromLatin1(colors::BORDER_BRIGHT()), // %21
+            QString::fromLatin1(colors::AMBER_DIM()), // %10
+            QString::fromLatin1(colors::NEGATIVE()), // %11
+            QString::fromLatin1(colors::AMBER()), // %12
+            QString::fromLatin1(colors::BG_HOVER()), // %13
+            QString::fromLatin1(colors::CYAN()), // %14
+            QString::fromLatin1(colors::POSITIVE()), // %15
+            QString::fromLatin1(colors::ACCENT_BG()), // %16
+            QString::fromLatin1(colors::POSITIVE_BG()), // %17
+            QString::fromLatin1(colors::NEGATIVE_BG()), // %18
+            QString::fromLatin1(colors::POSITIVE_DIM()), // %19
+            QString::fromLatin1(colors::NEGATIVE_DIM()), // %20
+            QString::fromLatin1(colors::TEXT_ACTION()), // %21
             QString::fromLatin1(colors::TEXT_ACTION()), // %22
-            QString::fromLatin1(colors::TEXT_ACTION()), // %23
-            QString(finterm::ui::colors::TEXT_PRIMARY()), // %24
-            QString(finterm::ui::colors::HEADING_MARK), // %25
+            QString(finterm::ui::colors::TEXT_PRIMARY()), // %23
+            QString(finterm::ui::colors::HEADING_MARK), // %24
+            QString(finterm::ui::colors::BG_ACTION()), // %25
+            QString(finterm::ui::colors::BORDER_ACTION()), // %26
+            QString(finterm::ui::colors::BG_ACTION_HOVER()), // %27
+            QString(finterm::ui::colors::TEXT_SECONDARY()), // %28
+            QString(finterm::ui::colors::ACCENT_BG()), // %29
+            QString(finterm::ui::colors::AMBER()), // %30
         });
 }
 

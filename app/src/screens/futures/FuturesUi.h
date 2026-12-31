@@ -107,15 +107,17 @@ inline QString stylesheet() {
                "QLabel#futNote{color:%6;padding:4px 8px;}"
                "QLabel#futTerms{color:%3;padding:10px;}"
                "QLabel#futTicketContract{color:%4;font-weight:700;}"
-               "QPushButton#futSeg{background:transparent;color:%8;border:none;padding:3px 6px;font-family:'%1';"
+               "QPushButton#futSeg{ background:%10; border:1px solid %11; border-radius:3px; color:%7;padding:3px 6px;font-family:'%1';"
                "font-size:%2px;font-weight:700;}"
-               "QPushButton#futSeg:hover{color:%4;}"
-               "QPushButton#futSeg:checked{color:%7;border-bottom:2px solid %7;}")
+               "QPushButton#futSeg:hover{ background:%8; border-color:%9; color:%4;}"
+               "QPushButton#futSeg:checked{ background:%12; color:%13; border-color:%13; }")
                .arg(family)
                .arg(px)
                .arg(TEXT_SECONDARY(), TEXT_PRIMARY())
                .arg(ui::fonts::font_px(1))
-               .arg(TEXT_TERTIARY(), AMBER()).arg(TEXT_ACTION()) +
+               .arg(TEXT_TERTIARY()).arg(TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()) +
            QStringLiteral(
                "QTableWidget{background:%1;alternate-background-color:%2;border:none;font-family:'%3';font-size:%4px;"
                "selection-background-color:%5;}"
@@ -123,29 +125,32 @@ inline QString stylesheet() {
                "font-family:'%3';font-size:%4px;font-weight:700;}"
                "QTableWidget::item{padding:0 5px;}"
                "QTabWidget::pane{border:0;background:%1;}"
-               "QTabBar::tab{background:%8;color:%11;padding:4px 12px;border:0;border-bottom:2px solid transparent;"
+               "QTabBar::tab{ background:%11; border:1px solid %12; margin:4px 6px 4px 0; border-radius:3px; color:%10;padding:4px 12px;"
                "font-family:'%3';font-size:%4px;font-weight:700;letter-spacing:1px;}"
-               "QTabBar::tab:selected{color:%9;border-bottom:2px solid %9;}"
-               "QSpinBox,QLineEdit{background:%8;color:%10;border:1px solid %7;padding:3px 6px;font-family:'%3';"
+               "QTabBar::tab:selected{ background:%13; color:%14; border-color:%14; }"
+               "QSpinBox,QLineEdit{background:%8;color:%9;border:1px solid %7;padding:3px 6px;font-family:'%3';"
                "font-size:%4px;}")
                .arg(BG_BASE(), ROW_ALT(), family)
                .arg(px)
-               .arg(BG_HOVER(), TEXT_TERTIARY(), BORDER_DIM(), BG_RAISED(), AMBER(), TEXT_PRIMARY())
-               .arg(TEXT_ACTION()) +
+               .arg(BG_HOVER(), TEXT_TERTIARY(), BORDER_DIM(), BG_RAISED(), TEXT_PRIMARY())
+               .arg(TEXT_ACTION())
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()) +
            QStringLiteral(
-               "QPushButton#futBuy,QPushButton#futSell,QPushButton#futPlace,QPushButton#futClose{background:%1;"
-               "color:%10;border:1px solid %12;padding:4px 12px;font-family:'%3';font-size:%4px;font-weight:700;}"
-               "QPushButton#futBuy:checked{background:%5;color:%6;border-color:%6;}"
-               "QPushButton#futSell:checked{background:%7;color:%8;border-color:%8;}"
-               "QPushButton#futPlace{color:%9;border-color:%9;}"
-               "QPushButton#futPlace:disabled{color:%11;border-color:%2;}"
-               "QPushButton#futClose{padding:0 8px;}")
-               .arg(BG_RAISED(), BORDER_MED(), family)
+               "QPushButton#futBuy,QPushButton#futSell,QPushButton#futPlace,QPushButton#futClose{ background:%12; border:1px solid %13; border-radius:3px; "
+               "color:%8;padding:4px 12px;font-family:'%1';font-size:%2px;font-weight:700;}"
+               "QPushButton#futBuy:checked{background:%3;color:%4;border-color:%4;}"
+               "QPushButton#futSell:checked{background:%5;color:%6;border-color:%6;}"
+               "QPushButton#futPlace{ background:%10; border:1px solid %11; border-radius:3px; color:%7;}"
+               "QPushButton#futPlace:disabled{ background:%14; border-color:%15; color:%9;}"
+               "QPushButton#futClose{ background:%12; border:1px solid %13; border-radius:3px; padding:0 8px;}")
+               .arg(family)
                .arg(px)
                .arg(POSITIVE_BG(), POSITIVE(), NEGATIVE_BG(), NEGATIVE(), AMBER())
                .arg(TEXT_ACTION())
-               .arg(TEXT_DIM())
-               .arg(BORDER_BRIGHT());
+               .arg(TEXT_DIM()).arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER())
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+               .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
 }
 
 } // namespace finterm::screens::futures_ui

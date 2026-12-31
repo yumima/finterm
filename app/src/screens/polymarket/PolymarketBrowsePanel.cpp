@@ -75,18 +75,17 @@ PolymarketBrowsePanel::PolymarketBrowsePanel(QWidget* parent) : QWidget(parent) 
     phl->setContentsMargins(8, 0, 8, 0);
     phl->setSpacing(4);
 
-    const QString nav_btn_css = QString("QPushButton {"
-                                        "  background: transparent;"
+    const QString nav_btn_css = QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; "
                                         "  color: %1;"
-                                        "  border: 1px solid %6;"
                                         "  padding: 3px 12px;"
                                         "  font-size: 9px;"
                                         "  font-weight: 700;"
                                         "}"
-                                        "QPushButton:hover { color: %3; border-color: %4; }"
-                                        "QPushButton:disabled { color: %5; border-color: %2; }")
-                                    .arg(colors::TEXT_ACTION(), colors::BORDER_DIM(), colors::TEXT_PRIMARY(),
-                                         colors::BORDER_BRIGHT(), colors::TEXT_DIM()).arg(colors::BORDER_BRIGHT());
+                                        "QPushButton:hover { background:%4; border-color:%5; color: %2; }"
+                                        "QPushButton:disabled { background:%8; border-color:%9; color: %3; }")
+                                    .arg(colors::TEXT_ACTION(), colors::TEXT_PRIMARY(), colors::TEXT_DIM()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                    .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                    .arg(finterm::ui::colors::BG_RAISED()).arg(finterm::ui::colors::BORDER_MED());
 
     prev_btn_ = new QPushButton("◀");
     prev_btn_->setStyleSheet(nav_btn_css);

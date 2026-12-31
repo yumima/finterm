@@ -32,9 +32,9 @@ QString EconPanelBase::panel_style() const {
                    "  font-size:12px; font-weight:700; padding:4px 14px; }"
                    "#econFetchBtn:hover { background:rgba(%2,%3,%4,0.75); }"
                    "#econFetchBtn:disabled { background:%6; color:%8; }"
-                   "#econCsvBtn { background:transparent; color:%18; border:1px solid %17;"
+                   "#econCsvBtn { background:%19; border:1px solid %20; border-radius:3px; color:%16; "
                    "  font-size:12px; font-weight:700; padding:4px 10px; }"
-                   "#econCsvBtn:hover { color:%10; background:%11; }"
+                   "#econCsvBtn:hover { background:%17; border-color:%18; color:%10; }"
                    "QComboBox, QSpinBox, QDateEdit, QLineEdit {"
                    "  background:%7; color:%10; border:1px solid %6;"
                    "  font-size:12px; padding:2px 6px; }"
@@ -42,29 +42,29 @@ QString EconPanelBase::panel_style() const {
                    "QComboBox QAbstractItemView { background:%5; color:%10;"
                    "  border:1px solid %6; }"
                    "QTableWidget { background:%7; color:%10; border:none;"
-                   "  gridline-color:%6; font-size:12px; alternate-background-color:%12; }"
+                   "  gridline-color:%6; font-size:12px; alternate-background-color:%11; }"
                    "QTableWidget::item { padding:5px 8px; border-bottom:1px solid %6; }"
                    "QTableWidget::item:selected { background:rgba(%2,%3,%4,0.1); color:%1; }"
                    "QHeaderView::section { background:%5; color:%9; border:none;"
                    "  border-bottom:2px solid %6; border-right:1px solid %6;"
                    "  padding:5px 8px; font-size:12px; font-weight:700; letter-spacing:0.5px; }"
                    "#econCardsRow  { background:%7; border-bottom:1px solid %6; }"
-                   "#econTitleBar  { background:%12; border-bottom:1px solid %6; }"
-                   "#econStatCard { background:%12; border:1px solid %6; }"
-                   "#econStatCard:hover { border-color:%13; }"
+                   "#econTitleBar  { background:%11; border-bottom:1px solid %6; }"
+                   "#econStatCard { background:%11; border:1px solid %6; }"
+                   "#econStatCard:hover { border-color:%12; }"
                    "#econStatLabel { color:%9; font-size:12px; font-weight:700;"
                    "  letter-spacing:1px; background:transparent; }"
                    "#econStatVal  { color:%1;  font-size:15px; font-weight:700; background:transparent; }"
-                   "#econStatPos  { color:%16; font-size:15px; font-weight:700; background:transparent; }"
-                   "#econStatNeg  { color:%15; font-size:15px; font-weight:700; background:transparent; }"
-                   "#econStatSub  { color:%14; font-size:12px;  background:transparent; }"
+                   "#econStatPos  { color:%15; font-size:15px; font-weight:700; background:transparent; }"
+                   "#econStatNeg  { color:%14; font-size:15px; font-weight:700; background:transparent; }"
+                   "#econStatSub  { color:%13; font-size:12px; background:transparent; }"
                    "#econEmptyPage { background:%7; }"
                    "#econEmptyMsg   { color:%9;  font-size:13px; background:transparent; }"
                    "#econLoadingMsg { color:%1;  font-size:13px; background:transparent; }"
-                   "#econErrMsg     { color:%15; font-size:12px; background:transparent; }"
+                   "#econErrMsg     { color:%14; font-size:12px; background:transparent; }"
                    "#econTitleLbl { color:%10; font-size:12px; font-weight:700;"
                    "  background:transparent; }"
-                   "#econRowCount { color:%14; font-size:12px; background:transparent; }"
+                   "#econRowCount { color:%13; font-size:12px; background:transparent; }"
                    "QScrollBar:vertical { background:%7; width:5px; }"
                    "QScrollBar::handle:vertical { background:%6; min-height:20px; }"
                    "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; }"
@@ -80,13 +80,13 @@ QString EconPanelBase::panel_style() const {
         .arg(BG_BASE())        // %7
         .arg(TEXT_DIM())       // %8
         .arg(TEXT_SECONDARY()) // %9
-        .arg(TEXT_PRIMARY())   // %10
-        .arg(BG_HOVER())       // %11
+        .arg(TEXT_PRIMARY())       // %11
         .arg(BG_SURFACE())     // %12
         .arg(BORDER_BRIGHT())  // %13
         .arg(TEXT_TERTIARY())  // %14
         .arg(NEGATIVE())       // %15
-        .arg(POSITIVE()).arg(BORDER_BRIGHT()).arg(TEXT_ACTION());      // %16
+        .arg(POSITIVE()).arg(TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());      // %16
 }
 
 // ── Reusable token-based style helpers ────────────────────────────────────────

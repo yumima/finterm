@@ -70,9 +70,10 @@ EarningsCallWebPanel::EarningsCallWebPanel(QWidget* parent) : QWidget(parent) {
     auto* close = new QPushButton(QStringLiteral("✕ CLOSE"));
     close->setFlat(true);
     close->setCursor(Qt::PointingHandCursor);
-    close->setStyleSheet(QString("QPushButton { color:%1; font-size:12px; font-weight:700; background:transparent; "
-                                 "border:0; } QPushButton:hover { color:%2; }")
-                             .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE()));
+    close->setStyleSheet(QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color:%1; font-size:12px; font-weight:700; "
+                                 " } QPushButton:hover { color:%2; }")
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(close, &QPushButton::clicked, this, &EarningsCallWebPanel::close_call);
     bar->addWidget(close);
     layout_->addLayout(bar);

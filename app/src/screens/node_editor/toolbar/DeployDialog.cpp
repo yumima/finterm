@@ -80,13 +80,14 @@ void DeployDialog::build_ui(const QString& current_name) {
 
     auto* cancel_btn = new QPushButton("CANCEL");
     cancel_btn->setFixedHeight(28);
-    cancel_btn->setStyleSheet(QString("QPushButton {"
-                                      "  background: %1; color: %2; border: 1px solid %3;"
+    cancel_btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; "
+                                      "   color: %1; "
                                       "  font-family: Consolas; font-size: 11px; font-weight: bold; padding: 0 16px;"
                                       "}"
-                                      "QPushButton:hover { color: %4; background: %5; }")
-                                  .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-                                       ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER()));
+                                      "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+                                  .arg(ui::colors::TEXT_ACTION(),
+                                       ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(cancel_btn, &QPushButton::clicked, this, &QDialog::reject);
     btn_row->addWidget(cancel_btn);
 
@@ -95,12 +96,13 @@ void DeployDialog::build_ui(const QString& current_name) {
     auto* draft_btn = new QPushButton("SAVE DRAFT");
     draft_btn->setFixedHeight(28);
     draft_btn->setStyleSheet(
-        QString("QPushButton {"
-                "  background: %1; color: %2; border: 1px solid %3;"
+        QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; "
+                "   color: %1; "
                 "  font-family: Consolas; font-size: 11px; font-weight: bold; padding: 0 16px;"
                 "}"
-                "QPushButton:hover { background: %4; }")
-            .arg(ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                "QPushButton:hover { background:%2; border-color:%3; }")
+            .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(draft_btn, &QPushButton::clicked, this, [this]() {
         deploy_ = false;
         accept();

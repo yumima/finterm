@@ -41,11 +41,11 @@ ComponentToolbar::ComponentToolbar(QWidget* parent) : QWidget(parent) {
     auto make_action_btn = [&](const char* text) -> QPushButton* {
         auto* b = new QPushButton(text);
         b->setFixedHeight(26);
-        b->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: 1px solid %3; "
+        b->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; "
                                  "text-align: left; padding: 0 8px; font-size: 12px; }"
-                                 "QPushButton:hover { background: %4; color: %5; }")
-                             .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-                                  ui::colors::BG_HOVER(), ui::colors::WHITE()));
+                                 "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::WHITE()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         vl->addWidget(b);
         return b;
     };
@@ -220,11 +220,12 @@ ComponentToolbar::ComponentToolbar(QWidget* parent) : QWidget(parent) {
 void ComponentToolbar::add_type_button(QVBoxLayout* layout, const QString& label, const QString& type) {
     auto* btn = new QPushButton(label);
     btn->setFixedHeight(26);
-    btn->setStyleSheet(QString("QPushButton { background: %1; color: %2; border: 1px solid %3; "
+    btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color: %1; "
                                "text-align: left; padding: 0 8px; font-size: 12px; }"
-                               "QPushButton:hover { background: %4; color: %5; }")
-                           .arg(ui::colors::DARK(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_RAISED(),
-                                ui::colors::WHITE()));
+                               "QPushButton:hover { background:%3; border-color:%4; color: %2; }")
+                           .arg(ui::colors::TEXT_ACTION(),
+                                ui::colors::WHITE()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                           .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(btn, &QPushButton::clicked, this, [this, type]() { emit add_component(type); });
     layout->addWidget(btn);
 }

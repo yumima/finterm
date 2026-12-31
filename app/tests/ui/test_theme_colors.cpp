@@ -58,7 +58,16 @@ class TestThemeColors : public QObject {
     void clickable_is_not_a_caption() {
         const double action = contrast(c::TEXT_ACTION(), c::BG_SURFACE());
         QVERIFY(action >= 1.8 * contrast(c::TEXT_SECONDARY(), c::BG_SURFACE()));
-        QVERIFY(action < contrast(c::TEXT_PRIMARY(), c::BG_SURFACE()));
+    }
+    // Without a box that can be seen, a tab looks like a label.
+    void clickable_has_a_visible_box() {
+        for (const char* ground : {c::BG_BASE(), c::BG_SURFACE(), c::BG_RAISED()}) {
+            QVERIFY2(contrast(c::BORDER_ACTION(), ground) >= 3.0, ground);
+            QVERIFY2(contrast(c::AMBER(), ground) >= 3.0, ground);
+        }
+        QVERIFY(contrast(c::TEXT_ACTION(), c::BG_ACTION()) >= 4.5);
+        QVERIFY(contrast(c::TEXT_PRIMARY(), c::BG_ACTION_HOVER()) >= 4.5);
+        QVERIFY(contrast(c::TEXT_DIM(), c::BG_RAISED()) < contrast(c::TEXT_ACTION(), c::BG_ACTION()));
     }
 };
 

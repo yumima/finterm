@@ -136,15 +136,16 @@ QWidget* GeopoliticsScreen::build_top_bar() {
     for (int i = 0; i < tabs.size(); ++i) {
         auto* btn = new QPushButton(tabs[i].label, bar);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
-                                   "padding:4px 14px; border:none;"
-                                   "background:transparent; font-weight:400; }"
+        btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-size:%2px; font-family:%3;"
+                                   "padding:4px 14px; "
+                                   " font-weight:400; }"
                                    "QPushButton:hover { color:%4; background:rgba(%5,0.06); }")
                                .arg(ui::colors::TEXT_ACTION())
                                .arg(ui::fonts::TINY)
                                .arg(ui::fonts::DATA_FAMILY)
                                .arg(tabs[i].color)
-                               .arg(tabs[i].color.mid(1)));
+                               .arg(tabs[i].color.mid(1))
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         connect(btn, &QPushButton::clicked, this, [this, i]() { on_tab_changed(i); });
         hl->addWidget(btn);
         tab_buttons_.append(btn);
@@ -269,14 +270,13 @@ QWidget* GeopoliticsScreen::build_filter_panel() {
 
     auto* clear_btn = new QPushButton("CLEAR", panel);
     clear_btn->setCursor(Qt::PointingHandCursor);
-    clear_btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; font-family:%2; font-size:%3px;"
-                                     "border:1px solid %4; padding:5px 12px; }"
-                                     "QPushButton:hover { background:%5; }")
+    clear_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-family:%2; font-size:%3px;"
+                                     " padding:5px 12px; }"
+                                     "QPushButton:hover { background:%4; border-color:%5; }")
                                  .arg(ui::colors::TEXT_ACTION())
                                  .arg(ui::fonts::DATA_FAMILY)
-                                 .arg(ui::fonts::SMALL)
-                                 .arg(ui::colors::BORDER_BRIGHT())
-                                 .arg(ui::colors::BG_HOVER()));
+                                 .arg(ui::fonts::SMALL).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(clear_btn, &QPushButton::clicked, this, &GeopoliticsScreen::on_clear_filters);
     vl->addWidget(clear_btn);
 
@@ -414,15 +414,17 @@ void GeopoliticsScreen::on_tab_changed(int index) {
                     .arg(ui::fonts::DATA_FAMILY)
                     .arg(rgb));
         } else {
-            tab_buttons_[i]->setStyleSheet(QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
-                                                   "padding:4px 14px; border:none;"
-                                                   "background:transparent; font-weight:400; }"
+            tab_buttons_[i]->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-size:%2px; font-family:%3;"
+                                                   "padding:4px 14px; "
+                                                   " font-weight:400; }"
                                                    "QPushButton:hover { color:%4; background:rgba(%5,0.06); }")
                                                .arg(ui::colors::TEXT_ACTION())
                                                .arg(ui::fonts::TINY)
                                                .arg(ui::fonts::DATA_FAMILY)
                                                .arg(ui::colors::TEXT_PRIMARY())
-                                               .arg(rgb));
+                                               .arg(rgb)
+                                               .arg(finterm::ui::colors::BG_ACTION())
+                                               .arg(finterm::ui::colors::BORDER_ACTION()));
         }
     }
 }

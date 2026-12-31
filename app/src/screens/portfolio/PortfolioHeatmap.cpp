@@ -50,10 +50,11 @@ void PortfolioHeatmap::build_ui() {
     title->setCursor(Qt::PointingHandCursor);
     title->setFlat(true);
     title->setToolTip(QStringLiteral("Show the full portfolio"));
-    title->setStyleSheet(QString("QPushButton { color:%1; font-size:12px; font-weight:700; letter-spacing:1.5px;"
-                                 "  background:transparent; border:0; padding:0; text-align:left; }"
+    title->setStyleSheet(QString("QPushButton { background:%3; border:1px solid %4; border-radius:3px; color:%1; font-size:12px; font-weight:700; letter-spacing:1.5px;"
+                                 "    padding:0; text-align:left; }"
                                  "QPushButton:hover { color:%2; }")
-                             .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER()));
+                             .arg(ui::colors::TEXT_ACTION(), ui::colors::AMBER())
+                             .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(title, &QPushButton::clicked, this, [this]() {
         if (!selected_symbol_.isEmpty()) {
             const QString prev = selected_symbol_;
@@ -74,12 +75,13 @@ void PortfolioHeatmap::build_ui() {
         btn->setFixedSize(38, 20);
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
-        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
+        btn->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; color:%1; "
                                    "  font-size:12px; font-weight:700; border-radius:2px; }"
-                                   "QPushButton:checked { background:%6; color:%4; border-color:%3; }"
-                                   "QPushButton:hover:!checked { color:%5; border-color:%5; }")
-                               .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::AMBER(), finterm::ui::colors::AMBER(), ui::colors::TEXT_PRIMARY())
-                               .arg(finterm::ui::colors::ACCENT_BG()));
+                                   "QPushButton:checked { background:%7; color:%8; border-color:%8; }"
+                                   "QPushButton:hover:!checked { background:%3; border-color:%4; color:%2; }")
+                               .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
         mode_row->addWidget(btn);
         return btn;
     };

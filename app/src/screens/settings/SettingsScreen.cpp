@@ -1390,10 +1390,11 @@ QWidget* SettingsScreen::build_storage() {
             auto* btn = new QPushButton(cat);
             btn->setFixedHeight(18);
             btn->setCursor(Qt::PointingHandCursor);
-            btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 6px;}"
-                                       "QPushButton:hover{color:%4;border-color:%4;}")
-                                   .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-                                        ui::colors::AMBER()));
+            btn->setStyleSheet(QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:0 6px;}"
+                                       "QPushButton:hover{color:%2;border-color:%2;}")
+                                   .arg(ui::colors::TEXT_ACTION(),
+                                        ui::colors::AMBER())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
             connect(btn, &QPushButton::clicked, this, [this, cat]() {
                 CacheManager::instance().clear_category(cat);
                 refresh_storage_stats();
@@ -1500,10 +1501,11 @@ QWidget* SettingsScreen::build_storage() {
             auto* btn = new QPushButton(tbl);
             btn->setFixedHeight(18);
             btn->setCursor(Qt::PointingHandCursor);
-            btn->setStyleSheet(QString("QPushButton{background:%1;color:%2;border:1px solid %3;padding:0 4px;}"
-                                       "QPushButton:hover{color:%4;border-color:%4;}")
-                                   .arg(ui::colors::BG_RAISED(), ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-                                        ui::colors::AMBER()));
+            btn->setStyleSheet(QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:0 4px;}"
+                                       "QPushButton:hover{color:%2;border-color:%2;}")
+                                   .arg(ui::colors::TEXT_ACTION(),
+                                        ui::colors::AMBER())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
             connect(btn, &QPushButton::clicked, this, [this, tbl]() {
                 sql_input_->setText("SELECT * FROM " + tbl + " LIMIT 20");
                 sql_db_selector_->setCurrentIndex(0); // main db
@@ -2049,9 +2051,10 @@ QWidget* SettingsScreen::build_data_sources() {
                 del_btn->setFixedSize(22, 18);
                 del_btn->setCursor(Qt::PointingHandCursor);
                 del_btn->setStyleSheet(
-                    QString("QPushButton{background:transparent;color:%1;border:none;font-weight:700;}"
+                    QString("QPushButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;font-weight:700;}"
                             "QPushButton:hover{color:%2;}")
-                        .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE()));
+                        .arg(ui::colors::TEXT_ACTION(), ui::colors::NEGATIVE())
+                        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
                 connect(del_btn, &QPushButton::clicked, this, [this, source_id, name, row]() {
                     auto answer = QMessageBox::warning(this, "Delete Connection",
                                                        "Delete connection \"" + name + "\"?\n\nThis cannot be undone.",
@@ -2094,11 +2097,10 @@ QWidget* SettingsScreen::build_data_sources() {
         // Enable all
         auto* enable_all = new QPushButton("ENABLE ALL");
         enable_all->setFixedHeight(24);
-        enable_all->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid "
-                                          "%2;font-weight:700;padding:0 10px;}"
-                                          "QPushButton:hover{background:%3;color:%4;}")
-                                      .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(),
-                                           ui::colors::BG_HOVER(), ui::colors::TEXT_PRIMARY()));
+        enable_all->setStyleSheet(QString("QPushButton{ background:%5; border:1px solid %6; border-radius:3px; color:%1;font-weight:700;padding:0 10px;}"
+                                          "QPushButton:hover{ background:%3; border-color:%4; color:%2;}")
+                                      .arg(ui::colors::TEXT_ACTION(), ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         connect(enable_all, &QPushButton::clicked, this, [this]() {
             auto r = DataSourceRepository::instance().list_all();
             if (!r.is_ok())

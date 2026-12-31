@@ -90,12 +90,13 @@ Prefs& prefs() {
 }
 
 QString button_style(const QString& accent) {
-    return QString("QPushButton{background:transparent;color:%1;border:1px solid %2;font-size:12px;"
+    return QString("QPushButton{ background:%7; border:1px solid %8; color:%1;font-size:12px;"
                    "font-weight:700;padding:3px 9px;border-radius:2px;}"
-                   "QPushButton:checked{background:%4;color:%3;border-color:%3;}"
-                   "QPushButton:hover:!checked{color:%5;border-color:%5;}")
-        .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), accent, ui::colors::ACCENT_BG(),
-             ui::colors::TEXT_PRIMARY());
+                   "QPushButton:checked{background:%3;color:%2;border-color:%2;}"
+                   "QPushButton:hover:!checked{ background:%5; border-color:%6; color:%4;}")
+        .arg(ui::colors::TEXT_ACTION(), accent, ui::colors::ACCENT_BG(),
+             ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+        .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 }
 
 QPushButton* make_button(const QString& text, const QString& accent, bool checkable = true) {

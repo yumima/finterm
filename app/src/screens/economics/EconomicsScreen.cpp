@@ -252,13 +252,14 @@ void EconomicsScreen::refresh_theme() {
         const QColor c(AMBER());
         QString rgba = QString("%1,%2,%3").arg(c.red()).arg(c.green()).arg(c.blue());
         static_cast<QPushButton*>(entry.badge)
-            ->setStyleSheet(QString("QPushButton { background:%1; color:%2; border:1px solid %3;"
+            ->setStyleSheet(QString("QPushButton { background:%5; border:1px solid %6; border-radius:3px; color:%1; "
                                     "  font-size:12px; font-weight:700; padding:0 10px; letter-spacing:0.3px; }"
-                                    "QPushButton:hover { color:%4; border-color:%5; }"
-                                    "QPushButton:checked { background:rgba(%6,0.12); color:%7;"
-                                    "  border-color:%7; }")
-                                .arg(BG_SURFACE(), TEXT_ACTION(), BORDER_BRIGHT(), TEXT_PRIMARY(), BORDER_BRIGHT())
-                                .arg(rgba, AMBER()));
+                                    "QPushButton:hover { background:%3; border-color:%4; color:%2; }"
+                                    "QPushButton:checked { background:%7; color:%8; border-color:%8; "
+                                    "   }")
+                                .arg(TEXT_ACTION(), TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
     }
 
     stack_->setStyleSheet(QString("background:%1;").arg(BG_BASE()));

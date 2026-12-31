@@ -1781,14 +1781,13 @@ void MAModulePanel::display_result(const QJsonObject& payload) {
     // 3. Raw JSON viewer (collapsed)
     auto* raw_btn = new QPushButton("Show Raw JSON", this);
     raw_btn->setCursor(Qt::PointingHandCursor);
-    raw_btn->setStyleSheet(QString("QPushButton { color:%1; font-size:%2px; font-family:%3;"
-                                   "background:transparent; border:1px solid %4; padding:4px 12px; }"
-                                   "QPushButton:hover { background:%5; }")
+    raw_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-size:%2px; font-family:%3;"
+                                   "  padding:4px 12px; }"
+                                   "QPushButton:hover { background:%4; border-color:%5; }")
                                .arg(ui::colors::TEXT_ACTION())
                                .arg(ui::fonts::TINY)
-                               .arg(ui::fonts::DATA_FAMILY)
-                               .arg(ui::colors::BORDER_BRIGHT())
-                               .arg(ui::colors::BG_HOVER()));
+                               .arg(ui::fonts::DATA_FAMILY).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     auto* raw_text = new QTextEdit;
     raw_text->setReadOnly(true);
@@ -1855,14 +1854,16 @@ void MAModulePanel::apply_tab_stylesheet() {
     if (!sub_tabs_)
         return;
     sub_tabs_->setStyleSheet(QString("QTabWidget::pane { border:1px solid %1; background:%2; }"
-                                     "QTabBar::tab { background:transparent; color:%3; padding:6px 16px;"
-                                     "font-family:%4; font-size:%5px; border:none; border-bottom:2px solid transparent; }"
-                                     "QTabBar::tab:hover:!selected { color:%7; background:%8; }"
-                                     "QTabBar::tab:selected { color:%6; font-weight:700; border-bottom:2px solid %6; }")
+                                     "QTabBar::tab { background:%9; border:1px solid %10; margin:4px 6px 4px 0; border-radius:3px; color:%3; padding:6px 16px;"
+                                     "font-family:%4; font-size:%5px; }"
+                                     "QTabBar::tab:hover:!selected { background:%7; border-color:%8; color:%6; }"
+                                     "QTabBar::tab:selected { background:%11; color:%12; border-color:%12; font-weight:700; }")
                                  .arg(ui::colors::BORDER_DIM(), ui::colors::BG_SURFACE(), ui::colors::TEXT_ACTION())
                                  .arg(ui::fonts::DATA_FAMILY())
                                  .arg(ui::fonts::SMALL)
-                                 .arg(module_.color.name(), ui::colors::TEXT_PRIMARY(), ui::colors::BG_HOVER()));
+                                 .arg(ui::colors::TEXT_PRIMARY()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION())
+                                 .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER()));
 }
 
 // ── Theme refresh ───────────────────────────────────────────────────────────

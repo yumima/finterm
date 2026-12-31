@@ -95,6 +95,19 @@ QString TimeSeriesChart::format_time(double x) const {
 
 // ── Layout ───────────────────────────────────────────────────────────────────
 
+/// A range or mode button in the header: the box of anything to click (docs/COLORS.md).
+static void tsp_draw_button(QPainter& p, const QRect& r, const QString& text, bool active) {
+    const QColor amber(ui::colors::AMBER());
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setPen(QPen(active ? amber : QColor(ui::colors::BORDER_ACTION()), 1));
+    p.setBrush(QColor(active ? ui::colors::ACCENT_BG() : ui::colors::BG_ACTION()));
+    p.drawRoundedRect(QRectF(r).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+    p.setPen(active ? amber : QColor(ui::colors::TEXT_ACTION()));
+    p.drawText(r, Qt::AlignCenter, text);
+    p.restore();
+}
+
 void TimeSeriesChart::compute_layout() {
     auto& L = d->layout;
     L = ts_detail::Layout{};
@@ -465,11 +478,7 @@ void TimeSeriesChart::paint_header(QPainter& p) {
                 const bool active =
                     (d->view_mode == ViewChange::Preset && d->active_preset == code) ||
                     (d->view_mode == ViewChange::Auto && tsp_is_all_preset(code));
-                const QRect br = h.rect.adjusted(1, gap / 4, -1, -gap / 4);
-                if (active)
-                    p.fillRect(br, chartkit::with_alpha(chartkit::accent(), 0.16));
-                p.setPen(active ? chartkit::accent() : chartkit::axis_text());
-                p.drawText(br, Qt::AlignCenter, code);
+                tsp_draw_button(p, h.rect.adjusted(1, gap / 4, -1, -gap / 4), code, active);
                 break;
             }
             case ts_detail::HitKind::ModeLog:
@@ -482,17 +491,7 @@ void TimeSeriesChart::paint_header(QPainter& p) {
                     active = d->value_mode == ValueMode::Rebased100;
                 else
                     active = d->value_mode == ValueMode::Percent;
-                const QRect br = h.rect.adjusted(1, gap / 4, -1, -gap / 4);
-                p.save();
-                p.setRenderHint(QPainter::Antialiasing, false);
-                if (active)
-                    p.fillRect(br, chartkit::with_alpha(chartkit::accent(), 0.16));
-                p.setPen(QPen(active ? chartkit::accent() : chartkit::grid(), 1));
-                p.setBrush(Qt::NoBrush);
-                p.drawRect(br.adjusted(0, 0, -1, -1));
-                p.restore();
-                p.setPen(active ? chartkit::accent() : chartkit::axis_text());
-                p.drawText(br, Qt::AlignCenter, tsp_mode_text(h.kind));
+                tsp_draw_button(p, h.rect.adjusted(1, gap / 4, -1, -gap / 4), tsp_mode_text(h.kind), active);
                 break;
             }
         }

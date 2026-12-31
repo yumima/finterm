@@ -579,17 +579,19 @@ void BacktestingScreen::refresh_theme() {
                    .arg(QLatin1String(t.first), t.second);
         css += QStringLiteral("QLabel#btChip[tone=\"%1\"]{border-color:%2;}").arg(QLatin1String(t.first), t.second);
     }
-    css += QStringLiteral("QPushButton#btToolButton{background:%1;border:1px solid %2;color:%3;padding:2px 8px;"
-                          "font-weight:700;font-size:%4px;}")
-               .arg(raised, finterm::ui::colors::BORDER_BRIGHT(), tp)
-               .arg(ui::fonts::px(-3));
+    css += QStringLiteral("QPushButton#btToolButton{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:2px 8px;"
+                          "font-weight:700;font-size:%2px;}")
+               .arg(tp)
+               .arg(ui::fonts::px(-3))
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     css += QStringLiteral("QPushButton#btToolButton:hover{border-color:%1;background:%2;}").arg(bbright, hover);
     css += QStringLiteral("QPushButton#btToolButton:disabled{color:%1;border-color:%2;}").arg(td, bdim);
     css += QStringLiteral("QPushButton#btToolButton[active=\"true\"]{color:%1;border-color:%1;}").arg(accent);
-    css += QStringLiteral("QPushButton#btSeg{background:%1;border:1px solid %2;color:%3;padding:2px 8px;"
-                          "font-weight:700;font-size:%4px;}")
-               .arg(raised, finterm::ui::colors::BORDER_BRIGHT(), finterm::ui::colors::TEXT_ACTION())
-               .arg(ui::fonts::px(-3));
+    css += QStringLiteral("QPushButton#btSeg{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:2px 8px;"
+                          "font-weight:700;font-size:%2px;}")
+               .arg(finterm::ui::colors::TEXT_ACTION())
+               .arg(ui::fonts::px(-3))
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     css += QStringLiteral("QPushButton#btSeg:checked{background:%3;color:%2;border-color:%1;}").arg(accent, finterm::ui::colors::AMBER()).arg(finterm::ui::colors::ACCENT_BG());
     css += QStringLiteral("QPushButton#btSeg:disabled{color:%1;}").arg(td);
     css += QStringLiteral("QPushButton#btPrimary{background:%1;color:%2;border:1px solid %1;padding:3px 12px;"
@@ -613,34 +615,40 @@ void BacktestingScreen::refresh_theme() {
     css += QStringLiteral("QScrollArea#btScroll{background:transparent;border:none;}");
     css += QStringLiteral("QScrollArea#btSetup,#btSetupBody{background:%1;border:none;}").arg(surface);
     css += QStringLiteral("QScrollArea#btSetup{border-right:1px solid %1;}").arg(bdim);
-    css += QStringLiteral("QToolButton#btSectionHead{text-align:left;background:%1;color:%2;border:none;"
-                          "border-bottom:1px solid %3;padding:4px 8px;font-weight:700;font-size:%4px;}")
-               .arg(raised, finterm::ui::colors::TEXT_ACTION(), bdim)
-               .arg(ui::fonts::px(-3));
+    css += QStringLiteral("QToolButton#btSectionHead{ background:%3; border:1px solid %4; border-radius:3px; text-align:left;color:%1;"
+                          "padding:4px 8px;font-weight:700;font-size:%2px;}")
+               .arg(finterm::ui::colors::TEXT_ACTION())
+               .arg(ui::fonts::px(-3))
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     css += QStringLiteral("QToolButton#btSectionHead:hover{color:%1;}").arg(tp);
-    css += QStringLiteral("QPushButton#btStrategyButton{text-align:left;background:%1;border:1px solid %2;color:%3;"
-                          "padding:4px 8px;font-weight:700;font-size:%4px;}")
-               .arg(base, finterm::ui::colors::BORDER_BRIGHT(), tp)
-               .arg(ui::fonts::px(-1));
+    css += QStringLiteral("QPushButton#btStrategyButton{ background:%3; border:1px solid %4; border-radius:3px; text-align:left;color:%1;"
+                          "padding:4px 8px;font-weight:700;font-size:%2px;}")
+               .arg(tp)
+               .arg(ui::fonts::px(-1))
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     css += QStringLiteral("QPushButton#btStrategyButton:hover{border-color:%1;}").arg(accent);
-    css += QStringLiteral("QToolButton#btParamReset{color:%1;border:none;background:transparent;}").arg(accent);
+    css += QStringLiteral("QToolButton#btParamReset{ background:%2; border:1px solid %3; border-radius:3px; color:%1;}").arg(accent)
+               .arg(finterm::ui::colors::ACCENT_BG()).arg(finterm::ui::colors::AMBER());
     css += QStringLiteral("#btInputStrip,#btSettingsStrip{background:%1;border-bottom:1px solid %2;}").arg(surface, bdim);
     css += QStringLiteral("#btSettingsExtra{background:%1;border-bottom:1px solid %2;}").arg(surface, bdim);
-    css += QStringLiteral("QToolButton#btSymbolChip{background:%1;border:1px solid %2;color:%3;padding:1px 6px;"
-                          "font-weight:700;font-size:%4px;}")
-               .arg(raised, finterm::ui::colors::BORDER_BRIGHT(), tp)
-               .arg(ui::fonts::px(-2));
+    css += QStringLiteral("QToolButton#btSymbolChip{ background:%3; border:1px solid %4; border-radius:3px; color:%1;padding:1px 6px;"
+                          "font-weight:700;font-size:%2px;}")
+               .arg(tp)
+               .arg(ui::fonts::px(-2))
+               .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
     css += QStringLiteral("QToolButton#btSymbolChip:hover{border-color:%1;}").arg(danger);
     css += QStringLiteral("QToolButton#btSymbolChip[dim=\"true\"]{color:%1;}").arg(td);
     css += QStringLiteral("QDateEdit[error=\"true\"]{border:1px solid %1;}").arg(danger);
     css += QStringLiteral("#btRibbon{background:%1;border-bottom:1px solid %2;}").arg(base, bdim);
     css += QStringLiteral("QTabBar#btTabs{background:%1;border-bottom:1px solid %2;}").arg(surface, bdim);
-    css += QStringLiteral("QTabBar#btTabs::tab{background:%1;color:%2;padding:4px 12px;border:none;"
-                          "border-bottom:2px solid transparent;font-weight:700;font-size:%3px;}")
-               .arg(surface, colors::TEXT_ACTION())
+    css += QStringLiteral("QTabBar#btTabs::tab{background:%1;color:%2;border:1px solid %3;border-radius:3px;"
+                          "margin:4px 4px 4px 0;padding:3px 10px;font-weight:700;font-size:%4px;}")
+               .arg(QString(colors::BG_ACTION()), QString(colors::TEXT_ACTION()), QString(colors::BORDER_ACTION()))
                .arg(ui::fonts::px(-3));
-    css += QStringLiteral("QTabBar#btTabs::tab:selected{color:%1;border-bottom-color:%1;background:%2;}").arg(accent, base);
-    css += QStringLiteral("QTabBar#btTabs::tab:hover{color:%1;}").arg(tp);
+    css += QStringLiteral("QTabBar#btTabs::tab:hover{background:%1;color:%2;border-color:%3;}")
+               .arg(QString(colors::BG_ACTION_HOVER()), tp, QString(colors::TEXT_SECONDARY()));
+    css += QStringLiteral("QTabBar#btTabs::tab:selected{background:%1;color:%2;border-color:%2;}")
+               .arg(QString(colors::ACCENT_BG()), accent);
     css += QStringLiteral("QProgressBar#btProgress{background:%1;border:none;}").arg(surface);
     css += QStringLiteral("QProgressBar#btProgress::chunk{background:%1;}").arg(accent);
     css += QStringLiteral("QFrame#btPicker{background:%1;border:1px solid %2;}").arg(surface, bbright);

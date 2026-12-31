@@ -291,12 +291,12 @@ void CellWidget::build_ui() {
     insert_btn->setFixedSize(32, 18);
     insert_btn->setCursor(Qt::PointingHandCursor);
     insert_btn->setObjectName("insertBtn");
-    insert_btn->setStyleSheet(QString("QPushButton { color:%1; font-family:%2; font-size:12px; font-weight:700;"
-                                      " background:%3; border:1px solid %4; }"
-                                      "QPushButton:hover { background:%7; color:%6; border-color:%5; }")
-                                  .arg(colors::TEXT_ACTION(), fonts::DATA_FAMILY, colors::BG_SURFACE(),
-                                       colors::BORDER_BRIGHT(), colors::AMBER_DIM(), colors::AMBER())
-                                           .arg(finterm::ui::colors::ACCENT_BG()));
+    insert_btn->setStyleSheet(QString("QPushButton { background:%6; border:1px solid %7; border-radius:3px; color:%1; font-family:%2; font-size:12px; font-weight:700;"
+                                      "   }"
+                                      "QPushButton:hover { background:%5; color:%4; border-color:%3; }")
+                                  .arg(colors::TEXT_ACTION(), fonts::DATA_FAMILY, colors::AMBER_DIM(), colors::AMBER())
+                                  .arg(finterm::ui::colors::ACCENT_BG())
+                                  .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(insert_btn, &QPushButton::clicked, this, [this]() { emit insert_below_requested(cell_id_); });
     insert_layout->addWidget(insert_btn);
 
@@ -923,7 +923,7 @@ QWidget* CodeEditorScreen::build_toolbar() {
 
     auto* hl = new QHBoxLayout(bar);
     hl->setContentsMargins(10, 0, 10, 0);
-    hl->setSpacing(0);
+    hl->setSpacing(4);
 
     auto* title = new QLabel("PYTHON NOTEBOOK", bar);
     title->setStyleSheet(QString("color:%1; font-family:%2; font-size:%3px; font-weight:700;"
@@ -943,13 +943,14 @@ QWidget* CodeEditorScreen::build_toolbar() {
         auto* btn = new QPushButton(text, bar);
         btn->setCursor(Qt::PointingHandCursor);
         QString color = fg.isEmpty() ? colors::TEXT_ACTION : fg;
-        btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:none;"
-                                   " font-family:%2; font-size:%3px; font-weight:600; padding:0 10px;"
+        btn->setStyleSheet(QString("QPushButton { background:%6; color:%1; border:1px solid %7; border-radius:3px;"
+                                   " font-family:%2; font-size:%3px; font-weight:600; padding:3px 10px;"
                                    " letter-spacing:0.5px; }"
-                                   "QPushButton:hover { color:%4; background:%5; }")
+                                   "QPushButton:hover { color:%4; background:%5; border-color:%8; }")
                                .arg(color, fonts::DATA_FAMILY)
                                .arg(fonts::TINY)
-                               .arg(colors::TEXT_PRIMARY(), colors::BG_HOVER()));
+                               .arg(colors::TEXT_PRIMARY(), colors::BG_ACTION_HOVER(), colors::BG_ACTION(),
+                                    colors::BORDER_ACTION(), colors::TEXT_SECONDARY()));
         return btn;
     };
 

@@ -62,12 +62,13 @@ static QString btn_primary_ss() {
 }
 
 static QString btn_outline_ss() {
-    return QString("QPushButton { background:transparent; color:%1; font-family:%2; font-size:%3px;"
+    return QString("QPushButton { background:%6; color:%1; font-family:%2; font-size:%3px;"
                    "font-weight:700; border:1px solid %5; padding:6px; border-radius:2px; }"
-                   "QPushButton:hover { background:%4; }")
+                   "QPushButton:hover { background:%4; border-color:%7; }")
         .arg(C(ui::colors::TEXT_ACTION), F(ui::fonts::DATA_FAMILY))
         .arg(ui::fonts::SMALL)
-        .arg(C(ui::colors::BG_HOVER), C(ui::colors::BORDER_BRIGHT));
+        .arg(C(ui::colors::BG_ACTION_HOVER), C(ui::colors::BORDER_ACTION), C(ui::colors::BG_ACTION),
+             C(ui::colors::TEXT_SECONDARY));
 }
 
 static QString section_label_ss() {

@@ -63,11 +63,12 @@ TemplatePicker::TemplatePicker(QWidget* parent) : QDialog(parent) {
     setWindowTitle("Choose Dashboard Template");
     setFixedSize(640, 400);
     setStyleSheet(QString("QDialog { background: %1; }"
-                          "QPushButton { background: %2; border: 1px solid %3; color: %4; "
+                          "QPushButton { background:%4; border:1px solid %5; border-radius:3px; color: %2; "
                           "  padding: 4px 12px; font-size: 10px; }"
-                          "QPushButton:hover { border-color: %5; color: %5; }")
-                      .arg(ui::colors::BG_BASE(), ui::colors::BG_SURFACE(), ui::colors::BORDER_BRIGHT(),
-                           ui::colors::TEXT_PRIMARY(), ui::colors::AMBER()));
+                          "QPushButton:hover { border-color: %3; color: %3; }")
+                      .arg(ui::colors::BG_BASE(),
+                           ui::colors::TEXT_PRIMARY(), ui::colors::AMBER())
+                      .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
 
     auto* vl = new QVBoxLayout(this);
     vl->setContentsMargins(16, 16, 16, 16);

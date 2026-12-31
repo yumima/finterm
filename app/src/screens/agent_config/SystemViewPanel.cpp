@@ -60,11 +60,11 @@ static QWidget* make_section_card(const QString& title, QVBoxLayout** content_la
         *action_btn = new QPushButton(action_text);
         (*action_btn)->setCursor(Qt::PointingHandCursor);
         (*action_btn)
-            ->setStyleSheet(QString("QPushButton { background:transparent;color:%1;border:1px solid %3;"
+            ->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1;"
                                     "padding:2px 8px;font-size:12px;font-weight:600; }"
-                                    "QPushButton:hover { background:%2; }")
-                                .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_MED())
-                                .arg(ui::colors::BORDER_BRIGHT()));
+                                    "QPushButton:hover { background:%2; border-color:%3; }")
+                                .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
         hdr_layout->addWidget(*action_btn);
     }
 
@@ -116,11 +116,11 @@ void SystemViewPanel::build_ui() {
 
     auto* refresh_btn = new QPushButton("REFRESH");
     refresh_btn->setCursor(Qt::PointingHandCursor);
-    refresh_btn->setStyleSheet(QString("QPushButton { background:transparent;color:%1;border:1px solid %3;"
+    refresh_btn->setStyleSheet(QString("QPushButton { background:%4; border:1px solid %5; border-radius:3px; color:%1;"
                                        "padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:1px; }"
-                                       "QPushButton:hover { background:%2; }")
-                                   .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_MED())
-                                   .arg(ui::colors::BORDER_BRIGHT()));
+                                       "QPushButton:hover { background:%2; border-color:%3; }")
+                                   .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                   .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     connect(refresh_btn, &QPushButton::clicked, this, [this]() {
         data_loaded_ = false;
         refresh_data();

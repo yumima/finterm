@@ -236,7 +236,7 @@ QWidget* PlannerViewPanel::build_plan_editor() {
         b->setCursor(Qt::PointingHandCursor);
         b->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;padding:4px 8px;"
                                  "font-size:12px;font-weight:600;}QPushButton:hover{background:%3;}")
-                             .arg(color, ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+                             .arg(color, ui::colors::BORDER_ACTION(), ui::colors::BG_HOVER()));
         return b;
     };
 
@@ -285,9 +285,10 @@ QWidget* PlannerViewPanel::build_results_panel() {
     hdr->addStretch();
     copy_btn_ = new QPushButton("COPY");
     copy_btn_->setCursor(Qt::PointingHandCursor);
-    copy_btn_->setStyleSheet(QString("QPushButton{background:transparent;color:%1;border:1px solid %2;padding:2px 8px;"
-                                     "font-size:12px;font-weight:600;}QPushButton:hover{background:%3;}")
-                                 .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER()));
+    copy_btn_->setStyleSheet(QString("QPushButton{ background:%4; border:1px solid %5; border-radius:3px; color:%1;padding:2px 8px;"
+                                     "font-size:12px;font-weight:600;}QPushButton:hover{ background:%2; border-color:%3; }")
+                                 .arg(ui::colors::TEXT_ACTION()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                                 .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION()));
     hdr->addWidget(copy_btn_);
     vl->addLayout(hdr);
 

@@ -221,15 +221,15 @@ void EquityFinancialsTab::build_ui() {
     btn_hl->setSpacing(6);
 
     QString btn_style = QString(R"(
-        QPushButton {
-            background:transparent; color:%1; border:1px solid %2;
+        QPushButton { background:%6; border:1px solid %7;
+             color:%1;
             border-radius:3px; padding:4px 14px; font-size:12px; font-weight:700;
         }
-        QPushButton:checked { background:%4; color:%3; border-color:%3; }
-        QPushButton:hover:!checked { border-color:%3; background:%5; }
+        QPushButton:checked { background:%3; color:%2; border-color:%2; }
+        QPushButton:hover:!checked { background:%4; border-color:%5;   }
     )")
-                            .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), kAmber, ui::colors::ACCENT_BG(),
-                                 ui::colors::BG_HOVER());
+                            .arg(ui::colors::TEXT_ACTION(), kAmber, ui::colors::ACCENT_BG()).arg(finterm::ui::colors::BG_ACTION_HOVER()).arg(finterm::ui::colors::TEXT_SECONDARY())
+                            .arg(finterm::ui::colors::BG_ACTION()).arg(finterm::ui::colors::BORDER_ACTION());
 
     auto make_btn = [&](const QString& label, QPushButton*& out) {
         out = new QPushButton(label);
