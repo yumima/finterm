@@ -231,7 +231,8 @@ QWidget* DocsScreen::page_welcome() {
                                      "■  Paper trading engine with simulated order matching\n"
                                      "■  100+ Python analytics scripts (CFA-level: equity, portfolio, derivatives)\n"
                                      "■  QuantLib pricing on this computer: options, bonds, swaps, curves, volatility\n"
-                                     "■  AI Quant Lab with ML models, factor discovery, HFT, RL trading\n"
+                                     "■  AI Quant Lab: train and backtest models on daily prices, test factors, "
+                                     "study order books\n"
                                      "■  Multiple AI agent frameworks (Geopolitics, Economic, Hedge Fund)\n"
                                      "■  Visual node editor for workflow automation\n"
                                      "■  DBnomics access to 100+ data providers, 500K+ datasets\n"
@@ -831,6 +832,18 @@ static QString quant_modules_text() {
     return lines.join('\n');
 }
 
+// The models Train Model offers, from the list Model Library itself uses.
+static QString trainable_models_text() {
+    QStringList lines;
+    for (const auto& name : services::quant::trainable_models())
+        lines << "■  " + name;
+    lines << QString()
+          << QString("Model Library lists %1 models. Train Model offers the ones above; the others are listed for "
+                     "reference.")
+                 .arg(services::quant::kListedModels);
+    return lines.join('\n');
+}
+
 QWidget* DocsScreen::page_ai_quant_lab() {
     const int count = int(services::quant::all_quant_modules().size());
     return make_page(
@@ -843,6 +856,17 @@ QWidget* DocsScreen::page_ai_quant_lab() {
                                  "or updates.")
                              .arg(count)},
             {QString("MODULES (%1)").arg(count), quant_modules_text()},
+            {QString("MODELS YOU CAN TRAIN (%1)").arg(services::quant::trainable_models().size()),
+             trainable_models_text()},
+            {"FROM DATASET TO SIGNALS",
+             "1. DATASET: open Model Library. With no dataset yet the build form is already open; otherwise BUILD FROM "
+             "YAHOO opens it. Choose Universe and From, then press BUILD. UPDATE TO TODAY adds the new days later.\n"
+             "2. TRAIN: in Model Library open the Train Model tab, choose a model and press TRAIN MODEL. The model is "
+             "saved and its id is filled into the Backtest tab.\n"
+             "3. BACKTEST: in Model Library open the Backtest tab, choose dates after the ones the model was trained "
+             "on and press RUN BACKTEST.\n"
+             "4. SIGNALS: in Live Signals open Model Signals and press GENERATE MODEL SIGNALS to rank the stocks by "
+             "the model's latest scores. The prices are daily, not live."},
             {"REAL-WORLD USAGE", "■  Factor research: find factors in Factor Discovery and measure them in Factor "
                                  "Evaluation\n"
                                  "■  Models: train one in Model Library and rank stocks with it in Live Signals\n"
@@ -852,7 +876,7 @@ QWidget* DocsScreen::page_ai_quant_lab() {
                              "INTERMEDIATE: Build a dataset, train a model in Model Library and backtest it\n"
                              "ADVANCED: Compare factors in Factor Evaluation, retrain on moving windows in Rolling "
                              "Retraining\n"
-                             "PRO: Combine Strategy Builder, Portfolio Optimization and Quant Reporting"},
+                             "PRO: Compare weightings in Portfolio Optimization and read the risk in Quant Reporting"},
         });
 }
 

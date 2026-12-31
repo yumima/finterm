@@ -1,7 +1,8 @@
-// test_docs_quant_lab.cpp — the help lists the modules the AI Quant Lab has.
+// test_docs_quant_lab.cpp — the help lists the modules and models the AI Quant Lab has.
 //
-// The page is built for real and compared with all_quant_modules(), the list
-// the screen itself uses, so no module or number is written here.
+// The page is built for real and compared with all_quant_modules() and
+// trainable_models(), the lists the screen itself uses, so no module, model or
+// number is written here.
 
 #include "screens/docs/DocsScreen.h"
 #include "services/ai_quant_lab/AIQuantLabTypes.h"
@@ -13,6 +14,8 @@
 
 using finterm::screens::DocsScreen;
 using finterm::services::quant::all_quant_modules;
+using finterm::services::quant::kListedModels;
+using finterm::services::quant::trainable_models;
 
 namespace {
 
@@ -21,6 +24,20 @@ QLabel* modules_heading(const DocsScreen& docs) {
         if (label->text().contains("MODULES ("))
             return label;
     return nullptr;
+}
+
+QLabel* section_heading(const DocsScreen& docs, const QString& title) {
+    for (auto* label : docs.findChildren<QLabel*>())
+        if (label->text().contains(title))
+            return label;
+    return nullptr;
+}
+
+QString section_text(const QLabel* heading) {
+    for (auto* label : heading->parentWidget()->findChildren<QLabel*>())
+        if (label != heading)
+            return label->text();
+    return {};
 }
 
 } // namespace
@@ -69,6 +86,53 @@ class TestDocsQuantLab : public QObject {
             }
         }
         QVERIFY(found > 0);
+    }
+
+    void names_the_models_you_can_train() {
+        DocsScreen docs;
+        auto* heading = section_heading(docs, "MODELS YOU CAN TRAIN (");
+        QVERIFY(heading);
+        const QStringList models = trainable_models();
+        QVERIFY2(heading->text().contains(QString("(%1)").arg(models.size())), qPrintable(heading->text()));
+
+        const QString text = section_text(heading);
+        QStringList listed;
+        for (const auto& line : text.split('\n'))
+            if (line.startsWith("■  "))
+                listed << line.mid(3);
+        QCOMPARE(listed, models);
+        QVERIFY2(text.contains(QRegularExpression(QString("\\b%1\\b").arg(kListedModels))), qPrintable(text));
+    }
+
+    void path_in_order() {
+        DocsScreen docs;
+        auto* heading = section_heading(docs, "FROM DATASET TO SIGNALS");
+        QVERIFY(heading);
+        const QStringList lines = section_text(heading).split('\n');
+        const QStringList steps = {"1. DATASET", "2. TRAIN", "3. BACKTEST", "4. SIGNALS"};
+        QCOMPARE(lines.size(), steps.size());
+        for (int i = 0; i < steps.size(); ++i)
+            QVERIFY2(lines[i].startsWith(steps[i]), qPrintable(lines[i]));
+        // With no dataset the form is already open and no button reads BUILD FROM YAHOO.
+        QVERIFY2(lines[0].contains("With no dataset yet the build form is already open; otherwise BUILD FROM YAHOO "
+                                   "opens it."),
+                 qPrintable(lines[0]));
+        // Backtesting is a module of its own: the steps must lead to the tabs of Model Library.
+        QVERIFY2(lines[1].contains("in Model Library open the Train Model tab"), qPrintable(lines[1]));
+        QVERIFY2(lines[2].contains("in Model Library open the Backtest tab"), qPrintable(lines[2]));
+    }
+
+    void no_false_claims() {
+        DocsScreen docs;
+        QWidget* page = modules_heading(docs);
+        while (page && !qobject_cast<QScrollArea*>(page))
+            page = page->parentWidget();
+        QVERIFY(page);
+
+        const QStringList claims = {"30+", "Few-shot", "AutoML", "latency optimization", "Real-time"};
+        for (auto* label : page->findChildren<QLabel*>())
+            for (const auto& claim : claims)
+                QVERIFY2(!label->text().contains(claim, Qt::CaseInsensitive), qPrintable(label->text()));
     }
 };
 
