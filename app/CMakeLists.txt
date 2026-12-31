@@ -582,6 +582,27 @@ if(UNIX)
         "d->memory = new QSharedMemory(); d->memory->setNativeKey(d->blockServerName, QNativeIpcKey::Type::SystemV);"
         "${_sa_key}"
         _sa_src "${_sa_src}")
+    # Attach first, create only when nothing runs. Created first, the block's
+    # semaphore counted as the second start's own: it took the key file away
+    # as it exited, so a THIRD start no longer found the running finterm and
+    # ran beside it on the same data (seen 2026-12-31).
+    string(REPLACE
+        "if( d->memory->create( sizeof( InstancesInfo ) )){"
+        "if( ! d->memory->attach() && d->memory->create( sizeof( InstancesInfo ) )){"
+        _sa_src "${_sa_src}")
+    string(REPLACE
+        "if( d->memory->error() == QSharedMemory::AlreadyExists ){"
+        "if( d->memory->isAttached() || d->memory->error() == QSharedMemory::AlreadyExists ){"
+        _sa_src "${_sa_src}")
+    string(REPLACE
+        "          if( ! d->memory->attach() ){"
+        "          if( ! d->memory->isAttached() && ! d->memory->attach() ){"
+        _sa_src "${_sa_src}")
+    string(FIND "${_sa_src}" "! d->memory->attach() && d->memory->create(" _sa_first)
+    string(FIND "${_sa_src}" "! d->memory->isAttached() && ! d->memory->attach()" _sa_then)
+    if(_sa_first EQUAL -1 OR _sa_then EQUAL -1)
+        message(FATAL_ERROR "SingleApplication changed: its attach-before-create patch no longer applies")
+    endif()
     file(WRITE ${SingleApplication_SOURCE_DIR}/singleapplication.cpp "${_sa_src}")
 endif()
 if(MSVC)

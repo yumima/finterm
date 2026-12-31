@@ -1,3 +1,4 @@
+#include "app/SecondStart.h"
 #include "ai_chat/HearthService.h"
 #include "ai_chat/LlmService.h"
 #include "app/DataGate.h"
@@ -319,7 +320,7 @@ int main(int argc, char* argv[]) {
     // The instance key is scoped to the active profile name, so
     // "finterm --profile work" and "finterm --profile personal"
     // are treated as two separate primary instances and run simultaneously.
-    // allowSecondary=true: secondary instances send "--new-window" and exit.
+    // allowSecondary=true: secondary instances hand over to it (app/SecondStart.h).
     //
     // The key also takes Qt's application name, which until it is set is the
     // name the program was STARTED under. An AppImage runs it as "AppRun",
@@ -404,6 +405,19 @@ int main(int argc, char* argv[]) {
             QCoreApplication::quit();
         });
     });
+    // For a second start asked twice (SecondStart.h): the window there is.
+    static const auto raise_a_window = []() {
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (!qobject_cast<finterm::MainWindow*>(w))
+                continue;
+            if (w->isMinimized())
+                w->showNormal();
+            w->show();
+            w->raise();
+            w->activateWindow();
+            return;
+        }
+    };
     const auto run_main_loop = [&app]() -> int {
         if (quit_asked) {
             QApplication::closeAllWindows();
@@ -529,8 +543,27 @@ int main(int argc, char* argv[]) {
         // foreground — Windows blocks focus-steal without this.
         AllowSetForegroundWindow(static_cast<DWORD>(app.primaryPid()));
 #endif
-        app.sendMessage(QByteArray("--new-window"));
-        return 0;
+        // A finterm that is closing still holds the profile but answers nothing:
+        // wait for it to be gone, then start as usual (app/SecondStart.h). Asked
+        // again after a silence (it is still starting, or busy), it shows the
+        // window it has rather than one more.
+        const qint64 primary = app.primaryPid();
+        const auto outcome = finterm::second_start::hand_over(
+            {[&app](bool first) {
+                 return app.sendMessage(first ? QByteArray("--new-window") : QByteArray("--show-window"), 1000);
+             },
+             [primary]() { return finterm::util::pid_running(primary); },
+             [](int ms) { QThread::msleep(static_cast<unsigned long>(ms)); }});
+        if (outcome == finterm::second_start::Outcome::Taken)
+            return 0;
+        if (outcome == finterm::second_start::Outcome::Gone && finterm::start_fresh::relaunch())
+            return 0;
+        QMessageBox::warning(nullptr, QStringLiteral("finterm"),
+                             outcome == finterm::second_start::Outcome::Busy
+                                 ? QStringLiteral("finterm is already running but does not answer. Close it, then "
+                                                  "start finterm again.")
+                                 : QStringLiteral("finterm was still closing. Start it again."));
+        return 1;
     }
 
     // ── Primary instance from here on ────────────────────────────────────────
@@ -1055,6 +1088,12 @@ int main(int argc, char* argv[]) {
                              [](quint32 /*instanceId*/, QByteArray message) {
                                  if (message == QByteArrayLiteral("--quit"))
                                      return; // (handled where the app is made)
+                                 if (quit_asked)
+                                     return; // closing: the start that asked waits for it, and starts itself
+                                 if (message == QByteArrayLiteral("--show-window")) {
+                                     raise_a_window();
+                                     return;
+                                 }
                                  auto* w = new finterm::MainWindow(finterm::MainWindow::next_window_id());
                                  w->setAttribute(Qt::WA_DeleteOnClose);
                                  w->show();
@@ -1125,6 +1164,12 @@ int main(int argc, char* argv[]) {
     QObject::connect(&app, &SingleApplication::receivedMessage, [](quint32 /*instanceId*/, QByteArray message) {
         if (message == QByteArrayLiteral("--quit"))
             return; // (handled where the app is made)
+                                 if (quit_asked)
+                                     return; // closing: the start that asked waits for it, and starts itself
+                                 if (message == QByteArrayLiteral("--show-window")) {
+                                     raise_a_window();
+                                     return;
+                                 }
         auto* w = new finterm::MainWindow(finterm::MainWindow::next_window_id());
         w->setAttribute(Qt::WA_DeleteOnClose);
         w->show();

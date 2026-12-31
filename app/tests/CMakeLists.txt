@@ -1813,6 +1813,13 @@ set_target_properties(test_theme_colors PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME theme_colors COMMAND test_theme_colors)
 set_tests_properties(theme_colors PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+# A second start while the first finterm is closing starts one, not none.
+add_executable(test_second_start core/test_second_start.cpp)
+target_include_directories(test_second_start PRIVATE ../src)
+target_link_libraries(test_second_start PRIVATE Qt6::Core Qt6::Test)
+set_target_properties(test_second_start PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME second_start COMMAND test_second_start)
+
 # ── Futures: curve shape and carry, COT summary, the trade ticket ────────────
 # Every number the Futures screen derives. The contract terms are checked
 # against the exchanges' published dollars-per-tick; a vendor null stays NaN.
