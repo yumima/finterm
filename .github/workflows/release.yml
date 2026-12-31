@@ -2067,7 +2067,12 @@ jobs:
           DEST="${RUNNER_TEMP}/finterm-install"
           REPORT="${RUNNER_TEMP}/selftest.json"
           rm -rf "${DEST}" "${REPORT}"; mkdir -p "${MNT}" "${DEST}"
-          hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}"
+          # The runner now and then answers "Resource temporarily unavailable" for a while.
+          for try in 1 2 3 4 5 6; do
+            hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}" && break
+            [ "${try}" -lt 6 ] || { echo "::error::the disk image could not be opened in 6 tries"; exit 1; }
+            sleep 20
+          done
           cp -R "${MNT}/${{ env.APP_NAME }}.app" "${DEST}/"
           hdiutil detach "${MNT}" || true
           EXE="${DEST}/${{ env.APP_NAME }}.app/Contents/MacOS/${{ env.APP_NAME }}"
@@ -2134,7 +2139,12 @@ jobs:
           set -euo pipefail
           DMG="$(ls build/finterm-*-macos-universal-setup.dmg | head -1)"
           MNT="${RUNNER_TEMP}/finterm-install-dmg"; mkdir -p "${MNT}"
-          hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}"
+          # The runner now and then answers "Resource temporarily unavailable" for a while.
+          for try in 1 2 3 4 5 6; do
+            hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}" && break
+            [ "${try}" -lt 6 ] || { echo "::error::the disk image could not be opened in 6 tries"; exit 1; }
+            sleep 20
+          done
           trap 'hdiutil detach "${MNT}" -quiet || true' EXIT
           FROM="${MNT}/${{ env.APP_NAME }}.app/Contents/MacOS/${{ env.APP_NAME }}"
           fin() { QT_QPA_PLATFORM=offscreen "$@"; }
@@ -2213,7 +2223,12 @@ jobs:
           [ "$(uname -m)" = x86_64 ] || { echo "::error::not an Intel runner: $(uname -m)"; exit 1; }
           DMG="$(ls dmg/finterm-*-macos-universal-setup.dmg | head -1)"
           MNT="${RUNNER_TEMP}/finterm-dmg"; mkdir -p "${MNT}"
-          hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}" || exit 1
+          # The runner now and then answers "Resource temporarily unavailable" for a while.
+          for try in 1 2 3 4 5 6; do
+            hdiutil attach "${DMG}" -nobrowse -readonly -mountpoint "${MNT}" && break
+            [ "${try}" -lt 6 ] || { echo "::error::the disk image could not be opened in 6 tries"; exit 1; }
+            sleep 20
+          done
           FROM="${MNT}/finterm.app/Contents/MacOS/finterm"
           lipo -archs "${FROM}"
           # (Cocoa, as on a user's Mac: the bundle carries no other platform
