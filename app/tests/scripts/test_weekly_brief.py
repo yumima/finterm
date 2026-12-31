@@ -525,7 +525,8 @@ def test_a_build_shows_its_steps_and_the_page_as_it_comes():
         # what is known of the filings, and that more is coming
         assert "| S1 |" in seen["body"] and "| S3 |" not in seen["body"] and "_Working…_" in seen["body"], seen["body"]
         go.set()
-        t.join(10)
+        t.join(60)  # as long as filings() may wait
+        assert not t.is_alive()
         assert "| S3 |" in "\n".join(out["body"]) and "_Working…_" not in "\n".join(out["body"]), out["body"]
         assert "could not be read" in "\n".join(out["body"])  # the calendar, said on the page
         assert out["screens"] and out["rows"] == ROWS and out["complete"]
@@ -547,6 +548,56 @@ def test_a_build_shows_its_steps_and_the_page_as_it_comes():
         for k, v in saved.items():
             setattr(g, k, v)
         sec_13f_bulk.stock_flows = flows
+
+
+def test_a_finished_part_never_leaves_the_page_again():
+    """The parts run at once. A page built while another part ends is the older one: written
+    after the newer it took a finished section off the page. That order is forced here."""
+    import copy
+    import tempfile
+    import threading
+    import time
+    from pathlib import Path
+    import sec_13f_bulk
+    g = _generator()
+    names = ("fetch_macro_series", "fetch_macro_rows", "screener_doc", "clusters_data", "ipo_week", "earnings_week",
+             "brief_body")
+    saved = {k: getattr(g, k) for k in names}
+    write, flows, lists = g.Progress.write, sec_13f_bulk.stock_flows, wb.lists_path
+    tmp = Path(tempfile.mkdtemp(prefix="order-"))
+    building, caller, states = threading.Event(), threading.current_thread(), []
+
+    def body(*a, **k):
+        page = saved["brief_body"](*a, **k)
+        if threading.current_thread() is not caller:  # the filings' first page
+            building.set()
+            time.sleep(0.3)  # the screens end meanwhile
+        return page
+
+    def screens(say=None, timeout=0):
+        building.wait(10)
+        return _doc(), None
+
+    def record(self, now=False):
+        states.append(copy.deepcopy(self.state))
+        write(self, now)
+
+    try:
+        wb.lists_path = lambda: tmp / "no-lists.json"
+        sec_13f_bulk.stock_flows = lambda symbols=(): FLOWS
+        g.fetch_macro_series = lambda today: {**_series(), **_regime_series(95.0, 25.0)}
+        g.fetch_macro_rows = lambda *a, **k: ([], [])
+        g.clusters_data = lambda scan, *a, **k: (ROWS if scan else ROWS[:2], [], True)
+        g.screener_doc, g.brief_body, g.Progress.write = screens, body, record
+        g.ipo_week, g.earnings_week = (lambda today: IPO), (lambda today: EARN)
+        g.build_brief(date(2026, 11, 22), progress_path=str(tmp / "progress.json"))
+    finally:
+        for k, v in saved.items():
+            setattr(g, k, v)
+        g.Progress.write, sec_13f_bulk.stock_flows, wb.lists_path = write, flows, lists
+    done = [s["body"] for s in states if any(x["id"] == "screens" and x["state"] == "done" for x in s["steps"])]
+    assert building.is_set() and done
+    assert all("| Screen leaders |" in b for b in done), f"{sum('| Screen leaders |' not in b for b in done)} of {len(done)}"
 
 
 def test_filings_that_fail_make_an_incomplete_week():

@@ -74,8 +74,13 @@ class Progress:
                                 for i, label in steps]}
         self.write(True)
 
-    def step(self, sid, state=None, detail=None, part=None):
+    def step(self, sid, state=None, detail=None, part=None, page=None):
+        """@page(): the page with this change in it, as lines. Built under the
+        lock and written together with the step: parts run at once, and a page
+        built before another part's end must not be written after it."""
         with self.lock:
+            if page is not None:
+                self.state["body"] = "\n".join(page())
             s = next((x for x in self.state["steps"] if x["id"] == sid), None)
             if s is None:
                 return
@@ -87,11 +92,12 @@ class Progress:
                 s["detail"] = detail
             if part is not None:
                 s["part"] = round(part, 3)
-            self.write(changed)
+            self.write(changed or page is not None)
 
-    def page(self, body):
+    def page(self, build):
+        """@build(): the page's lines; called under the lock (see step)."""
         with self.lock:
-            self.state["body"] = "\n".join(body)
+            self.state["body"] = "\n".join(build())
             self.write(True)
 
     def finish(self):
@@ -269,7 +275,7 @@ def build_brief(today, topics=ALL_TOPICS, detail="standard", scan=True, extras=T
     def filings(say):
         if scan:  # what is already read, at once: the page fills in from it
             got["rows"], _, _ = clusters_data(False)
-            progress.page(page(pending))
+            progress.page(lambda: page(pending))
         got["rows"], got["notes"], got["complete"] = clusters_data(
             scan, lambda day, n, of, left: say(f"{_fmt(day, '%a %b %-d')}: {n:,} of {of:,}", n / max(1, of)),
             waiting=lambda: say("another scan is reading; waiting for it"))
@@ -344,12 +350,15 @@ def build_brief(today, topics=ALL_TOPICS, detail="standard", scan=True, extras=T
             print(f"warning: {sid}: {warn}", file=sys.stderr)
             if serious(sid, warn):
                 got["problems"].append(f"{sid}: {warn}")
-        pending.discard(feeds)
-        progress.step(sid, "warn" if warn else "done", warn)
-        # (The holdings are shown as the build's, never written into the page.)
-        progress.page(page(pending) + (mine_part(got["mine"]) if got["mine"] else []))
 
-    progress.page(page(pending))
+        def ended():
+            pending.discard(feeds)
+            # (The holdings are shown as the build's, never written into the page.)
+            return page(pending) + (mine_part(got["mine"]) if got["mine"] else [])
+
+        progress.step(sid, "warn" if warn else "done", warn, page=ended)
+
+    progress.page(lambda: page(pending))
     with ThreadPoolExecutor(max_workers=len(steps)) as pool:
         jobs = {pool.submit(run, sid, work): (sid, feeds) for sid, _, feeds, work in steps}
         for job in as_completed(jobs):

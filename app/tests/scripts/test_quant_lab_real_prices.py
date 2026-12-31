@@ -19,6 +19,7 @@ written by this file, through the app's own download, and is made again (network
 
     python3 test_quant_lab_real_prices.py --freeze
 """
+import contextlib
 import importlib.util
 import os
 import re
@@ -53,6 +54,29 @@ def build(qds) -> dict:
     return qds.build_dataset({"universe": "custom", "tickers": TICKERS, "start_date": START, "end_date": END})
 
 
+@contextlib.contextmanager
+def private_folders():
+    """Datasets, models and downloads go to a folder that is removed afterwards. Around run() and
+    freeze() themselves, not only main(): called from another script, they once wrote their models
+    and prices into the folder of the installed app."""
+    before, env = os.getcwd(), dict(os.environ)
+    with tempfile.TemporaryDirectory(prefix="finterm-quant-real-", ignore_cleanup_errors=True) as tmp:
+        for var, sub in (("HOME", "home"), ("FINTERM_DATA_DIR", "root"), ("FINTERM_USER_DIR", "user"),
+                         ("FINTERM_USER_DATA_DIR", "user/data"), ("FINTERM_CACHE_DIR", "cache")):
+            folder = Path(tmp, sub)
+            folder.mkdir(parents=True, exist_ok=True)
+            os.environ[var] = str(folder)
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""     # the result must not hang on what else uses the GPU
+        os.chdir(tmp)
+        try:
+            yield
+        finally:
+            os.chdir(before)
+            os.environ.clear()
+            os.environ.update(env)
+
+
+@private_folders()
 def freeze() -> int:
     """Downloads the bars from Yahoo and writes the fixture; writes nothing when one is missing."""
     import pandas as pd
@@ -130,6 +154,7 @@ def share_loaded_data() -> dict:
     return count
 
 
+@private_folders()
 def run(parts=PARTS) -> None:
     import qlib_datasets as qds
     import qlib_service as qs     # before catboost: it caps the threads numpy starts with
@@ -394,21 +419,9 @@ def main() -> int:
         print(f"SKIP: not installed: {', '.join(missing)}")
         return 77
     sys.path.insert(0, str(APP / "scripts" / "ai_quant_lab"))
-    before = os.getcwd()
-    with tempfile.TemporaryDirectory(prefix="finterm-quant-real-", ignore_cleanup_errors=True) as tmp:
-        for var, sub in (("HOME", "home"), ("FINTERM_DATA_DIR", "root"), ("FINTERM_USER_DIR", "user"),
-                         ("FINTERM_USER_DATA_DIR", "user/data"), ("FINTERM_CACHE_DIR", "cache")):
-            folder = Path(tmp, sub)
-            folder.mkdir(parents=True, exist_ok=True)
-            os.environ[var] = str(folder)
-        os.environ["CUDA_VISIBLE_DEVICES"] = ""     # the result must not hang on what else uses the GPU
-        os.chdir(tmp)
-        try:
-            if freezing:
-                return freeze()
-            run(parts)
-        finally:
-            os.chdir(before)
+    if freezing:
+        return freeze()
+    run(parts)
     print(f"{len(FAILS)} failure(s)")
     return 1 if FAILS else 0
 
