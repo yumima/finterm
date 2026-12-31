@@ -1,6 +1,7 @@
 // Documentation Screen — comprehensive in-app terminal guide
 #include "screens/docs/DocsScreen.h"
 
+#include "services/ai_quant_lab/AIQuantLabTypes.h"
 #include "ui/theme/Theme.h"
 
 #include <QCoreApplication>
@@ -814,31 +815,44 @@ QWidget* DocsScreen::page_ma_analytics() {
 // AI & Quantitative
 // ============================================================================
 
+// The modules of the AI Quant Lab, from the list the screen itself uses.
+static QString quant_modules_text() {
+    QStringList lines;
+    QString category;
+    for (const auto& mod : services::quant::all_quant_modules()) {
+        if (mod.category != category) {
+            if (!lines.isEmpty())
+                lines << QString();
+            category = mod.category;
+            lines << QString(category).replace('_', '/');
+        }
+        lines << "■  " + mod.label + " — " + mod.description;
+    }
+    return lines.join('\n');
+}
+
 QWidget* DocsScreen::page_ai_quant_lab() {
+    const int count = int(services::quant::all_quant_modules().size());
     return make_page(
-        "AI QUANT LAB", "18-module quantitative research platform with ML, factor discovery, and RL trading",
+        "AI QUANT LAB",
+        QString("%1 modules for quantitative research, from factors and models to backtests and reports").arg(count),
         {
-            {"OVERVIEW", "The AI Quant Lab is a comprehensive quantitative research environment with 18 modules "
-                         "covering machine learning, factor discovery, high-frequency trading, reinforcement "
-                         "learning, and advanced statistical methods."},
-            {"MODULES (18)", "PREDICTION: ML price prediction, time series forecasting\n"
-                             "FACTORS: Factor discovery, alpha generation, smart beta\n"
-                             "RISK: ML risk models, tail risk, regime detection\n"
-                             "HFT: High-frequency signals, microstructure analysis\n"
-                             "RL TRADING: Reinforcement learning agents for trading\n"
-                             "NLP: Sentiment analysis, news parsing, earnings call analysis\n"
-                             "ALTERNATIVE DATA: Satellite, social media, web scraping\n"
-                             "PORTFOLIO: ML portfolio optimization, dynamic allocation\n"
-                             "EXECUTION: Smart order routing, execution quality analysis\n"
-                             "And 9 more covering derivatives, crypto, macro, and cross-asset"},
-            {"REAL-WORLD USAGE", "■  Quant research: Discover new alpha factors from alternative data\n"
-                                 "■  ML models: Train prediction models on historical market data\n"
-                                 "■  Risk management: Regime detection for dynamic hedging\n"
-                                 "■  Strategy development: RL agents that learn optimal trading policies"},
-            {"SKILL LEVELS", "BEGINNER: Explore pre-built modules, run demo predictions on sample data\n"
-                             "INTERMEDIATE: Train basic ML models, test factor strategies on historical data\n"
-                             "ADVANCED: Custom factor research, multi-model ensembles, walk-forward validation\n"
-                             "PRO: Production RL trading agents, HFT signal research, custom model deployment"},
+            {"OVERVIEW", QString("The AI Quant Lab has %1 modules. Pick one on the left, fill in its form and run it; "
+                                 "the result appears below the form. Factor Discovery, Model Library, Live Signals "
+                                 "and Rolling Retraining read a local dataset, which the bar above their form builds "
+                                 "or updates.")
+                             .arg(count)},
+            {QString("MODULES (%1)").arg(count), quant_modules_text()},
+            {"REAL-WORLD USAGE", "■  Factor research: find factors in Factor Discovery and measure them in Factor "
+                                 "Evaluation\n"
+                                 "■  Models: train one in Model Library and rank stocks with it in Live Signals\n"
+                                 "■  Portfolios: compare weightings in Portfolio Optimization\n"
+                                 "■  Statistics: test a series for trend, stationarity and regimes in Statsmodels"},
+            {"SKILL LEVELS", "BEGINNER: Run CFA Quant or Statsmodels on one symbol and read the result\n"
+                             "INTERMEDIATE: Build a dataset, train a model in Model Library and backtest it\n"
+                             "ADVANCED: Compare factors in Factor Evaluation, retrain on moving windows in Rolling "
+                             "Retraining\n"
+                             "PRO: Combine Strategy Builder, Portfolio Optimization and Quant Reporting"},
         });
 }
 

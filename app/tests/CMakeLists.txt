@@ -1352,6 +1352,23 @@ target_link_libraries(test_screener_model PRIVATE Qt6::Core Qt6::Gui Qt6::Widget
 set_target_properties(test_screener_model PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
 add_test(NAME screener_model COMMAND test_screener_model)
 
+# ── Help page of the AI Quant Lab ────────────────────────────────────────────
+# The page once listed groups the screen never had. The test builds the real
+# help and compares it with all_quant_modules(), the list the screen uses.
+add_executable(test_docs_quant_lab
+    screens/test_docs_quant_lab.cpp
+    ../src/screens/docs/DocsScreen.h
+    ../src/screens/docs/DocsScreen.cpp
+    ../src/ui/theme/Theme.cpp
+    ../src/ui/theme/ThemeManager.cpp
+    ../src/core/logging/Logger.cpp
+)
+target_include_directories(test_docs_quant_lab PRIVATE ../src)
+target_link_libraries(test_docs_quant_lab PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Test)
+set_target_properties(test_docs_quant_lab PROPERTIES UNITY_BUILD OFF AUTOMOC ON)
+add_test(NAME docs_quant_lab COMMAND test_docs_quant_lab)
+set_tests_properties(docs_quant_lab PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 # ── Palette contrast ─────────────────────────────────────────────────────────
 # text_dim shipped at 1.91:1 and text_tertiary at 2.53:1 against the ground —
 # below WCAG's 3:1 floor for ANY text — and both were used for the lines that
