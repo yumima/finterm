@@ -48,12 +48,15 @@ def trainings(qds, qs) -> None:
 
     for settings in ({"boosting": "dart", "num_boost_round": 120},
                      {"boosting_type": "dart", "num_boost_round": 30},
+                     {"boost": "dart", "num_boost_round": 30},
                      {"early_stopping_rounds": 0, "num_boost_round": 120}):
         trained = train(settings)
         kept, warning = settings["num_boost_round"], trained.get("warning", "")
         check(f"lightgbm with {settings} says that the best number of trees is not known",
               trained.get("success") and trained["trees"] == {"kept": kept, "best_on_validation": None}
-              and NOTICE in warning and f"all {kept} were kept" in warning and "lowest after" not in warning,
+              and NOTICE in warning and "so it is not known" in warning
+              and "with DART boosting LightGBM does not stop early" in warning
+              and f"all {kept} were kept" in warning and "lowest after" not in warning,
               (trained.get("error"), trained.get("trees"), warning))
 
     trained = train(None)

@@ -1499,8 +1499,8 @@ class QlibService:
                 result["trees"] = {"kept": kept, "best_on_validation": best}
                 if best is None:
                     result["warning"] = ("The training did not record which number of trees did best on the validation "
-                                         f"days (LightGBM does not with dart boosting); all {kept} were kept. "
-                                         "Look at its backtest before relying on it.")
+                                         "days, so it is not known (with DART boosting LightGBM does not stop early); "
+                                         f"all {kept} were kept. Look at its backtest before relying on it.")
                 elif best < kept:
                     result["warning"] = (f"The validation error was lowest after {best} tree(s); {kept} were kept so "
                                          "that the names get different scores. The model found little in these prices: "

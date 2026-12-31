@@ -7,6 +7,12 @@ score; made-up prices with a trend in them (test_quant_lab_models.py) don't show
 is trained with its default settings (the networks for one epoch), loaded back from disk as the
 app does, and scores the three months after its validation days.
 
+CTest runs each of PARTS as a test of its own: a network's part tests that network, "trees" every
+other model of the panel's list, "settings" what does not depend on the list. One part is run with
+its name, all of them without one:
+
+    python3 test_quant_lab_real_prices.py trees
+
 fixtures/stocks16_1d.csv holds the daily bars of 16 US stocks and SPY from Yahoo Finance,
 2022-10-03 to 2024-12-31: prices as traded (splits undone), Yahoo's adjusted close, volume. It was
 written by this file, through the app's own download, and is made again (network needed) with
@@ -28,6 +34,7 @@ START, END = "2022-10-03", "2024-12-31"
 COLUMNS = {"open": "Open", "high": "High", "low": "Low", "close": "Close", "adj_close": "AdjClose",
            "volume": "Volume"}
 NETWORKS = ("lstm", "gru", "transformer")
+PARTS = ("trees", *NETWORKS, "settings")
 FAILS = []
 
 
@@ -104,7 +111,26 @@ def tied_share(rows) -> float:
     return float(frame.duplicated(["date", "score"], keep=False).groupby(frame["date"]).mean().mean())
 
 
-def run() -> None:
+def share_loaded_data() -> dict:
+    """Lets qlib load each table of factors once and hands out copies of it: the models here ask for
+    the same ones again and again. Counts the tables asked for and those really loaded."""
+    from qlib.data.dataset.loader import QlibDataLoader
+    load, tables, count = QlibDataLoader.load_group_df, {}, {"asked": 0, "loaded": 0}
+
+    def load_once(self, instruments, exprs, names, start_time=None, end_time=None, gp_name=None):
+        key = repr((instruments, exprs, names, start_time, end_time, gp_name, self.freq, self.filter_pipe,
+                    self.swap_level, self.inst_processors))
+        count["asked"] += 1
+        if key not in tables:
+            count["loaded"] += 1
+            tables[key] = load(self, instruments, exprs, names, start_time, end_time, gp_name)
+        return tables[key].copy()
+
+    QlibDataLoader.load_group_df = load_once
+    return count
+
+
+def run(parts=PARTS) -> None:
     import qlib_datasets as qds
     import qlib_service as qs     # before catboost: it caps the threads numpy starts with
 
@@ -120,10 +146,14 @@ def run() -> None:
     dataset, err = qds.resolve(built["dataset_id"])
     service = qs.QlibService(dataset)
     check("qlib opens it", service.initialized, err or service.init_error)
+    count = share_loaded_data()
 
     models = panel_models()
     check("the panel's model list is read", len(models) >= 7, models)
+    check("the panel lists every network that has a part", set(NETWORKS) <= set(models), models)
     for model in models:
+        if (model if model in NETWORKS else "trees") not in parts:
+            continue
         trained = service.train_model(model, TICKERS, "2023-01-03", "2024-03-28", "2024-04-01", "2024-09-30",
                                       model_config={"n_epochs": 1} if model in NETWORKS else None)
         check(f"{model} trains", trained.get("success"), trained.get("error"))
@@ -157,10 +187,21 @@ def run() -> None:
             warned = f"lowest after {best} tree(s); {trees.get('kept')} were kept" in trained.get("warning", "")
             check(f"{model} says when fewer trees were best", best > 0 and warned == (best < trees["kept"]),
                   (trees, trained.get("warning")))
-    ties(qs)
-    equal_scores(service)
-    small_windows(service)
-    alias_settings(service)
+    if "settings" in parts:
+        ctest_parts()
+        ties(qs)
+        equal_scores(service)
+        small_windows(service)
+        alias_settings(service)
+    check("tables of factors are loaded once and shared", 0 < count["loaded"] < count["asked"], count)
+
+
+def ctest_parts() -> None:
+    """CTest runs every part."""
+    listed = re.search(r"foreach\(_part IN ITEMS ([^)]*)\)\s+add_test\(\s+NAME quant_lab_real_prices_",
+                       (APP / "tests/CMakeLists.txt").read_text(encoding="utf-8"))
+    names = listed.group(1).split() if listed else []
+    check("CMakeLists.txt runs exactly the parts of this file", sorted(names) == sorted(PARTS), names)
 
 
 def backtest(service, model_id, **settings) -> dict:
@@ -266,6 +307,10 @@ def alias_settings(service) -> None:
 
 def main() -> int:
     freezing = "--freeze" in sys.argv[1:]
+    parts = [arg for arg in sys.argv[1:] if arg != "--freeze"] or PARTS
+    if not set(parts) <= set(PARTS):
+        print(f"Unknown part in: {' '.join(parts)}. The parts are: {', '.join(PARTS)}")
+        return 2
     needed = ("pandas", "yfinance") if freezing else ("qlib", "torch", "lightgbm", "xgboost", "catboost")
     missing = [m for m in needed if importlib.util.find_spec(m) is None]
     if missing:
@@ -284,7 +329,7 @@ def main() -> int:
         try:
             if freezing:
                 return freeze()
-            run()
+            run(parts)
         finally:
             os.chdir(before)
     print(f"{len(FAILS)} failure(s)")
