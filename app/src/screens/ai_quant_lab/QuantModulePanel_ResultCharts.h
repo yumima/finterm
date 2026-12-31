@@ -502,7 +502,8 @@ inline QWidget* qc_forecast_chart(const QcForecast& f, QWidget* parent) {
 /// axis, and below it the drawdown of the plotted curve in percent.
 inline ui::TimeSeriesChart* qc_equity_chart(const QString& title, const XAxis& x, const QVector<double>& equity,
                                             const QVector<double>& benchmark, const ValueFmt& fmt,
-                                            const QString& benchmark_name, QWidget* parent) {
+                                            const QString& benchmark_name, QWidget* parent,
+                                            const QVector<double>& second = {}, const QString& second_name = {}) {
     QcChartSpec s;
     s.title = title;
     s.x_time = x.time;
@@ -522,6 +523,14 @@ inline ui::TimeSeriesChart* qc_equity_chart(const QString& title, const XAxis& x
         b.color = ui::ChartColorRole::Muted;
         b.dashed = true;
         s.lines.append(b);
+    }
+    if (!second.isEmpty()) {
+        QcLine l;
+        l.name = second_name;
+        l.ys = second;
+        l.color = ui::ChartColorRole::Info;
+        l.width = 1.5;
+        s.lines.append(l);
     }
     QVector<double> dd(equity.size(), kQcNaN);
     double peak = kQcNaN;

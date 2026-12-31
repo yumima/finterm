@@ -1506,7 +1506,7 @@ QWidget* QuantModulePanel::build_factor_discovery_panel() {
             AIQuantLabService::instance().factor_get_library();
         });
         libvl->addWidget(lib_run);
-        auto* inst_run = make_run_button(tr("LIST INSTRUMENTS"), lib_tab);
+        auto* inst_run = make_second_button(tr("LIST INSTRUMENTS"), lib_tab);
         set_action(inst_run, [this]() {
             // Not the cached factor_get_instruments(): the list depends on the chosen dataset.
             QJsonObject params{{"market", QStringLiteral("all")}};
@@ -1686,7 +1686,7 @@ QWidget* QuantModulePanel::build_model_library_panel() {
             AIQuantLabService::instance().model_list();
         });
         btvl->addWidget(bt_list);
-        auto* bt_status = make_run_button(tr("CHECK QLIB STATUS"), browse_tab);
+        auto* bt_status = make_second_button(tr("CHECK QLIB STATUS"), browse_tab);
         set_action(bt_status, [this]() {
             show_loading(tr("Checking Qlib runtime status..."));
             AIQuantLabService::instance().model_check_status();
@@ -1694,7 +1694,7 @@ QWidget* QuantModulePanel::build_model_library_panel() {
         btvl->addWidget(bt_status);
         // Training, backtests, Factor Discovery data and Live Signals all read the local qlib
         // dataset, which nothing installed: every one of them failed on a fresh install.
-        auto* bt_download = make_run_button(tr("DOWNLOAD QLIB DATASET (US, ~450 MB)"), browse_tab);
+        auto* bt_download = make_second_button(tr("DOWNLOAD QLIB DATASET (US, ~450 MB)"), browse_tab);
         // The real folder: qlib_datasets.public_download_dir() under the data root the terminal
         // hands every script (FINCEPT_DATA_DIR = AppPaths::root()).
         bt_download->setToolTip(tr("Downloads the public qlib US daily dataset (Yahoo Finance–sourced) into "

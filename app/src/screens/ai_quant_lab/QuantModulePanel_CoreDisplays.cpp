@@ -533,6 +533,47 @@ void QuantModulePanel::display_model_library_result(const QString& command, cons
         };
         results_layout_->addWidget(gs_card_row(row1, this));
 
+        // The stocks of a built-in list were picked on one day: say whether that flatters the return.
+        const auto stock_list = payload.value("stock_list").toObject();
+        const bool hindsight = stock_list.value("hindsight").toBool();
+        const QString list_note = stock_list.value("note").toString();
+        if (!list_note.isEmpty()) {
+            auto* note = new QLabel(list_note, this);
+            note->setObjectName(QStringLiteral("quantStockListNote"));
+            note->setWordWrap(true);
+            note->setStyleSheet(QString("color:%1; font-size:" + ui::fonts::px(-3) +
+                                        "px; padding:8px 10px; background:%2; border-left:3px solid %3;")
+                                    .arg(ui::colors::TEXT_PRIMARY(), ui::colors::BG_SURFACE(),
+                                         hindsight ? ui::colors::WARNING() : ui::colors::BORDER_BRIGHT()));
+            results_layout_->addWidget(note);
+        }
+
+        // What the model added to the choice of stocks: the same names without it, then the benchmark.
+        const QString bench = payload.value("benchmark").toString();
+        const auto equal_weight = payload.value("equal_weight").toObject();
+        const int held = equal_weight.value("names").toInt();
+        const QJsonValue added = m.value("model_minus_equal_weight");
+        results_layout_->addWidget(gs_card_row(
+            {gs_make_card(tr("SAME STOCKS, EQUAL PARTS"), pct("equal_weight_return"), this),
+             gs_make_card(bench.isEmpty() ? tr("BENCHMARK") : bench.toUpper(), pct("benchmark_return"), this),
+             gs_make_card(tr("MODEL MINUS EQUAL PARTS"),
+                          added.isDouble() ? tr("%1 pts").arg(added.toDouble() * 100.0, 0, 'f', 2)
+                                           : QString::fromUtf8("—"),
+                          this, added.isDouble() ? gs_pos_neg_color(added.toDouble()) : QString(ui::colors::TEXT_PRIMARY()))},
+            this));
+        if (held > 0) {
+            auto* how = new QLabel(tr("Equal parts: %1 of the %2 stocks bought at the first day's close and held, buying "
+                                      "cost included. The difference is what the model added to the choice of stocks; over "
+                                      "a short period it can be chance.")
+                                       .arg(held)
+                                       .arg(equal_weight.value("of").toInt()),
+                                   this);
+            how->setWordWrap(true);
+            how->setStyleSheet(QString("color:%1; font-size:" + ui::fonts::px(-3) + "px; background:transparent;")
+                                   .arg(ui::colors::TEXT_SECONDARY()));
+            results_layout_->addWidget(how);
+        }
+
         QList<QWidget*> row2 = {
             gs_make_card(tr("VOLATILITY"), pct("volatility"), this),
             gs_make_card(tr("WIN RATE"), pct("win_rate", 1), this),
@@ -551,7 +592,6 @@ void QuantModulePanel::display_model_library_result(const QString& command, cons
 
         // Beta to the benchmark (null without one), total trading cost (sum of the daily cost
         // as a fraction of the account), trading days — returned by the script, shown nowhere.
-        const QString bench = payload.value("benchmark").toString();
         const QJsonValue beta = m.value("beta");
         QList<QWidget*> row4 = {
             gs_make_card(tr("BETA"), beta.isNull() || beta.isUndefined() ? QString::fromUtf8("—") : num("beta"), this),
@@ -570,7 +610,9 @@ void QuantModulePanel::display_model_library_result(const QString& command, cons
             const QVector<double> port = qc_column(curve, QStringLiteral("portfolio"));
             const QVector<double> bm = bench.isEmpty() ? QVector<double>{} : qc_column(curve, QStringLiteral("benchmark"));
             results_layout_->addWidget(
-                qc_equity_chart(tr("EQUITY CURVE  ·  GROWTH OF 1, AFTER COSTS"), x, port, bm, qc_fmt_num(3), bench, this));
+                qc_equity_chart(tr("EQUITY CURVE  ·  GROWTH OF 1, AFTER COSTS"), x, port, bm, qc_fmt_num(3), bench, this,
+                                held > 0 ? qc_column(curve, QStringLiteral("equal_weight")) : QVector<double>{},
+                                tr("Same stocks, equal parts")));
         }
         QStringList universe;
         for (const auto& v : payload.value("universe").toArray())

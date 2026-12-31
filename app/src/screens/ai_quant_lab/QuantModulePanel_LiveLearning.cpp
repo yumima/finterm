@@ -688,7 +688,7 @@ QWidget* QuantModulePanel::build_meta_learning_panel() {
                                     .arg(ui::fonts::px(-1))
                                     .arg(ui::fonts::DATA_FAMILY));
         selvl->addWidget(sel_info);
-        auto* sel_list_btn = make_run_button(tr("LIST AVAILABLE MODELS"), sel_tab);
+        auto* sel_list_btn = make_second_button(tr("LIST AVAILABLE MODELS"), sel_tab);
         set_action(sel_list_btn, [this]() {
             show_loading(tr("Loading candidate model catalog..."));
             AIQuantLabService::instance().meta_list_models();

@@ -498,6 +498,39 @@ def _tied_warning(share: float, when: str, consequence: str) -> Optional[str]:
             f"another {when}. {consequence}")
 
 
+def _stock_list(dataset: Dict[str, Any], names: int, start: str, end: str) -> Optional[Dict[str, Any]]:
+    """The built-in list the stocks of a backtest over [start, end] come from, and whether it was made
+    with hindsight: today's members are applied to the whole history. None for a dataset of one's own
+    tickers and for the public qlib datasets."""
+    universe = dataset.get("universe")
+    if dataset.get("source") != "yahoo" or universe not in qds.load_universes().get("universes", {}):
+        return None
+    label, as_of = dataset.get("universe_label") or universe, dataset.get("universe_as_of") or None
+    hindsight = not (as_of and start >= as_of)
+    if hindsight:
+        note = (f"The stocks come from the {label} list, compiled on {as_of or 'an unknown date'} and applied to "
+                "the past. Companies that failed or fell behind before that day are missing, so this return is "
+                "flattered by hindsight.")
+    else:
+        note = (f"The stocks come from the {label} list, compiled on {as_of}, before this period starts: the "
+                "choice of stocks is not flattered by hindsight.")
+    return {"label": label, "as_of": as_of, "names": names, "hindsight": hindsight, "note": note}
+
+
+def _equal_weight_curve(closes: Dict[str, List[float]], cost: float) -> tuple:
+    """Growth of 1 put in equal parts into the names at the first day's close and held, buying cost
+    included. Returns (values, number of names held). A name without a first price is left out; on a day
+    without a price a name keeps its last worth."""
+    held = [prices for prices in closes.values() if prices and prices[0] > 0]  # False for NaN
+    if not held:
+        return [], 0
+    worth, values = [1.0] * len(held), []
+    for day in range(len(held[0])):
+        worth = [p[day] / p[0] if p[day] > 0 else w for p, w in zip(held, worth)]
+        values.append((1 - cost) * sum(worth) / len(worth))
+    return values, len(held)
+
+
 class QlibService:
     """
     Full-featured Qlib service with comprehensive quantitative research capabilities.
@@ -637,6 +670,10 @@ class QlibService:
                          f"{num(_pct(backtest.get('annualized_return')), '.1f')}%, Sharpe "
                          f"{num(backtest.get('sharpe_ratio'), '.2f')}, max drawdown "
                          f"{num(_pct(backtest.get('max_drawdown')), '.1f')}%")
+            stock_list = backtest.get("stock_list")
+            if isinstance(stock_list, dict) and stock_list.get("hindsight"):
+                parts[-1] += (f" (stock list of {stock_list.get('as_of') or 'an unknown date'} applied to the past: "
+                              "flattered by hindsight)")
         return "; ".join(parts) if parts else "No metrics recorded yet (run a backtest to add some)."
 
     @classmethod
@@ -1782,6 +1819,21 @@ class QlibService:
             }
             step = max(1, n_days // 250)
             bench_curve = (1 + bench).cumprod()
+
+            # What the same stocks earn without the model: only the difference says something about it.
+            # Extra information, so a failure here must not cost the backtest.
+            equal, held = [], 0
+            try:
+                close = D.features(codes, ["$close"], start_time=start_date, end_time=end_date, freq="day")["$close"]
+                close = close.unstack(level="instrument").reindex(equity.index).astype(float)
+                equal, held = _equal_weight_curve({str(n): close[n].tolist() for n in close.columns},
+                                                  float(exchange_kwargs["open_cost"]))
+            except Exception as e:
+                print(f"The same stocks in equal parts could not be computed: {e}", file=sys.stderr)
+            metrics["equal_weight_return"] = equal[-1] - 1 if equal else None
+            metrics["benchmark_return"] = float(bench_curve.iloc[-1] - 1) if benchmark and n_days else None
+            metrics["model_minus_equal_weight"] = metrics["total_return"] - (equal[-1] - 1) if equal else None
+
             curve = [{"date": str(d.date()), "portfolio": float(e), "benchmark": float(b)}
                      for d, e, b in zip(equity.index[::step], equity.values[::step],
                                         bench_curve.values[::step])]
@@ -1790,6 +1842,9 @@ class QlibService:
             if n_days and curve and curve[-1]["date"] != str(equity.index[-1].date()):
                 curve.append({"date": str(equity.index[-1].date()), "portfolio": float(equity.values[-1]),
                               "benchmark": float(bench_curve.values[-1])})
+            by_day = {str(d.date()): v for d, v in zip(equity.index, equal)}
+            for row in curve:
+                row["equal_weight"] = by_day.get(row["date"])
             result = {
                 "success": True,
                 "model_id": model_id,
@@ -1801,12 +1856,16 @@ class QlibService:
                 "account": account,
                 "period": {"start": start_date, "end": end_date},
                 "metrics": metrics,
+                "equal_weight": {"names": held, "of": len(codes)},
                 "tied_share": tied_share,
                 "equity_curve": curve,
                 "message": f"Backtest of {model_id} completed over {n_days} trading days"
             }
             if warning:
                 result["warning"] = warning
+            stock_list = _stock_list(self.dataset, len(codes), start_date, end_date)
+            if stock_list is not None:
+                result["stock_list"] = stock_list
             # The model's record keeps its latest backtest: list_trained_models shows it.
             self._update_model_meta(model_id, {"last_backtest": {
                 "at": datetime.now().isoformat(timespec="seconds"),
@@ -1815,6 +1874,7 @@ class QlibService:
                 "topk": topk,
                 "n_drop": n_drop,
                 "benchmark": benchmark,
+                "stock_list": stock_list,
                 **{k: metrics.get(k) for k in ("total_return", "annualized_return", "volatility", "sharpe_ratio",
                                               "max_drawdown", "information_ratio", "excess_annualized_return",
                                               "trading_days")},

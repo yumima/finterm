@@ -862,7 +862,7 @@ void QuantModulePanel::qlib_dataset_known() {
             continue;
         if (property("qlibDatasetState").toString() == QLatin1String("none")) {
             pane_->fail(it.key(),
-                        tr("There is no market dataset yet. Use BUILD FROM YAHOO in the dataset bar above."),
+                        tr("There is no market dataset yet. Choose the stocks in the dataset bar above and press BUILD."),
                         tr("No market dataset yet"));
             continue;
         }

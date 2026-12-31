@@ -346,8 +346,8 @@ def resolve(dataset_id: Optional[str]) -> Tuple[Optional[Dict[str, Any]], Option
 
 
 def no_dataset_message() -> str:
-    return ("No qlib market dataset is available yet. Build one from Yahoo Finance with BUILD FROM YAHOO in the "
-            "dataset bar at the top of the panel (US large caps from 2016 take a few minutes), or download the "
+    return ("No market dataset yet. In the dataset bar at the top of the panel choose Universe and From and press "
+            "BUILD to get daily prices from Yahoo Finance (US large caps from 2016 take a few minutes), or download the "
             "public qlib US dataset (1999-2020) with DOWNLOAD QLIB DATASET (Model Library > Browse).")
 
 

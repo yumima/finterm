@@ -196,6 +196,7 @@ def run(parts=PARTS) -> None:
         equal_scores(service)
         small_windows(service)
         alias_settings(service)
+        stock_list(service)
     check("tables of factors are loaded once and shared", 0 < count["loaded"] < count["asked"], count)
 
 
@@ -330,6 +331,55 @@ def alias_settings(service) -> None:
           configs[2] == configs[1] == {**configs[0], **main_names}, configs)
     check("alias names give the scores of the main names, not of the defaults",
           bool(scores[2]) and scores[2] == scores[1] != scores[0])
+
+
+def stock_list(service) -> None:
+    """On a built-in list a backtest says that the stocks were picked with hindsight; its figures stay."""
+    trained = service.train_model("linear", TICKERS, "2023-01-03", "2024-03-28", "2024-04-01", "2024-09-30")
+    check("linear trains for the stock list", trained.get("success"), trained.get("error"))
+    if not trained.get("success"):
+        return
+
+    def summary() -> str:
+        return next((row["metrics_summary"] for row in service.list_trained_models()["models"]
+                     if row["id"] == trained["model_id"]), "")
+
+    custom = service.dataset
+    own, own_summary = backtest(service, trained["model_id"]), summary()
+    check("a backtest on one's own tickers has no note about a list",
+          "stock_list" not in own and "backtest" in own_summary and "hindsight" not in own_summary,
+          (own.get("stock_list"), own_summary))
+    service.dataset = {**custom, "universe": "starter", "universe_label": "Starter", "universe_as_of": "2026-11-17"}
+    try:
+        listed, listed_summary = backtest(service, trained["model_id"]), summary()
+    finally:
+        service.dataset = custom
+    told = listed.get("stock_list") or {}
+    check("a backtest on a built-in list says it was made with hindsight",
+          told.get("hindsight") is True and told.get("names") == len(TICKERS)
+          and all(word in told.get("note", "") for word in ("Starter", "2026-11-17", "hindsight")), told)
+    check("the saved model says it too", "2026-11-17" in listed_summary and "hindsight" in listed_summary,
+          listed_summary)
+    check("the note changes nothing else in the result",
+          bool(own.get("metrics")) and {k: v for k, v in listed.items() if k != "stock_list"} == own,
+          (own.get("metrics"), listed.get("metrics")))
+
+    # The same stocks in equal parts, worked out here from the frozen prices.
+    import pandas as pd
+    bars = pd.read_csv(FROZEN, parse_dates=["Date"])
+    shown = [row["date"] for row in own.get("equity_curve") or [{"date": END}]]  # qlib leaves out the last day
+    bars = bars[bars.Symbol.isin(TICKERS) & bars.Date.between(shown[0], shown[-1])].sort_values("Date")
+    growth = bars.groupby("Symbol").AdjClose.agg(lambda c: c.iloc[-1] / c.iloc[0]).mean() * (1 - 0.0005)
+    m = own.get("metrics") or {}
+    got = m.get("equal_weight_return")
+    check("equal parts earn what the prices say", got is not None and abs(1 + got - growth) < 1e-3, (got, growth))
+    check("all the stocks were held", own.get("equal_weight") == {"names": len(TICKERS), "of": len(TICKERS)},
+          own.get("equal_weight"))
+    last = (own.get("equity_curve") or [{}])[-1]
+    check("the chart ends on the figures shown", got is not None and abs(last.get("equal_weight", 0) - 1 - got) < 1e-9
+          and abs(last.get("benchmark", 0) - 1 - m.get("benchmark_return", 9)) < 1e-9, last)
+    check("the difference is the model's return minus that of the equal parts",
+          got is not None and abs(m["total_return"] - got - m["model_minus_equal_weight"]) < 1e-9, m)
 
 
 def main() -> int:

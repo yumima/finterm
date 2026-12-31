@@ -213,18 +213,13 @@ QWidget* QuantModulePanel::build_backtesting_panel() {
     });
     vl->addWidget(run);
 
-    auto* open_terminal = make_run_button(tr("OPEN IN BACKTESTING TERMINAL"), w);
-    open_terminal->setProperty(kAccentShapeProp, QVariant()); // outlined, not module-filled
-    open_terminal->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2;"
-                                         "padding:8px 16px; font-size:" + finterm::ui::fonts::px(-3) + "px; font-weight:700; }"
-                                         "QPushButton:hover { background:%1; color:%3; }")
-                                     .arg(ui::colors::AMBER(), ui::colors::AMBER_DIM(), ui::colors::TEXT_ON_ACCENT()));
+    auto* open_terminal = make_second_button(tr("OPEN IN STRATEGY › BACKTEST"), w);
     connect(open_terminal, &QPushButton::clicked, this, [this]() {
         auto* instruments_edit = text_inputs_.value("bt_instruments");
         // Used to return silently — the button simply did nothing and the user
         // had no idea why.
         if (!instruments_edit || instruments_edit->text().trimmed().isEmpty()) {
-            display_error(tr("Enter at least one instrument before opening the Backtesting terminal."));
+            display_error(tr("Enter at least one instrument before opening STRATEGY › BACKTEST."));
             return;
         }
         const QJsonArray symbols = parse_csv_strings(instruments_edit->text());

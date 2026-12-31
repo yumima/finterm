@@ -656,7 +656,7 @@ QWidget* DocsScreen::page_algo_trading() {
                                    "the warm-up\n"
                                    "■  Crosses: the bar before was on the other side — it fires once; above holds "
                                    "every bar"},
-            {"SKILL LEVELS", "BEGINNER: In LEARN, run the golden cross and step through its first trade\n"
+            {"SKILL LEVELS", "BEGINNER: In LEARN, run the first lesson and step through its first trade\n"
                              "INTERMEDIATE: Add a second condition, try any-of logic, add a trailing stop\n"
                              "ADVANCED: Compare indicator against indicator, scan a watchlist with the same rules\n"
                              "PRO: Pass LEARN's checklist, then WALK-FWD and MONTE CARLO in BACKTEST"},
@@ -870,7 +870,8 @@ QWidget* DocsScreen::page_ai_quant_lab() {
              "2. TRAIN: in Model Library open the Train Model tab, choose a model and press TRAIN MODEL. The model is "
              "saved and its id is filled into the Backtest tab.\n"
              "3. BACKTEST: in Model Library open the Backtest tab, choose dates after the ones the model was trained "
-             "on and press RUN BACKTEST.\n"
+             "on and press RUN BACKTEST. Next to the model's return stand the same stocks held in equal parts and SPY: "
+             "MODEL MINUS EQUAL PARTS is what the model itself added.\n"
              "4. SIGNALS: in Live Signals open Model Signals and press GENERATE MODEL SIGNALS to rank the stocks by "
              "the model's latest scores. The prices are daily, not live."},
             {"REAL-WORLD USAGE", "■  Factor research: find factors in Factor Discovery, rank stocks by any indicator in "

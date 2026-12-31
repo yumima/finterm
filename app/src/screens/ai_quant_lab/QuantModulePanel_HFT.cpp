@@ -63,7 +63,6 @@ using namespace finterm::screens::quant_gs_helpers;
 // HFT PANEL
 // ═══════════════════════════════════════════════════════════════════════════════
 QWidget* QuantModulePanel::build_hft_panel() {
-    const QString accent = ui::colors::legible(module_.color);
 
     auto* w = new QWidget(this);
     auto* vl = new QVBoxLayout(w);
@@ -156,7 +155,8 @@ QWidget* QuantModulePanel::build_hft_panel() {
 
     auto make_card = [](const QString& label, QWidget* parent) -> QPair<QWidget*, QLabel*> {
         auto* card = new QWidget(parent);
-        card->setStyleSheet(QString("background:%1; border:1px solid %2; border-radius:3px;")
+        card->setObjectName(QStringLiteral("hftFrame")); // the border is the frame's, not its children's
+        card->setStyleSheet(QString("QWidget { background:%1; } QWidget#hftFrame { border:1px solid %2; border-radius:3px; }")
                                 .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_DIM()));
         auto* cvl = new QVBoxLayout(card);
         cvl->setContentsMargins(10, 6, 10, 6);
@@ -179,7 +179,7 @@ QWidget* QuantModulePanel::build_hft_panel() {
     // TAB 1 — LIVE ORDER BOOK
     // ════════════════════════════════════════════════════════
     add_view_tab(tabs, hft_spec(QStringLiteral("orderbook")), tr("Live Order Book"),
-                 [this, require_symbol, make_card, accent](QWidget* ob_tab, QVBoxLayout* ob_root) {
+                 [this, require_symbol, make_card](QWidget* ob_tab, QVBoxLayout* ob_root) {
         ob_root->setContentsMargins(12, 10, 12, 10);
         ob_root->setSpacing(8);
 
@@ -233,7 +233,8 @@ QWidget* QuantModulePanel::build_hft_panel() {
 
         // Bids
         auto* bids_frame = new QWidget(ob_tab);
-        bids_frame->setStyleSheet(QString("background:%1; border:1px solid %2; border-radius:3px;")
+        bids_frame->setObjectName(QStringLiteral("hftFrame")); // the border is the frame's, not its children's
+        bids_frame->setStyleSheet(QString("QWidget { background:%1; } QWidget#hftFrame { border:1px solid %2; border-radius:3px; }")
                                       .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_DIM()));
         auto* bids_vl = new QVBoxLayout(bids_frame);
         bids_vl->setContentsMargins(0, 0, 0, 0);
@@ -263,6 +264,7 @@ QWidget* QuantModulePanel::build_hft_panel() {
 
         // Asks
         auto* asks_frame = new QWidget(ob_tab);
+        asks_frame->setObjectName(bids_frame->objectName());
         asks_frame->setStyleSheet(bids_frame->styleSheet());
         auto* asks_vl = new QVBoxLayout(asks_frame);
         asks_vl->setContentsMargins(0, 0, 0, 0);
@@ -293,13 +295,14 @@ QWidget* QuantModulePanel::build_hft_panel() {
     // TAB 2 — MICROSTRUCTURE (Market Making + Toxic Flow)
     // ════════════════════════════════════════════════════════
     add_view_tab(tabs, hft_spec(QStringLiteral("microstructure")), tr("Microstructure"),
-                 [this, require_symbol, make_card, accent](QWidget* micro_tab, QVBoxLayout* micro_root) {
+                 [this, require_symbol, make_card](QWidget* micro_tab, QVBoxLayout* micro_root) {
         micro_root->setContentsMargins(12, 10, 12, 10);
         micro_root->setSpacing(10);
 
         // ─ Market Making section ─
         auto* mm_section = new QWidget(micro_tab);
-        mm_section->setStyleSheet(QString("background:%1; border:1px solid %2; border-radius:3px;")
+        mm_section->setObjectName(QStringLiteral("hftFrame")); // the border is the frame's, not its children's
+        mm_section->setStyleSheet(QString("QWidget { background:%1; } QWidget#hftFrame { border:1px solid %2; border-radius:3px; }")
                                       .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_DIM()));
         auto* mm_vl = new QVBoxLayout(mm_section);
         mm_vl->setContentsMargins(12, 10, 12, 10);
@@ -307,8 +310,8 @@ QWidget* QuantModulePanel::build_hft_panel() {
 
         auto* mm_title = new QLabel(tr("MARKET MAKING  —  Inventory-skewed quotes (spread × multiplier, shifted by inventory)"), mm_section);
         mm_title->setStyleSheet(
-            QString("color:%1; font-size:" + finterm::ui::fonts::px(-4) + "px; font-weight:700; letter-spacing:0.5px; background:transparent;")
-                .arg(accent));
+            QString("color:%1; font-size:" + finterm::ui::fonts::px(-4) + "px; font-weight:700; letter-spacing:0.5px; background:transparent;%2")
+                .arg(ui::colors::TEXT_PRIMARY(), ui::colors::HEADING_MARK));
         mm_vl->addWidget(mm_title);
 
         auto* mm_params = new QHBoxLayout;
@@ -365,6 +368,7 @@ QWidget* QuantModulePanel::build_hft_panel() {
 
         // ─ Toxic Flow section ─
         auto* tox_section = new QWidget(micro_tab);
+        tox_section->setObjectName(mm_section->objectName());
         tox_section->setStyleSheet(mm_section->styleSheet());
         auto* tox_vl = new QVBoxLayout(tox_section);
         tox_vl->setContentsMargins(12, 10, 12, 10);
@@ -372,8 +376,8 @@ QWidget* QuantModulePanel::build_hft_panel() {
 
         auto* tox_title = new QLabel(tr("TOXIC FLOW  —  Heuristic toxicity score (not an estimated PIN)"), tox_section);
         tox_title->setStyleSheet(
-            QString("color:%1; font-size:" + finterm::ui::fonts::px(-4) + "px; font-weight:700; letter-spacing:0.5px; background:transparent;")
-                .arg(accent));
+            QString("color:%1; font-size:" + finterm::ui::fonts::px(-4) + "px; font-weight:700; letter-spacing:0.5px; background:transparent;%2")
+                .arg(ui::colors::TEXT_PRIMARY(), ui::colors::HEADING_MARK));
         tox_vl->addWidget(tox_title);
 
         auto* tox_params = new QHBoxLayout;
@@ -427,12 +431,13 @@ QWidget* QuantModulePanel::build_hft_panel() {
     // TAB 3 — SLIPPAGE ESTIMATOR
     // ════════════════════════════════════════════════════════
     add_view_tab(tabs, hft_spec(QStringLiteral("slippage")), tr("Slippage Estimator"),
-                 [this, require_symbol, make_card, accent](QWidget* slip_tab, QVBoxLayout* slip_root) {
+                 [this, require_symbol, make_card](QWidget* slip_tab, QVBoxLayout* slip_root) {
         slip_root->setContentsMargins(12, 10, 12, 10);
         slip_root->setSpacing(10);
 
         auto* slip_section = new QWidget(slip_tab);
-        slip_section->setStyleSheet(QString("background:%1; border:1px solid %2; border-radius:3px;")
+        slip_section->setObjectName(QStringLiteral("hftFrame")); // the border is the frame's, not its children's
+        slip_section->setStyleSheet(QString("QWidget { background:%1; } QWidget#hftFrame { border:1px solid %2; border-radius:3px; }")
                                         .arg(ui::colors::BG_RAISED(), ui::colors::BORDER_DIM()));
         auto* slip_vl = new QVBoxLayout(slip_section);
         slip_vl->setContentsMargins(12, 10, 12, 10);
@@ -440,8 +445,8 @@ QWidget* QuantModulePanel::build_hft_panel() {
 
         auto* slip_title = new QLabel(tr("SLIPPAGE ESTIMATOR  —  Real Order Book Walk"), slip_section);
         slip_title->setStyleSheet(
-            QString("color:%1; font-size:" + finterm::ui::fonts::px(-4) + "px; font-weight:700; letter-spacing:0.5px; background:transparent;")
-                .arg(accent));
+            QString("color:%1; font-size:" + finterm::ui::fonts::px(-4) + "px; font-weight:700; letter-spacing:0.5px; background:transparent;%2")
+                .arg(ui::colors::TEXT_PRIMARY(), ui::colors::HEADING_MARK));
         slip_vl->addWidget(slip_title);
 
         auto* slip_desc = new QLabel(tr("Walks the live order book level-by-level (the deepest snapshot the exchange returns, up to 500 "
@@ -528,7 +533,7 @@ QWidget* QuantModulePanel::build_hft_panel() {
         QString("background:%1; border-top:1px solid %2;").arg(ui::colors::BG_SURFACE(), ui::colors::BORDER_MED()));
     auto* bot_hl = new QHBoxLayout(bottom_bar);
     bot_hl->setContentsMargins(12, 6, 12, 6);
-    auto* analyze_btn = make_run_button(tr("⚡ FULL ANALYSIS — FETCH ALL && COMPUTE"), bottom_bar);
+    auto* analyze_btn = make_second_button(tr("FULL ANALYSIS — FETCH ALL && COMPUTE"), bottom_bar);
     analyze_btn->setToolTip(tr("Fetches live order book + trades, computes book metrics, market making quotes, toxic "
                                "flow, and slippage in one call"));
     set_shared_action(analyze_btn, [this, require_symbol]() {

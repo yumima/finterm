@@ -93,8 +93,8 @@ inline QString check_numeric_matrix(const QJsonArray& rows, int cols = -1) {
 inline bool add_qlib_dataset(const QWidget* panel, QJsonObject& params, QString* why) {
     if (panel->property("qlibDatasetState").toString() == QLatin1String("none")) {
         *why = QCoreApplication::translate("QuantModulePanel",
-                                           "There is no market dataset yet. Use BUILD FROM YAHOO in the dataset bar "
-                                           "above, or DOWNLOAD QLIB DATASET (Model Library > Browse) for the public "
+                                           "There is no market dataset yet. Choose the stocks in the dataset bar above "
+                                           "and press BUILD, or DOWNLOAD QLIB DATASET (Model Library > Browse) for the public "
                                            "1999-2020 data.");
         return false;
     }

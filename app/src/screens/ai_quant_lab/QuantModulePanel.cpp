@@ -642,6 +642,18 @@ QPushButton* QuantModulePanel::make_run_button(const QString& text, QWidget* par
     return btn;
 }
 
+QPushButton* QuantModulePanel::make_second_button(const QString& text, QWidget* parent) {
+    auto* btn = make_run_button(text, parent);
+    btn->setProperty(kAccentShapeProp, QVariant()); // refresh_theme() leaves it outlined
+    btn->setStyleSheet(QString("QPushButton { background:transparent; color:%1; border:1px solid %2; padding:0 20px;"
+                               "font-weight:700; border-radius:2px; letter-spacing:0.8px; }"
+                               "QPushButton:hover { background:%3; color:%4; }"
+                               "QPushButton:disabled { background:%5; color:%6; }")
+                           .arg(ui::colors::TEXT_ACTION(), ui::colors::BORDER_BRIGHT(), ui::colors::BG_HOVER(),
+                                ui::colors::TEXT_PRIMARY(), ui::colors::BG_RAISED(), ui::colors::TEXT_DIM()));
+    return btn;
+}
+
 QPushButton* QuantModulePanel::make_sample_button(QLineEdit* edit, QWidget* parent, const QString& tip,
                                                   std::function<QString()> generator) {
     // Styled by the panel stylesheet (refresh_theme, #quantSampleButton) — no

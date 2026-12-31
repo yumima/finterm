@@ -93,7 +93,9 @@ Your first model:
 2. **Model Library › Train Model**: choose lightgbm, xgboost, catboost, linear,
    lstm, gru or transformer, and train it.
 3. **Model Library › Backtest**: test it over a period later than the one it
-   was trained on.
+   was trained on. Read **MODEL MINUS EQUAL PARTS**: what the model added to
+   simply holding the same stocks. A built-in stock list holds today's large
+   companies, so the return itself is flattered by hindsight; the page says so.
 4. **SIGNALS › Live Signals** shows the model's latest scores.
 
 These models cannot be paper traded: PAPER TRADE follows rule strategies.

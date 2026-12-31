@@ -1634,6 +1634,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_defaults.py
     )
     set_tests_properties(quant_lab_defaults PROPERTIES TIMEOUT 60)
+    # AI Quant Lab: a model backtest on a built-in stock list says that the list was made with hindsight
+    add_test(
+        NAME quant_lab_stock_list
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_stock_list.py
+    )
+    set_tests_properties(quant_lab_stock_list PROPERTIES TIMEOUT 60)
     # AI Quant Lab: a training that did not record the best number of trees says so (LightGBM with dart)
     add_test(
         NAME quant_lab_tree_counts

@@ -36,14 +36,14 @@ inline QWidget* gs_make_card(const QString& label, const QString& value, QWidget
     cvl->setContentsMargins(10, 6, 10, 6);
     cvl->setSpacing(2);
     auto* l = new QLabel(label, card);
-    l->setStyleSheet(QString("color:%1; font-size:" + finterm::ui::fonts::px(-5) + "px; font-weight:700; letter-spacing:0.5px; background:transparent;")
+    l->setStyleSheet(QString("color:%1; font-size:" + finterm::ui::fonts::px(-5) + "px; font-weight:700; letter-spacing:0.5px; background:transparent; border:none;")
                          .arg(ui::colors::TEXT_SECONDARY()));
     auto* v = new QLabel(value, card);
     // Cards carry model IDs, pipeline IDs, model keys and tickers that the next tab asks the user
     // to paste back in (Backtest / Feature Importance / Ensemble / Process Data); make them copyable.
     v->setTextInteractionFlags(Qt::TextSelectableByMouse);
     v->setStyleSheet(
-        QString("color:%1; font-size:" + finterm::ui::fonts::px(-1) + "px; font-weight:700; background:transparent;")
+        QString("color:%1; font-size:" + finterm::ui::fonts::px(-1) + "px; font-weight:700; background:transparent; border:none;")
             .arg(value_color.isEmpty() ? QString(ui::colors::TEXT_PRIMARY()) : value_color));
     cvl->addWidget(l);
     cvl->addWidget(v);

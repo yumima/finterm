@@ -170,6 +170,8 @@ class QuantModulePanel : public QWidget {
     QDoubleSpinBox* make_double_spin(double min, double max, double val, int decimals, const QString& suffix,
                                      QWidget* parent);
     QPushButton* make_run_button(const QString& text, QWidget* parent);
+    /// A run button beside the main one of its view: outlined, so a view has one filled button.
+    QPushButton* make_second_button(const QString& text, QWidget* parent);
     /// "LOAD SYNTHETIC SAMPLE" button that fills `edit` with `generator()`.
     /// The filled text is remembered on the edit, so a run whose visible inputs
     /// still hold the synthetic sample is flagged SAMPLE INPUT on its results.
