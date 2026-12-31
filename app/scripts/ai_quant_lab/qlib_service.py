@@ -368,16 +368,19 @@ _TREE_DEFAULTS = {
 def _tree_counts(model_type: str, model):
     """(trees at the lowest validation error, trees kept) of a trained LightGBM or CatBoost model,
     None for any other. Makes LightGBM predict with at least _MIN_TREES trees; CatBoost has
-    'best_model_min_trees' for that."""
+    'best_model_min_trees' for that. The first number is None when the training did not record it:
+    LightGBM with dart boosting, or with early stopping switched off (early_stopping_rounds 0)."""
     if model_type == "lightgbm":
         booster = model.model
         best = booster.best_iteration
-        if best <= 0:       # trained without early stopping (dart): every tree counts
-            best = booster.current_iteration()
+        if best <= 0:
+            booster.best_iteration = booster.current_iteration()
+            return None, booster.best_iteration
         booster.best_iteration = min(max(best, _MIN_TREES), booster.current_iteration())
         return best, booster.best_iteration
     if model_type == "catboost":
-        return model.model.best_iteration_ + 1, model.model.tree_count_
+        best = model.model.best_iteration_
+        return (None if best is None else best + 1), model.model.tree_count_
     return None
 
 
@@ -1494,7 +1497,11 @@ class QlibService:
             if trees is not None:
                 best, kept = trees
                 result["trees"] = {"kept": kept, "best_on_validation": best}
-                if best < kept:
+                if best is None:
+                    result["warning"] = ("The training did not record which number of trees did best on the validation "
+                                         f"days (LightGBM does not with dart boosting); all {kept} were kept. "
+                                         "Look at its backtest before relying on it.")
+                elif best < kept:
                     result["warning"] = (f"The validation error was lowest after {best} tree(s); {kept} were kept so "
                                          "that the names get different scores. The model found little in these prices: "
                                          "look at its backtest before relying on it.")

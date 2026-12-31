@@ -1632,6 +1632,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_defaults.py
     )
     set_tests_properties(quant_lab_defaults PROPERTIES TIMEOUT 60)
+    # AI Quant Lab: a training that did not record the best number of trees says so (LightGBM with dart)
+    add_test(
+        NAME quant_lab_tree_counts
+        COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_tree_counts.py
+    )
+    set_tests_properties(quant_lab_tree_counts PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
     # docs/how-to/quant-features.md names the buttons, tabs, modules, models and tools the app has
     add_test(
         NAME quant_guide
