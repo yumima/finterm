@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 namespace finterm::services::quant {
@@ -21,17 +22,25 @@ struct QuantModule {
     QString description;
 };
 
+// The number of models list_models in qlib_service.py returns; kept true by test_quant_lab_defaults.py.
+inline constexpr int kListedModels = 16;
+
+inline QStringList trainable_models();
+
 inline QVector<QuantModule> all_quant_modules() {
     return {
         // CORE
         {"factor_discovery", "Factor Discovery", "FACTOR", "CORE", QColor("#FF6B35"), "ai_quant_lab/qlib_service.py",
          "Discover alpha factors using Qlib framework"},
         {"model_library", "Model Library", "MODEL", "CORE", QColor("#00E5FF"), "ai_quant_lab/qlib_service.py",
-         "30+ ML models: LightGBM, XGBoost, LSTM, Transformer"},
+         QString("%1 models listed, %2 to train: %3")
+             .arg(kListedModels)
+             .arg(trainable_models().size())
+             .arg(trainable_models().join(", "))},
         {"backtesting", "Backtesting", "BTEST", "CORE", QColor("#00D66F"), "ai_quant_lab/qlib_advanced_backtest.py",
-         "Multi-strategy backtesting with portfolio optimization"},
+         "Backtests of momentum and equal-weight strategies on daily prices"},
         {"live_signals", "Live Signals", "SIGNAL", "CORE", QColor("#FFC400"), "ai_quant_lab/qlib_service.py",
-         "Real-time trading signal generation"},
+         "Scores and ranks stocks with a trained model, from daily prices"},
 
         // AI/ML
         {"deep_agent", "Deep Agent", "DAGENT", "AI_ML", QColor("#9D4EDD"), "agents/rdagents/cli.py",
@@ -41,7 +50,7 @@ inline QVector<QuantModule> all_quant_modules() {
         {"online_learning", "Online Learning", "ONLINE", "AI_ML", QColor("#00BCD4"),
          "ai_quant_lab/qlib_online_learning.py", "Incremental learning with concept drift detection"},
         {"meta_learning", "Meta Learning", "META", "AI_ML", QColor("#E040FB"), "ai_quant_lab/qlib_meta_learning.py",
-         "Few-shot learning, model selection, AutoML"},
+         "Compare models, combine them and tune their settings"},
         // REMOVED: {"pattern_intelligence", …, "Analytics/technical_indicators.py"}
         //
         // The module was registered — so it appeared in the AI Quant Lab sidebar
@@ -68,9 +77,9 @@ inline QVector<QuantModule> all_quant_modules() {
 
         // ADVANCED
         {"hft", "High Frequency Trading", "HFT", "ADVANCED", QColor("#F44336"), "ai_quant_lab/qlib_high_frequency.py",
-         "Order book dynamics, market making, latency optimization"},
+         "Live crypto order book, market-making quotes, slippage, toxic flow"},
         {"rolling_retraining", "Rolling Retraining", "ROLL", "ADVANCED", QColor("#8BC34A"),
-         "ai_quant_lab/qlib_rolling_retraining.py", "Automated model retraining with rolling windows"},
+         "ai_quant_lab/qlib_rolling_retraining.py", "Retrain a model on moving windows, when you start it"},
         {"advanced_models", "Advanced Models", "ADV", "ADVANCED", QColor("#03A9F4"),
          "ai_quant_lab/qlib_advanced_models.py", "LSTM, GRU and Transformer sequence models (PyTorch)"},
 
@@ -82,9 +91,9 @@ inline QVector<QuantModule> all_quant_modules() {
         {"factor_evaluation", "Factor Evaluation", "EVAL", "ADVANCED", QColor("#FFA726"),
          "ai_quant_lab/qlib_evaluation.py", "IC metrics, factor returns, risk metrics, factor scoring"},
         {"strategy_builder", "Strategy Builder", "STRAT", "ADVANCED", QColor("#AB47BC"),
-         "ai_quant_lab/qlib_strategy.py", "TopK-Dropout, Enhanced Indexing, Risk Parity, Mean-Variance"},
+         "ai_quant_lab/qlib_strategy.py", "TopK-Dropout, Risk Parity, portfolio metrics"},
         {"data_processors", "Data Processors", "PROC", "ADVANCED", QColor("#EF5350"),
-         "ai_quant_lab/qlib_data_processors.py", "10 normalizers: zscore, winsorize, cs_rank, tanh, fillna"},
+         "ai_quant_lab/qlib_data_processors.py", "Clean and scale columns: zscore, winsorize, cs_rank, tanh, fillna"},
         {"quant_reporting", "Quant Reporting", "REPORT", "ANALYTICS", QColor("#78909C"),
          "ai_quant_lab/qlib_reporting.py", "IC reports, cumulative returns, risk analysis, model performance"},
 
@@ -105,6 +114,12 @@ inline QVector<QuantModule> all_quant_modules() {
         {"gluonts", "GluonTS", "GLUON", "ANALYTICS", QColor("#795548"), "Analytics/gluonts_wrapper/gluonts_service.py",
          "Probabilistic + quantile forecasts, distribution fits, forecast evaluation, baselines"},
     };
+}
+
+// The models Train Model offers, in the order of its combo box (QuantModulePanel_Misc.cpp).
+// Defined after the module table: tests read the table as text and would take this list for a module.
+inline QStringList trainable_models() {
+    return {"lightgbm", "xgboost", "catboost", "linear", "lstm", "gru", "transformer"};
 }
 
 inline QStringList quant_categories() {

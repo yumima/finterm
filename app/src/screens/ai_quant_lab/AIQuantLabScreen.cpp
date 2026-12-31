@@ -247,7 +247,7 @@ QWidget* AIQuantLabScreen::build_right_sidebar() {
     svl->addWidget(stats_title_);
 
     // Stat labels stored as members so retranslateUi can reset them. The
-    // values ("30+", "5", "25+") are constants displayed verbatim.
+    // values are numbers, displayed verbatim.
     auto add_stat = [&](QLabel*& label_out, const QString& value) {
         auto* row = new QWidget(stats_card_);
         auto* rl = new QHBoxLayout(row);
@@ -261,14 +261,15 @@ QWidget* AIQuantLabScreen::build_right_sidebar() {
         rl->addWidget(val);
         svl->addWidget(row);
     };
-    // "Python Scripts" was a hard-coded "25+". Derive it from the module table
-    // so the card can't drift away from what the terminal can actually run.
+    // "Python Scripts" is counted from the module table so the card can't drift
+    // away from what the terminal can actually run.
     QSet<QString> distinct_scripts;
     for (const auto& m : modules_)
         distinct_scripts.insert(m.script);
 
     add_stat(stat_modules_lbl_, QString::number(modules_.size()));
-    add_stat(stat_ml_lbl_, "30+");
+    add_stat(stat_ml_lbl_, QString::number(services::quant::kListedModels));
+    add_stat(stat_ml_train_lbl_, QString::number(services::quant::trainable_models().size()));
     add_stat(stat_rl_lbl_, "5"); // PPO, DQN, A2C, SAC, TD3 — see qlib_rl.py
     add_stat(stat_py_lbl_, QString::number(distinct_scripts.size()));
     vl->addWidget(stats_card_);
@@ -519,7 +520,9 @@ void AIQuantLabScreen::retranslateUi() {
     if (stat_modules_lbl_)
         stat_modules_lbl_->setText(tr("Modules"));
     if (stat_ml_lbl_)
-        stat_ml_lbl_->setText(tr("ML Models"));
+        stat_ml_lbl_->setText(tr("Models listed"));
+    if (stat_ml_train_lbl_)
+        stat_ml_train_lbl_->setText(tr("Models to train"));
     if (stat_rl_lbl_)
         stat_rl_lbl_->setText(tr("RL Algorithms"));
     if (stat_py_lbl_)

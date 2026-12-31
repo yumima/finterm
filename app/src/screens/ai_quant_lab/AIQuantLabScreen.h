@@ -17,7 +17,7 @@ namespace finterm::screens {
 
 class QuantModulePanel;
 
-/// AI Quant Lab — 24-module quantitative research platform.
+/// AI Quant Lab — quantitative research platform: the modules of all_quant_modules().
 /// Left: module navigation (4 categories), Center: lazy-constructed module panel,
 /// Right: module info. Panels are built on first activation (P2 compliant).
 class AIQuantLabScreen : public QWidget, public IStatefulScreen {
@@ -83,6 +83,7 @@ class AIQuantLabScreen : public QWidget, public IStatefulScreen {
     QLabel* stats_title_ = nullptr;
     QLabel* stat_modules_lbl_ = nullptr;
     QLabel* stat_ml_lbl_ = nullptr;
+    QLabel* stat_ml_train_lbl_ = nullptr;
     QLabel* stat_rl_lbl_ = nullptr;
     QLabel* stat_py_lbl_ = nullptr;
 

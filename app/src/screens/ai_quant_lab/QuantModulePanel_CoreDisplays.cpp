@@ -267,6 +267,7 @@ void QuantModulePanel::display_model_library_result(const QString& command, cons
         const int total = payload.value("count").toInt(models.size());
         const int avail = payload.value("available_count").toInt();
         const auto types = payload.value("model_types").toObject();
+        const QStringList trainable = trainable_models();
 
         QList<QWidget*> top = {
             gs_make_card(tr("TOTAL"), QString::number(total), this),
@@ -298,8 +299,9 @@ void QuantModulePanel::display_model_library_result(const QString& command, cons
         }
 
         if (!models.isEmpty()) {
-            auto* table = new QTableWidget(models.size(), 4, this);
-            table->setHorizontalHeaderLabels({tr("ID"), tr("Name"), tr("Type"), tr("Available")});
+            auto* table = new QTableWidget(models.size(), 5, this);
+            table->setHorizontalHeaderLabels(
+                {tr("ID"), tr("Name"), tr("Type"), tr("Available"), tr("Train Model")});
             table->verticalHeader()->setVisible(false);
             table->setEditTriggers(QAbstractItemView::NoEditTriggers);
             table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
@@ -317,12 +319,20 @@ void QuantModulePanel::display_model_library_result(const QString& command, cons
                 a->setForeground(QColor(ok ? ui::colors::SUCCESS() : ui::colors::DANGER()));
                 a->setTextAlignment(Qt::AlignCenter);
                 table->setItem(i, 3, a);
+                const bool can_train = trainable.contains(m.value("id").toString());
+                auto* train = new QTableWidgetItem(can_train ? tr("YES") : QString("—"));
+                train->setForeground(QColor(can_train ? ui::colors::SUCCESS() : ui::colors::TEXT_SECONDARY()));
+                train->setTextAlignment(Qt::AlignCenter);
+                table->setItem(i, 4, train);
                 table->setRowHeight(i, row_px(26));
             }
             finish_table(table);
             results_layout_->addWidget(table);
         }
-        status_label_->setText(tr("%1 model(s)  %2 available").arg(total).arg(avail));
+        status_label_->setText(tr("%1 models listed, %2 offered by Train Model, %3 installed")
+                                   .arg(total)
+                                   .arg(trainable.size())
+                                   .arg(avail));
         return;
     }
 

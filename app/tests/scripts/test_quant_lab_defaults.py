@@ -3,13 +3,17 @@
 
 Runs train_model up to the point where it builds the model. Stand-ins replace qlib, LightGBM and
 the model class; the last one records the settings it is given and stops the run there.
+It also reads the C++ sources: the numbers of models the lab shows, and the models it marks as ones to
+train, are those of list_models and of the Train Model combo box.
 stdlib only; the stand-ins are used even where the real packages are installed.
 """
+import re
 import sys
 import types
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/ai_quant_lab"))
+APP = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(APP / "scripts/ai_quant_lab"))
 import qlib_service as qs  # noqa: E402
 
 # Not shown in the list: the thread caps, and CatBoost's switch for its log files.
@@ -92,6 +96,38 @@ def short_windows(service) -> None:
     Dataset.rows = long_window
 
 
+def model_counts(service) -> None:
+    """The numbers and names of models in the C++ sources are those of list_models and Train Model."""
+    def source(path: str) -> str:
+        return (APP / "src" / path).read_text(encoding="utf-8")
+
+    def names(pattern: str, text: str) -> list:
+        found = re.search(pattern, text, re.S)
+        return re.findall(r'"([^"]+)"', found.group(1)) if found else []
+
+    lab_types = source("services/ai_quant_lab/AIQuantLabTypes.h")
+    screen = source("screens/ai_quant_lab/AIQuantLabScreen.cpp")
+    displays = source("screens/ai_quant_lab/QuantModulePanel_CoreDisplays.cpp")
+    listed = [m["id"] for m in service.list_models()["models"]]
+
+    number = re.search(r"\bkListedModels = (\d+);", lab_types)
+    check(number is not None and int(number.group(1)) == len(listed),
+          f"kListedModels is the number of models in list_models ({len(listed)})")
+    trainable = names(r"trainable_models\(\) \{(.*?)\n\}", lab_types)
+    offered = names(r"ml_type->addItems\(\{(.*?)\}\)", source("screens/ai_quant_lab/QuantModulePanel_Misc.cpp"))
+    check(bool(trainable) and trainable == offered,
+          f"trainable_models() is what Train Model offers\n      list:  {trainable}\n      combo: {offered}")
+    check(bool(trainable) and set(trainable) <= set(listed), "every model to train is in list_models")
+
+    check("kListedModels" in screen and "trainable_models()" in screen, "the side panel shows both numbers")
+    check("30+" not in screen, "the side panel does not say 30+")
+    block = re.search(r'if \(command == "list_models"\) \{(.*?)\n    \}\n', displays, re.S)
+    check(block is not None and "trainable_models()" in block.group(1),
+          "LIST ALL MODELS marks the models of trainable_models()")
+    for claim in ("30+ ML", "Real-time", "Few-shot", "AutoML", "latency optimization"):
+        check(claim not in lab_types, f"no module description says {claim!r}")
+
+
 def main() -> int:
     qs._handler_config = lambda *_args, **_kwargs: {}
     qs.init_instance_by_config = lambda _config: Dataset()
@@ -114,6 +150,7 @@ def main() -> int:
         check(trained_with(service, model) == used, f"{model}: it does not change the next training")
 
     short_windows(service)
+    model_counts(service)
 
     print(f"{len(failures)} failure(s)")
     return 1 if failures else 0
