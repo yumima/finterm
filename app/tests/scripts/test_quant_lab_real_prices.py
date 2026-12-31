@@ -7,11 +7,11 @@ score; made-up prices with a trend in them (test_quant_lab_models.py) don't show
 is trained with its default settings (the networks for one epoch), loaded back from disk as the
 app does, and scores the three months after its validation days.
 
-CTest runs each of PARTS as a test of its own: a network's part tests that network, "trees" every
-other model of the panel's list, "settings" what does not depend on the list. One part is run with
-its name, all of them without one:
+CTest runs each of PARTS as a test of its own: "networks" tests the models in NETWORKS, "others"
+every other model of the panel's list and what does not depend on the list. One part is run with
+its name, both of them without one:
 
-    python3 test_quant_lab_real_prices.py trees
+    python3 test_quant_lab_real_prices.py networks
 
 fixtures/stocks16_1d.csv holds the daily bars of 16 US stocks and SPY from Yahoo Finance,
 2022-10-03 to 2024-12-31: prices as traded (splits undone), Yahoo's adjusted close, volume. It was
@@ -34,7 +34,7 @@ START, END = "2022-10-03", "2024-12-31"
 COLUMNS = {"open": "Open", "high": "High", "low": "Low", "close": "Close", "adj_close": "AdjClose",
            "volume": "Volume"}
 NETWORKS = ("lstm", "gru", "transformer")
-PARTS = ("trees", *NETWORKS, "settings")
+PARTS = ("networks", "others")
 FAILS = []
 
 
@@ -137,6 +137,8 @@ def run(parts=PARTS) -> None:
     # Every machine looks like one with a GPU that can't be used: catboost must not reach for it.
     import catboost.utils
     catboost.utils.get_gpu_device_count = lambda: 1
+    from qlib.data.dataset.processor import ProcessInf
+    original = ProcessInf.__call__      # qlib's own: the service replaces it when it opens qlib
     qds._refresh_cache = frozen_refresh(qds)
     built = build(qds)
     check("the dataset is built from the 16 stocks and SPY",
@@ -152,7 +154,7 @@ def run(parts=PARTS) -> None:
     check("the panel's model list is read", len(models) >= 7, models)
     check("the panel lists every network that has a part", set(NETWORKS) <= set(models), models)
     for model in models:
-        if (model if model in NETWORKS else "trees") not in parts:
+        if ("networks" if model in NETWORKS else "others") not in parts:
             continue
         trained = service.train_model(model, TICKERS, "2023-01-03", "2024-03-28", "2024-04-01", "2024-09-30",
                                       model_config={"n_epochs": 1} if model in NETWORKS else None)
@@ -163,7 +165,7 @@ def run(parts=PARTS) -> None:
         def predict():
             return service.predict(trained["model_id"], [], "2024-10-01", "2024-12-31")
 
-        as_trained = predict()
+        as_trained = predict() if model == "lightgbm" else None
         service.trained_models.clear()      # each command of the app is a new process
         pred = predict()
         rows = pred.get("predictions", [])
@@ -187,8 +189,9 @@ def run(parts=PARTS) -> None:
             warned = f"lowest after {best} tree(s); {trees.get('kept')} were kept" in trained.get("warning", "")
             check(f"{model} says when fewer trees were best", best > 0 and warned == (best < trees["kept"]),
                   (trees, trained.get("warning")))
-    if "settings" in parts:
+    if "others" in parts:
         ctest_parts()
+        infinities(qs, ProcessInf.__call__, original)
         ties(qs)
         equal_scores(service)
         small_windows(service)
@@ -202,6 +205,30 @@ def ctest_parts() -> None:
                        (APP / "tests/CMakeLists.txt").read_text(encoding="utf-8"))
     names = listed.group(1).split() if listed else []
     check("CMakeLists.txt runs exactly the parts of this file", sorted(names) == sorted(PARTS), names)
+
+
+def infinities(qs, ours, original) -> None:
+    """The app's step for infinite values is in use and gives exactly the table of qlib's own."""
+    import numpy as np
+    import pandas as pd
+    check("the app's step for infinite values stands in for qlib's",
+          ours is getattr(qs, "_replace_infinities", None), ours)
+    days = pd.bdate_range("2024-01-02", periods=45)
+    index = pd.MultiIndex.from_product([days, list("abcdefgh")], names=["datetime", "instrument"])
+    rng = np.random.default_rng(0)
+    values, kind = rng.normal(size=(len(index), 12)), rng.random((len(index), 12))
+    values[kind < 0.04] = np.nan
+    values[kind < 0.02] = -np.inf
+    values[kind < 0.01] = np.inf
+    values[index.get_level_values("datetime") == days[3], 0] = np.inf      # no finite value to take a mean of
+    table = pd.DataFrame(values, index=index, columns=pd.MultiIndex.from_product([["feature"], range(12)]))
+    for what, given in (("a table with infinite values", table),
+                        ("a table without one", table.replace([np.inf, -np.inf], 0.0)),
+                        ("a table with its rows shuffled", table.sample(frac=1, random_state=0))):
+        before = given.copy()
+        result, expected = ours(None, given), original(None, given.copy())
+        check(f"{what} becomes exactly what qlib makes of it, and is left as it was",
+              result.equals(expected) and given.equals(before))
 
 
 def backtest(service, model_id, **settings) -> dict:

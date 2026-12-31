@@ -73,6 +73,25 @@ QLIB_ERROR: Optional[str] = None
 qlib = D = REG_US = REG_CN = init_instance_by_config = None
 
 
+def _replace_infinities(_self, df):
+    """Stands in for qlib's ProcessInf.__call__ and gives the same values: an infinite value becomes
+    the mean of its column's finite ones that day. qlib's own runs pandas for every day and column in
+    worker processes; this only touches the days and columns that hold an infinite value."""
+    import numpy as np
+    df = df.copy()
+    infinite = np.isinf(df.to_numpy())
+    days = df.index.get_level_values("datetime")
+    for c in np.flatnonzero(infinite.any(axis=0)):
+        column = df.iloc[:, c].copy()
+        for day in days[infinite[:, c]].unique():
+            rows = np.flatnonzero(days == day)
+            values = column.iloc[rows]
+            finite = ~np.isinf(values)
+            column.iloc[rows] = values.where(finite, values[finite].mean())
+        df.isetitem(c, column)
+    return df.sort_index()      # not before: the order of the rows decides the last digit of a mean
+
+
 def _ensure_qlib() -> bool:
     global QLIB_AVAILABLE, QLIB_ERROR, qlib, D, REG_US, REG_CN, init_instance_by_config
     if QLIB_AVAILABLE is None:
@@ -80,8 +99,10 @@ def _ensure_qlib() -> bool:
             import qlib as _qlib
             from qlib.config import REG_CN as _cn, REG_US as _us
             from qlib.data import D as _d
+            from qlib.data.dataset.processor import ProcessInf
             from qlib.utils import init_instance_by_config as _iibc
             qlib, REG_CN, REG_US, D, init_instance_by_config = _qlib, _cn, _us, _d, _iibc
+            ProcessInf.__call__ = _replace_infinities   # the class stays qlib's: saved models name it
             QLIB_AVAILABLE = True
         except ImportError as e:
             QLIB_AVAILABLE, QLIB_ERROR = False, str(e)

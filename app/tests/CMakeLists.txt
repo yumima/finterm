@@ -1651,8 +1651,8 @@ if(Python3_Interpreter_FOUND)
     )
     set_tests_properties(quant_lab_models PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
     # AI Quant Lab: on frozen Yahoo prices of 16 stocks each model gives the names scores of their own.
-    # The names are PARTS in the script; its part "settings" checks that none is missing here.
-    foreach(_part IN ITEMS trees lstm gru transformer settings)
+    # The names are PARTS in the script; its part "others" checks that none is missing here.
+    foreach(_part IN ITEMS networks others)
         add_test(
             NAME quant_lab_real_prices_${_part}
             COMMAND ${_APP_TEST_PY} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_quant_lab_real_prices.py ${_part}
