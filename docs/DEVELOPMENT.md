@@ -102,3 +102,6 @@ Before a release, write `docs/releases/<version>.md`. Its first line is `New: ` 
 in one short sentence (160 characters at most); the details follow. The release workflow refuses a
 version without it, puts the file at the top of the GitHub release, and the website shows the line
 under the version, with a link to the release notes. Nothing on the website is edited by hand.
+
+The version goes up only when the app itself changes. A change of the website or of release notes
+needs no new version and no tag.
