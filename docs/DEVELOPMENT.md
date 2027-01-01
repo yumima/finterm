@@ -95,3 +95,10 @@ and (optionally) entries in FKeyBar/CommandBar. Add sources to
 
 **Schema change** — new numbered migration file; never edit an old
 one. Repositories map columns explicitly.
+
+## Release notes
+
+Before a release, write `docs/releases/<version>.md`. Its first line is `New: ` and what changed,
+in one short sentence (160 characters at most); the details follow. The release workflow refuses a
+version without it, puts the file at the top of the GitHub release, and the website shows the line
+under the version, with a link to the release notes. Nothing on the website is edited by hand.

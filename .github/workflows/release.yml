@@ -66,6 +66,10 @@ jobs:
           node --check "${RUNNER_TEMP}/ci-control.js"
           for f in ../.github/scripts/*.sh src/services/updater/scripts/apply-update.sh; do sh -n "$f"; done
           python -m py_compile ../.github/scripts/*.py
+          # No release without its notes: asked now, not after an hour of building.
+          version=$(sed -n 's/^project(finterm VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
+          case "${GITHUB_REF}" in refs/tags/v*) version=${GITHUB_REF_NAME#v} ;; esac
+          python ../.github/scripts/release_news.py "${version}"
       # (Read as UTF-8, as they are written and as pwsh runs CI's: 5.1 reads a
       # file without a mark as ANSI, where a dash in a string becomes a quote.)
       - name: CI's and the updater's PowerShell scripts parse (Windows PowerShell 5.1)
@@ -85,7 +89,7 @@ jobs:
   # The latest run by hand (workflow_dispatch) that passed every job on the
   # same source — the tagged commit, or one that differs from it only in what
   # is not built: .github (this file, CI's scripts), README.md (the
-  # release job writes it), plans/, docs/images/ — and still has its three
+  # release job writes it), plans/, docs/images/, docs/releases/ — and still has its three
   # installers. Its id; "" for none, and for any run that is not a tag's
   # (those always build).
   tested:
@@ -114,7 +118,7 @@ jobs:
             for row in ${rows}; do
               id="${row%%:*}"; sha="${row##*:}"
               git cat-file -e "${sha}^{commit}" 2>/dev/null || git fetch -q --depth 1 origin "${sha}" 2>/dev/null || continue
-              git diff --quiet "${sha}" "${GITHUB_SHA}" -- . ':(exclude).github' ':(exclude)README.md' ':(exclude)plans' ':(exclude)docs/images' || continue
+              git diff --quiet "${sha}" "${GITHUB_SHA}" -- . ':(exclude).github' ':(exclude)README.md' ':(exclude)plans' ':(exclude)docs/images' ':(exclude)docs/releases' || continue
               n=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/artifacts?per_page=100" \
                     --jq '[.artifacts[] | select(.expired | not) | .name | select(test("^finterm-(Windows-x64|Linux-x64|macOS-universal)-installer$"))] | length' || echo 0)
               [ "${n}" = 3 ] || { echo "run ${id} (${sha:0:9}) is this source, but its installers are gone"; continue; }
@@ -2334,44 +2338,23 @@ jobs:
           # Named here: this job runs once per replacement, the one that keeps it may run again.
           echo "key=${GITHUB_REF_NAME}@${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" >> "${GITHUB_OUTPUT}"
 
+      # What is new in this version, then how to install it.
+      - name: Checkout (the release notes)
+        uses: actions/checkout@v4
+        with:
+          path: source
+      - name: Release notes
+        run: |
+          set -euo pipefail
+          python3 source/.github/scripts/release_news.py "${GITHUB_REF_NAME}" --notes > release-notes.md
+          cat release-notes.md
+
       - name: Create GitHub Release and attach installers
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: "finterm ${{ github.ref_name }}"
-          body: |
-            ## finterm ${{ github.ref_name }}
-
-            Native C++20 financial intelligence terminal — Qt6, embedded Python analytics, 50+ screens.
-
-            ### Downloads
-
-            | Platform | File | Notes |
-            |----------|------|-------|
-            | **Windows x64** | `finterm-*-setup.exe` | Run it: **Next**, **Finish** (per user, no administrator rights) |
-            | **Linux x64** | `finterm-*-linux-x64.AppImage` | `chmod +x` and run it, then **Install** (to `~/Applications`, with a menu entry) |
-            | **macOS** (Apple Silicon and Intel) | `finterm-*.dmg` | Open it, start finterm, then **Install** (to Applications, with a Dock tile) |
-
-            These builds are free and not code-signed (signing is a paid service), so the
-            first start asks once:
-            - **Windows** — "Windows protected your PC": *More info* → *Run anyway*.
-            - **macOS** — finterm is stopped the first time: *Done*, then System Settings →
-              Privacy & Security → *Open Anyway* (macOS 13–14: right-click → *Open* → *Open* works too).
-            - **Linux** — the AppImage mounts itself with FUSE (`fusermount3`, part of Ubuntu 22.04+);
-              without it, it still runs, unpacking itself each start (Ubuntu: `sudo apt install fuse3`).
-
-            The first start sets up finterm's own Python and libraries (about 8 GB, 10 GB free to start, 10–20 minutes, once).
-
-            **Already installed?** Run the new download the same way: it offers to update
-            the installed finterm and keeps your data (backed up first when its format
-            changes). On Windows an old copy in Program Files is replaced too.
-
-            ### Requirements
-            - Windows 10/11 x64
-            - Ubuntu 22.04+ / Debian 12+ / Fedora 38+ (x86-64)
-            - macOS 13+ (Apple Silicon or Intel)
-
-            See the [README](https://github.com/yumima/finterm#install) for details.
+          body_path: release-notes.md
           files: |
             dist/windows/**
             dist/linux/**
@@ -2662,9 +2645,11 @@ jobs:
             echo "::error::release ${TAG} lists no files"
             exit 1
           fi
-          jq -n --arg version "${TAG#v}" --arg released "${released}" --arg build "${GITHUB_SHA:0:7}" --arg page "${RELEASE_URL}" \
+          # The line the site shows under the version, beside the link to the notes.
+          news=$(python3 .github/scripts/release_news.py "${TAG}")
+          jq -n --arg news "${news}" --arg version "${TAG#v}" --arg released "${released}" --arg build "${GITHUB_SHA:0:7}" --arg page "${RELEASE_URL}" \
                 --arg linux "${LIN_URL}" --arg windows "${WIN_URL}" --arg macos "${MAC_URL}" \
-                '{version:$version, released:$released, build:$build, page:$page, linux:$linux, windows:$windows, macos:$macos}' \
+                '{version:$version, released:$released, build:$build, page:$page, news:$news, linux:$linux, windows:$windows, macos:$macos}' \
                 > website/finterm/_data/release.json
           cat website/finterm/_data/release.json
 
