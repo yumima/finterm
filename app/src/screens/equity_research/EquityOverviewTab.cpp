@@ -2496,8 +2496,9 @@ void EquityOverviewTab::render_target_age_detail() {
             tip += QStringLiteral("<p>Targets from the last 30 days average %1 (%2 firms).</p>")
                        .arg(fmt_price(f.fresh_mean))
                        .arg(f.fresh_30d);
-        tip += QStringLiteral("<p>Each firm's latest target, as Yahoo lists them, dated in New York. The consensus "
-                              "above is the vendor's own and can count firms not listed here. The move is measured "
+        tip += QStringLiteral("<p>Each firm's latest target, as Yahoo lists them, dated in New York; those from "
+                              "before a share split are left out. The consensus above is the vendor's own and can "
+                              "count firms not listed here. The move is measured "
                               "from the last close before the newest target was published.</p>");
     }
     targets_age_->setToolTip(tip);

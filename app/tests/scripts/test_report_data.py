@@ -181,6 +181,56 @@ check("a weekend target is set against Friday's close", y.close_on_or_before(cl,
 check("no session that early", y.close_on_or_before(cl, "2026-11-01"), None)
 check("an unusable close is not a close", y.close_on_or_before(cl, "2026-11-10"), ("2026-11-09", 33.0))
 
+# ── Targets across a share split: Yahoo leaves the old ones as they were ──
+S = _date(2026, 7, 2)
+since = y.latest_firm_targets(y.rows_since_split([
+    (_date(2026, 6, 4), "Old Co", 800.0, 700.0, "Raises", "Buy"),            # before it: dropped
+    (_date(2026, 6, 4), "Morgan", 690.0, 600.0, "Raises", "Buy"),
+    (S, "Morgan", 172.5, 690.0, "Lowers", "Buy"),                            # its "was" is on the old count
+    (S, "Truist", 780.0, 810.0, "Lowers", "Buy"),                            # split day, old count: dropped
+    (_date(2026, 7, 7), "UBS", 235.0, 198.0, "Raises", "Buy"),               # a restated "was" stays
+    (_date(2026, 7, 8), "Twice", 230.0, 780.0, "Lowers", "Buy"),
+    (_date(2026, 8, 8), "Twice", 90.0, 230.0, "Lowers", "Buy"),              # a real cut since: "was" stays
+    (_date(2026, 7, 9), "Blank", float("nan"), None, "", "Buy"),
+], S, 4.0, 190.0), T)
+check("only targets on today's share count", [(r["firm"], r["target"], r["prior"]) for r in since],
+      [("Twice", 90.0, 230.0), ("UBS", 235.0, 198.0), ("Morgan", 172.5, None)])
+rev = y.rows_since_split([(S, "Old", 2.0, None, "", ""), (S, "New", 22.0, 2.0, "", "")], S, 0.1, 18.0)
+check("a reverse split too", [(r[1], r[3]) for r in rev], [("New", None)])
+
+
+class _Bars:
+    """yf.Ticker for the whole lookup: one old and one new target, one split."""
+    upgrades_downgrades = None
+
+    def __init__(self, *_):
+        pass
+
+    def history(self, **_):
+        return self.hist
+
+
+_today = y.pd.Timestamp.now(tz="America/New_York").normalize()
+_idx = y.pd.DatetimeIndex([_today - y.pd.Timedelta(days=n) for n in (60, 40, 20, 5)])
+_notes = y.pd.DatetimeIndex([(_today - y.pd.Timedelta(days=n) + y.pd.Timedelta(hours=8)).tz_convert("UTC").tz_localize(None)
+                            for n in (50, 10)])
+_Bars.upgrades_downgrades = y.pd.DataFrame(
+    {"Firm": ["Old Co", "New Co"], "currentPriceTarget": [800.0, 220.0], "priorPriceTarget": [700.0, 210.0],
+     "priceTargetAction": "Raises", "ToGrade": "Buy"}, index=_notes)
+_Bars.hist = y.pd.DataFrame({"Close": [180.0, 190.0, 200.0, 205.0], "Stock Splits": [0.0, 4.0, 0.0, 0.0]}, index=_idx)
+_real = y.yf.Ticker
+try:
+    y.yf.Ticker = _Bars
+    got = y.get_analyst_targets("X")
+    check("the lookup drops the old target", ([f["firm"] for f in got["firms"]], got["listed"]), (["New Co"], 1))
+    check("and keeps the close it was set against", got["ref_close"], 200.0)
+    _Bars.hist = _Bars.hist.assign(**{"Stock Splits": 0.0})
+    check("no split: nothing dropped", y.get_analyst_targets("X")["listed"], 2)
+    _Bars.hist = _Bars.hist.iloc[:0]
+    check("splits unknown: no answer, not a doubtful one", "error" in y.get_analyst_targets("X"), True)
+finally:
+    y.yf.Ticker = _real
+
 ranked = ["A", "B", "C", "D", "E", "F", "G"]
 check("neighbours either side", y.nearest_in_ranking(ranked, "D", 4), ["C", "E", "B", "F"])
 check("at the top", y.nearest_in_ranking(ranked, "A", 3), ["B", "C", "D"])

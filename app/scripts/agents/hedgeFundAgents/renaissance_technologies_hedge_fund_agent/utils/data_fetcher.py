@@ -239,33 +239,20 @@ def fetch_analyst_estimates(ticker: str) -> Optional[List[float]]:
     """
     Fair value estimates: each covering firm's latest price target.
 
-    Targets set before the latest share split are left out. Yahoo does not
-    restate them, so after a 10-for-1 split they read ten times too high.
+    The app's lookup leaves out targets from before a share split.
 
     Returns:
         List of targets (newest first), or None when there are none
     """
     try:
         found = _app_market_data().get_analyst_targets(ticker)
-        firms = found.get("firms") or []
-        if not firms:
-            logger.warning(f"No analyst estimates for {ticker}: {found.get('error', 'none published')}")
-            return None
-
-        import yfinance as yf
-
-        # Two years: longer than the oldest target the app counts as current.
-        hist = yf.Ticker(ticker).history(period="2y")
-        if hist.empty:
-            logger.warning(f"Analyst estimates for {ticker} not used: its splits could not be read")
-            return None
-        splits = hist["Stock Splits"]
-        split_days = [ts.date().isoformat() for ts, ratio in splits.items() if ratio > 0]
     except Exception as e:
-        logger.warning(f"No analyst estimates for {ticker}: {e}")
+        found = {"error": str(e)}
+    firms = found.get("firms") or []
+    if not firms:
+        logger.warning(f"No analyst estimates for {ticker}: {found.get('error', 'none published')}")
         return None
-    last_split = max(split_days, default="")
-    return [f["target"] for f in firms if f["date"] >= last_split] or None
+    return [f["target"] for f in firms]
 
 
 def validate_data(data: StockData) -> Tuple[bool, List[str]]:

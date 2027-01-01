@@ -1430,7 +1430,47 @@ def analyst_action_when(ts):
     return t.date(), (t.hour, t.minute) >= (16, 0)
 
 
-def latest_firm_targets(rows, today, max_age_days=400):
+# A firm silent for longer has dropped out of what anyone calls current coverage.
+_TARGET_MAX_AGE_DAYS = 400
+
+
+def rows_since_split(rows, split_day, ratio, split_close):
+    """Target rows (as latest_firm_targets takes them) on today's share count.
+
+    Yahoo does not restate targets after a split: CrowdStrike's 4-for-1 left
+    $800 beside a $270 share. Rows from before the split are dropped. Two kinds
+    after it are still mixed, and are judged by which share count they fit:
+    a target dated on the split day itself (Truist's 5,780 on Booking's 25-for-1
+    day), against that day's close; and the "was" value of a firm's first note
+    since, against its own target (690 -> 172.5). One that fits the old count is
+    dropped or left empty, never converted.
+    """
+    def on_old_count(value, reference):
+        x = math.log(value / reference)
+        return abs(x - math.log(ratio)) < abs(x)
+
+    def number(v):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            return None
+        return v if math.isfinite(v) and v > 0 else None
+
+    out, seen = [], set()
+    for row in sorted((r for r in rows if r[0] is not None and r[0] >= split_day), key=lambda r: r[0]):
+        d, firm, target, prior = row[0], row[1], number(row[2]), number(row[3])
+        if target is None:
+            continue
+        if d == split_day and (not split_close or on_old_count(target, split_close)):
+            continue
+        if firm not in seen and prior and on_old_count(prior, target):
+            row = (*row[:3], None, *row[4:])
+        seen.add(firm)
+        out.append(row)
+    return out
+
+
+def latest_firm_targets(rows, today, max_age_days=_TARGET_MAX_AGE_DAYS):
     """Each firm's most recent price target, newest first.
 
     `rows` are (date, firm, target, prior, target_action, grade[, after_close]),
@@ -1479,7 +1519,8 @@ def close_on_or_before(closes_by_date, iso_date):
 
 def get_analyst_targets(symbol):
     """Every covering firm's latest price target with the day it was set —
-    what the consensus mean hides. {symbol, firms: [...], as_of} or {error}."""
+    what the consensus mean hides, without those from before a share split.
+    {symbol, firms: [...], as_of} or {error}."""
     symbol = str(symbol or "").strip().upper()
     if not symbol:
         return {"error": "no symbol given"}
@@ -1509,23 +1550,33 @@ def get_analyst_targets(symbol):
     # `listed` tells "nobody publishes targets" (a cacheable answer) from a
     # payload with nothing in it.
     out = {"symbol": symbol, "firms": firms, "listed": len(firms), "as_of": int(datetime.now().timestamp())}
-    # The close the newest target was published against: unadjusted, like the
-    # targets themselves. Left out when it cannot be read — never guessed —
-    # and the miss is named, so the answer is asked for again, not kept.
-    if firms:
-        try:
-            against = firms[0]["set_against"]
-            start = (date.fromisoformat(against) - timedelta(days=10)).isoformat()
-            closes = ticker.history(start=start, auto_adjust=False)["Close"].dropna()
-            # Only sessions that have closed: today's bar is still forming.
-            by_day = {ts.date().isoformat(): float(v) for ts, v in closes.items() if ts.date() < today}
-            ref = close_on_or_before(by_day, against)
-            if ref:
-                out["ref_date"], out["ref_close"] = ref
-            elif _trace_transient():
-                out["ref_error"] = "Yahoo refused or did not answer the price lookup"
-        except Exception as e:
-            out["ref_error"] = str(e)[:120]
+    if not firms:
+        return out
+    # One price history answers two questions: which splits fall inside the
+    # targets' year, and the close the newest target was published against
+    # (not dividend-adjusted, like the targets). Without it a target on the old
+    # share count cannot be told from a good one, so there is no answer yet.
+    try:
+        hist = ticker.history(start=(today - timedelta(days=_TARGET_MAX_AGE_DAYS + 10)).isoformat(), auto_adjust=False)
+        closes = hist["Close"].dropna()
+        splits = [(ts.date(), float(r)) for ts, r in hist["Stock Splits"].items() if r > 0]
+    except Exception as e:
+        return {"error": f"the price lookup for the analyst targets failed ({str(e)[:120]})",
+                "transient": _is_refusal_text(str(e)) or _trace_transient(), "symbol": symbol}
+    if closes.empty:
+        return {"error": "Yahoo sent no prices to check the analyst targets against",
+                "transient": _trace_transient(), "symbol": symbol}
+    # Only sessions that have closed: today's bar is still forming.
+    by_day = {ts.date().isoformat(): float(v) for ts, v in closes.items() if ts.date() < today}
+    if splits:
+        day, ratio = max(splits)
+        at_split = close_on_or_before(by_day, day.isoformat())
+        rows = rows_since_split(rows, day, ratio, at_split[1] if at_split else None)
+        firms = latest_firm_targets(rows, today)
+        out["firms"], out["listed"] = firms, len(firms)
+    ref = close_on_or_before(by_day, firms[0]["set_against"]) if firms else None
+    if ref:
+        out["ref_date"], out["ref_close"] = ref
     return out
 
 

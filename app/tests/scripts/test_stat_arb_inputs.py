@@ -2,8 +2,8 @@
 """The statistical arbitrage agent's peer prices and analyst estimates.
 
 Real data or none: a company without peers or estimates stays without them, a
-peer with a gap is left out instead of filled, and price targets from before a
-share split are not used. No network: Yahoo is replaced by fixtures.
+peer with a gap is left out instead of filled. No network: Yahoo is replaced by
+fixtures. (Targets from before a share split: test_report_data.py.)
 """
 
 import importlib.util
@@ -32,11 +32,8 @@ DAYS = pd.bdate_range("2026-01-05", periods=60, tz="America/New_York")
 DATES = [d.date().isoformat() for d in DAYS][::-1]
 
 
-def bars(closes, days=DAYS, splits=None):
-    ratio = [0.0] * len(days)
-    for i, r in (splits or {}).items():
-        ratio[i] = r
-    return pd.DataFrame({"Close": closes, "Stock Splits": ratio}, index=days)
+def bars(closes, days=DAYS):
+    return pd.DataFrame({"Close": closes}, index=days)
 
 
 def firm(date, target):
@@ -95,18 +92,6 @@ class AnalystEstimates(Fixture):
         self.yahoo({"X": bars([10.0] * 60)})
         self.assertIsNone(df.fetch_analyst_estimates("X"))
         self.yahoo({"X": bars([10.0] * 60)}, targets={"error": "Yahoo refused", "transient": True})
-        self.assertIsNone(df.fetch_analyst_estimates("X"))
-
-    def test_targets_from_before_a_split_are_dropped(self):
-        old, new = firm("2026-01-06", 1070.0), firm("2026-03-20", 104.0)
-        split = {"X": bars([100.0] * 60, splits={10: 10.0})}
-        self.yahoo(split, targets={"firms": [new, old]})
-        self.assertEqual(df.fetch_analyst_estimates("X"), [104.0])
-        self.yahoo(split, targets={"firms": [old]})
-        self.assertIsNone(df.fetch_analyst_estimates("X"))
-
-    def test_unreadable_splits_mean_no_estimates(self):
-        self.yahoo({}, targets={"firms": [firm("2026-03-01", 12.0)]})
         self.assertIsNone(df.fetch_analyst_estimates("X"))
 
     def test_one_estimate_is_never_a_detected_mispricing(self):
