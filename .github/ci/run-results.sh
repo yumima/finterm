@@ -10,7 +10,7 @@
 # The workflow's last job runs this same script into the run's summary page, so
 # what CI shows and what you get here are one thing. Needs gh (signed in) and jq.
 set -euo pipefail
-repo="${GITHUB_REPOSITORY:-yumima/finterm}"
+repo="${GITHUB_REPOSITORY:-hanlexon/finterm}"
 arg="${1:-}"
 if [[ "${arg}" =~ ^[0-9]+$ ]]; then
     run="${arg}"
