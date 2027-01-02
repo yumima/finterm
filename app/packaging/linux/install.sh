@@ -1,7 +1,7 @@
 #!/bin/sh
 # install.sh — installs finterm on Linux (x86-64) from a terminal:
 #
-#   curl -fsSL https://yumima.github.io/finterm/install.sh | sh
+#   curl -fsSL https://hanlexon.github.io/finterm/install.sh | sh
 #
 # It reads the release manifest the app's own updater reads (updates.json),
 # downloads that AppImage, checks its SHA-256, and has the AppImage install
@@ -19,11 +19,11 @@
 
 set -u
 
-MANIFEST_URL="${FINTERM_INSTALL_MANIFEST:-https://raw.githubusercontent.com/yumima/finterm/main/updates.json}"
+MANIFEST_URL="${FINTERM_INSTALL_MANIFEST:-https://raw.githubusercontent.com/hanlexon/finterm/main/updates.json}"
 # (FINTERM_INSTALL_MANIFEST / FINTERM_INSTALL_RELEASES: for the test, which
 # serves both from a folder.)
-RELEASES="${FINTERM_INSTALL_RELEASES:-https://github.com/yumima/finterm/releases/download/}"
-ONE_LINE="curl -fsSL https://yumima.github.io/finterm/install.sh | sh"
+RELEASES="${FINTERM_INSTALL_RELEASES:-https://github.com/hanlexon/finterm/releases/download/}"
+ONE_LINE="curl -fsSL https://hanlexon.github.io/finterm/install.sh | sh"
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'finterm install: %s\n' "$*" >&2; exit 1; }
@@ -71,7 +71,7 @@ main() {
         die "do not run this with sudo: finterm installs into your own home folder and needs no root. Run it again without sudo."
     fi
     [ "$(uname -s)" = "Linux" ] ||
-        die "this script is for Linux; Windows and macOS downloads are at https://yumima.github.io/finterm/download/"
+        die "this script is for Linux; Windows and macOS downloads are at https://hanlexon.github.io/finterm/download/"
     case "$(uname -m)" in
         x86_64 | amd64) ;;
         *) die "finterm for Linux is built for x86-64 only (this is $(uname -m))" ;;

@@ -5,7 +5,7 @@ Reads env vars:
     WORK     Directory containing downloaded release assets.
     VERSION  Project version, no "v" prefix (e.g. "4.0.2").
     TAG      Git tag (e.g. "v4.0.2").
-    REPO     "owner/name" (e.g. "yumima/finterm").
+    REPO     "owner/name" (e.g. "hanlexon/finterm").
     COMMIT   The commit the assets were built from, in full.
     COMMITTED  When it was made, ISO 8601 (e.g. "2026-11-24T16:12:00Z").
 

@@ -49,7 +49,7 @@ def make(path, title, state, headline, words, cells):
         d.text((x, y), label, font=tiny, fill=DIM)
         d.text((x, y + 32), value, font=mid, fill=FG)
         d.text((x + d.textlength(value, font=mid) + 14, y + 44), note, font=tiny, fill=DIM)
-    d.text((64, H - 46), "yumima.github.io/finterm · fixed rules, not personal advice", font=tiny, fill=DIM)
+    d.text((64, H - 46), "hanlexon.github.io/finterm · fixed rules, not personal advice", font=tiny, fill=DIM)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     img.save(path, optimize=True)
     return True

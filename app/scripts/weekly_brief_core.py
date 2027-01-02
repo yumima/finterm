@@ -32,7 +32,7 @@ CLUSTER_HISTORY = (
     "−0.2%, a coin flip. Hypothetical, before costs and taxes, not adjusted for company size; past patterns "
     "do not predict future returns."
 )
-METHOD_URL = "https://github.com/yumima/finterm/blob/main/plans/research/form4_forward_returns_2026-09.md"
+METHOD_URL = "https://github.com/hanlexon/finterm/blob/main/plans/research/form4_forward_returns_2026-09.md"
 
 DISCLAIMER = (
     "This brief is general information compiled mechanically from public SEC EDGAR filings (Form 4). "
@@ -152,7 +152,7 @@ def clusters_section(rows, notes, max_rows=25):
 
 
 
-SITE_URL = "https://yumima.github.io/finterm"
+SITE_URL = "https://hanlexon.github.io/finterm"
 ISSUE_JSON_URL = f"{SITE_URL}/issue.json"  # the published issue, as data (write_site)
 
 # Per network: (character limit, what any link counts as; None = its real

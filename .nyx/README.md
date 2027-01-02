@@ -1,6 +1,6 @@
 # finterm and Nyx
 
-This folder tells [Nyx](https://github.com/yumima/nyx) how to test and help maintain finterm. **Nothing runs yet:** every job in `app.toml` is off. This folder is public: no keys, no users' words.
+This folder tells [Nyx](https://github.com/hanlexon/nyx) how to test and help maintain finterm. **Nothing runs yet:** every job in `app.toml` is off. This folder is public: no keys, no users' words.
 
 | | Before switching on | Done when |
 |---|---|---|

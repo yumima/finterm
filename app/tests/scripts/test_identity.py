@@ -37,10 +37,10 @@ try:
     if fi.user_agent() != "finterm (me@example.com)":
         fails.append(f"configured contact -> {fi.user_agent()!r}")
     os.environ["FINTERM_CONTACT_EMAIL"] = "me@"
-    if fi.user_agent() != "finterm (https://github.com/yumima/finterm)":
+    if fi.user_agent() != "finterm (https://github.com/hanlexon/finterm)":
         fails.append(f"an invalid contact must not be sent: {fi.user_agent()!r}")
     os.environ.pop("FINTERM_CONTACT_EMAIL")
-    if fi.user_agent() != "finterm (https://github.com/yumima/finterm)":
+    if fi.user_agent() != "finterm (https://github.com/hanlexon/finterm)":
         fails.append("unset -> the project identity")
 finally:
     _restore_contact()

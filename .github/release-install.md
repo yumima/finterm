@@ -27,4 +27,4 @@ changes). On Windows an old copy in Program Files is replaced too.
 - Ubuntu 22.04+ / Debian 12+ / Fedora 38+ (x86-64)
 - macOS 13+ (Apple Silicon or Intel)
 
-See the [README](https://github.com/yumima/finterm#install) for details.
+See the [README](https://github.com/hanlexon/finterm#install) for details.

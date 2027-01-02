@@ -18,7 +18,7 @@ is active.
 
 ### Local (hearth)
 
-[hearth](https://github.com/yumima/hearth) runs AI models on your own
+[hearth](https://github.com/hanlexon/hearth) runs AI models on your own
 computer. It is a program of its own: it installs, updates and removes
 itself, and goes on running when finterm closes. finterm finds it, asks
 once, and connects:

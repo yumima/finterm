@@ -2,7 +2,7 @@
 
 **Status:** Investigation paused — pending broader dependency-management decision
 **Date:** 2026-05-20
-**Owner:** yumima
+**Owner:** hanlexon
 **Related:** `app/src/screens/dashboard/widgets/VideoPlayerWidget.cpp`, `app/src/screens/dashboard/widgets/OffscreenVideoScaler.{h,cpp}`
 
 ---

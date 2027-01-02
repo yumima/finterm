@@ -92,7 +92,7 @@ class HearthService : public QObject {
     static QString install_dir();
 
     static constexpr const char* kDefaultBase = "http://127.0.0.1:11435";
-    static constexpr const char* kHomepage = "https://github.com/yumima/hearth";
+    static constexpr const char* kHomepage = "https://github.com/hanlexon/hearth";
 
   signals:
     void detected();

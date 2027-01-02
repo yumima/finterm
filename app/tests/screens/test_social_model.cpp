@@ -10,7 +10,7 @@
 using namespace finterm::social;
 
 namespace {
-const QString kUrl = QStringLiteral("https://yumima.github.io/finterm/brief/2026-11-09/");
+const QString kUrl = QStringLiteral("https://hanlexon.github.io/finterm/brief/2026-11-09/");
 
 Brief good_brief() {
     Brief b;

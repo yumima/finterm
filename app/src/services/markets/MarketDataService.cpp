@@ -1786,7 +1786,7 @@ namespace {
 // The one project identity, for every client that must not carry the user's
 // address (and as the SEC fallback when none is configured). Same string as
 // scripts/finterm_identity.py.
-const char* kProjectUserAgent = "finterm (https://github.com/yumima/finterm)";
+const char* kProjectUserAgent = "finterm (https://github.com/hanlexon/finterm)";
 
 struct SecContact {
     QString email;            // validated, or empty

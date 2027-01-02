@@ -1,12 +1,12 @@
 # finterm: a public desktop app. No server and no customer records, but it can hold brokers' keys.
 name = "finterm"
-repo = "yumima/finterm"
+repo = "hanlexon/finterm"
 visibility = "public"
 about = "a desktop financial terminal"
 
 [feedback]
 source = "github-issues"
-location = "yumima/finterm"
+location = "hanlexon/finterm"
 has_personal_data = false
 owner_topics = "broker accounts, orders, API keys, a wrong price or a wrong portfolio value"   # besides money, accounts, security and children
 
@@ -20,7 +20,7 @@ nightly = ["cd app/build/linux-tests/tests && ctest --output-on-failure"]
 weekly = ["gh workflow run tests.yml"]  # Windows, macOS and Linux, on GitHub
 
 [monitor]
-urls = ["https://github.com/yumima/finterm/releases/latest"]
+urls = ["https://github.com/hanlexon/finterm/releases/latest"]
 
 [review]
 rules = ["docs/DEVELOPMENT.md", "docs/ARCHITECTURE.md"]

@@ -36,7 +36,7 @@ def project_user_agent(product: str = "finterm") -> str:
     """The TOOL's identity, never the user's address — for every service the
     contact setting does not name (it is declared to SEC, FINRA and
     OpenStreetMap only): Wikimedia, IndexMundi / World Bank, CFTC, …"""
-    return f"{product} (https://github.com/yumima/finterm)"
+    return f"{product} (https://github.com/hanlexon/finterm)"
 
 
 def user_agent(product: str = "finterm") -> str:
@@ -50,4 +50,4 @@ def user_agent(product: str = "finterm") -> str:
     # 2026-10 (403 "Undeclared Automated Tool") — without a configured contact
     # its requests fail; the fix is the setting, never someone's personal
     # address baked into the source.
-    return f"{product} (https://github.com/yumima/finterm)"
+    return f"{product} (https://github.com/hanlexon/finterm)"

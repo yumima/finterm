@@ -609,7 +609,7 @@ def wire(proxy_url):
         relay.close()
 
 
-FIX_URL = "https://raw.githubusercontent.com/yumima/finterm/main/app/scripts/requests_tls.py"
+FIX_URL = "https://raw.githubusercontent.com/hanlexon/finterm/main/app/scripts/requests_tls.py"
 
 
 def fetch_fix():

@@ -15,7 +15,7 @@ import urllib.parse
 
 import weekly_brief_core as wb
 
-REPO_URL = "https://github.com/yumima/finterm"
+REPO_URL = "https://github.com/hanlexon/finterm"
 LIST_URL = f"{wb.SITE_URL}/insider-cluster-buys/"
 STUDY_PATH = "plans/research/form4_forward_returns_2026-09.md"
 

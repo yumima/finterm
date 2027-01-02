@@ -1368,7 +1368,7 @@ jobs:
           # the checks below passed, the build machine's own Qt supplying it.
           export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"
           export OUTPUT="finterm-${VERSION}-linux-x64.AppImage"
-          export UPDATE_INFORMATION="gh-releases-zsync|yumima|finterm|latest|finterm-*-linux-x64.AppImage.zsync"
+          export UPDATE_INFORMATION="gh-releases-zsync|hanlexon|finterm|latest|finterm-*-linux-x64.AppImage.zsync"
 
           ./linuxdeploy-x86_64.AppImage \
             --appdir "${APPDIR}" \
@@ -2329,7 +2329,7 @@ jobs:
         run: |
           c='{}'
           if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" > was.json 2>/dev/null; then
-            # (Linux: -linux-x64.AppImage, -setup.run until 4.2.4 — as tools/keep_download_counts.py in yumima/site.)
+            # (Linux: -linux-x64.AppImage, -setup.run until 4.2.4 — as tools/keep_download_counts.py in hanlexon/site.)
             c=$(jq -c '.assets as $a | def n($ends): [$a[] | select(.name as $f | any($ends[]; . as $e | $f | endswith($e))) | .download_count] | add // 0;
                        {linux: n(["-setup.run", "-linux-x64.AppImage"]), windows: n(["-setup.exe"]), macos: n(["-setup.dmg"])}' was.json)
           fi
@@ -2468,7 +2468,7 @@ jobs:
             | head -1) || true
 
           # Release page URL as final fallback
-          RELEASE_URL="https://github.com/yumima/finterm/releases/tag/${TAG}"
+          RELEASE_URL="https://github.com/hanlexon/finterm/releases/tag/${TAG}"
           WIN_URL="${WIN_URL:-${RELEASE_URL}}"
           LIN_URL="${LIN_URL:-${RELEASE_URL}}"
           MAC_URL="${MAC_URL:-${RELEASE_URL}}"
@@ -2504,7 +2504,7 @@ jobs:
           | **Windows** 10/11 x64 | [Installer (.exe)](${WIN_URL}) | Run it (at SmartScreen: **More info → Run anyway**): **Next**, **Finish** |
           | **macOS** 13+ Apple Silicon or Intel | [Disk image (.dmg)](${MAC_URL}) | Open it and start finterm (the first time: **Open Anyway** in Privacy & Security), then **Install** |
 
-          Current release: [${TAG}](${RELEASE_URL}) · [all releases](https://github.com/yumima/finterm/releases)
+          Current release: [${TAG}](${RELEASE_URL}) · [all releases](https://github.com/hanlexon/finterm/releases)
           ${END_MARKER}"
 
           README="README.md"
@@ -2610,15 +2610,15 @@ jobs:
           fi
           echo "Repo metadata pushed to main"
 
-      # ── The website (private repository yumima/site, served from the public
-      # yumima.github.io by its Deploy workflow). SITE_DEPLOY_KEY: the private
-      # half of a write deploy key on yumima/site. Its push starts that deploy.
+      # ── The website (private repository hanlexon/site, served from the public
+      # hanlexon.github.io by its Deploy workflow). SITE_DEPLOY_KEY: the private
+      # half of a write deploy key on hanlexon/site. Its push starts that deploy.
       # After README/updates.json are out: a site problem never keeps the
       # updater from the release; it only holds the purge back.
       - name: Checkout the site repository
         uses: actions/checkout@v4
         with:
-          repository: yumima/site
+          repository: hanlexon/site
           ssh-key: ${{ secrets.SITE_DEPLOY_KEY }}
           path: website
       - name: Committer in the site checkout
@@ -2687,7 +2687,7 @@ jobs:
           fi
           build=$(jq -r .build finterm/_data/release.json)
           live() {  # what a visitor gets: "version build", or ""
-            curl -fsS --max-time 20 "https://yumima.github.io/finterm/release.json?run=${GITHUB_RUN_ID}-$1" 2>/dev/null \
+            curl -fsS --max-time 20 "https://hanlexon.github.io/finterm/release.json?run=${GITHUB_RUN_ID}-$1" 2>/dev/null \
               | jq -r '"\(.version) \(.build)"' 2>/dev/null || true
           }
           if [ "$(live 0)" = "${TAG#v} ${build}" ]; then

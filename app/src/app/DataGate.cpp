@@ -46,7 +46,7 @@ void newer_data(const data_upgrade::Plan& p) {
         nullptr, QStringLiteral("finterm"),
         QStringLiteral("Your data was last used by a newer finterm%1.\n\nThis is finterm %2. It does not open that "
                        "data, because it could damage it. Start the newer finterm instead, or install it again from "
-                       "github.com/yumima/finterm.\n\nCopies of your data from before each upgrade are in %3.")
+                       "github.com/hanlexon/finterm.\n\nCopies of your data from before each upgrade are in %3.")
             .arg(writer.isEmpty() || writer == p.app_version ? QString() : QStringLiteral(" (%1)").arg(writer),
                  p.app_version, QDir::toNativeSeparators(p.backup_root)));
 }

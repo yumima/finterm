@@ -86,11 +86,11 @@ ContactScreen::ContactScreen(QWidget* parent) : QWidget(parent) {
         };
         const Channel channels[] = {
             {"GitHub Issues", "Bug reports, regressions, reproducible failures",
-             "https://github.com/yumima/finterm/issues"},
+             "https://github.com/hanlexon/finterm/issues"},
             {"GitHub Discussions", "Questions, feature ideas, general help",
-             "https://github.com/yumima/finterm/discussions"},
+             "https://github.com/hanlexon/finterm/discussions"},
             {"Pull Requests", "Patches and improvements — welcome and reviewed",
-             "https://github.com/yumima/finterm/pulls"},
+             "https://github.com/hanlexon/finterm/pulls"},
         };
 
         for (const auto& c : channels) {

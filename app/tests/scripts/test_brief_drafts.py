@@ -25,7 +25,7 @@ import weekly_brief_core as wb  # noqa: E402
 
 FAILURES = []
 POST = "site/_posts/2026-11-09-insider-buying.md"
-URL = "https://yumima.github.io/finterm/brief/2026-11-09/"
+URL = "https://hanlexon.github.io/finterm/brief/2026-11-09/"
 
 
 def git(*args, cwd):

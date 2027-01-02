@@ -206,7 +206,7 @@ HelpScreen::HelpScreen(QWidget* parent) : QWidget(parent) {
                 connect(btn, &QPushButton::clicked, this, &HelpScreen::navigate_docs);
             else if (QString(a.label) == "Report a Bug")
                 connect(btn, &QPushButton::clicked, btn,
-                        []() { QDesktopServices::openUrl(QUrl("https://github.com/yumima/finterm/issues")); });
+                        []() { QDesktopServices::openUrl(QUrl("https://github.com/hanlexon/finterm/issues")); });
         }
 
         vl->addLayout(grid);

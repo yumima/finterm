@@ -25,7 +25,7 @@ inline InstallScript install_script(const QString& version, const QString& sh, c
     const QString sum = windows ? ps1 : sh;
     if (version.isEmpty() || sum.size() != 64)
         return {};
-    return {QStringLiteral("https://github.com/yumima/hearth/releases/download/v%1/install.%2")
+    return {QStringLiteral("https://github.com/hanlexon/hearth/releases/download/v%1/install.%2")
                 .arg(version, windows ? QStringLiteral("ps1") : QStringLiteral("sh")),
             sum};
 }

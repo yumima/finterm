@@ -323,7 +323,7 @@ def test_the_fund_table_is_shown_once_a_quarter():
     assert "| INTC |" in "\n".join(wb.funds_part(FLOWS, 5, {"quarter": "2026-06-30"}))
     for q, due in (("2026-12-31", "May"), ("2026-03-31", "August"), ("2026-06-30", "November")):
         assert f"mid-{due}" in "\n".join(wb.funds_part({**FLOWS, "quarter": q}, 5, {"quarter": q}))
-    today, url = date(2026, 11, 22), "https://yumima.github.io/finterm/brief/2026-11-16/"
+    today, url = date(2026, 11, 22), "https://hanlexon.github.io/finterm/brief/2026-11-16/"
     post = lambda p: wb.social_posts([], today, url, topics=("funds", "screens"), flows=FLOWS, prev=p)["mastodon"]
     assert "Funds added" in post(None) and "Funds" not in post(prev), post(prev)
     assert "what is new on each strategy screen" in post({"screens": {"momentum": []}})
@@ -935,7 +935,7 @@ def test_the_issue_holds_the_chosen_sections_in_order_and_is_short():
     assert "## Week ahead" in _body(ipo3) and "IPOs and lock-ups" in _body(ipo3)
     parts = [full.index(x) for x in ("| Insider buying |", "| Funds added |", "| Screen leaders |")]
     assert parts == sorted(parts) and parts[0] > full.index("## Stocks"), parts
-    assert full.rstrip().endswith("Made with [finterm](https://yumima.github.io/finterm/), an open-source research terminal.")
+    assert full.rstrip().endswith("Made with [finterm](https://hanlexon.github.io/finterm/), an open-source research terminal.")
     assert len(full.split()) < 900 and len(full.split("\n")) < 100, (len(full.split()), len(full.split("\n")))
     only = _body(("funds",))
     assert "## Stocks" in only and "| Funds added |" in only and "Insider" not in only and "CPI" not in only
@@ -948,7 +948,7 @@ def test_issue_disclaimer_names_every_source_insider_page_keeps_its_own():
 
 
 def test_posts_fit_and_announce_only_what_the_issue_holds():
-    url = "https://yumima.github.io/finterm/brief/2026-11-16/"
+    url = "https://hanlexon.github.io/finterm/brief/2026-11-16/"
     today = date(2026, 11, 22)
     full = wb.social_posts(ROWS, today, url, series=_series(), flows=FLOWS)
     for net in ("x", "bluesky", "mastodon"):

@@ -63,7 +63,7 @@ void TestHearthInstaller::init() {
 void TestHearthInstaller::which_script() {
     const QString a(64, 'a'), b(64, 'b');
     QCOMPARE(install_script("0.2.0", a, b, false).url,
-             QString("https://github.com/yumima/hearth/releases/download/v0.2.0/install.sh"));
+             QString("https://github.com/hanlexon/hearth/releases/download/v0.2.0/install.sh"));
     QCOMPARE(install_script("0.2.0", a, b, false).sha256, a);
     QVERIFY(install_script("0.2.0", a, b, true).url.endsWith("/v0.2.0/install.ps1"));
     QCOMPARE(install_script("0.2.0", a, b, true).sha256, b);

@@ -10,7 +10,7 @@ A draft is a folder, data_root()/social/drafts/<id>/:
 Drafts live OUTSIDE the publishing worktree (a private git worktree of the
 SITE repository's origin/main, data_root()/site-worktree — not finterm's
 source: the pages live in their own, private repository, whose Deploy
-workflow builds them into yumima.github.io): several drafts can wait at once,
+workflow builds them into hanlexon.github.io): several drafts can wait at once,
 and building one never wipes another. Publishing resets the worktree to
 origin/main, copies ONE draft's files in, commits and pushes; the site's
 Deploy workflow then publishes the page.

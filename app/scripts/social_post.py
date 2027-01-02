@@ -21,7 +21,7 @@ import urllib.request
 
 import finterm_keyring
 
-UA = "finterm-weekly-brief/1.0 (+https://github.com/yumima/finterm)"
+UA = "finterm-weekly-brief/1.0 (+https://github.com/hanlexon/finterm)"
 
 # THE switch for which networks the app may publish to or connect: the weekly
 # brief's platform list (NEWS › What's On › WEEKLY BRIEF) offers these, greys

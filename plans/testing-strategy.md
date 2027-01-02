@@ -2,7 +2,7 @@
 
 **Status:** Current
 **Date:** 2026-05-20
-**Owner:** yumima
+**Owner:** hanlexon
 **Related:** `plans/ai-stack.md`
 
 ---

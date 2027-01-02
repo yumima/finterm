@@ -1,14 +1,14 @@
 # Contributing to finterm
 
-**Found a bug or missing data?** [Open an issue](https://github.com/yumima/finterm/issues/new/choose)
+**Found a bug or missing data?** [Open an issue](https://github.com/hanlexon/finterm/issues/new/choose)
 with your system, the finterm version and what you did. For missing data, attach the
 [self-test](README.md#no-data) report. Never post API keys, account numbers or real holdings.
 
-**Have a question or an idea?** Start a [discussion](https://github.com/yumima/finterm/discussions).
+**Have a question or an idea?** Start a [discussion](https://github.com/hanlexon/finterm/discussions).
 
 **Want to write code?** Pick an issue labelled
-[good first issue](https://github.com/yumima/finterm/labels/good%20first%20issue) or
-[help wanted](https://github.com/yumima/finterm/labels/help%20wanted), and say there that you are
+[good first issue](https://github.com/hanlexon/finterm/labels/good%20first%20issue) or
+[help wanted](https://github.com/hanlexon/finterm/labels/help%20wanted), and say there that you are
 on it. For anything else, open an issue first, so no work is wasted.
 
 1. Build it: [Build from source](README.md#build-from-source).
